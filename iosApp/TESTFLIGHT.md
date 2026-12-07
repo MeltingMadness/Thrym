@@ -8,6 +8,7 @@ Stand der Verteilung: Es wurde noch kein Build über TestFlight verteilt. Voraus
 - Mindestversion: iOS 17; native SwiftUI-App mit gemeinsamem Kotlin-Kern.
 - Version und Build: `CFBundleShortVersionString` und `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist`. Jeder Upload braucht eine höhere Build-Nummer als der vorige.
 - Sprachen: Englisch und Deutsch.
+- Export-Compliance: `ITSAppUsesNonExemptEncryption` ist in `Info.plist` auf `false` gesetzt. Thrym nutzt keine eigene Verschlüsselung, nur die von iOS; App Store Connect fragt deshalb nicht bei jedem Build nach.
 - Privacy-Manifest (`iosApp/ThrymIOS/PrivacyInfo.xcprivacy`) beschreibt app-eigene UserDefaults für Einstellungen und Timer mit `CA92.1`.
 - Simulator-Builds sind keine auf iPhones installierbaren TestFlight-Builds. Ein unsigniertes Gerätearchiv ist ebenfalls noch kein hochladbarer TestFlight-Build.
 
