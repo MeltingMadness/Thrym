@@ -56,7 +56,8 @@ class AchievementsViewModelTest {
         Dispatchers.setMain(testDispatcher)
         workoutRepo = FakeWorkoutRepository()
         statisticsRepo = FakeStatisticsRepository()
-        preferencesRepo = FakeAppPreferencesRepository()
+        // Spielelemente sind ab Werk aus; die meisten Tests hier pruefen sie eingeschaltet.
+        preferencesRepo = FakeAppPreferencesRepository(AppPreferences(gamificationEnabled = true))
         gamificationRepo = FakeGamificationRepository(state = stateWith(xp = 2_300L))
     }
 

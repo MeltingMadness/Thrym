@@ -136,6 +136,8 @@ class NavigationSmokeTest {
             GlobalContext.get().get<ThrymDatabase>().clearAllTables()
             ApplicationProvider.getApplicationContext<Context>()
                 .appPreferencesDataStore.edit { it.clear() }
+            // Die Spielelemente sind ab Werk aus; die Tests hier pruefen Level-Karte und Feier.
+            GlobalContext.get().get<AppPreferencesRepository>().updateGamificationEnabled(true)
             ApplicationProvider.getApplicationContext<Context>()
                 .onboardingDataStore.edit { it.clear() }
         }

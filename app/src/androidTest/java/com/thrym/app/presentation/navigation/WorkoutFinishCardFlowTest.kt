@@ -51,6 +51,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
+import com.thrym.app.domain.repository.AppPreferencesRepository
 
 /**
  * Logging the last planned set scrolls the list to "Training beenden" at its end and announces
@@ -86,6 +87,8 @@ class WorkoutFinishCardFlowTest {
         runBlocking {
             GlobalContext.get().get<ThrymDatabase>().clearAllTables()
             ApplicationProvider.getApplicationContext<Context>().appPreferencesDataStore.edit { it.clear() }
+            // Game elements are off by default; this flow goes through the celebration.
+            GlobalContext.get().get<AppPreferencesRepository>().updateGamificationEnabled(true)
         }
         automation.setOnAccessibilityEventListener { event ->
             if (event.eventType == ANNOUNCEMENT) announcements += event.text.joinToString("")

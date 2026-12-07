@@ -742,6 +742,7 @@ class ActiveWorkoutViewModelTest {
 
     @Test
     fun `loadCompletionRecords holt die Feier des Trainings nur einmal`() = runTest {
+        prefsRepo.updateGamificationEnabled(true)
         val gamification = com.thrym.app.fakes.FakeGamificationRepository(celebration = celebrationOf(100L))
         val vm = createViewModel(gamification = gamification)
         vm.logSet(exerciseId = testExercise.id, reps = 10, weightKg = 100.0)
