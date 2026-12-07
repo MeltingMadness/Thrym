@@ -115,7 +115,7 @@ data class AppPreferences(
     /** Applies the coach's increases to the plan after a workout ([com.thrym.shared.progression.ProgressionAutoApply]). */
     val autoApplyProgression: Boolean = false,
     /** Shows level, XP and the celebration after a workout; the XP keep counting when it is off. */
-    val gamificationEnabled: Boolean = true
+    val gamificationEnabled: Boolean = false
 ) {
     /** Goal of the week starting at [weekStartEpochDay]. */
     fun weeklyGoalFor(weekStartEpochDay: Long): Int = WeeklyGoalRules.goalFor(weeklyGoalHistory, weekStartEpochDay)

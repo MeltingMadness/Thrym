@@ -58,6 +58,8 @@ class ApprovedWorkoutFlowTest {
         runBlocking {
             GlobalContext.get().get<ThrymDatabase>().clearAllTables()
             ApplicationProvider.getApplicationContext<Context>().appPreferencesDataStore.edit { it.clear() }
+            // Spielelemente sind ab Werk aus; der Ablauf hier geht durch die Feier.
+            GlobalContext.get().get<AppPreferencesRepository>().updateGamificationEnabled(true)
         }
     }
     @Test fun logPartialWorkoutReviewAndApplyOnlyPerformedSets() {

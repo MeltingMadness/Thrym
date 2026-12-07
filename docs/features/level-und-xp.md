@@ -38,7 +38,7 @@ Die Regeln liegen in `:shared` (`shared/src/commonMain/kotlin/com/thrym/shared/g
 
   Die Regeln für Kapitelstand und XP je Quelle stehen in `HeroJourney` (`:shared`). Android: `AchievementsView.kt` und `AchievementsViewModel.kt` in `feature/history`, Sprung über `openAchievements` in `TopLevelNavigation.kt`. iOS: `IOSHistoryAchievements.swift`, Sprung über `IOSTrainingStore.showAchievements()`.
 - **Feier:** Schritt „Erfahrung“ mit „+245 XP“, Balken und Aufschlüsselung. Beim Aufstieg folgt „Neue Stufe“, „Neues Kapitel“ (mit der Szene des Kapitels und der Tiefe des Hammers) oder „Weitere Tat“, mit Konfetti und Erfolgs-Haptik. Details in [`../design-system.md`](../design-system.md).
-- **Einstellungen:** Abschnitt „Erfolge“ mit „Spielelemente anzeigen“ (Standard an). Aus verschwinden Level-Karte, der Umschalter im Verlauf mit den Erfolgen und die Feier; die XP zählen weiter, die Rekord-Marker im Training bleiben. Es gibt keinen Eintrag im Backup; die Einstellungen sind wie immer nicht Teil davon.
+- **Einstellungen:** Abschnitt „Erfolge“ mit „Spielelemente anzeigen“ (Standard aus, auch nach einer Neuinstallation). Aus verschwinden Level-Karte, der Umschalter im Verlauf mit den Erfolgen und die Feier; die XP zählen weiter, die Rekord-Marker im Training bleiben. Es gibt keinen Eintrag im Backup; die Einstellungen sind wie immer nicht Teil davon.
 
 ## Schon gefeiert
 

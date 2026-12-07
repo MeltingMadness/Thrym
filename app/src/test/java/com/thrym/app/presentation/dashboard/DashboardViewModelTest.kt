@@ -1561,6 +1561,7 @@ class DashboardViewModelTest {
             state = com.thrym.shared.gamification.GamificationState(400L, progress, emptyList())
         )
 
+        preferencesRepo.updateGamificationEnabled(true)
         val on = createViewModel(gamification = gamification)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(progress, on.uiState.value.level)

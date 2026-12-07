@@ -569,7 +569,7 @@ struct SettingsFormState {
         weeklyGoalEnabled: Bool = true,
         weeklyGoalHistory: String = "",
         autoApplyProgression: Bool = false,
-        gamificationEnabled: Bool = true,
+        gamificationEnabled: Bool = false,
         plateCalculatorEnabled: Bool,
         availablePlates: [Double],
         barbellWeightKg: Double,

@@ -92,7 +92,7 @@ class AppPreferencesRepositoryImpl(
             weeklyGoalEnabled = prefs[AppPreferenceKeys.WEEKLY_GOAL_ENABLED] ?: true,
             weeklyGoalHistory = WeeklyGoalRules.decode(prefs.stringOrNull(AppPreferenceKeys.WEEKLY_GOAL_HISTORY)),
             autoApplyProgression = prefs[AppPreferenceKeys.AUTO_APPLY_PROGRESSION] ?: false,
-            gamificationEnabled = prefs[AppPreferenceKeys.GAMIFICATION_ENABLED] ?: true
+            gamificationEnabled = prefs[AppPreferenceKeys.GAMIFICATION_ENABLED] ?: false
         )
     }
 
