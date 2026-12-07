@@ -1,6 +1,17 @@
 # Thrym über TestFlight testen
 
-Stand der Verteilung: Es wurde noch kein Build über TestFlight verteilt. Voraussetzung ist eine aktive Mitgliedschaft im Apple Developer Program mit eingetragenem Team und gültigem Signierzertifikat. Unter der früheren Bundle-ID `com.ironlog.ios` wurde nie ein Build hochgeladen, es gibt also keinen App-Eintrag, der weitergeführt werden müsste.
+Stand der Verteilung: Seit 2026-12-07 gibt es in App Store Connect den App-Eintrag „Thrym“ (Bundle-ID `com.thrym.ios`, SKU `thrym-ios`, Primärsprache Deutsch). Der erste Build 1.5.0 (4) ist hochgeladen. Die interne Testgruppe „Intern“ bekommt neue Builds automatisch; externe Tester gibt es noch nicht. Unter der früheren Bundle-ID `com.ironlog.ios` wurde nie ein Build hochgeladen.
+
+## Weitere Builds hochladen
+
+Voraussetzung: In Xcode → Settings → Apple Accounts ist das Konto des bezahlten Teams angemeldet, und `iosApp/Local.xcconfig` setzt nur `DEVELOPMENT_TEAM` (kein `THRYM_BUNDLE_ID`).
+
+1. `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist` erhöhen. Jeder Upload braucht eine höhere Build-Nummer.
+2. Archivieren, mit `JAVA_HOME` auf JDK 17:
+   `xcodebuild archive -project iosApp/ThrymIOS.xcodeproj -scheme ThrymIOS -configuration Release -destination 'generic/platform=iOS' -archivePath <pfad>/Thrym.xcarchive -allowProvisioningUpdates`
+3. Hochladen mit einer `ExportOptions.plist` mit `method` `app-store-connect`, `destination` `upload`, `teamID` und `signingStyle` `automatic`:
+   `xcodebuild -exportArchive -archivePath <pfad>/Thrym.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath <pfad>/upload -allowProvisioningUpdates`
+4. Apple verarbeitet den Build in etwa 10 bis 30 Minuten. Danach erscheint er für die Gruppe „Intern“ in der TestFlight-App.
 
 ## Bereits vorbereitete App
 
@@ -8,10 +19,11 @@ Stand der Verteilung: Es wurde noch kein Build über TestFlight verteilt. Voraus
 - Mindestversion: iOS 17; native SwiftUI-App mit gemeinsamem Kotlin-Kern.
 - Version und Build: `CFBundleShortVersionString` und `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist`. Jeder Upload braucht eine höhere Build-Nummer als der vorige.
 - Sprachen: Englisch und Deutsch.
+- Export-Compliance: `ITSAppUsesNonExemptEncryption` ist in `Info.plist` auf `false` gesetzt. Thrym nutzt keine eigene Verschlüsselung, nur die von iOS; App Store Connect fragt deshalb nicht bei jedem Build nach.
 - Privacy-Manifest (`iosApp/ThrymIOS/PrivacyInfo.xcprivacy`) beschreibt app-eigene UserDefaults für Einstellungen und Timer mit `CA92.1`.
 - Simulator-Builds sind keine auf iPhones installierbaren TestFlight-Builds. Ein unsigniertes Gerätearchiv ist ebenfalls noch kein hochladbarer TestFlight-Build.
 
-## Ersten TestFlight-Build hochladen
+## Ersten TestFlight-Build hochladen (erledigt, zum Nachlesen)
 
 1. Den zugehörigen Apple-Account in Xcode → Settings → Accounts anmelden und die Team-ID notieren.
 2. `iosApp/Local.xcconfig` aus `iosApp/Local.xcconfig.example` anlegen (git-ignoriert) und dort `DEVELOPMENT_TEAM` setzen. `THRYM_BUNDLE_ID` für die offizielle App nicht überschreiben, damit `com.thrym.ios` aus `Signing.xcconfig` gilt. Die Team-ID gehört nicht ins Repository.
