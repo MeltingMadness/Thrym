@@ -234,7 +234,8 @@ class WorkoutRepositoryImplTest {
                 planId = 3L,
                 exerciseId = 7L,
                 orderIndex = 0,
-                targetWeightKg = 100.0
+                targetWeightKg = 100.0,
+                restSeconds = 150
             ),
             PlanExerciseEntity(
                 id = 12L,
@@ -251,6 +252,8 @@ class WorkoutRepositoryImplTest {
         assertEquals(2, insertedTargets.captured.size)
         assertEquals(listOf(0, 1), insertedTargets.captured.map { it.orderIndex })
         assertEquals(listOf(100.0, 80.0), insertedTargets.captured.map { it.target.weightKg })
+        // The plan's own rest time is frozen with the snapshot; null keeps the global setting.
+        assertEquals(listOf(150, null), insertedTargets.captured.map { it.restSeconds })
         assertTrue(insertedTargets.captured.all { it.sessionId == sessionId && it.planId == 3L })
     }
 

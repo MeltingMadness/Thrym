@@ -106,8 +106,10 @@ class BackupLifecycleRoundTripTest {
             assertTrue("export must contain skip", payload.metaPlanSkips.any { it.id == SKIP_ID })
             assertTrue("export must contain targets", payload.workoutPlanTargets.any { it.id == TARGET_ID })
             assertTrue("export must contain suggestions", payload.progressionSuggestions.any { it.id == SUGGESTION_ID })
-            assertEquals(15, payload.schemaVersion)
+            assertEquals(16, payload.schemaVersion)
             assertEquals(2, payload.planExercises.single().progression.successThreshold)
+            assertEquals(150, payload.planExercises.single().restSeconds)
+            assertEquals(150, payload.workoutPlanTargets.single().restSeconds)
             assertTrue(payload.workoutSets.any { it.setType == "FAILURE" })
             assertTrue(payload.workoutSets.any { it.setType == "BACKOFF" })
 
@@ -116,7 +118,7 @@ class BackupLifecycleRoundTripTest {
 
             val preview = harness.repository.previewImport(MEMORY_URI)
             assertTrue("preview must validate", preview.isValid)
-            assertEquals(15, preview.schemaVersion)
+            assertEquals(16, preview.schemaVersion)
             assertEquals(sha256Hex(exported), preview.sha256)
             assertPreviewCounts(preview, payload)
 
@@ -281,7 +283,7 @@ class BackupLifecycleRoundTripTest {
     }
 
     private fun openRawConnection(dbName: String): SupportSQLiteOpenHelper {
-        val callback = object : SupportSQLiteOpenHelper.Callback(15) {
+        val callback = object : SupportSQLiteOpenHelper.Callback(16) {
             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
 
             override fun onUpgrade(
@@ -428,7 +430,8 @@ class BackupLifecycleRoundTripTest {
                     targetSets = 3,
                     targetReps = 6,
                     targetWeightKg = 120.0,
-                    progression = progressionConfigColumns()
+                    progression = progressionConfigColumns(),
+                    restSeconds = 150
                 )
             )
             progressionDao.replaceAllTargets(
@@ -441,7 +444,8 @@ class BackupLifecycleRoundTripTest {
                         orderIndex = 0,
                         supersetGroupId = 7,
                         target = ProgressionTargetColumns(sets = 3, reps = 6, weightKg = 120.0),
-                        progression = progressionConfigColumns()
+                        progression = progressionConfigColumns(),
+                        restSeconds = 150
                     )
                 )
             )
@@ -713,7 +717,8 @@ private fun PlanExerciseEntity.toBackup() = BackupPlanExercise(
     targetSets = targetSets,
     targetReps = targetReps,
     targetWeightKg = targetWeightKg,
-    progression = progression.toBackup()
+    progression = progression.toBackup(),
+    restSeconds = restSeconds
 )
 
 private fun ProgressionConfigColumns.toBackup() = BackupProgressionConfig(
@@ -746,7 +751,8 @@ private fun WorkoutPlanTargetEntity.toBackup() = BackupWorkoutPlanTarget(
     orderIndex = orderIndex,
     supersetGroupId = supersetGroupId,
     target = target.toBackup(),
-    progression = progression.toBackup()
+    progression = progression.toBackup(),
+    restSeconds = restSeconds
 )
 
 private fun ProgressionSuggestionEntity.toBackup() = BackupProgressionSuggestion(

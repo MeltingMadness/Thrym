@@ -37,7 +37,9 @@ data class PlanExerciseEntity(
     @androidx.room.ColumnInfo(defaultValue = "'[]'")
     val setTargetsJson: String = "[]",
     @Embedded(prefix = "progression")
-    val progression: ProgressionConfigColumns = ProgressionConfigColumns()
+    val progression: ProgressionConfigColumns = ProgressionConfigColumns(),
+    /** Rest time for all work sets in seconds; `null` uses the global setting (DB v16+). */
+    val restSeconds: Int? = null
 ) {
     fun toDomain(): PlanExercise = PlanExercise(
         id = id,
@@ -48,7 +50,8 @@ data class PlanExerciseEntity(
         targetReps = targetReps,
         targetWeightKg = targetWeightKg,
         progressionConfig = progression.toDomain(),
-        setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson)
+        setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson),
+        restSeconds = restSeconds
     )
 
     companion object {
@@ -63,7 +66,8 @@ data class PlanExerciseEntity(
                 targetReps = exercise.targetReps,
                 targetWeightKg = exercise.targetWeightKg,
                 progression = ProgressionConfigColumns.fromDomain(exercise.progressionConfig),
-                setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(exercise.setTargets)
+                setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(exercise.setTargets),
+                restSeconds = exercise.restSeconds
             )
     }
 }

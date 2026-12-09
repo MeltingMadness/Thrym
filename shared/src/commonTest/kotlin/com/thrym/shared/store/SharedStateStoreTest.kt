@@ -711,6 +711,52 @@ class SharedStateStoreTest {
     }
 
     @Test
+    fun planRestTimeIsSavedSnapshottedAndSurvivesReloadAndApply() = runTest {
+        val persistence = MemoryPersistence()
+        val store = newStore(persistence)
+        val second = store.saveExercise(exercise.copy(id = 0L, name = "Rows", isCustom = true))
+        val planId = store.saveTrainingPlan(BackupTrainingPlan(0, "Push", 0), listOf(
+            BackupPlanExercise(0, 0, exercise.id, 0, supersetGroupId = 1, targetSets = 2, targetReps = 8, targetWeightKg = 60.0, restSeconds = 150),
+            BackupPlanExercise(0, 0, second, 1, supersetGroupId = 1, targetSets = 2, targetReps = 8, targetWeightKg = 40.0)))
+        assertEquals(listOf(150, null), store.snapshot().planExercises.map { it.restSeconds })
+
+        // Each superset member keeps its own value in the frozen snapshot.
+        val sessionId = store.startWorkout("Push", planId)
+        assertEquals(listOf(150, null), store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }.map { it.restSeconds })
+
+        // Changing the plan later does not change the running workout.
+        val plan = store.snapshot().trainingPlans.single()
+        store.saveTrainingPlan(plan, store.snapshot().planExercises.sortedBy { it.orderIndex }.map { it.copy(restSeconds = 60) })
+        assertEquals(listOf(150, null), store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }.map { it.restSeconds })
+
+        // Applying performed sets rewrites the targets but keeps the plan's rest time.
+        val target = store.snapshot().workoutPlanTargets.single { it.orderIndex == 0 }
+        store.saveTrainingPlan(plan, store.snapshot().planExercises.sortedBy { it.orderIndex }.mapIndexed { index, row ->
+            row.copy(restSeconds = if (index == 0) 150 else null)
+        })
+        store.addSet(BackupWorkoutSet(0, sessionId, exercise.id, 1, 10, 60.0, setType = "NORMAL", completedAt = 1000, planTargetSnapshotId = target.id))
+        store.finishWorkout(sessionId)
+        store.applyPerformedSetTargets(sessionId)
+        val applied = store.snapshot().planExercises.single { it.orderIndex == 0 }
+        assertEquals(10, applied.setTargets.first().reps)
+        assertEquals(150, applied.restSeconds)
+
+        assertEquals(store.snapshot(), newStore(MemoryPersistence(persistence.value)).snapshot())
+    }
+
+    @Test
+    fun planRestTimeOutsideTheEditorRangeIsRejected() = runTest {
+        val store = newStore(MemoryPersistence())
+        listOf(0, 10, 601).forEach { seconds ->
+            assertFailsWith<IllegalArgumentException>("rest $seconds") {
+                store.saveTrainingPlan(BackupTrainingPlan(0, "Push", 0), listOf(
+                    BackupPlanExercise(0, 0, exercise.id, 0, targetSets = 3, targetReps = 8, targetWeightKg = 60.0, restSeconds = seconds)))
+            }
+        }
+        assertTrue(store.snapshot().trainingPlans.isEmpty())
+    }
+
+    @Test
     fun individualTargetsRejectStalePlanAndActiveSession() = runTest {
         val store = newStore(MemoryPersistence())
         val planId = store.saveTrainingPlan(BackupTrainingPlan(0, "Push", 0), listOf(

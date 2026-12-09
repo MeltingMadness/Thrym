@@ -44,7 +44,7 @@ import com.thrym.app.data.seed.ExerciseSeedData
         ProgressionSuggestionEntity::class,
         ReadinessDataEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class ThrymDatabase : RoomDatabase() {
@@ -426,6 +426,23 @@ abstract class ThrymDatabase : RoomDatabase() {
         @VisibleForTesting
         fun migration14To15ForTests(): Migration = MIGRATION_14_15
 
+        /**
+         * Migration 15 -> 16.
+         *
+         * Adds the optional per-exercise rest time to live plans and to the
+         * session snapshots. Both columns are nullable without a default, so
+         * every existing row keeps using the global rest setting.
+         */
+        private val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `plan_exercises` ADD COLUMN `restSeconds` INTEGER")
+                db.execSQL("ALTER TABLE `workout_plan_targets` ADD COLUMN `restSeconds` INTEGER")
+            }
+        }
+
+        @VisibleForTesting
+        fun migration15To16ForTests(): Migration = MIGRATION_15_16
+
         private val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `workout_sessions` ADD COLUMN `isDeload` INTEGER")
@@ -636,7 +653,8 @@ abstract class ThrymDatabase : RoomDatabase() {
                     MIGRATION_11_12,
                     MIGRATION_12_13,
                     MIGRATION_13_14,
-                    MIGRATION_14_15
+                    MIGRATION_14_15,
+                    MIGRATION_15_16
                 )
                 .addCallback(SeedCallback())
                 .build()
