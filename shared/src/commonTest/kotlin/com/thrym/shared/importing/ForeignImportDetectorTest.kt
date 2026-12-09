@@ -1,5 +1,6 @@
 package com.thrym.shared.importing
 
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,10 +82,19 @@ class ForeignImportDetectorTest {
 
     @Test
     fun parseUsesTheTimeZoneOnlyForBoostcamp() {
-        val result = ForeignImport.parse(ForeignImportFixtures.BOOSTCAMP_JSON.encodeToByteArray(), TimeZone.UTC)
+        val berlin = TimeZone.of("Europe/Berlin")
+        val tokyo = TimeZone.of("Asia/Tokyo")
 
-        val success = assertIs<ForeignImportResult.Success>(result)
-        assertEquals(ImportTextEncoding.UTF_8, success.encoding)
-        assertEquals(2, success.import.workouts.size)
+        val boostcamp = assertIs<ForeignImportResult.Success>(
+            ForeignImport.parse(ForeignImportFixtures.BOOSTCAMP_JSON.encodeToByteArray(), berlin),
+        )
+        assertEquals(ImportTextEncoding.UTF_8, boostcamp.encoding)
+        assertEquals(LocalDateTime(2024, 4, 1, 19, 45), boostcamp.import.workouts.first().startLocal)
+
+        val liftinBytes = ForeignImportFixtures.LIFTIN_CSV.encodeToByteArray()
+        val liftinInBerlin = assertIs<ForeignImportResult.Success>(ForeignImport.parse(liftinBytes, berlin))
+        val liftinInTokyo = assertIs<ForeignImportResult.Success>(ForeignImport.parse(liftinBytes, tokyo))
+        assertEquals(LocalDateTime(2024, 1, 8, 18, 30), liftinInBerlin.import.workouts.first().startLocal)
+        assertEquals(liftinInBerlin.import, liftinInTokyo.import)
     }
 }

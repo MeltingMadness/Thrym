@@ -145,7 +145,8 @@ object AlphaProgressionCsvParser {
                     }
                 }
 
-                filled.size == 1 && EXERCISE_TITLE.matches(filled[0]) && fields.size <= 2 -> {
+                // Spreadsheets pad rows to the width of the used range, so `"1. Squat";;` is an exercise too.
+                filled.size == 1 && first.isNotEmpty() && EXERCISE_TITLE.matches(first) -> {
                     val current = workout
                     if (current == null) {
                         warnings += ImportWarning(ImportWarningReason.ROW_OUTSIDE_WORKOUT, lineNumber, rawLine)
@@ -157,7 +158,13 @@ object AlphaProgressionCsvParser {
                     }
                 }
 
-                else -> warnings += ImportWarning(ImportWarningReason.UNKNOWN_LINE, lineNumber, rawLine)
+                else -> {
+                    warnings += ImportWarning(ImportWarningReason.UNKNOWN_LINE, lineNumber, rawLine)
+                    // The line may have been the head of another exercise. Its sets must not land on
+                    // the previous one, so they are reported as outside an exercise instead.
+                    exerciseOpen = false
+                    columns = null
+                }
             }
         }
         closeWorkout()

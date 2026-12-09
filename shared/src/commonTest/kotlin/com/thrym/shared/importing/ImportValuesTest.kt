@@ -33,7 +33,6 @@ class ImportValuesTest {
             "2026-03-14 17:45 Uhr",
             "14.03.2026 17:45",
             "14.03.2026 17:45 Uhr",
-            "3/14/2026 5:45 PM",
         ).forEach { assertEquals(expected, ImportValues.localDateTime(it), it) }
         assertEquals(LocalDateTime(2026, 2, 5, 0, 5), ImportValues.localDateTime("2026-02-05 12:05 am"))
         assertEquals(LocalDateTime(2026, 3, 1, 12, 10), ImportValues.localDateTime("2026-03-01 12:10 pm"))
@@ -48,6 +47,8 @@ class ImportValuesTest {
             "2026-04-02 25:00",
             "2026-04-02",
             "2026-04-02 10:00 +02:00",
+            "3/14/2026 5:45 PM",
+            "05/03/2026 18:10",
             "yesterday",
         ).forEach { assertNull(ImportValues.localDateTime(it), it) }
     }

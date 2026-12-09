@@ -42,18 +42,16 @@ internal object ImportValues {
         Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+|,\s*)(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(.*)$""")
     private val GERMAN_DATE_TIME =
         Regex("""^(\d{1,2})\.(\d{1,2})\.(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(.*)$""")
-    private val US_DATE_TIME =
-        Regex("""^(\d{1,2})/(\d{1,2})/(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(.*)$""")
 
     /**
      * A local date and time as the exports write it:
      * - `2025-08-12 09:50` (Liftin), also with seconds or `T`
      * - `2026-03-14 5:45 pm`, `2025-03-10 07:05 Uhr` (Alpha Progression in English and German)
      * - `14.03.2026 17:45`, optionally with ` Uhr`
-     * - `3/14/2026 5:45 PM` (US order: month first)
      *
      * Returns null for impossible values (30 February, 16:41 pm) and for anything else, including
-     * a time zone suffix.
+     * a time zone suffix. Dates with slashes are refused: no export writes them, and `05/03/2026`
+     * is 3 May in the US but 5 March in the UK, so guessing would misdate workouts silently.
      */
     fun localDateTime(text: String): LocalDateTime? {
         val trimmed = text.trim()
@@ -63,10 +61,6 @@ internal object ImportValues {
         }
         GERMAN_DATE_TIME.matchEntire(trimmed)?.let { match ->
             val (day, month, year) = match.destructured
-            return build(year, month, day, match.groupValues[4], match.groupValues[5], match.groupValues[6], match.groupValues[7])
-        }
-        US_DATE_TIME.matchEntire(trimmed)?.let { match ->
-            val (month, day, year) = match.destructured
             return build(year, month, day, match.groupValues[4], match.groupValues[5], match.groupValues[6], match.groupValues[7])
         }
         return null

@@ -129,6 +129,50 @@ class AlphaProgressionCsvParserTest {
     }
 
     @Test
+    fun readsExerciseLinesPaddedByASpreadsheet() {
+        val csv = """
+            "Legs · Standalone workout";"2024-06-01 10:00";"40 min";
+            "1. Squat · Barbell · 5 reps";;
+            #;KG;REPS
+            1;100;5
+            "2. Lunge · Dumbbells";;
+            1;20;10
+        """.trimIndent()
+
+        val parsed = AlphaProgressionCsvParser.parse(csv)
+
+        assertEquals(emptyList(), parsed.warnings)
+        val exercises = parsed.workouts.single().exercises
+        assertEquals(listOf("Squat", "Lunge"), exercises.map { it.name })
+        assertEquals(listOf(100.0, 20.0), exercises.map { it.sets.single().weightKg })
+    }
+
+    @Test
+    fun setsAfterAnUnreadableLineDoNotLandOnThePreviousExercise() {
+        val csv = """
+            "Legs · Standalone workout";"2024-06-01 10:00";"40 min"
+            "1. Squat · Barbell"
+            #;KG;REPS
+            1;100;5
+            "1a. Lunge · Dumbbells";"note";"x"
+            1;20;10
+            "3. Leg Curl · Machine"
+            1;30;12
+        """.trimIndent()
+
+        val parsed = AlphaProgressionCsvParser.parse(csv)
+
+        val exercises = parsed.workouts.single().exercises
+        assertEquals(listOf("Squat", "Leg Curl"), exercises.map { it.name })
+        assertEquals(listOf(listOf(100.0), listOf(30.0)), exercises.map { ex -> ex.sets.map { it.weightKg } })
+        assertEquals(
+            listOf(ImportWarningReason.UNKNOWN_LINE, ImportWarningReason.ROW_OUTSIDE_WORKOUT),
+            parsed.warnings.map { it.reason },
+        )
+        assertEquals(listOf(5, 6), parsed.warnings.map { it.line })
+    }
+
+    @Test
     fun aWorkoutWhoseTitleIsANumberIsStillAWorkout() {
         val csv = """
             "5";"2024-06-01 10:00";"40 min"
