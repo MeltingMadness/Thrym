@@ -3,6 +3,7 @@ package com.thrym.shared.importing
 import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
 import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.model.MuscleGroupOrder
 import com.thrym.shared.store.DefaultExerciseCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -161,12 +162,44 @@ class ExerciseMatcherTest {
     }
 
     @Test
-    fun guessPrefersFinerMuscleGroupsOnlyWhenTheyExist() {
-        // A squat prefers QUADRIZEPS and falls back to BEINE while that group does not exist.
-        val legs = if (MuscleGroup.entries.any { it.name == "QUADRIZEPS" }) "QUADRIZEPS" else "BEINE"
-        assertEquals(legs, ExerciseMatcher.guessMuscleByKeyword("Pistol Squat"))
+    fun guessUsesTheSplitLegGroups() {
+        assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Pistol Squat"))
+        assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Sissy Kniebeuge"))
+        assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Nordic Curl"))
+        assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Single Leg Romanian Deadlift"))
+        assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Kreuzheben mit gestreckten Beinen"))
+        assertEquals("RUECKEN", ExerciseMatcher.guessMuscleByKeyword("Deficit Deadlift"))
         assertEquals("CORE", ExerciseMatcher.guessMuscleByKeyword("Ab-Crunch an der Maschine"))
         assertEquals("RUECKEN", ExerciseMatcher.guessMuscleByKeyword("Jefferson Curl"))
+    }
+
+    @Test
+    fun guessesOnlyOfferSelectableGroups() {
+        val names = listOf("Pistol Squat", "Nordic Curl", "Leg Press Machine", "Hamstring Curl", "Wall Sit Lunge")
+        names.forEach { name ->
+            val group = assertNotNull(ExerciseMatcher.guessMuscleByKeyword(name), name)
+            assertTrue(MuscleGroupOrder.isSelectableCode(group), "$name → $group")
+        }
+    }
+
+    @Test
+    fun newExerciseNeverBorrowsTheLegacyLegGroup() {
+        // An older custom exercise still has BEINE; a similar new one gets QUADRIZEPS instead.
+        val legacy = BackupExercise(600, "Sissy Maschine Spezial", "BEINE", "BEINE,GESAESS", "MASCHINE", isCustom = true)
+        val withLegacy = ExerciseMatcher(catalog + legacy, ForeignImportFormat.LIFTIN_CSV)
+        val proposal = withLegacy.proposeNewExercise("Sissy Maschine Spezial 2")
+        assertEquals("QUADRIZEPS", proposal.primaryMuscleGroup)
+        val assisted = withLegacy.proposeNewExercise("Sissy Maschine Spezial", isAssisted = true)
+        assertEquals("QUADRIZEPS", assisted.primaryMuscleGroup)
+        assertEquals(listOf("GESAESS"), assisted.secondaryMuscleGroups)
+    }
+
+    @Test
+    fun selectableMuscleMapsTheLegacyGroup() {
+        assertEquals("QUADRIZEPS", ExerciseMatcher.selectableMuscle("BEINE"))
+        assertEquals("BEINBIZEPS", ExerciseMatcher.selectableMuscle(" beinbizeps "))
+        assertEquals(null, ExerciseMatcher.selectableMuscle("NOPE"))
+        MuscleGroupOrder.SELECTABLE.forEach { assertEquals(it.name, ExerciseMatcher.selectableMuscle(it.name)) }
     }
 
     @Test

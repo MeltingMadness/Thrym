@@ -129,6 +129,7 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Calf Raise", "Wadenheben stehend (Maschine)", isCertain = false),
         ForeignExerciseAlias("Standing Calf Raise", "Wadenheben stehend (Maschine)"),
         ForeignExerciseAlias("Ab Rollout", "Ab-Roller"),
+        ForeignExerciseAlias("Anti-Rotation Press", "Pallof Press"),
         ForeignExerciseAlias("Wrist Curls", "Unterarmcurls"),
     )
 

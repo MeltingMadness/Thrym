@@ -3,6 +3,7 @@ package com.thrym.shared.importing
 import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
 import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.model.MuscleGroupOrder
 
 /** How sure the import is that a foreign exercise is the proposed Thrym exercise. */
 enum class ExerciseMatchConfidence {
@@ -158,10 +159,14 @@ class ExerciseMatcher(
     private fun assistedNewExercise(name: String): ExerciseImportTarget.NewExercise {
         val baseName = ExerciseNameNormalizer.normalize(stripAssistWords(name))
         val best = bestCandidate(baseName)?.takeIf { it.second >= GUESS_THRESHOLD }?.first?.exercise
+        val primary = best?.primaryMuscleGroup?.let(::selectableMuscle) ?: guessMuscle(name)
         return ExerciseImportTarget.NewExercise(
             name = name,
-            primaryMuscleGroup = best?.primaryMuscleGroup ?: guessMuscle(name),
-            secondaryMuscleGroups = best?.secondaryMuscleGroups.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() },
+            primaryMuscleGroup = primary,
+            secondaryMuscleGroups = best?.secondaryMuscleGroups.orEmpty().split(',')
+                .mapNotNull(::selectableMuscle)
+                .filter { it != primary }
+                .distinct(),
             category = best?.category ?: "EIGENGEWICHT",
         )
     }
@@ -181,7 +186,9 @@ class ExerciseMatcher(
         val ownEquipment = normalized.equipment.firstOrNull()
         return ExerciseImportTarget.NewExercise(
             name = name,
-            primaryMuscleGroup = guessMuscleByKeyword(name) ?: similar?.primaryMuscleGroup ?: FALLBACK_MUSCLE,
+            primaryMuscleGroup = guessMuscleByKeyword(name)
+                ?: similar?.primaryMuscleGroup?.let(::selectableMuscle)
+                ?: FALLBACK_MUSCLE,
             category = ownEquipment?.let(ImportEquipment::categoryOf) ?: similar?.category ?: FALLBACK_CATEGORY,
         )
     }
@@ -210,23 +217,26 @@ class ExerciseMatcher(
         )
 
         /**
-         * Muscle groups by keyword, first rule wins. Each rule lists stored keys in order of
-         * preference; the first one that exists in [MuscleGroup] is taken, so a finer group can
-         * come first and an older one stays the fallback.
+         * Muscle groups by keyword, first rule wins. Every group is one the editors offer for a
+         * new choice ([MuscleGroupOrder.SELECTABLE_CODES]); the legacy BEINE never appears here.
+         * Hamstring-dominant hinges come before the general deadlift rule.
          */
-        private val muscleKeywords: List<Pair<List<String>, List<String>>> = listOf(
-            listOf("beinbeuger", "leg curl", "hamstring", "nordic") to listOf("BEINBIZEPS", "BEINE"),
-            listOf("jefferson", "ruckenstreck", "hyperext", "back extension", "good morning") to listOf("RUECKEN"),
-            listOf("wade", "waden", "calf") to listOf("WADEN"),
-            listOf("crunch", "bauch", "sit up", "situp", "plank", "twist", "leg raise", "beinheben", "ab wheel", "rollout") to listOf("CORE"),
-            listOf("hip thrust", "glute", "gesass", "abduktion", "abduction", "huftstoss") to listOf("GESAESS"),
-            listOf("trizeps", "triceps", "tricep", "pushdown", "french press", "skull", "dip") to listOf("TRIZEPS"),
-            listOf("unterarm", "wrist", "forearm") to listOf("UNTERARME"),
-            listOf("curl", "bizeps", "biceps", "bicep") to listOf("BIZEPS"),
-            listOf("seitheben", "lateral", "schulter", "shoulder", "overhead", "military", "arnold", "frontheben", "front raise", "reverse fly", "rear delt", "face pull") to listOf("SCHULTERN"),
-            listOf("kniebeug", "squat", "beinpresse", "leg press", "ausfallschritt", "lunge", "beinstreck", "leg extension", "hackenschmidt") to listOf("QUADRIZEPS", "BEINE"),
-            listOf("kreuzheben", "deadlift", "rudern", "row", "latzug", "pulldown", "klimmzug", "pull up", "pullup", "chin", "rucken", "back") to listOf("RUECKEN"),
-            listOf("bank", "bench", "brust", "chest", "fly", "fliegende", "butterfly", "pec", "push up", "pushup", "liegestutz") to listOf("BRUST"),
+        private val muscleKeywords: List<Pair<List<String>, String>> = listOf(
+            listOf(
+                "beinbeuger", "leg curl", "hamstring", "nordic", "rumanisch", "romanian", "rdl",
+                "stiff leg", "gestreckt",
+            ) to "BEINBIZEPS",
+            listOf("jefferson", "ruckenstreck", "hyperext", "back extension", "good morning") to "RUECKEN",
+            listOf("wade", "waden", "calf") to "WADEN",
+            listOf("crunch", "bauch", "sit up", "situp", "plank", "twist", "leg raise", "beinheben", "ab wheel", "rollout") to "CORE",
+            listOf("hip thrust", "glute", "gesass", "abduktion", "abduction", "huftstoss") to "GESAESS",
+            listOf("trizeps", "triceps", "tricep", "pushdown", "french press", "skull", "dip") to "TRIZEPS",
+            listOf("unterarm", "wrist", "forearm") to "UNTERARME",
+            listOf("curl", "bizeps", "biceps", "bicep") to "BIZEPS",
+            listOf("seitheben", "lateral", "schulter", "shoulder", "overhead", "military", "arnold", "frontheben", "front raise", "reverse fly", "rear delt", "face pull") to "SCHULTERN",
+            listOf("kniebeug", "squat", "beinpresse", "leg press", "ausfallschritt", "lunge", "beinstreck", "leg extension", "hackenschmidt") to "QUADRIZEPS",
+            listOf("kreuzheben", "deadlift", "rudern", "row", "latzug", "pulldown", "klimmzug", "pull up", "pullup", "chin", "rucken", "back") to "RUECKEN",
+            listOf("bank", "bench", "brust", "chest", "fly", "fliegende", "butterfly", "pec", "push up", "pushup", "liegestutz") to "BRUST",
         )
 
         /** Words that mark a name itself as the assisted variant ("Klimmzug (assistiert)"). */
@@ -248,13 +258,23 @@ class ExerciseMatcher(
         /** Muscle group for a name by keyword, or null if no keyword fits. */
         internal fun guessMuscleByKeyword(name: String): String? {
             val text = ExerciseNameNormalizer.searchText(name)
-            val known = MuscleGroup.entries.map { it.name }.toSet()
-            for ((keywords, groups) in muscleKeywords) {
-                if (keywords.any { text.contains(" $it") }) {
-                    groups.firstOrNull { it in known }?.let { return it }
-                }
+            return muscleKeywords.firstOrNull { (keywords, _) -> keywords.any { text.contains(" $it") } }?.second
+        }
+
+        /**
+         * [code] as a group a new exercise may get: a selectable group stays, the legacy BEINE
+         * becomes QUADRIZEPS (most leg exercises are quad-dominant, and catalog version 3 moved
+         * most built-in leg exercises there), anything else is null. A new exercise of the import
+         * thus never starts with a group the editors no longer offer, even if it borrows the
+         * group of an older custom exercise.
+         */
+        internal fun selectableMuscle(code: String): String? {
+            val normalized = code.trim().uppercase()
+            return when {
+                MuscleGroupOrder.isSelectableCode(normalized) -> normalized
+                normalized == MuscleGroup.BEINE.name -> MuscleGroup.QUADRIZEPS.name
+                else -> null
             }
-            return null
         }
 
         private fun guessMuscle(name: String): String = guessMuscleByKeyword(name) ?: FALLBACK_MUSCLE

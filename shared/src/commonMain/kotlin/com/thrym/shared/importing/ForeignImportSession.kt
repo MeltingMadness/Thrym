@@ -459,12 +459,16 @@ class ForeignImportSession(
     }
 
     private fun sanitize(draft: ExerciseImportTarget.NewExercise): ExerciseImportTarget.NewExercise {
-        val muscles = MuscleGroup.entries.map { it.name }.toSet()
-        val primary = draft.primaryMuscleGroup.takeIf { it in muscles } ?: MuscleGroup.BRUST.name
+        // Only groups the editors offer; the legacy BEINE becomes QUADRIZEPS.
+        val primary = ExerciseMatcher.selectableMuscle(draft.primaryMuscleGroup) ?: MuscleGroup.BRUST.name
         return draft.copy(
             name = draft.name.trim(),
             primaryMuscleGroup = primary,
-            secondaryMuscleGroups = draft.secondaryMuscleGroups.filter { it in muscles && it != primary }.distinct().take(3),
+            secondaryMuscleGroups = draft.secondaryMuscleGroups
+                .mapNotNull(ExerciseMatcher::selectableMuscle)
+                .filter { it != primary }
+                .distinct()
+                .take(3),
             category = draft.category.takeIf { category -> ExerciseCategory.entries.any { it.name == category } }
                 ?: ExerciseCategory.LANGHANTEL.name,
             notes = draft.notes.trim(),

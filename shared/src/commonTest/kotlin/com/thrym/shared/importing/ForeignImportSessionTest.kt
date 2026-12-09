@@ -282,6 +282,16 @@ class ForeignImportSessionTest {
     }
 
     @Test
+    fun newExercisesNeverGetTheLegacyLegGroup() {
+        val session = ForeignImportSession(current, parsed(), zone)
+        val crunch = session.mappings.first { it.sourceName == "Ab-Crunch an der Maschine" }.key
+        val legacy = ExerciseImportTarget.NewExercise("Beinmaschine", "BEINE", "MASCHINE", listOf("BEINE", "GESAESS", "QUADRIZEPS"))
+        val created = session.merge(session.proposedTargets + (crunch to legacy), texts).payload.exercises.first { it.name == "Beinmaschine" }
+        assertEquals("QUADRIZEPS", created.primaryMuscleGroup)
+        assertEquals("GESAESS", created.secondaryMuscleGroups)
+    }
+
+    @Test
     fun newExerciseNamesMustBeFree() {
         val session = ForeignImportSession(current, parsed(), zone)
         assertEquals(NewExerciseNameProblem.EMPTY, session.newExerciseNameProblem("  "))
