@@ -729,17 +729,19 @@ class SharedStateStoreTest {
         store.saveTrainingPlan(plan, store.snapshot().planExercises.sortedBy { it.orderIndex }.map { it.copy(restSeconds = 60) })
         assertEquals(listOf(150, null), store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }.map { it.restSeconds })
 
-        // Applying performed sets rewrites the targets but keeps the plan's rest time.
+        // Applying performed sets rewrites the targets but keeps the plan's current rest time
+        // (60), not the snapshot's (150). A rest change after the start does not block applying.
         val target = store.snapshot().workoutPlanTargets.single { it.orderIndex == 0 }
         store.saveTrainingPlan(plan, store.snapshot().planExercises.sortedBy { it.orderIndex }.mapIndexed { index, row ->
-            row.copy(restSeconds = if (index == 0) 150 else null)
+            row.copy(restSeconds = if (index == 0) 60 else null)
         })
         store.addSet(BackupWorkoutSet(0, sessionId, exercise.id, 1, 10, 60.0, setType = "NORMAL", completedAt = 1000, planTargetSnapshotId = target.id))
         store.finishWorkout(sessionId)
         store.applyPerformedSetTargets(sessionId)
         val applied = store.snapshot().planExercises.single { it.orderIndex == 0 }
         assertEquals(10, applied.setTargets.first().reps)
-        assertEquals(150, applied.restSeconds)
+        assertEquals(60, applied.restSeconds)
+        assertEquals(listOf(150, null), store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }.map { it.restSeconds })
 
         assertEquals(store.snapshot(), newStore(MemoryPersistence(persistence.value)).snapshot())
     }

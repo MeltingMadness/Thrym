@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.thrym.app.presentation.theme.accentText
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.feature.plans.R as UxR
 import com.thrym.shared.plans.PlanRestTime
@@ -77,7 +78,7 @@ internal fun PlanRestTimeRow(
         Text(
             text = stringResource(UxR.string.plan_rest_label, planRestValueLabel(restSeconds, globalRest)),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.accentText
         )
     }
 }
