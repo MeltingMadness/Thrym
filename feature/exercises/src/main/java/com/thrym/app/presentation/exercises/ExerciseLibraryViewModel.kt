@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.exercises
 
+import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.app.presentation.common.exerciseName
 import com.thrym.app.presentation.common.filterAndSortByDisplayName
@@ -21,27 +22,26 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+/**
+ * The open exercise dialog: [id] is null for a new exercise. A failed save stays in
+ * [errorMessage] so the dialog can show it; a snackbar would sit behind the modal.
+ */
 data class ExerciseEditorState(
     val id: Long? = null,
-    val name: String = "",
-    val primaryMuscleGroup: MuscleGroup = MuscleGroup.BRUST,
-    val secondaryMuscleGroups: Set<MuscleGroup> = emptySet(),
-    val category: ExerciseCategory = ExerciseCategory.LANGHANTEL,
-    val notes: String = ""
+    val form: ExerciseForm = ExerciseForm(),
+    val errorMessage: String? = null,
+    val isSaving: Boolean = false
 ) {
     val isEditMode: Boolean get() = id != null
 
     companion object {
         fun fromExercise(exercise: Exercise): ExerciseEditorState = ExerciseEditorState(
             id = exercise.id,
-            name = exercise.name,
-            primaryMuscleGroup = exercise.primaryMuscleGroup,
-            secondaryMuscleGroups = exercise.secondaryMuscleGroups.toSet(),
-            category = exercise.category,
-            notes = exercise.notes
+            form = ExerciseForm.fromExercise(exercise)
         )
     }
 }
@@ -135,8 +135,9 @@ class ExerciseLibraryViewModel(
         selectedMuscleGroup.value = group
     }
 
-    fun onShowAddDialog() {
-        editor.value = ExerciseEditorState()
+    /** Opens the dialog for a new exercise; [name] prefills it, e.g. with a search term that found nothing. */
+    fun onShowAddDialog(name: String = "") {
+        editor.value = ExerciseEditorState(form = ExerciseForm.new(name))
     }
 
     fun onShowEditDialog(exercise: Exercise) {
@@ -144,8 +145,32 @@ class ExerciseLibraryViewModel(
         editor.value = ExerciseEditorState.fromExercise(exercise)
     }
 
+    fun onEditorFormChange(form: ExerciseForm) {
+        editor.update { current ->
+            // A new name may well be free: the old error no longer applies.
+            current?.copy(form = form, errorMessage = current.errorMessage.takeIf { form.name == current.form.name })
+        }
+    }
+
     fun onDismissExerciseDialog() {
+        // While a save runs the dialog stays: its result belongs to it.
+        if (editor.value?.isSaving == true) return
         editor.value = null
+    }
+
+    /** Saves the open dialog. */
+    fun onConfirmExerciseDialog() {
+        val current = editor.value ?: return
+        if (current.isSaving || !current.form.canSave) return
+        val form = current.form
+        saveCustomExercise(
+            id = current.id,
+            name = form.name.trim(),
+            primaryMuscleGroup = form.primaryMuscleGroup,
+            secondaryMuscleGroups = form.secondaryMuscleGroups.filter { it != form.primaryMuscleGroup },
+            category = form.category,
+            notes = form.notes.trim()
+        )
     }
 
     fun saveCustomExercise(
@@ -156,6 +181,10 @@ class ExerciseLibraryViewModel(
         category: ExerciseCategory,
         notes: String
     ) {
+        // The name check runs in the repository, so a second tap while the first insert is
+        // still running could create the same exercise twice.
+        if (editor.value?.isSaving == true) return
+        editor.update { it?.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
             try {
                 val payload = Exercise(
@@ -174,7 +203,13 @@ class ExerciseLibraryViewModel(
                 }
                 editor.value = null
             } catch (e: Exception) {
-                error.value = strings.get(UxR.string.exercises_save_failed, e.toUserDetail(strings))
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                val message = strings.get(UxR.string.exercises_save_failed, e.toUserDetail(strings))
+                if (editor.value != null) {
+                    editor.update { it?.copy(isSaving = false, errorMessage = message) }
+                } else {
+                    error.value = message
+                }
             }
         }
     }
