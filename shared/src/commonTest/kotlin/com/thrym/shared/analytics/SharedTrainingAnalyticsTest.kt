@@ -13,6 +13,7 @@ import com.thrym.shared.backup.DROP_SET_TYPE
 import com.thrym.shared.backup.FAILURE_SET_TYPE
 import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.WARMUP_SET_TYPE
+import com.thrym.shared.model.MuscleGroupOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -269,8 +270,54 @@ class SharedTrainingAnalyticsTest {
         assertEquals("2026-09-07", result.weekStart)
         assertEquals("2026-09-07", result.currentWeekStart)
         assertEquals(1, result.completedWorkoutCount)
-        assertEquals(10, result.volumes.size)
+        assertEquals(MuscleGroupOrder.SELECTABLE_CODES, result.volumes.map { it.muscleGroup })
         assertEquals(1.0, result.volumes.first { it.muscleGroup == "BRUST" }.weeklySets)
+    }
+
+    @Test
+    fun `muscle volume lists the split leg groups with their own landmarks`() {
+        val now = epoch("2026-09-09T12:00:00Z")
+        val payload = payload(
+            exercises = listOf(exercise(primary = "QUADRIZEPS", secondary = "GESAESS,BEINBIZEPS")),
+            sessions = listOf(session(id = 1L, start = epoch("2026-09-08T10:00:00Z"))),
+            sets = listOf(set(id = 1L, sessionId = 1L, setType = NORMAL_SET_TYPE, completedAt = epoch("2026-09-08T10:01:00Z"))),
+        )
+
+        val volumes = SharedTrainingAnalytics.summarize(payload, now, "UTC").muscleVolumes
+
+        assertEquals(
+            listOf(
+                "BRUST", "RUECKEN", "SCHULTERN", "BIZEPS", "TRIZEPS", "UNTERARME",
+                "QUADRIZEPS", "BEINBIZEPS", "GESAESS", "WADEN", "CORE",
+            ),
+            volumes.map { it.muscleGroup },
+        )
+        val quads = volumes.single { it.muscleGroup == "QUADRIZEPS" }
+        assertEquals(1.0, quads.weeklySets)
+        assertEquals(listOf(8.0, 15.0, 20.0), listOf(quads.mev, quads.mav, quads.mrv))
+        val hamstrings = volumes.single { it.muscleGroup == "BEINBIZEPS" }
+        assertEquals(0.5, hamstrings.weeklySets)
+        assertEquals(listOf(4.0, 10.0, 16.0), listOf(hamstrings.mev, hamstrings.mav, hamstrings.mrv))
+    }
+
+    @Test
+    fun `legacy BEINE gets a row only while old data adds volume`() {
+        val now = epoch("2026-09-09T12:00:00Z")
+        val legacy = payload(
+            exercises = listOf(exercise(primary = "BEINE", secondary = "GESAESS")),
+            sessions = listOf(session(id = 1L, start = epoch("2026-09-08T10:00:00Z"))),
+            sets = listOf(set(id = 1L, sessionId = 1L, setType = NORMAL_SET_TYPE, completedAt = epoch("2026-09-08T10:01:00Z"))),
+        )
+
+        val volumes = SharedTrainingAnalytics.summarize(legacy, now, "UTC").muscleVolumes
+        val previousWeek = SharedTrainingAnalytics.forWeek(legacy, "2026-08-31", now, "UTC").volumes
+
+        val legs = volumes.single { it.muscleGroup == "BEINE" }
+        assertEquals(1.0, legs.weeklySets)
+        assertEquals(listOf(10.0, 16.0, 22.0), listOf(legs.mev, legs.mav, legs.mrv))
+        // Next to the other leg groups.
+        assertEquals("BEINE", volumes[volumes.indexOfFirst { it.muscleGroup == "QUADRIZEPS" } - 1].muscleGroup)
+        assertEquals(MuscleGroupOrder.SELECTABLE_CODES, previousWeek.map { it.muscleGroup })
     }
 
     @Test

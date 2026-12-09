@@ -10,6 +10,8 @@
     <string name="muscle_group_core">Core</string>
     <string name="muscle_group_unterarme">Unterarme</string>
     <string name="muscle_group_waden">Waden</string>
+    <string name="muscle_group_quadrizeps">Quadrizeps</string>
+    <string name="muscle_group_beinbizeps">Beinbizeps</string>
 
     <string name="exercise_category_langhantel">Langhantel</string>
     <string name="exercise_category_kurzhantel">Kurzhantel</string>

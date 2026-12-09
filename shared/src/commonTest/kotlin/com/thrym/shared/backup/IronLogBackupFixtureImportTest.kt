@@ -1,5 +1,7 @@
 package com.thrym.shared.backup
 
+import com.thrym.shared.catalog.BuiltInCatalogUpgrades
+import com.thrym.shared.catalog.LEGS_BEFORE_SPLIT
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.readinessdata.SetIntention
@@ -76,9 +78,15 @@ class IronLogBackupFixtureImportTest {
 
             assertEquals(82, payload.exercises.size)
             val builtIns = payload.exercises.filterNot { it.isCustom }
-            // The fixtures hold IronLog's catalog; later built-ins are appended to the default
-            // catalog and reach imported data through BuiltInCatalogUpgrades.
-            assertEquals(DefaultExerciseCatalog.exercises().take(IRONLOG_BUILT_IN_COUNT), builtIns)
+            // The fixtures hold IronLog's catalog: the leg exercises still on BEINE. Later
+            // built-ins and the split into QUADRIZEPS/BEINBIZEPS reach imported data through
+            // BuiltInCatalogUpgrades, which turns these rows into the current catalog.
+            assertEquals(ironLogCatalog(), builtIns)
+            assertEquals(
+                DefaultExerciseCatalog.exercises().take(IRONLOG_BUILT_IN_COUNT),
+                BuiltInCatalogUpgrades.upgrade(builtIns, BuiltInCatalogUpgrades.BASELINE_VERSION).exercises
+                    .take(IRONLOG_BUILT_IN_COUNT),
+            )
             assertEquals((1L..79L).toList(), builtIns.map { it.id })
             val names = payload.exercises.associate { it.id to it.name }
             assertEquals("Bankdrücken (Langhantel)", names[1L])
@@ -230,8 +238,9 @@ class IronLogBackupFixtureImportTest {
 
             assertEquals(replacedSnapshot, recovery?.payload)
             assertEquals(expectedImportedState(json), preview)
-            // The preview shows the backup as it is; the import appends the newer built-ins.
-            assertEquals(preview.copy(exercises = preview.exercises + catalogAdditions()), store.snapshot())
+            // The preview shows the backup as it is; the import brings its built-ins to the
+            // current catalog.
+            assertEquals(preview.copy(exercises = upgradedExercises(preview.exercises)), store.snapshot())
         }
     }
 
@@ -275,7 +284,7 @@ class IronLogBackupFixtureImportTest {
             assertEquals("9.9.9", exported.appVersion)
             assertEquals(NOW, exported.exportedAtEpochMillis)
             assertEquals(store.snapshot(), exported.copy(appVersion = "", exportedAtEpochMillis = 0L))
-            assertEquals(decode(json).exercises + catalogAdditions(), exported.exercises)
+            assertEquals(upgradedExercises(decode(json).exercises), exported.exercises)
         }
     }
 
@@ -289,6 +298,24 @@ class IronLogBackupFixtureImportTest {
         DefaultExerciseCatalog.exercises()
             .drop(IRONLOG_BUILT_IN_COUNT)
             .mapIndexed { index, exercise -> exercise.copy(id = 83L + index) }
+
+    /**
+     * Exercises of a fixture after an import: every built-in as the current catalog defines it
+     * (the leg exercises regrouped), custom exercises unchanged, and the newer built-ins appended.
+     */
+    private fun upgradedExercises(fixtureExercises: List<BackupExercise>): List<BackupExercise> {
+        val catalogById = DefaultExerciseCatalog.exercises().associateBy { it.id }
+        return fixtureExercises.map { row -> if (row.isCustom) row else catalogById.getValue(row.id) } +
+            catalogAdditions()
+    }
+
+    /** IronLog's 79 built-ins with the groups they had before catalog version 3. */
+    private fun ironLogCatalog(): List<BackupExercise> =
+        DefaultExerciseCatalog.exercises().take(IRONLOG_BUILT_IN_COUNT).map { row ->
+            LEGS_BEFORE_SPLIT[row.name]
+                ?.let { row.copy(primaryMuscleGroup = it.primary, secondaryMuscleGroups = it.secondary) }
+                ?: row
+        }
 
     /** The only changes an import may make: drop export metadata and upgrade live legacy plan rules. */
     private fun expectedImportedState(json: String): BackupPayloadV1 {

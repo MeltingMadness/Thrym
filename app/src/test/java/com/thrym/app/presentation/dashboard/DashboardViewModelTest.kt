@@ -2,6 +2,7 @@ package com.thrym.app.presentation.dashboard
 
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
+import com.thrym.app.domain.util.MuscleVolumeCalculator
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.WeekStart
@@ -1082,38 +1083,61 @@ class DashboardViewModelTest {
         val weekly = vm.uiState.value.weeklyMuscleVolume
         assertFalse(weekly.isLoading)
         assertNull(weekly.error)
-        assertEquals(10, weekly.volumes.size)
+        assertEquals(11, weekly.volumes.size)
         assertEquals(1, weekly.completedWorkoutCount)
         val values = weekly.volumes.associate { it.muscleGroup to it.weeklySets }
         assertEquals(3.0, values.getValue(MuscleGroup.BRUST), 0.0)
         assertEquals(1.5, values.getValue(MuscleGroup.TRIZEPS), 0.0)
         assertEquals(1.5, values.getValue(MuscleGroup.SCHULTERN), 0.0)
-        assertEquals(0.0, values.getValue(MuscleGroup.BEINE), 0.0)
+        assertEquals(0.0, values.getValue(MuscleGroup.QUADRIZEPS), 0.0)
+        // The legacy BEINE has no row without volume.
+        assertFalse(MuscleGroup.BEINE in values)
         assertEquals(
             listOf(
                 MuscleGroup.BRUST,
                 MuscleGroup.RUECKEN,
-                MuscleGroup.BEINE,
                 MuscleGroup.SCHULTERN,
                 MuscleGroup.BIZEPS,
                 MuscleGroup.TRIZEPS,
-                MuscleGroup.GESAESS,
-                MuscleGroup.CORE,
                 MuscleGroup.UNTERARME,
-                MuscleGroup.WADEN
+                MuscleGroup.QUADRIZEPS,
+                MuscleGroup.BEINBIZEPS,
+                MuscleGroup.GESAESS,
+                MuscleGroup.WADEN,
+                MuscleGroup.CORE
             ),
             weekly.volumes.map { it.muscleGroup }
         )
     }
 
     @Test
-    fun `empty muscle week has ten genuine zero values and no load error`() = runTest {
+    fun `muscle overview shows legacy BEINE next to the leg groups while it has volume`() = runTest {
+        exerciseRepo.addExercise(com.thrym.app.domain.model.Exercise(
+            id = 1L, name = "Beinpresse 45°", primaryMuscleGroup = MuscleGroup.BEINE,
+            secondaryMuscleGroups = listOf(MuscleGroup.GESAESS),
+            category = ExerciseCategory.MASCHINE, isCustom = true
+        ))
+        statsRepo.markSessionCompleted(1L)
+        addWeeklySet(1, LocalDate.now().atStartOfDay())
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val weekly = vm.uiState.value.weeklyMuscleVolume
+        assertNull(weekly.error)
+        val groups = weekly.volumes.map { it.muscleGroup }
+        assertEquals(MuscleGroup.QUADRIZEPS, groups[groups.indexOf(MuscleGroup.BEINE) + 1])
+        val legs = weekly.volumes.single { it.muscleGroup == MuscleGroup.BEINE }
+        assertEquals(1.0, legs.weeklySets, 0.0)
+        assertEquals(MuscleVolumeCalculator.defaultThresholdsFor(MuscleGroup.BEINE), legs.thresholds)
+    }
+
+    @Test
+    fun `empty muscle week has a genuine zero value per selectable group and no load error`() = runTest {
         val vm = createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
         val weekly = vm.uiState.value.weeklyMuscleVolume
         assertFalse(weekly.isLoading)
         assertNull(weekly.error)
-        assertEquals(MuscleGroup.entries.toSet(), weekly.volumes.map { it.muscleGroup }.toSet())
+        assertEquals(MuscleGroup.selectable, weekly.volumes.map { it.muscleGroup })
         assertTrue(weekly.volumes.all { it.weeklySets == 0.0 })
     }
 
@@ -1179,7 +1203,7 @@ class DashboardViewModelTest {
         vm.reloadWeeklyMuscleVolume()
         testDispatcher.scheduler.advanceUntilIdle()
         assertNull(vm.uiState.value.weeklyMuscleVolume.error)
-        assertEquals(10, vm.uiState.value.weeklyMuscleVolume.volumes.size)
+        assertEquals(MuscleGroup.selectable.size, vm.uiState.value.weeklyMuscleVolume.volumes.size)
     }
 
     @Test
@@ -1312,6 +1336,32 @@ class DashboardViewModelTest {
         assertNotNull(storedDay)
         assertTrue(storedDay?.hasAnyAnswer == true)
         assertEquals(DashboardCheckInNotice.SAVED, vm.uiState.value.checkInNotice)
+    }
+
+    @Test
+    fun `a check-in with the legacy BEINE stays readable and keeps its soreness when edited`() = runTest {
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        // A check-in from before the split, as an old backup brings it.
+        vm.startCheckInEdit()
+        vm.updateCheckInSoreness(MuscleGroup.BEINE, 4)
+        vm.saveCheckIn()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.startCheckInEdit()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(4, vm.uiState.value.checkIn.draft.sorenessByMuscle[MuscleGroup.BEINE])
+        vm.updateCheckInSoreness(MuscleGroup.QUADRIZEPS, 2)
+        vm.saveCheckIn()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            mapOf(
+                com.thrym.shared.model.MuscleGroup.BEINE to 4,
+                com.thrym.shared.model.MuscleGroup.QUADRIZEPS to 2
+            ),
+            readinessRepo.storedCheckIns.single().muscleSoreness
+        )
     }
 
     @Test

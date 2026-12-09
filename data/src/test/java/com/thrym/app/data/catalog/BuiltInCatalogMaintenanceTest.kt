@@ -6,6 +6,7 @@ import com.thrym.app.data.local.entity.ExerciseEntity
 import com.thrym.app.data.seed.ExerciseSeedData
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
+import com.thrym.shared.catalog.LEGS_BEFORE_SPLIT
 import com.thrym.shared.store.DefaultExerciseCatalog
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -39,13 +40,14 @@ class BuiltInCatalogMaintenanceTest {
 
     @Test
     fun `installation with the 79 IronLog built-ins gets both new exercises`() {
-        val legacy = seeded().take(79) + custom(80L, "Landmine Press (einarmig)")
-        val db = FakeExerciseTable(legacy)
+        val landmine = custom(80L, "Landmine Press (einarmig)")
+        val db = FakeExerciseTable(ironLogRows() + landmine)
         val versions = MemoryVersionStore()
 
         runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
 
-        assertEquals(legacy, db.rows.take(80))
+        // Existing rows keep their ids; the leg exercises get the split groups (version 3).
+        assertEquals(seeded().take(79) + landmine, db.rows.take(80))
         // Room assigns the ids of new rows.
         assertEquals(listOf(81L, 82L), db.rows.drop(80).map { it.id })
         assertEquals(
@@ -54,13 +56,37 @@ class BuiltInCatalogMaintenanceTest {
         )
         assertEquals(listOf(false, false), db.rows.drop(80).map { it.isCustom })
         assertEquals(1, db.transactions)
-        assertEquals(2, versions.version)
+        assertEquals(3, versions.version)
+    }
+
+    @Test
+    fun `installation at catalog version 2 moves only untouched built-in leg exercises`() {
+        val ownLegPress = ExerciseEntity(
+            id = 82L,
+            name = "Beinpresse 45°",
+            primaryMuscleGroup = "BEINE",
+            secondaryMuscleGroups = "GESAESS",
+            category = "MASCHINE",
+            isCustom = true
+        )
+        val versionTwo = seeded().map { it.withLegsBeforeSplit() } + ownLegPress
+        val db = FakeExerciseTable(versionTwo)
+        val versions = MemoryVersionStore(version = 2)
+
+        val result = runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
+
+        assertEquals(seeded() + ownLegPress, db.rows)
+        assertEquals(LEGS_BEFORE_SPLIT.keys, result?.updated?.map { it.name }?.toSet())
+        assertEquals(1, db.transactions)
+        assertEquals(3, versions.version)
+        assertEquals("QUADRIZEPS", db.rows.single { it.name == "Kniebeuge (Langhantel)" }.primaryMuscleGroup)
+        assertEquals("BEINBIZEPS", db.rows.single { it.name == "Beinbeuger sitzend" }.primaryMuscleGroup)
     }
 
     @Test
     fun `custom exercise with the same name keeps the built-in out`() {
         val ownPallof = custom(80L, "PALLOF PRESS")
-        val db = FakeExerciseTable(seeded().take(79) + ownPallof)
+        val db = FakeExerciseTable(ironLogRows() + ownPallof)
 
         runBlocking { db.maintenance(MemoryVersionStore()).upgradeInstalledCatalog() }
 
@@ -70,7 +96,7 @@ class BuiltInCatalogMaintenanceTest {
 
     @Test
     fun `second start changes nothing`() {
-        val db = FakeExerciseTable(seeded().take(79))
+        val db = FakeExerciseTable(ironLogRows())
         val versions = MemoryVersionStore()
         runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
         val afterFirst = db.rows
@@ -84,6 +110,14 @@ class BuiltInCatalogMaintenanceTest {
 
     private fun seeded(): List<ExerciseEntity> =
         ExerciseSeedData.getAll().mapIndexed { index, exercise -> exercise.copy(id = index + 1L) }
+
+    /** The 79 built-ins of an IronLog installation: the leg exercises still on BEINE. */
+    private fun ironLogRows(): List<ExerciseEntity> = seeded().take(79).map { it.withLegsBeforeSplit() }
+
+    private fun ExerciseEntity.withLegsBeforeSplit(): ExerciseEntity =
+        LEGS_BEFORE_SPLIT[name]
+            ?.let { copy(primaryMuscleGroup = it.primary, secondaryMuscleGroups = it.secondary) }
+            ?: this
 
     private fun custom(id: Long, name: String) = ExerciseEntity(
         id = id,

@@ -911,29 +911,18 @@ class DashboardViewModel(
 
         // The overview deliberately keeps zero-volume groups visible. A missing
         // group is a valid observation for a week, not an unhealthy diagnosis.
-        // Keep the row order in sync with the shared analytics projection. The
-        // threshold map is keyed by muscle and its insertion order is an
-        // implementation detail, whereas the shared contract deliberately
-        // keeps the arm rows before glutes and finishes with forearms/core.
-        val sharedMuscleOrder = listOf(
-            MuscleGroup.BRUST,
-            MuscleGroup.RUECKEN,
-            MuscleGroup.BEINE,
-            MuscleGroup.SCHULTERN,
-            MuscleGroup.BIZEPS,
-            MuscleGroup.TRIZEPS,
-            MuscleGroup.GESAESS,
-            MuscleGroup.CORE,
-            MuscleGroup.UNTERARME,
-            MuscleGroup.WADEN
-        )
-        val allMuscles = sharedMuscleOrder.map { group ->
-            aggregated[group] ?: MuscleVolume(
-                muscleGroup = group,
-                weeklySets = 0.0,
-                thresholds = MuscleVolumeCalculator.DEFAULT_THRESHOLDS.getValue(group)
-            )
-        }
+        // Row order and rows match the shared analytics projection: every
+        // selectable group, plus the legacy BEINE only in a week where old data
+        // (a custom exercise that still has it) adds volume.
+        val allMuscles = MuscleGroup.displayOrder
+            .filter { group -> group.isSelectable || group in aggregated }
+            .map { group ->
+                aggregated[group] ?: MuscleVolume(
+                    muscleGroup = group,
+                    weeklySets = 0.0,
+                    thresholds = MuscleVolumeCalculator.defaultThresholdsFor(group)
+                )
+            }
         val completedWorkoutCount = weekSets
             .asSequence()
             .filter { set ->

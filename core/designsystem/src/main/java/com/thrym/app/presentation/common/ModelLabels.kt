@@ -27,6 +27,8 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.CORE -> R.string.muscle_group_core
     MuscleGroup.UNTERARME -> R.string.muscle_group_unterarme
     MuscleGroup.WADEN -> R.string.muscle_group_waden
+    MuscleGroup.QUADRIZEPS -> R.string.muscle_group_quadrizeps
+    MuscleGroup.BEINBIZEPS -> R.string.muscle_group_beinbizeps
 }
 
 @StringRes

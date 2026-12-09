@@ -19,7 +19,12 @@ class ReadinessDataCodecTest {
                     sleepQuality = 4,
                     energy = 3,
                     stress = 2,
-                    muscleSoreness = mapOf(MuscleGroup.BEINE to 5, MuscleGroup.RUECKEN to 1),
+                    muscleSoreness = mapOf(
+                        MuscleGroup.BEINE to 5,
+                        MuscleGroup.RUECKEN to 1,
+                        MuscleGroup.QUADRIZEPS to 3,
+                        MuscleGroup.BEINBIZEPS to 2,
+                    ),
                     recordedAtEpochMillis = 1_757_500_000_000,
                 ),
             ),

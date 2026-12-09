@@ -8,6 +8,8 @@ import com.thrym.shared.backup.DROP_SET_TYPE
 import com.thrym.shared.backup.FAILURE_SET_TYPE
 import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.WARMUP_SET_TYPE
+import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.model.MuscleGroupOrder
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -60,32 +62,14 @@ object SharedTrainingAnalytics {
         val sessionCount: Int = 0,
     )
 
-    private val muscleOrder = listOf(
-        "BRUST",
-        "RUECKEN",
-        "BEINE",
-        "SCHULTERN",
-        "BIZEPS",
-        "TRIZEPS",
-        "GESAESS",
-        "CORE",
-        "UNTERARME",
-        "WADEN",
-    )
+    /** Row order of the weekly muscle volume; Android's dashboard uses the same order. */
+    private val muscleOrder: List<String> = MuscleGroupOrder.DISPLAY_CODES
 
-    // Matches core/common MuscleVolumeCalculator.DEFAULT_THRESHOLDS exactly.
-    private val muscleThresholds = mapOf(
-        "BRUST" to MuscleThresholds(10.0, 16.0, 22.0),
-        "RUECKEN" to MuscleThresholds(10.0, 16.0, 22.0),
-        "BEINE" to MuscleThresholds(10.0, 16.0, 22.0),
-        "SCHULTERN" to MuscleThresholds(8.0, 12.0, 18.0),
-        "GESAESS" to MuscleThresholds(8.0, 12.0, 18.0),
-        "BIZEPS" to MuscleThresholds(6.0, 10.0, 16.0),
-        "TRIZEPS" to MuscleThresholds(6.0, 10.0, 16.0),
-        "WADEN" to MuscleThresholds(6.0, 10.0, 16.0),
-        "UNTERARME" to MuscleThresholds(6.0, 10.0, 16.0),
-        "CORE" to MuscleThresholds(6.0, 10.0, 16.0),
-    )
+    // Shared with core/common MuscleVolumeCalculator.DEFAULT_THRESHOLDS through MuscleVolumeLandmarks.
+    private val muscleThresholds: Map<String, MuscleThresholds> = MuscleGroup.entries.associate { group ->
+        val landmark = MuscleVolumeLandmarks.forGroup(group)
+        group.name to MuscleThresholds(landmark.mev, landmark.mav, landmark.mrv)
+    }
 
     /**
      * Summarize one immutable backup snapshot.
@@ -271,7 +255,11 @@ object SharedTrainingAnalytics {
                 .forEach { secondary -> volume[secondary] = (volume[secondary] ?: 0.0) + 0.5 }
         }
 
-        return muscleOrder.map { muscle ->
+        // Every selectable group gets a row, also with zero sets. The legacy BEINE only shows up
+        // while old data (a custom exercise that still has it) adds volume in the week.
+        return muscleOrder.filter { muscle ->
+            MuscleGroupOrder.isSelectableCode(muscle) || (volume[muscle] ?: 0.0) > 0.0
+        }.map { muscle ->
             val thresholds = muscleThresholds.getValue(muscle)
             val weeklySets = volume[muscle] ?: 0.0
             TrainingMuscleVolume(

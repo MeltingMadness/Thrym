@@ -79,6 +79,96 @@ class AddBuiltInExercises(
 }
 
 /**
+ * Moves built-in exercises to other muscle groups.
+ *
+ * A row changes only while it is still the built-in it was: `isCustom == false`, its canonical
+ * German name, and exactly the primary and secondary groups listed in [changes] as `from`
+ * (secondary groups compared in order, ignoring case and blanks). A renamed or re-grouped
+ * built-in (iOS lets users edit built-ins) and every custom exercise stay as they are. Applied to
+ * its own result the step finds no row in the old form, so it is idempotent.
+ */
+class ReassignBuiltInMuscleGroups(
+    override val version: Int,
+    val changes: List<Change>,
+) : BuiltInCatalogStep {
+    /** Primary group and comma-separated secondary groups as stored. */
+    data class MuscleGroups(val primary: String, val secondary: String)
+
+    data class Change(val name: String, val from: MuscleGroups, val to: MuscleGroups)
+
+    private val changeByName: Map<String, Change> = changes.associateBy { it.name }
+
+    init {
+        require(changeByName.size == changes.size) { "Every built-in may be listed only once" }
+        changes.forEach { change ->
+            requireNotNull(BuiltInExerciseNameTable.forCanonicalName(change.name)) {
+                "${change.name} is missing in BuiltInExerciseNameTable"
+            }
+        }
+    }
+
+    override fun apply(exercises: List<BackupExercise>): List<BackupExercise> = exercises.map { row ->
+        val change = changeByName[row.name]
+        if (row.isCustom || change == null || !row.has(change.from)) {
+            row
+        } else {
+            row.copy(primaryMuscleGroup = change.to.primary, secondaryMuscleGroups = change.to.secondary)
+        }
+    }
+
+    private fun BackupExercise.has(groups: MuscleGroups): Boolean =
+        normalize(primaryMuscleGroup) == normalize(groups.primary) &&
+            secondaryList(secondaryMuscleGroups) == secondaryList(groups.secondary)
+
+    private fun normalize(code: String): String = code.trim().uppercase()
+
+    private fun secondaryList(raw: String): List<String> =
+        raw.split(',').map(::normalize).filter { it.isNotEmpty() }
+
+    companion object {
+        /**
+         * Step that moves each built-in in [previous] (canonical name to its old primary and
+         * secondary groups) to the groups [DefaultExerciseCatalog] now defines for it.
+         */
+        fun fromDefaultCatalog(version: Int, previous: Map<String, MuscleGroups>): ReassignBuiltInMuscleGroups {
+            val catalog = DefaultExerciseCatalog.exercises().associateBy { it.name }
+            return ReassignBuiltInMuscleGroups(
+                version = version,
+                changes = previous.map { (name, from) ->
+                    val current = requireNotNull(catalog[name]) { "$name is not in DefaultExerciseCatalog" }
+                    Change(name, from, MuscleGroups(current.primaryMuscleGroup, current.secondaryMuscleGroups))
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Built-in leg exercises as IronLog and catalog versions 1 and 2 grouped them, before BEINE was
+ * split into QUADRIZEPS and BEINBIZEPS (catalog version 3). Their new groups are in
+ * [DefaultExerciseCatalog].
+ */
+val LEGS_BEFORE_SPLIT: Map<String, ReassignBuiltInMuscleGroups.MuscleGroups> = listOf(
+    "Kreuzheben" to ("RUECKEN" to "BEINE,GESAESS,CORE"),
+    "Kniebeuge (Langhantel)" to ("BEINE" to "GESAESS,CORE"),
+    "Frontkniebeuge" to ("BEINE" to "CORE,GESAESS"),
+    "Rumänisches Kreuzheben" to ("BEINE" to "GESAESS,RUECKEN"),
+    "Rumänisches Kreuzheben (Kurzhantel)" to ("BEINE" to "GESAESS,RUECKEN"),
+    "Beinpresse" to ("BEINE" to "GESAESS"),
+    "Hackenschmidt" to ("BEINE" to "GESAESS"),
+    "Ausfallschritte (Langhantel)" to ("BEINE" to "GESAESS"),
+    "Ausfallschritte (Kurzhantel)" to ("BEINE" to "GESAESS"),
+    "Bulgarische Kniebeuge" to ("BEINE" to "GESAESS"),
+    "Beinstrecker" to ("BEINE" to ""),
+    "Beinbeuger liegend" to ("BEINE" to ""),
+    "Beinbeuger sitzend" to ("BEINE" to ""),
+    "Goblet Squat" to ("BEINE" to "GESAESS,CORE"),
+    "Sumo Kreuzheben" to ("BEINE" to "GESAESS,RUECKEN"),
+    "Hip Thrust (Langhantel)" to ("GESAESS" to "BEINE"),
+    "Hip Thrust (Maschine)" to ("GESAESS" to "BEINE"),
+).associate { (name, groups) -> name to ReassignBuiltInMuscleGroups.MuscleGroups(groups.first, groups.second) }
+
+/**
  * Outcome of [BuiltInCatalogUpgrades.upgrade].
  *
  * [exercises] is the complete upgraded list: existing rows keep their position and id, new rows
@@ -100,7 +190,8 @@ data class BuiltInCatalogUpgradeResult(
  * Keeps the built-in exercise catalog of existing data current on both platforms.
  *
  * Versions: [BASELINE_VERSION] is the catalog IronLog shipped (79 exercises). Every [steps] entry
- * raises the version. Each platform records the version its local data has reached outside the
+ * raises the version: 2 adds two core exercises, 3 moves the built-in leg exercises from BEINE to
+ * QUADRIZEPS and BEINBIZEPS. Each platform records the version its local data has reached outside the
  * data itself and outside backups (Android: SharedPreferences, iOS: UserDefaults, see
  * [BuiltInCatalogVersionStore]):
  *
@@ -131,6 +222,8 @@ object BuiltInCatalogUpgrades {
             "Antirotations-Kabelzug (einarmig)",
             "Pallof Press",
         ),
+        // Robert's wish: quads and hamstrings instead of one "Beine" group.
+        ReassignBuiltInMuscleGroups.fromDefaultCatalog(version = 3, previous = LEGS_BEFORE_SPLIT),
     )
 
     /** Version of the catalog that [DefaultExerciseCatalog] seeds. */
