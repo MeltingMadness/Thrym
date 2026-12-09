@@ -12,13 +12,13 @@ import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.DROP_SET_TYPE
 import com.thrym.shared.backup.NORMAL_SET_TYPE
+import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -232,7 +232,8 @@ class SharedStateStoreTest {
             expectedSnapshot,
             SharedStateStore.decodeAndUpgradeForPreview(savedRecovery.serialized),
         )
-        assertEquals(listOf(42L), store.snapshot().exercises.map { it.id })
+        // The backup's exercise, then the built-ins the import appends (BuiltInCatalogUpgrades).
+        assertEquals(listOf(42L, 43L, 44L), store.snapshot().exercises.map { it.id })
     }
 
     @Test
@@ -281,8 +282,9 @@ class SharedStateStoreTest {
             expectedCurrent = store.snapshot(),
         ) { restoreRecovery = it }
 
-        assertEquals(imported, restoreRecovery?.payload)
-        assertEquals(original, store.snapshot())
+        // Import and restore both append the built-ins a graph lacks (BuiltInCatalogUpgrades).
+        assertEquals(BuiltInCatalogUpgrades.upgradeImported(imported), restoreRecovery?.payload)
+        assertEquals(BuiltInCatalogUpgrades.upgradeImported(original), store.snapshot())
     }
 
     @Test
@@ -643,7 +645,7 @@ class SharedStateStoreTest {
     }
 
     @Test
-    fun importKeepsPayloadExerciseCatalogExact() = runTest {
+    fun importKeepsPayloadExercisesAndOnlyAppendsNewerBuiltIns() = runTest {
         val store = newStore(MemoryPersistence())
         val imported = store.snapshot().copy(
             exercises = listOf(exercise.copy(id = 42L, name = "Imported")),
@@ -655,8 +657,13 @@ class SharedStateStoreTest {
 
         val result = store.importJson(importedJson)
 
-        assertEquals(listOf(42L), result.exercises.map { it.id })
-        assertNotEquals(exercise.id, result.exercises.single().id)
+        // Local seed rows do not come back; only the built-ins of later catalog versions follow.
+        assertEquals(listOf(42L, 43L, 44L), result.exercises.map { it.id })
+        assertEquals(
+            listOf("Imported", "Antirotations-Kabelzug (einarmig)", "Pallof Press"),
+            result.exercises.map { it.name },
+        )
+        assertTrue(result.exercises.none { it.id == exercise.id })
     }
 
     @Test
@@ -979,7 +986,10 @@ class SharedStateStoreTest {
         assertEquals(102.0, e1rm.getValue(exercise.id).value, 1e-9)
         assertEquals(110.0, e1rm.getValue(second.id).value)
         assertEquals(1_000L, e1rm.getValue(second.id).achievedAt)
-        assertEquals(SharedStateStore.decodeAndUpgradeForPreview(backup), store.snapshot())
+        assertEquals(
+            BuiltInCatalogUpgrades.upgradeImported(SharedStateStore.decodeAndUpgradeForPreview(backup)),
+            store.snapshot(),
+        )
     }
 
     /**

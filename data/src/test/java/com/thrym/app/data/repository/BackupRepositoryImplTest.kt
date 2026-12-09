@@ -45,6 +45,7 @@ import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.store.DefaultExerciseCatalog
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataCodec
@@ -817,6 +818,58 @@ class BackupRepositoryImplTest {
             harness.progressionDao.deleteAllTargets()
         }
     }
+
+    @Test
+    fun `reset brings back a built-in the catalog upgrade skipped for a custom exercise of its name`() {
+        val harness = Harness()
+        harness.stubMutations()
+        // State after deleteAllCustomExercises: the custom "Pallof Press" was the reason the
+        // catalog upgrade skipped the built-in, so only the other built-ins remain.
+        val remaining = DefaultExerciseCatalog.exercises().filterNot { it.name == "Pallof Press" }
+        coEvery { harness.exerciseDao.getAllExercisesList() } answers {
+            harness.events += "read-exercises"
+            remaining.map { it.toEntityForTest() }
+        }
+        val inserted = mutableListOf<ExerciseEntity>()
+        coEvery { harness.exerciseDao.insert(capture(inserted)) } answers {
+            harness.events += "insert-exercise"
+            1L
+        }
+
+        runBlocking { harness.repository.resetUserData() }
+
+        assertEquals(
+            listOf(ExerciseEntity(0L, "Pallof Press", "CORE", "", "KABEL", isCustom = false)),
+            inserted,
+        )
+        val events = harness.transactionRunner.events
+        assertTrue(events.indexOf("delete-custom-exercises") < events.indexOf("insert-exercise"))
+        assertEquals("txn-end", events.last())
+    }
+
+    @Test
+    fun `reset inserts nothing when every built-in is present`() {
+        val harness = Harness()
+        harness.stubMutations()
+        coEvery { harness.exerciseDao.getAllExercisesList() } answers {
+            DefaultExerciseCatalog.exercises().map { it.toEntityForTest() }
+        }
+
+        runBlocking { harness.repository.resetUserData() }
+
+        coVerify(exactly = 0) { harness.exerciseDao.insert(any()) }
+    }
+
+    private fun BackupExercise.toEntityForTest() = ExerciseEntity(
+        id = id,
+        name = name,
+        primaryMuscleGroup = primaryMuscleGroup,
+        secondaryMuscleGroups = secondaryMuscleGroups,
+        category = category,
+        isCustom = isCustom,
+        notes = notes,
+        isArchived = isArchived,
+    )
 
     private fun validPayload(): BackupPayloadV1 = BackupPayloadV1(
         formatVersion = 1,

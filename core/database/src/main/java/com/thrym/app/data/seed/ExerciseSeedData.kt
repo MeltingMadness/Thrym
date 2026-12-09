@@ -103,6 +103,13 @@ object ExerciseSeedData {
         ex("Wadenheben stehend (Maschine)", "WADEN", "", "MASCHINE"),
         ex("Wadenheben sitzend", "WADEN", "", "MASCHINE"),
         ex("Wadenheben an der Beinpresse", "WADEN", "", "MASCHINE"),
+
+        // === NACHTRÄGE ===
+        // Later additions go to the end, never into the groups above: a fresh install takes
+        // its ids from this order, and they have to match DefaultExerciseCatalog (iOS).
+        // Existing installations get them through BuiltInCatalogUpgrades in :shared.
+        ex("Antirotations-Kabelzug (einarmig)", "CORE", "RUECKEN", "KABEL"),
+        ex("Pallof Press", "CORE", "", "KABEL"),
     )
 
     private fun ex(

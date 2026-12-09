@@ -131,11 +131,13 @@ Thrym ships in English (default and fallback) and German. All visible text must 
 - Every text change comes in **both languages in the same pull request**.
 - **Never translate or rename enum constants** such as `BRUST`, `LANGHANTEL`, `WARMUP` or `PLANNED_FAILURE`. They are storage keys in Room, in the iOS store and in backups. Only their display is translated.
 - Built-in exercises are stored under their German canonical names in the database and in backups. Both platforms translate them for display only: Android through `BuiltInExerciseNames` and the `exercise_names.xml` resources, iOS through `ilExerciseDisplayName` and `Exercises.xcstrings`. Never change the stored name of an existing one. Exercises that users create are not translated. If you add a built-in exercise, add it in all of these places:
-  - Android seed data: `core/database/src/main/java/com/thrym/app/data/seed/ExerciseSeedData.kt`
-  - iOS seed data: `DefaultExerciseCatalog` in `shared/src/commonMain/kotlin/com/thrym/shared/store/DefaultExerciseCatalog.kt`
+  - Android seed data: `core/database/src/main/java/com/thrym/app/data/seed/ExerciseSeedData.kt`, appended at the end
+  - iOS seed data: `DefaultExerciseCatalog` in `shared/src/commonMain/kotlin/com/thrym/shared/store/DefaultExerciseCatalog.kt`, appended at the end with the next id (a fresh install takes its ids from this order, and they must match on both platforms)
+  - shared name table: `BuiltInExerciseNameTable` in `shared/src/commonMain/kotlin/com/thrym/shared/catalog/`, with the German and the English name
+  - a step with the next catalog version in `BuiltInCatalogUpgrades.steps` (same folder), so that existing installations and imported backups get the exercise too
   - Android lookup table: `core/designsystem/src/main/java/com/thrym/app/presentation/common/BuiltInExerciseNames.kt`, plus the name in `core/designsystem/src/main/res/values/exercise_names.xml` (English) and `values-de/exercise_names.xml` (German, identical to the canonical name)
   - iOS lookup table: `iosApp/ThrymIOS/Exercises.xcstrings`, with `de` and `en`
-  - the expected count of built-in exercises (currently 79) in `BuiltInExerciseNamesTest` (Android) and `StringCatalogTests` (iOS)
+  - the expected count of built-in exercises (currently 81) in `BuiltInExerciseNamesTest` (Android) and `StringCatalogTests` (iOS)
 - Format numbers, weights and dates with locale-aware APIs. Don't hard-code decimal separators or date patterns.
 - To add a language, please open an issue first. Every place that lists the supported languages needs the new one:
   - Android: a `values-xx/` folder with all strings in every module that has UI text (including `exercise_names.xml`), `app/src/main/res/xml/locales_config.xml` (per-app language setting) and `androidResources.localeFilters` in `app/build.gradle.kts`. Without the `localeFilters` entry the build strips the new resources from the APK.

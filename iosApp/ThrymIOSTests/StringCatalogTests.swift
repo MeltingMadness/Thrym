@@ -161,8 +161,8 @@ final class StringCatalogTests: XCTestCase {
 
     func testExerciseCatalogHasGermanAndEnglishForEveryBuiltInName() throws {
         let catalog = try catalog("Exercises")
-        // DefaultExerciseCatalog seeds 79 built-in exercises.
-        XCTAssertEqual(catalog.strings.count, 79)
+        // DefaultExerciseCatalog seeds 81 built-in exercises.
+        XCTAssertEqual(catalog.strings.count, 81)
         checkLanguages(catalog)
         checkSpecifiers(catalog)
         for (key, entry) in catalog.strings {

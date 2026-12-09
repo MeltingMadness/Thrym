@@ -29,7 +29,7 @@ class BuiltInExerciseNamesTest {
     fun `table covers exactly the seeded built-in exercises`() {
         val seeded = ExerciseSeedData.getAll().map { it.name }.toSet()
 
-        assertEquals(79, seeded.size)
+        assertEquals(81, seeded.size)
         assertEquals(seeded, BuiltInExerciseNames.canonicalNames)
     }
 

@@ -47,6 +47,7 @@ import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -124,7 +125,15 @@ class BackupLifecycleRoundTripTest {
 
             harness.repository.importBackup(MEMORY_URI, preview.sha256)
 
-            assertElevenTableParity(harness, payload)
+            // The harness seeds no built-in catalog, so the import appends the built-ins of the
+            // newer catalog versions; every row of the document stays exactly as exported.
+            val expected = BuiltInCatalogUpgrades.upgradeImported(payload)
+            assertEquals(payload.exercises, expected.exercises.take(payload.exercises.size))
+            assertEquals(
+                listOf("Antirotations-Kabelzug (einarmig)", "Pallof Press"),
+                expected.exercises.drop(payload.exercises.size).map { it.name }
+            )
+            assertElevenTableParity(harness, expected)
             assertForeignKeyIntegrity()
         }
 

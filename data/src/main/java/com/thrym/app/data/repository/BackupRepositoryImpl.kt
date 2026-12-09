@@ -55,6 +55,7 @@ import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
+import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataCodec
 import com.thrym.shared.readinessdata.ReadinessDataValidationException
@@ -169,6 +170,13 @@ class BackupRepositoryImpl(
                 metaTrainingPlanDao.deleteAllMetaPlans()
                 trainingPlanDao.deleteAllPlans()
                 exerciseDao.deleteAllCustomExercises()
+                // The built-in rows stay. A newer built-in that the catalog upgrade skipped
+                // because a custom exercise had its name comes back now that the custom one is
+                // gone, as on iOS, whose reset seeds the whole current catalog.
+                val builtIns = exerciseDao.getAllExercisesList().map { it.toBackup() }
+                BuiltInCatalogUpgrades.upgrade(builtIns, BuiltInCatalogUpgrades.BASELINE_VERSION).added
+                    .sortedBy { it.id }
+                    .forEach { exerciseDao.insert(it.toEntity().copy(id = 0L)) }
             }
         }
     }
@@ -183,7 +191,10 @@ class BackupRepositoryImpl(
         validateOrThrow(payload)
         // Older IronLog iOS builds stored a single rep's e1RM by plain Epley (100 kg × 1 as
         // 103.3 kg). The shared repair sets such a record to the current rule, like iOS does.
-        val importData = payload.repairLegacySingleRepE1rm().toImportData()
+        // A backup records no catalog version, so it also gets the built-in exercises that were
+        // added after it was written (unless it already uses their names), like on iOS.
+        val importData = BuiltInCatalogUpgrades.upgradeImported(payload.repairLegacySingleRepE1rm())
+            .toImportData()
 
         // Verified snapshot of the exact state we are about to delete. If this
         // fails, no transaction has started and therefore zero rows are deleted.
