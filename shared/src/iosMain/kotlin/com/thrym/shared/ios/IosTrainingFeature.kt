@@ -621,6 +621,11 @@ private data class IosRecoveryRecord(
     val workoutPlanTargetCount: Int,
     val progressionSuggestionCount: Int,
     val serializedPayload: String,
+    /**
+     * Built-in catalog version of the saved graph (see BuiltInCatalogUpgrades). Device metadata,
+     * not part of the graph; null in records written before it was stored.
+     */
+    val catalogVersion: Int? = null,
 ) {
     fun toPublic(): IosRecoveryBackup = IosRecoveryBackup(
         timestampMillis = timestampMillis,
@@ -688,7 +693,7 @@ private class IosRecoveryPersistence {
             }
             maxOf(kotlin.time.Clock.System.now().toEpochMilliseconds(), nextTimestamp)
         }
-        val record = recordFor(snapshot.payload, snapshot.serialized, timestamp)
+        val record = recordFor(snapshot.payload, snapshot.serialized, timestamp, snapshot.catalogVersion)
         val retained = (existing?.backups.orEmpty() + record).takeLast(MAX_RECOVERY_BACKUPS)
         writeEnvelopeUnsafe(IosRecoveryEnvelope(retained))
 
@@ -713,6 +718,7 @@ private class IosRecoveryPersistence {
             snapshot = RecoverySnapshot(
                 payload = SharedStateStore.decodeAndUpgradeForPreview(record.serializedPayload),
                 serialized = record.serializedPayload,
+                catalogVersion = record.catalogVersion,
             ),
         )
     }
@@ -721,6 +727,7 @@ private class IosRecoveryPersistence {
         payload: BackupPayloadV1,
         serialized: String,
         timestamp: Long,
+        catalogVersion: Int?,
     ): IosRecoveryRecord = IosRecoveryRecord(
         timestampMillis = timestamp,
         sizeBytes = serialized.encodeToByteArray().size.toLong(),
@@ -736,6 +743,7 @@ private class IosRecoveryPersistence {
         workoutPlanTargetCount = payload.workoutPlanTargets.size,
         progressionSuggestionCount = payload.progressionSuggestions.size,
         serializedPayload = serialized,
+        catalogVersion = catalogVersion,
     )
 
     private fun validateRecord(record: IosRecoveryRecord) {

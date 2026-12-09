@@ -170,6 +170,13 @@ class BackupRepositoryImpl(
                 metaTrainingPlanDao.deleteAllMetaPlans()
                 trainingPlanDao.deleteAllPlans()
                 exerciseDao.deleteAllCustomExercises()
+                // The built-in rows stay. A newer built-in that the catalog upgrade skipped
+                // because a custom exercise had its name comes back now that the custom one is
+                // gone, as on iOS, whose reset seeds the whole current catalog.
+                val builtIns = exerciseDao.getAllExercisesList().map { it.toBackup() }
+                BuiltInCatalogUpgrades.upgrade(builtIns, BuiltInCatalogUpgrades.BASELINE_VERSION).added
+                    .sortedBy { it.id }
+                    .forEach { exerciseDao.insert(it.toEntity().copy(id = 0L)) }
             }
         }
     }

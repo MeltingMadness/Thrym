@@ -249,6 +249,41 @@ class BuiltInCatalogUpgradesTest {
         assertEquals(catalog, restored.exercises)
     }
 
+    @Test
+    fun undoingAnImportRestoresARenamedBuiltInWithoutAddingItAgain() = runTest {
+        val versions = MemoryVersionStore()
+        val store = SharedStateStore(MemoryPersistence(), catalogVersionStore = versions)
+        store.saveExercise(pallof.copy(name = "Pallof (Kabelturm)"))
+        val beforeImport = store.snapshot()
+        var recovery: RecoverySnapshot? = null
+        store.importJsonIfUnchangedWithRecovery(
+            serialized = IronLogBackupFixtures.IOS_EXPORT_JSON,
+            expectedSnapshot = beforeImport,
+            saveRecovery = { recovery = it },
+        )
+        val saved = requireNotNull(recovery)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, saved.catalogVersion)
+
+        val restored = store.restoreWithRecovery(saved, store.snapshot()) { }
+
+        assertEquals(beforeImport, restored)
+        assertEquals(0, restored.exercises.count { it.name == "Pallof Press" })
+    }
+
+    @Test
+    fun resetAfterASkippedCollisionBringsTheBuiltInBack() = runTest {
+        val persistence = MemoryPersistence().also { legacy ->
+            SharedStateStore(legacy, seedExercises = legacyCatalog).saveExercise(custom(0L, "Pallof Press"))
+        }
+        val store = SharedStateStore(persistence, catalogVersionStore = MemoryVersionStore())
+        assertTrue(store.snapshot().exercises.single { it.name == "Pallof Press" }.isCustom)
+
+        val reset = store.resetUserData()
+
+        assertEquals(catalog, reset.exercises)
+        assertFalse(reset.exercises.single { it.name == "Pallof Press" }.isCustom)
+    }
+
     // endregion
 
     private fun custom(id: Long, name: String) =

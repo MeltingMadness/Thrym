@@ -168,10 +168,16 @@ interface SharedStatePersistence {
  * The serialized form is intentionally carried alongside the decoded payload.  A recovery
  * adapter must persist the bytes that were validated under the store mutex; re-encoding in the
  * platform layer could otherwise change defaults or ordering between the guard and the write.
+ *
+ * [catalogVersion] is the built-in catalog version the graph had when it was saved (see
+ * [BuiltInCatalogUpgrades]). It belongs to the device's recovery metadata, never to the graph or a
+ * backup. A restore runs only the catalog steps above it; null (a recovery point saved before the
+ * version was recorded, or by a store without a version store) means the baseline.
  */
 data class RecoverySnapshot(
     val payload: BackupPayloadV1,
     val serialized: String,
+    val catalogVersion: Int? = null,
 )
 
 /**
@@ -306,8 +312,10 @@ class SharedStateStore(
      * visible to the caller.  The candidate bytes are decoded and compared with the payload
      * carried by [RecoverySnapshot] so a platform adapter cannot silently restore a different
      * document than the one it inspected.  A stale current graph or a failed recovery write
-     * leaves this store unchanged.  Like an import, the restored graph gets the built-in
-     * exercises it lacks (a recovery point may predate a catalog version).
+     * leaves this store unchanged.  The restored graph gets the catalog steps above
+     * [RecoverySnapshot.catalogVersion] (a recovery point may predate a catalog version). A
+     * recovery point that records the version therefore comes back exactly as it was saved, even
+     * if the user had renamed a built-in exercise in it.
      */
     suspend fun restoreWithRecovery(
         candidate: RecoverySnapshot,
@@ -322,7 +330,7 @@ class SharedStateStore(
             "Trainingsdaten wurden seit der Recovery-Vorschau geändert. Bitte erneut prüfen."
         }
         saveRecovery(recoverySnapshot(snapshot()))
-        persistAndPublish(BuiltInCatalogUpgrades.upgradeImported(decodedCandidate))
+        persistAndPublish(BuiltInCatalogUpgrades.upgradeImported(decodedCandidate, candidate.catalogVersion))
     }
 
     /**
@@ -1294,6 +1302,9 @@ class SharedStateStore(
         return RecoverySnapshot(
             payload = canonical,
             serialized = encodeCanonical(canonical),
+            // The local graph has the recorded version: loading upgrades it, and imports,
+            // restores and resets leave it at the current catalog.
+            catalogVersion = catalogVersionStore?.readVersion(),
         )
     }
 

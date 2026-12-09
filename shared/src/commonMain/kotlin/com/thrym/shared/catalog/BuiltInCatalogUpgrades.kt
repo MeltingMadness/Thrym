@@ -107,12 +107,16 @@ data class BuiltInCatalogUpgradeResult(
  * - **App start:** [upgradeInstalled] runs only the steps above the recorded version, once per
  *   version. On iOS a user may rename a built-in exercise; matching by name on every start would
  *   add the renamed exercise again.
- * - **Backup import and recovery restore:** a backup does not record a catalog version, so
- *   [upgradeImported] runs every step from the baseline. An old IronLog backup thus gets the
- *   exercises it lacks; the name check keeps a backup that has them from gaining duplicates. The
- *   recorded local version stays as it is, because the imported data is current afterwards.
- *   Known limit: a backup in which the user renamed one of the added built-ins (iOS only) gets
- *   it once more on import.
+ * - **Backup import:** a backup does not record a catalog version, so [upgradeImported] runs
+ *   every step from the baseline. An old IronLog backup thus gets the exercises it lacks; the
+ *   name check keeps a backup that has them from gaining duplicates. The recorded local version
+ *   stays as it is, because the imported data is current afterwards. Known limit: a backup in
+ *   which the user renamed one of the added built-ins (iOS only) gets it once more on import.
+ * - **Recovery restore:** iOS stores the local version with each recovery point and passes it to
+ *   [upgradeImported], so a restore brings the point back as saved and runs only newer steps.
+ *   Android's recovery files carry no version and restore from the baseline. That is safe there
+ *   because Android users cannot rename or edit built-in exercises: the name check finds every
+ *   added built-in, and a step that rewrites built-ins only touches rows still in their old form.
  *
  * To add a step, append it to [steps] with the next version. Nothing else changes: the
  * platforms run whatever lies above their recorded version.
@@ -136,9 +140,12 @@ object BuiltInCatalogUpgrades {
     fun upgradeInstalled(exercises: List<BackupExercise>, recordedVersion: Int?): BuiltInCatalogUpgradeResult =
         upgrade(exercises, recordedVersion ?: BASELINE_VERSION)
 
-    /** Upgrade of an imported or restored backup, which carries no catalog version. */
-    fun upgradeImported(payload: BackupPayloadV1): BackupPayloadV1 {
-        val result = upgrade(payload.exercises, BASELINE_VERSION)
+    /**
+     * Upgrade of an imported backup or a restored recovery point. [catalogVersion] is the version
+     * the data is known to have; a backup carries none, so null means the baseline.
+     */
+    fun upgradeImported(payload: BackupPayloadV1, catalogVersion: Int? = null): BackupPayloadV1 {
+        val result = upgrade(payload.exercises, catalogVersion ?: BASELINE_VERSION)
         return if (result.changed) payload.copy(exercises = result.exercises) else payload
     }
 
