@@ -116,22 +116,27 @@ class BuiltInMuscleGroupSplitTest {
     }
 
     @Test
-    fun secondaryGroupsAreComparedWithoutCaseAndBlanks() {
+    fun secondaryGroupsAreComparedWithoutOrderCaseAndBlanks() {
         val untidy = byName("Kniebeuge (Langhantel)").copy(primaryMuscleGroup = " beine", secondaryMuscleGroups = "gesaess, CORE")
-        val reordered = byName("Frontkniebeuge").copy(secondaryMuscleGroups = "GESAESS,CORE")
-        val data = versionTwo.map { row ->
-            when (row.id) {
-                untidy.id -> untidy
-                reordered.id -> reordered
-                else -> row
-            }
-        }
+        // The iOS editor re-sorts secondary groups on save (old order CORE,GESAESS / GESAESS,RUECKEN).
+        val reorderedFrontSquat = byName("Frontkniebeuge").copy(secondaryMuscleGroups = "GESAESS,CORE")
+        val reorderedRdl = byName("Rumänisches Kreuzheben").copy(secondaryMuscleGroups = "RUECKEN,GESAESS")
+        val otherGroups = byName("Sumo Kreuzheben").copy(secondaryMuscleGroups = "RUECKEN,GESAESS,CORE")
+        val changed = listOf(untidy, reorderedFrontSquat, reorderedRdl, otherGroups).associateBy { it.id }
+        val data = versionTwo.map { row -> changed[row.id] ?: row }
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(data, recordedVersion = 2)
 
-        assertEquals("QUADRIZEPS", result.exercises.single { it.id == untidy.id }.primaryMuscleGroup)
-        // The old order was CORE,GESAESS; another order means the user changed the row.
-        assertEquals(reordered, result.exercises.single { it.id == reordered.id })
+        fun groupsOf(row: BackupExercise): Pair<String, String> =
+            result.exercises.single { it.id == row.id }.let { it.primaryMuscleGroup to it.secondaryMuscleGroups }
+        fun catalogGroups(name: String): Pair<String, String> =
+            catalogByName.getValue(name).let { it.primaryMuscleGroup to it.secondaryMuscleGroups }
+        assertEquals(catalogGroups("Kniebeuge (Langhantel)"), groupsOf(untidy))
+        assertEquals(catalogGroups("Frontkniebeuge"), groupsOf(reorderedFrontSquat))
+        assertEquals(catalogGroups("Rumänisches Kreuzheben"), groupsOf(reorderedRdl))
+        assertEquals("BEINBIZEPS", groupsOf(reorderedRdl).first)
+        // Another set of groups is a user change and stays.
+        assertEquals(otherGroups, result.exercises.single { it.id == otherGroups.id })
     }
 
     @Test

@@ -83,7 +83,8 @@ class AddBuiltInExercises(
  *
  * A row changes only while it is still the built-in it was: `isCustom == false`, its canonical
  * German name, and exactly the primary and secondary groups listed in [changes] as `from`
- * (secondary groups compared in order, ignoring case and blanks). A renamed or re-grouped
+ * (secondary groups compared as a set, ignoring order, case and blanks: the iOS editor re-sorts
+ * them on every save without the user changing a group). A renamed or re-grouped
  * built-in (iOS lets users edit built-ins) and every custom exercise stay as they are. Applied to
  * its own result the step finds no row in the old form, so it is idempotent.
  */
@@ -118,7 +119,7 @@ class ReassignBuiltInMuscleGroups(
 
     private fun BackupExercise.has(groups: MuscleGroups): Boolean =
         normalize(primaryMuscleGroup) == normalize(groups.primary) &&
-            secondaryList(secondaryMuscleGroups) == secondaryList(groups.secondary)
+            secondaryList(secondaryMuscleGroups).sorted() == secondaryList(groups.secondary).sorted()
 
     private fun normalize(code: String): String = code.trim().uppercase()
 
