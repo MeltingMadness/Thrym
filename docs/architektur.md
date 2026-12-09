@@ -73,7 +73,7 @@ Gewichte werden immer in **kg** gespeichert. Die Umrechnung nach lb passiert nur
 - Gespeichert werden Zeilenschlüssel: Android `planned-<snapshotId>`, iOS `target-<snapshotId>`, beide `adhoc-<exerciseId>`. Auf Android stehen Zusatzübungen auch ohne Sätze darin und kommen so nach einem Kaltstart zurück; iOS merkt sich die hinzugefügten Zusatzübungen davon getrennt je Training. Android verschiebt und ergänzt erst, wenn die Planziele der Session geladen sind, damit eine gespeicherte Reihenfolge nicht aus einer leeren Liste neu berechnet wird.
 - Ein Supersatz bewegt sich als Block; innerhalb wird nicht umsortiert. Die Blöcke entstehen immer aus der Standardreihenfolge (`orderIndex`, dann Zusatzübungen in Einfügereihenfolge; iOS hängt Zusatzübungen, die nur über ihre Sätze bekannt sind, nach ihrem ersten Satz an).
 - `workout_plan_targets.orderIndex` und `supersetGroupId` bleiben unberührt. Sie gehören zur Identität der Planposition, die Coach, „Satzwerte übernehmen“ (unter „Planänderungen prüfen“) und Readiness nutzen.
-- Die Reihenfolge ist nicht im Backup. Soll sie dort einmal hinein, dann als additives, nullable Feld mit `@EncodeDefault(NEVER)` und Backup-Schema 16.
+- Die Reihenfolge ist nicht im Backup. Soll sie dort einmal hinein, dann als additives, nullable Feld mit `@EncodeDefault(NEVER)` und einer neuen Backup-Schemaversion (17; Schema 16 ist die Pause pro Planübung).
 
 ## Rekorde eines Trainings
 
