@@ -5880,6 +5880,22 @@
         }
       }
     },
+    "Daten wurden importiert, aber Progressionen konnten noch nicht vollständig nachberechnet werden. Bitte starte die App erneut.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten wurden importiert, aber Progressionen konnten noch nicht vollständig nachberechnet werden. Bitte starte die App erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data was imported, but progressions couldn't be fully recalculated yet. Please restart the app."
+          }
+        }
+      }
+    },
     "Daten zurückgesetzt": {
       "localizations": {
         "de": {
@@ -6048,6 +6064,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your data stays on your device"
+          }
+        }
+      }
+    },
+    "Deine Trainingsdaten haben sich seit der Prüfung geändert. Die Prüfung zeigt jetzt den aktuellen Stand, deine Auswahl bleibt, wo es geht. Bitte sieh sie dir an und importiere noch einmal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Trainingsdaten haben sich seit der Prüfung geändert. Die Prüfung zeigt jetzt den aktuellen Stand, deine Auswahl bleibt, wo es geht. Bitte sieh sie dir an und importiere noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your training data changed since the review. The review now shows the current state with your choices kept where possible. Please check it and import again."
           }
         }
       }
@@ -7694,6 +7726,22 @@
         }
       }
     },
+    "Eine Übung mit diesem Namen gibt es schon, vielleicht archiviert oder eingebaut. Wähle einen anderen Namen oder die Übung über „Übung wählen“.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Übung mit diesem Namen gibt es schon, vielleicht archiviert oder eingebaut. Wähle einen anderen Namen oder die Übung über „Übung wählen“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An exercise with this name already exists, possibly archived or built in. Pick another name, or choose the exercise with “Choose exercise”."
+          }
+        }
+      }
+    },
     "Eine Übung mit diesem Namen gibt es schon.": {
       "localizations": {
         "de": {
@@ -7706,22 +7754,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "An exercise with this name already exists."
-          }
-        }
-      }
-    },
-    "Eine Übung mit diesem Namen gibt es schon. Wähle sie stattdessen über „Übung wählen“.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Übung mit diesem Namen gibt es schon. Wähle sie stattdessen über „Übung wählen“."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An exercise with this name already exists. Choose it with “Choose exercise” instead."
           }
         }
       }
@@ -19415,6 +19447,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "current"
+          }
+        }
+      }
+    },
+    "assistiert": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "assistiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "assisted"
           }
         }
       }

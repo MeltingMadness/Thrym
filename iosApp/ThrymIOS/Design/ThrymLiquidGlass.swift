@@ -217,27 +217,43 @@ extension View {
 /// Row background of lists and forms: the system cell color in Ember, translucent
 /// glass tint in Liquid Glass so the backdrop shows through like on the glass cards.
 private struct ThrymListRowsModifier: ViewModifier {
+    /// Laid over the row background, e.g. to mark a row that needs attention.
+    var tint: Color?
     @Environment(\.thrymAppearance) private var appearance
     @Environment(\.colorScheme) private var colorScheme
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         switch appearance {
         case .liquidGlass:
             content.listRowBackground(
-                colorScheme == .dark
-                    ? Color(red: 0.06, green: 0.07, blue: 0.10).opacity(0.42)
-                    : Color.white.opacity(0.55)
+                ZStack {
+                    colorScheme == .dark
+                        ? Color(red: 0.06, green: 0.07, blue: 0.10).opacity(0.42)
+                        : Color.white.opacity(0.55)
+                    if let tint { tint }
+                }
             )
         case .ember:
-            content
+            if let tint {
+                content.listRowBackground(
+                    ZStack {
+                        Color(uiColor: .secondarySystemGroupedBackground)
+                        tint
+                    }
+                )
+            } else {
+                content
+            }
         }
     }
 }
 
 extension View {
     /// Applies the list row background of the active appearance to every row
-    /// inside (sections, groups or single rows).
-    func thrymListRows() -> some View {
-        modifier(ThrymListRowsModifier())
+    /// inside (sections, groups or single rows). A [tint] is laid over it; set
+    /// on a single row, it marks that row without leaving the appearance.
+    func thrymListRows(tint: Color? = nil) -> some View {
+        modifier(ThrymListRowsModifier(tint: tint))
     }
 }

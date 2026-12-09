@@ -10,6 +10,7 @@ private struct IOSForeignImportRowKey: Identifiable {
 /// exercise assignment, which can be changed before "Importieren" merges it into the data.
 struct IOSForeignImportReviewScreen: View {
     @Environment(IOSTrainingStore.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var viewModel: IOSForeignImportViewModel
     @State private var pickerRow: IOSForeignImportRowKey?
     @State private var editorRow: IOSForeignImportRowKey?
@@ -121,7 +122,9 @@ struct IOSForeignImportReviewScreen: View {
     }
 
     private func rowMenu(_ row: IosForeignImportRow) -> some View {
-        Button {
+        // The warning colour of the design system: legible as text in both schemes.
+        let ink = ThrymSemanticInk.forDark(colorScheme == .dark)
+        return Button {
             actionRow = row
         } label: {
             VStack(alignment: .leading, spacing: 4) {
@@ -134,7 +137,7 @@ struct IOSForeignImportReviewScreen: View {
                 if row.createsExercise {
                     Text("Neu").font(.geist(.caption, weight: .semibold)).thrymAccentText()
                 } else if row.needsCheck {
-                    Text("Bitte prüfen").font(.geist(.caption, weight: .semibold)).foregroundStyle(.orange)
+                    Text("Bitte prüfen").font(.geist(.caption, weight: .semibold)).foregroundStyle(ink.warning)
                 }
                 if row.isAssisted {
                     Text("Unterstützt: wird mit 0 kg gespeichert, die Unterstützung steht in der Trainingsnotiz.")
@@ -164,7 +167,8 @@ struct IOSForeignImportReviewScreen: View {
             }
             Button("Abbrechen", role: .cancel) {}
         }
-        .listRowBackground(row.needsCheck ? Color.orange.opacity(0.12) : Color(uiColor: .secondarySystemGroupedBackground))
+        // Only uncertain rows get their own background: a tint over the row of the appearance.
+        .thrymListRows(tint: row.needsCheck ? ink.warningFill.opacity(0.14) : nil)
         .accessibilityIdentifier("foreignImportRow.\(row.sourceName)")
     }
 

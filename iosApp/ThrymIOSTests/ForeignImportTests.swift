@@ -27,7 +27,7 @@ final class ForeignImportTests: XCTestCase {
         using feature: IosForeignImportFeature
     ) async -> (IosForeignImportReview?, IosForeignImportFailure?) {
         await withCheckedContinuation { continuation in
-            feature.inspect(base64Data: Data(text.utf8).base64EncodedString()) { review, failure in
+            feature.inspect(base64Data: Data(text.utf8).base64EncodedString(), assistedNameSuffix: "assisted") { review, failure in
                 continuation.resume(returning: (review, failure))
             }
         }
@@ -116,6 +116,18 @@ final class ForeignImportTests: XCTestCase {
         XCTAssertEqual(Set(skips).count, skips.count)
         XCTAssertTrue(skips.allSatisfy { $0.contains("3") })
         XCTAssertNotEqual(IOSForeignImportTexts.nameProblem("EMPTY"), IOSForeignImportTexts.nameProblem("TAKEN"))
+
+        let failed = ["DATA_CHANGED", nil].map(IOSForeignImportTexts.importFailed)
+        XCTAssertEqual(Set(failed).count, failed.count)
+    }
+
+    func testImportMessageMentionsAFailedProgressionCatchUp() {
+        let done = IosForeignImportSummary(workoutCount: 2, setCount: 11, createdExerciseCount: 3, progressionRecoveryFailed: false)
+        let partly = IosForeignImportSummary(workoutCount: 2, setCount: 11, createdExerciseCount: 3, progressionRecoveryFailed: true)
+        let message = IOSForeignImportTexts.importDone(done)
+        XCTAssertTrue(message.contains("11"))
+        XCTAssertTrue(IOSForeignImportTexts.importDone(partly).hasPrefix(message))
+        XCTAssertGreaterThan(IOSForeignImportTexts.importDone(partly).count, message.count)
     }
 
     func testViewModelOpensReviewAndCancelClosesIt() async throws {

@@ -27,9 +27,17 @@ class IosForeignImportFeature {
     private val scope: CoroutineScope = MainScope()
     private var review: ForeignImportReview? = null
 
-    /** Reads the picked file and opens a review on top of the current training data. */
+    /**
+     * Reads the picked file and opens a review on top of the current training data.
+     * [assistedNameSuffix] marks the assisted variant in the name of a new exercise
+     * ("assistiert"), in the app language.
+     */
     @OptIn(ExperimentalEncodingApi::class)
-    fun inspect(base64Data: String, onResult: (IosForeignImportReview?, IosForeignImportFailure?) -> Unit) {
+    fun inspect(
+        base64Data: String,
+        assistedNameSuffix: String,
+        onResult: (IosForeignImportReview?, IosForeignImportFailure?) -> Unit,
+    ) {
         review = null
         scope.launch {
             val outcome = runCatching {
@@ -42,7 +50,7 @@ class IosForeignImportFeature {
                         is ForeignImportResult.Failure ->
                             IosForeignImportFailure(parsed.failure.reason.name, parsed.failure.supportedApps)
                         is ForeignImportResult.Success ->
-                            ForeignImportReview(ForeignImportSession(current, parsed.import, zone))
+                            ForeignImportReview(ForeignImportSession(current, parsed.import, zone, assistedNameSuffix))
                     }
                 }
             }.getOrElse { IosForeignImportFailure(IosForeignImportFailure.UNREADABLE, emptyList()) }
@@ -93,8 +101,11 @@ class IosForeignImportFeature {
 
     /**
      * Merges the review into the training data after saving a recovery point, then lets the
-     * progression evidence catch up like after a backup import. The error is a message of the
-     * store (German, translated with `ilSharedMessage`) or null with a generic failure.
+     * progression evidence catch up like after a backup import. The error is [DATA_CHANGED] when
+     * the data changed since the review was built; the review is then built again on the current
+     * data with the user's choices kept where possible ([currentReview]). Otherwise it is a
+     * message of the store (German, translated with `ilSharedMessage`) or null with a generic
+     * failure.
      */
     fun importReview(
         sourceNote: String,
@@ -116,19 +127,39 @@ class IosForeignImportFeature {
                     // Runs under the store's transaction mutex: only persist the snapshot.
                     IosTrainingStore.saveRecovery(recovery)
                 }
-                runCatching {
+                // A failure here does not undo the import; the user is told, as on Android.
+                val progressionRecovered = runCatching {
                     val lifecycle = ProgressionLifecycle(store)
                     lifecycle.generateMissingOutcomes()
                     lifecycle.reconcileOutstandingSuggestions()
-                }
-                IosForeignImportSummary(merged.workoutCount, merged.setCount, merged.createdExerciseCount)
+                }.isSuccess
+                IosForeignImportSummary(
+                    merged.workoutCount,
+                    merged.setCount,
+                    merged.createdExerciseCount,
+                    progressionRecoveryFailed = !progressionRecovered,
+                )
             }.onSuccess { summary ->
                 review = null
                 onResult(summary, null)
             }.onFailure { error ->
-                onResult(null, error.message)
+                if (rebaseIfChanged(current)) onResult(null, DATA_CHANGED) else onResult(null, error.message)
             }
         }
+    }
+
+    /** Builds [stale] again on the current data if that changed since; true if it did. */
+    private suspend fun rebaseIfChanged(stale: ForeignImportReview): Boolean {
+        if (review !== stale) return false
+        val rebased = runCatching {
+            val store = IosTrainingStore.current() ?: return false
+            val now = store.snapshot()
+            if (now == stale.session.current) return false
+            withContext(Dispatchers.Default) { stale.rebasedOn(now) }
+        }.getOrNull() ?: return false
+        if (review !== stale) return false
+        review = rebased
+        return true
     }
 
     fun cancel() {
@@ -137,6 +168,11 @@ class IosForeignImportFeature {
 
     fun close() {
         scope.cancel()
+    }
+
+    companion object {
+        /** Error of [importReview]: the data changed since the review, which now shows the new state. */
+        const val DATA_CHANGED = "DATA_CHANGED"
     }
 }
 
@@ -190,7 +226,13 @@ class IosForeignImportNewExercise(
     val notes: String,
 )
 
-class IosForeignImportSummary(val workoutCount: Int, val setCount: Int, val createdExerciseCount: Int)
+/** [progressionRecoveryFailed]: imported, but the progression evidence could not catch up yet. */
+class IosForeignImportSummary(
+    val workoutCount: Int,
+    val setCount: Int,
+    val createdExerciseCount: Int,
+    val progressionRecoveryFailed: Boolean,
+)
 
 private fun ForeignImportReview.toIos(): IosForeignImportReview {
     val preview = preview()

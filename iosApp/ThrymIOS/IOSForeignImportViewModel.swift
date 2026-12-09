@@ -43,7 +43,30 @@ enum IOSForeignImportTexts {
     static func nameProblem(_ problem: String) -> String {
         problem == "EMPTY"
             ? String(localized: "Bitte gib einen Namen ein.")
-            : String(localized: "Eine Übung mit diesem Namen gibt es schon. Wähle sie stattdessen über „Übung wählen“.")
+            : String(localized: "Eine Übung mit diesem Namen gibt es schon, vielleicht archiviert oder eingebaut. Wähle einen anderen Namen oder die Übung über „Übung wählen“.")
+    }
+
+    /// The message after an import, by its summary.
+    static func importDone(_ summary: IosForeignImportSummary) -> String {
+        let counts = String(
+            localized: "Trainings: \(Int(summary.workoutCount)), Sätze: \(Int(summary.setCount)), neue Übungen: \(Int(summary.createdExerciseCount))"
+        )
+        guard summary.progressionRecoveryFailed else { return counts }
+        return counts + "\n\n" + String(
+            localized: "Daten wurden importiert, aber Progressionen konnten noch nicht vollständig nachberechnet werden. Bitte starte die App erneut."
+        )
+    }
+
+    /// Why an import failed; [error] is `DATA_CHANGED`, a store message or nil.
+    static func importFailed(_ error: String?) -> String {
+        switch error {
+        case "DATA_CHANGED":
+            String(localized: "Deine Trainingsdaten haben sich seit der Prüfung geändert. Die Prüfung zeigt jetzt den aktuellen Stand, deine Auswahl bleibt, wo es geht. Bitte sieh sie dir an und importiere noch einmal.")
+        case let message?:
+            ilSharedMessage(message)
+        case nil:
+            String(localized: "Der Import ist fehlgeschlagen. Es wurde nichts geändert.")
+        }
     }
 
     static func dateRange(_ review: IosForeignImportReview) -> String? {
@@ -100,7 +123,7 @@ final class IOSForeignImportViewModel: ObservableObject {
     func inspect(base64Data: String) {
         isBusy = true
         review = nil
-        feature.inspect(base64Data: base64Data) { [weak self] review, failure in
+        feature.inspect(base64Data: base64Data, assistedNameSuffix: String(localized: "assistiert")) { [weak self] review, failure in
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false
@@ -174,14 +197,16 @@ final class IOSForeignImportViewModel: ObservableObject {
                     self.onImported?()
                     self.alertAfterReview = SettingsAlert(
                         title: String(localized: "Import fertig"),
-                        message: String(
-                            localized: "Trainings: \(Int(summary.workoutCount)), Sätze: \(Int(summary.setCount)), neue Übungen: \(Int(summary.createdExerciseCount))"
-                        )
+                        message: IOSForeignImportTexts.importDone(summary)
                     )
                 } else {
+                    if error == "DATA_CHANGED" {
+                        // The review was built again on the current data.
+                        self.review = self.feature.currentReview()
+                    }
                     self.reviewAlert = SettingsAlert(
                         title: String(localized: "Import fehlgeschlagen"),
-                        message: error.map(ilSharedMessage) ?? String(localized: "Der Import ist fehlgeschlagen. Es wurde nichts geändert.")
+                        message: IOSForeignImportTexts.importFailed(error)
                     )
                 }
             }
