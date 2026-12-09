@@ -1,6 +1,19 @@
 # Import aus anderen Apps
 
-Trainings aus Liftin, Alpha Progression und Boostcamp sollen sich in Thrym übernehmen lassen. **Stand:** Es gibt nur den ersten Teil, das Erkennen des Formats und das Einlesen in ein gemeinsames Zwischenmodell, in `:shared` (`com.thrym.shared.importing`). Die Zuordnung zu Thrym-Übungen, das Speichern und die Oberfläche fehlen noch; in der App ist der Import nicht sichtbar.
+Trainings aus Liftin, Alpha Progression und Boostcamp lassen sich in Thrym übernehmen, auf Android und iOS. Die Logik liegt in `:shared` (`com.thrym.shared.importing`): Formaterkennung, Parser, Zuordnung zu Thrym-Übungen, Vorschau und Zusammenführen. Die Plattformen zeigen die Prüfung und speichern das Ergebnis über ihren Backup-Pfad mit Wiederherstellungspunkt.
+
+## Bedienung
+
+In den Einstellungen unter „Daten“ steht unter „Backup exportieren“/„Backup importieren“ der Knopf „Aus anderer App importieren“ mit dem Hinweis „Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings und ersetzt nichts.“ Er öffnet die Dateiauswahl für CSV, Text und JSON (Android: CSV- und Text-Typen, `application/json`, `application/octet-stream`; iOS: `.commaSeparatedText`, `.plainText`, `.text`, `.json`). Das Format erkennt Thrym am Inhalt.
+
+- Eine unbekannte Datei meldet, welche Apps unterstützt sind. Ein Thrym- oder IronLog-Backup verweist auf „Backup importieren“. Leere, zu große und Dateien ohne lesbares Training haben eigene Meldungen.
+- Sonst öffnet sich „Import aus Liftin“ (bzw. der App) als eigener Bildschirm (Android: Vollbild mit Schließen-Knopf und Zurück-Taste; iOS: Sheet mit „Abbrechen“ und „Importieren“):
+  - **Überblick:** Zeitraum, Trainings, Sätze, neue eigene Übungen, Trainings, die schon in Thrym sind und übersprungen werden, und der Hinweis auf den Wiederherstellungspunkt.
+  - **Nicht übernommen:** übersprungene Sätze und Zeilen, nach Grund gruppiert („1 Satz nicht gemacht (0 Wdh.)“, „1 Satz mit Zeit oder Strecke statt Wiederholungen“ …).
+  - **Übungen:** jede fremde Übung mit Satzzahl und Ziel („→ Bankdrücken (Langhantel)“). „Neu“ markiert eine Übung, die der Import anlegt, „Bitte prüfen“ einen unsicheren Vorschlag, ein Hinweis eine unterstützte Übung („Unterstützt: wird mit 0 kg gespeichert …“). Ein Tipp öffnet die Auswahl (Android: Menü an der Zeile; iOS: Dialog an der Zeile): „Übung wählen“ (die bekannte Übungsauswahl, mit einem Tipp gewählt), „Als eigene Übung anlegen“ bzw. „Neue Übung bearbeiten“ (der Übungseditor mit Name, Muskelgruppe, Nebenmuskeln, Kategorie und Notiz, vorbelegt mit dem fremden Namen und geschätzten Werten; ein schon vergebener Name wird mit „Eine Übung mit diesem Namen gibt es schon. Wähle sie stattdessen über „Übung wählen“.“ abgelehnt) und bei einem Vorschlag „Vorschlag passt“.
+- „Importieren“ speichert. Ist nichts Neues dabei, steht dort „Nichts Neues zu importieren.“, und der Import ist gesperrt. Danach meldet Thrym „Import fertig. Trainings: 2, Sätze: 11, neue Übungen: 3.“
+
+Der Name einer neuen Übung darf weder leer sein noch einer aktiven Übung oder einer eingebauten Übung in irgendeiner Sprache gehören; der Editor sagt dann, dass man sie über „Übung wählen“ nimmt.
 
 ## Ablauf
 
@@ -24,6 +37,40 @@ Fehlergründe (`ForeignImportFailureReason`): `EMPTY_FILE`, `FILE_TOO_LARGE` (ü
 - `ImportWarning` mit Grund, Zeilennummer (null bei JSON) und dem auslösenden Rohtext. Gründe: `NOT_COMPLETED` (0 Wiederholungen, `-;-`, `skipped`), `WRONG_COLUMN_COUNT`, `INVALID_DATE`, `INVALID_DURATION` (Training bleibt, ohne Dauer), `INVALID_WEIGHT`, `INVALID_REPS`, `IMPLAUSIBLE_VALUE` (über 1000 kg, über 1000 Wiederholungen, Satz länger als ein Tag), `MISSING_EXERCISE`, `ROW_OUTSIDE_WORKOUT`, `UNKNOWN_LINE`, `EMPTY_WORKOUT`.
 
 Die Trainings sind nach Startzeit aufsteigend sortiert. Gewichte werden auf Gramm gerundet (135 lb = 61,235 kg).
+
+## Zuordnung (`ExerciseMatcher`)
+
+Je fremdem Übungsnamen schlägt der Matcher eine Thrym-Übung vor, mit einer von drei Stufen (`ExerciseMatchConfidence`):
+
+- `CERTAIN` (sicher, ohne Markierung): gleicher Name wie eine Übung des Nutzers, der deutsche, englische oder Alias-Name einer eingebauten Übung (`BuiltInExerciseNameTable`), dieselben Wörter nach dem Normalisieren (`ExerciseNameNormalizer`: Groß-/Kleinschreibung, Umlaute, Plural, Wortreihenfolge, Gerätewörter wie Dumbbell/Kurzhantel) oder ein sicherer Eintrag der App-Aliasliste (`ForeignExerciseAliases`).
+- `SUGGESTION` („Bitte prüfen“): ein unsicherer Alias oder die ähnlichste Übung ab einer Ähnlichkeit von 0,72, nie über verschiedene Geräte hinweg.
+- `NONE` („Neu“): eine neue eigene Übung mit dem fremden Namen. Muskelgruppe und Kategorie schätzt der Matcher aus Schlüsselwörtern und der ähnlichsten Übung.
+
+Unterstützte Übungen (negatives Gewicht in der Quelle) passen nur zu einer Übung gleichen Namens, sonst werden sie eine eigene Übung (Kategorie Eigengewicht). Ihre Sätze stehen mit 0 kg da und sollen die Rekorde der normalen Übung nicht verfälschen.
+
+`ForeignImportReview` hält den Prüfzustand für beide Plattformen: Ziele je Übung, `chooseExisting`, `confirmSuggestion`, `newExerciseDraft`/`setNewExercise` (prüft den Namen und liefert `NewExerciseNameProblem.EMPTY` oder `TAKEN`), `rows()` für die Liste und `preview()`.
+
+## Vorschau und Zusammenführen (`ForeignImportSession`)
+
+- `preview(targets)` zählt, was der Import mit dieser Zuordnung hinzufügt: Zeitraum, Trainings, Sätze, Duplikate, neue Übungen und übersprungene Einträge je `ForeignImportSkipReason` (`NOT_COMPLETED`, `TIMED_SET`, `INVALID_DATE`, `INVALID_WEIGHT`, `INVALID_REPS`, `IMPLAUSIBLE_VALUE`, `MISSING_EXERCISE`, `UNREADABLE_LINE`, `EMPTY_WORKOUT`).
+- `merge(targets, texts)` liefert das vollständige `BackupPayloadV1` aus den aktuellen Daten plus den neuen Trainings. Vorhandene Zeilen behalten Ids und Inhalt; nichts wird ersetzt. Neue Übungen, Trainings und Sätze bekommen frische Ids, die Rekorde der berührten Übungen werden neu aufgebaut.
+
+Regeln beim Übernehmen:
+
+- Importierte Trainings sind freie, beendete Trainings ohne Plan, mit Startzeit und Dauer der Quelle (ohne Dauer, etwa bei Boostcamp: Dauer 0). Die lokale Uhrzeit der Quelle wird in der Zeitzone des Geräts gespeichert.
+- Aufwärmsätze werden `WARMUP`, alle anderen normale Sätze. RPE von 1 bis 10 bleibt erhalten.
+- Unterstützte Sätze stehen mit 0 kg da; die Unterstützung steht in der Trainingsnotiz („Importiert aus Liftin“, darunter „Klimmzug (assistiert) – Unterstützung: 14, 12,5 kg“). Die Texte liefert die Plattform in der App-Sprache (`ForeignImportTexts`).
+- Sätze mit Zeit oder Strecke statt Wiederholungen und Sätze mit 0 Wiederholungen werden übersprungen und gezählt, ebenso Trainings ohne einen übernehmbaren Satz.
+- **Duplikat:** Ein Training gilt als schon vorhanden, wenn ein gespeichertes Training in derselben Minute beginnt, gleich viele Sätze und dieselben Übungen hat. Dieselben Übungen heißt: Die zugeordneten Übungen stimmen überein (Übungen, die der Import neu anlegen würde, zählen als Platzhalter), oder das gespeicherte Training hat gleich viele Übungen mit denselben Satzzahlen je Übung. So findet ein zweiter Import derselben Datei seine Trainings auch dann wieder, wenn beim ersten anders zugeordnet oder eine neue Übung umbenannt wurde.
+
+## Speichern
+
+Beide Plattformen speichern wie nach einem Backup-Import, nur ohne zu ersetzen:
+
+- **Android:** `ForeignImportViewModel` (feature/settings) liest die Datei, hält das `ForeignImportReview` und ruft `BackupRepository.importMerged(expectedCurrent, merged)`. Das prüft unter dem Import-Mutex, dass sich die Daten seit dem Öffnen der Vorschau nicht geändert haben (sonst `BackupConcurrentModificationException` und die bekannte Meldung „Die Daten haben sich geändert …“), legt den Wiederherstellungspunkt an und schreibt das Ergebnis im selben Pfad wie ein Backup-Import (`replaceAllWithRecovery`). Danach werden die XP-Feier zurückgesetzt, fehlende Progressions-Ergebnisse erzeugt und offene Vorschläge abgeglichen.
+- **iOS:** `IosForeignImportFeature` (shared/iosMain) ist die Brücke für Swift. `importReview` speichert über `SharedStateStore.mergeIfUnchangedWithRecovery` mit Wiederherstellungspunkt (`IosTrainingStore.saveRecovery`) und lässt danach `ProgressionLifecycle` laufen. `IOSForeignImportViewModel` und `IOSForeignImportReviewScreen` bilden die Oberfläche; Fehlergründe kommen als Codes und werden in Swift übersetzt, Meldungen des Stores über `ilSharedMessage`.
+
+Rekorde, e1RM und Progression werden also wie nach einem Backup-Import nachgezogen.
 
 ## Formate
 
@@ -71,9 +118,11 @@ Das CSV der Chrome-Erweiterung „Boostcamp History → CSV“ und „Workout al
 
 ## Offen
 
-- Echte Exporte von Alpha Progression (deutsch und englisch) und Boostcamp besorgen und die Annahmen oben bestätigen oder korrigieren.
-- Zweiter Teil: Zuordnung zu Thrym-Übungen (Alias-Tabelle), Muskelgruppen für neue eigene Übungen, Zusammenführen mit vorhandenen Daten und Speichern über den Backup-Pfad mit Wiederherstellungspunkt, Vorschau und Zuordnung auf Android und iOS. Thrym speichert heute weder Zeit noch Strecke pro Satz noch Unterstützung; was mit solchen Sätzen geschieht, entscheidet dieser Teil.
+- Echte Exporte von Alpha Progression (deutsch und englisch) und Boostcamp besorgen und die Annahmen oben bestätigen oder korrigieren. Bisher ist nur Liftin an einer echten Datei geprüft.
+- Thrym speichert weder Zeit noch Strecke pro Satz noch Unterstützung; solche Werte gehen nur als Zählung bzw. Notiz mit.
 
 ## Tests
 
-`shared/src/commonTest/kotlin/com/thrym/shared/importing/`: `LiftinCsvParserTest`, `AlphaProgressionCsvParserTest`, `BoostcampParserTest`, `ForeignImportDetectorTest`, `ImportValuesTest`, `ImportTextDecoderTest`. Die Beispieldateien in `ForeignImportFixtures` sind synthetisch: Sie bilden die Formate nach, enthalten aber keine echten Trainingsdaten.
+- `shared/src/commonTest/kotlin/com/thrym/shared/importing/`: `LiftinCsvParserTest`, `AlphaProgressionCsvParserTest`, `BoostcampParserTest`, `ForeignImportDetectorTest`, `ImportValuesTest`, `ImportTextDecoderTest`, `ExerciseMatcherTest`, `ForeignImportSessionTest`, `ForeignImportReviewTest`.
+- Android: `ForeignImportViewModelTest` (app), `BackupRepositoryImplTest` (data, `importMerged`).
+- iOS: `ForeignImportTests` (Vorschau, Zuordnung, Namensprüfung und Speichern über die Brücke). Die Beispieldateien in `ForeignImportFixtures` sind synthetisch: Sie bilden die Formate nach, enthalten aber keine echten Trainingsdaten.
