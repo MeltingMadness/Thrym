@@ -44,6 +44,22 @@
         }
       }
     },
+    "%@ (Meta-Plan)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Meta-Plan)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (meta plan)"
+          }
+        }
+      }
+    },
     "%@ Sätze": {
       "localizations": {
         "de": {
@@ -195,6 +211,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start %@"
+          }
+        }
+      }
+    },
+    "%@ zu den %lld Tagen davor": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ zu den %lld Tagen davor"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vs. the %lld days before"
           }
         }
       }
@@ -465,6 +497,17 @@
         }
       }
     },
+    "%@ – %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – %@"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
     "%@ → %@": {
       "localizations": {
         "de": {
@@ -717,6 +760,46 @@
                       "value": "%arg sets"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Arbeitssätze": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Arbeitssatz"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Arbeitssätze"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld work set"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld work sets"
                 }
               }
             }
@@ -1177,6 +1260,62 @@
                       "value": "%arg sets"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld T": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld T"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld d"
+          }
+        }
+      }
+    },
+    "%lld Tage": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tage"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
                 }
               }
             }
@@ -4474,6 +4613,22 @@
         }
       }
     },
+    "Beide Zeiträume enthalten Deload-Trainings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Zeiträume enthalten Deload-Trainings."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both periods include deload workouts."
+          }
+        }
+      }
+    },
     "Beine": {
       "localizations": {
         "de": {
@@ -5348,6 +5503,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The target weight increases by %@ %@."
+          }
+        }
+      }
+    },
+    "Das rollierende Volumen konnte nicht berechnet werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das rollierende Volumen konnte nicht berechnet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rolling volume couldn't be calculated."
           }
         }
       }
@@ -6494,6 +6665,22 @@
         }
       }
     },
+    "Die Vorperiode enthält Deload-Trainings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorperiode enthält Deload-Trainings."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous period includes deload workouts."
+          }
+        }
+      }
+    },
     "Die Vorschläge sind möglicherweise nicht mehr aktuell.": {
       "localizations": {
         "de": {
@@ -6910,6 +7097,22 @@
         }
       }
     },
+    "Durchschnitt pro Woche": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchschnitt pro Woche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average per week"
+          }
+        }
+      }
+    },
     "ERFAHRUNG": {
       "localizations": {
         "de": {
@@ -7290,6 +7493,22 @@
         }
       }
     },
+    "Enthält Deload-Trainings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enthält Deload-Trainings."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes deload workouts."
+          }
+        }
+      }
+    },
     "Entschieden: %@": {
       "localizations": {
         "de": {
@@ -7624,6 +7843,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Failure set"
+          }
+        }
+      }
+    },
+    "Fallend": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fallend"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falling"
           }
         }
       }
@@ -8267,6 +8502,22 @@
         }
       }
     },
+    "Gesamt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All time"
+          }
+        }
+      }
+    },
     "Gesamtwiederholungen": {
       "localizations": {
         "de": {
@@ -8603,6 +8854,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Decrease weight by %@ %@"
+          }
+        }
+      }
+    },
+    "Gewicht × Wiederholungen der Arbeitssätze, ohne Aufwärmsätze; Deloads zählen mit. Körpergewichtsübungen zählen nur mit Zusatzlast, deshalb stehen die Arbeitssätze dabei. Ø pro Woche teilt durch die Wochen des Zeitraums, höchstens ab deinem ersten Training. Bis ±3 % gilt als stabil.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht × Wiederholungen der Arbeitssätze, ohne Aufwärmsätze; Deloads zählen mit. Körpergewichtsübungen zählen nur mit Zusatzlast, deshalb stehen die Arbeitssätze dabei. Ø pro Woche teilt durch die Wochen des Zeitraums, höchstens ab deinem ersten Training. Bis ±3 % gilt als stabil."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight × reps of the work sets, without warm-ups; deloads count. Bodyweight exercises add only their extra load, so the work sets are counted too. The average per week divides by the weeks of the period, at most since your first workout. Within ±3 % counts as stable."
           }
         }
       }
@@ -9415,6 +9682,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "This workout has no plan"
+          }
+        }
+      }
+    },
+    "Kein Vergleich: Gesamt hat keine Vorperiode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Vergleich: Gesamt hat keine Vorperiode."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No comparison: all time has no previous period."
+          }
+        }
+      }
+    },
+    "Kein Vergleich: In der Vorperiode gab es kein Volumen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Vergleich: In der Vorperiode gab es kein Volumen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No comparison: no volume in the previous period."
           }
         }
       }
@@ -11704,6 +12003,22 @@
         }
       }
     },
+    "Noch kein Vergleich: Deine Trainings reichen nicht bis in die Vorperiode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Vergleich: Deine Trainings reichen nicht bis in die Vorperiode."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No comparison yet: your workouts don't reach back into the previous period."
+          }
+        }
+      }
+    },
     "Noch kein erfolgreicher Export": {
       "localizations": {
         "de": {
@@ -11780,6 +12095,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "No plans yet"
+          }
+        }
+      }
+    },
+    "Noch keine Trainings in dieser Auswahl.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Trainings in dieser Auswahl."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workouts in this selection yet."
           }
         }
       }
@@ -12840,6 +13171,22 @@
         }
       }
     },
+    "Planfilter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planfilter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan filter"
+          }
+        }
+      }
+    },
     "Planänderungen": {
       "localizations": {
         "de": {
@@ -13514,6 +13861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest timer"
+          }
+        }
+      }
+    },
+    "Rollierendes Volumen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollierendes Volumen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolling volume"
           }
         }
       }
@@ -14638,6 +15001,22 @@
         }
       }
     },
+    "Steigend": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steigend"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rising"
+          }
+        }
+      }
+    },
     "Steigerung": {
       "localizations": {
         "de": {
@@ -14866,6 +15245,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Summe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "Summe im Zeitraum": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summe im Zeitraum"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total in this period"
           }
         }
       }
@@ -16575,6 +16986,38 @@
         }
       }
     },
+    "Veränderung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veränderung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
+    "Veränderung zu den %lld Tagen davor": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veränderung zu den %lld Tagen davor"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change vs. the %lld days before"
+          }
+        }
+      }
+    },
     "Veränderung: %@": {
       "localizations": {
         "de": {
@@ -16699,6 +17142,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volume over eight weeks"
+          }
+        }
+      }
+    },
+    "Vorher: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorher: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before: %@"
           }
         }
       }
@@ -18879,6 +19338,22 @@
         }
       }
     },
+    "seit %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seit %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "since %@"
+          }
+        }
+      }
+    },
     "unbekannt": {
       "localizations": {
         "de": {
@@ -19138,6 +19613,22 @@
         }
       },
       "shouldTranslate": false
+    },
+    "Ø pro Woche": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ø pro Woche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ø per week"
+          }
+        }
+      }
     },
     "Über MRV": {
       "localizations": {
