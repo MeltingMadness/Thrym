@@ -244,4 +244,67 @@ class ExerciseLibraryViewModelTest {
         assertEquals(day, summaries.getValue(5L).lastCompletedAt)
         assertFalse(summaries.containsKey(6L))
     }
+
+    @Test
+    fun `onShowAddDialog belegt den Namen mit dem Suchbegriff vor`() = runTest {
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+
+        viewModel.onShowAddDialog("  Antirotation Pull ")
+        advanceUntilIdle()
+
+        val editor = viewModel.uiState.value.editor
+        assertNotNull(editor)
+        assertFalse(editor!!.isEditMode)
+        assertEquals("Antirotation Pull", editor.form.name)
+    }
+
+    @Test
+    fun `onConfirmExerciseDialog speichert das Formular und schliesst den Dialog`() = runTest {
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        viewModel.onShowAddDialog("Pallof Press")
+        advanceUntilIdle()
+        viewModel.onEditorFormChange(
+            viewModel.uiState.value.editor!!.form
+                .withPrimary(MuscleGroup.CORE)
+                .toggleSecondary(MuscleGroup.SCHULTERN)
+                .copy(category = ExerciseCategory.KABEL, notes = " langsam ")
+        )
+        advanceUntilIdle()
+
+        viewModel.onConfirmExerciseDialog()
+        advanceUntilIdle()
+
+        val created = exerciseRepository.searchExercises("Pallof").first().single()
+        assertTrue(created.isCustom)
+        assertEquals(MuscleGroup.CORE, created.primaryMuscleGroup)
+        assertEquals(listOf(MuscleGroup.SCHULTERN), created.secondaryMuscleGroups)
+        assertEquals(ExerciseCategory.KABEL, created.category)
+        assertEquals("langsam", created.notes)
+        assertFalse(viewModel.uiState.value.showExerciseDialog)
+    }
+
+    @Test
+    fun `ein fehlgeschlagenes Speichern bleibt im Dialog statt in der Snackbar`() = runTest {
+        exerciseRepository.addErrorToThrow = RuntimeException("doppelt")
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        viewModel.onShowAddDialog("Kniebeuge")
+        advanceUntilIdle()
+
+        viewModel.onConfirmExerciseDialog()
+        advanceUntilIdle()
+
+        val editor = viewModel.uiState.value.editor
+        assertNotNull("dialog must stay open after a failed save", editor)
+        assertNotNull(editor!!.errorMessage)
+        assertFalse(editor.isSaving)
+        assertNull(viewModel.uiState.value.error)
+
+        // Typing another name clears the stale error.
+        viewModel.onEditorFormChange(editor.form.copy(name = "Kniebeuge eng"))
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.editor?.errorMessage)
+    }
 }

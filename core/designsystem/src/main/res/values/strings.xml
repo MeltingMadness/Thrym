@@ -263,7 +263,9 @@
     <string name="plan_editor_progression_apply">Apply</string>
 
     <string name="exercises_title">Exercise library</string>
-    <string name="exercises_add_cd">Create exercise</string>
+    <string name="exercises_add_custom">Custom exercise</string>
+    <string name="exercise_create_custom_hint">Missing an exercise? Add it yourself.</string>
+    <string name="exercise_create_from_search">Create “%1$s” as custom exercise</string>
     <string name="exercises_search_label">Search</string>
     <string name="exercises_search_placeholder">Search exercises</string>
     <string name="exercises_search_clear">Clear search</string>

@@ -407,7 +407,7 @@ private struct IOSExercisePickerSheet: View {
     let exercises: [ILExercise]
     let onSelect: (ILExercise) -> Void
     var body: some View {
-        IOSWorkoutExercisePicker(exercises: exercises, excludedIDs: [], onSelect: onSelect)
+        IOSWorkoutExercisePicker(exercises: exercises, excludedIDs: [], allowCreateCustom: true, onSelect: onSelect)
     }
 }
 

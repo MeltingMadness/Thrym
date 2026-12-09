@@ -765,6 +765,72 @@ class NavigationSmokeTest {
     }
 
     @Test
+    fun exercise_picker_creates_a_searched_exercise_and_only_ticks_it() {
+        composeRule.setContent {
+            ThrymTheme {
+                ThrymNavHost(navController = rememberNavController())
+            }
+        }
+
+        // Freies Training starten und die Uebungsauswahl oeffnen (die DB ist leer).
+        val start = text(R.string.dashboard_hero_start)
+        composeRule.waitUntil(timeoutMillis = 30_000L) {
+            composeRule.onAllNodesWithText(start).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(start).performClick()
+        val freeWorkout = text(R.string.plan_selection_free_workout)
+        composeRule.waitUntil(timeoutMillis = 30_000L) {
+            composeRule.onAllNodesWithText(freeWorkout).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(freeWorkout).performClick()
+        val addExercise = text(R.string.workout_add_exercise)
+        composeRule.waitUntil(timeoutMillis = 30_000L) {
+            composeRule.onAllNodesWithText(addExercise).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(addExercise).performClick()
+
+        // Die feste Zeile "Eigene Uebung anlegen" steht oben in der Auswahl. Das Training hat
+        // noch keine Uebung, das Suchfeld ist also das einzige Eingabefeld.
+        waitOrDump(30_000L) {
+            composeRule.onAllNodesWithText(text(R.string.workout_picker_create_custom)).fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1
+        }
+
+        // Suche ohne Treffer: Angebot mit dem Suchbegriff als Namen.
+        val name = "Antirotation Pull"
+        composeRule.onNode(hasSetTextAction()).performTextInput(name)
+        val offer = text(R.string.exercise_create_from_search, name)
+        waitOrDump(30_000L) {
+            composeRule.onAllNodes(hasText(offer) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNode(hasText(offer) and hasClickAction()).performClick()
+
+        // Der Editor ist mit dem Suchbegriff vorbelegt: Suchfeld und Namensfeld tragen ihn.
+        waitOrDump(30_000L) {
+            composeRule.onAllNodesWithText(text(R.string.exercises_new_title)).fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodes(hasSetTextAction() and hasText(name)).fetchSemanticsNodes().size == 2
+        }
+        val create = text(R.string.common_create)
+        composeRule.onNode(hasText(create) and hasClickAction() and isEnabled()).performClick()
+
+        // Nach dem Anlegen ist die Uebung nur angehakt; hinzugefuegt wird sie erst ueber den Knopf.
+        val addOne = quantityText(WorkoutR.plurals.workout_picker_add_selected, 1, 1)
+        waitOrDump(30_000L) {
+            composeRule.onAllNodesWithText(text(R.string.exercises_new_title)).fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithText(addOne).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(0, composeRule.onAllNodesWithText(offer).fetchSemanticsNodes().size)
+        val stored = runBlocking { GlobalContext.get().get<ExerciseRepository>().getAllExercises().first() }
+        assertTrue(stored.any { it.name == name && it.isCustom })
+
+        composeRule.onNodeWithText(addOne).performClick()
+        // Die Uebung steht im Training: ihre Satzeingabe (Gewicht, Wdh) erscheint.
+        waitOrDump(30_000L) {
+            composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2
+        }
+    }
+
+    @Test
     fun progression_review_route_shows_review_top_bar_without_stopping_application_koin() {
         lateinit var navController: NavHostController
         val showReview = mutableStateOf(true)

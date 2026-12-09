@@ -6,20 +6,30 @@ struct IOSWorkoutExercisePicker: View {
     let excludedIDs: Set<Int64>
     /// Exercises of the latest workouts, newest first; shown on top while nothing is filtered.
     var recentIDs: [Int64] = []
+    /// Shows "Eigene Übung anlegen" on top and offers to create a search term that found nothing.
+    var allowCreateCustom = false
     let onSelect: (ILExercise) -> Void
     @State private var searchText = ""
     @State private var group: String?
     @State private var selected: [Int64] = []
+    @State private var creator: IOSExerciseEditorPresentation?
+    /// Exercises created from here; kept until the caller's list has them.
+    @State private var created: [ILExercise] = []
+    private var allExercises: [ILExercise] {
+        let known = Set(exercises.map(\.id))
+        let added = created.filter { !known.contains($0.id) }
+        return added.isEmpty ? exercises : (exercises + added).sortedByDisplayName()
+    }
     private var filtered: [ILExercise] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return exercises.filter {
+        return allExercises.filter {
             (group == nil || $0.primaryMuscleGroupDisplayName == group) &&
             (query.isEmpty || $0.nameMatches(query) || $0.categoryDisplayName.localizedCaseInsensitiveContains(query))
         }
     }
     private var recent: [ILExercise] {
         guard group == nil, searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
-        return recentIDs.compactMap { id in exercises.first { $0.id == id } }
+        return recentIDs.compactMap { id in allExercises.first { $0.id == id } }
     }
     var body: some View {
         NavigationStack {
@@ -27,7 +37,7 @@ struct IOSWorkoutExercisePicker: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         filter(String(localized: "Alle"), value: nil)
-                        ForEach(Array(Set(exercises.map(\.primaryMuscleGroupDisplayName))).sorted(), id: \.self) { name in filter(name, value: name) }
+                        ForEach(Array(Set(allExercises.map(\.primaryMuscleGroupDisplayName))).sorted(), id: \.self) { name in filter(name, value: name) }
                     }.padding(.horizontal)
                 }
                 HStack {
@@ -36,10 +46,21 @@ struct IOSWorkoutExercisePicker: View {
                     Button("Auswahl leeren") { selected = [] }
                 }.font(.geist(.subheadline)).padding(.horizontal)
                 List {
+                    if allowCreateCustom {
+                        // Always on top: a missing exercise is noticed right here.
+                        Section {
+                            IOSCreateCustomExerciseRow { creator = IOSExerciseEditorPresentation(exercise: nil) }
+                                .thrymListRows()
+                        }
+                    }
                     if !recent.isEmpty {
                         Section("Zuletzt trainiert") { ForEach(recent) { row($0) } }
                     }
-                    Section(recent.isEmpty ? "" : String(localized: "Alle Übungen")) { ForEach(filtered) { row($0) } }
+                    if filtered.isEmpty, !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        noResults
+                    } else {
+                        Section(recent.isEmpty ? "" : String(localized: "Alle Übungen")) { ForEach(filtered) { row($0) } }
+                    }
                 }.listStyle(.insetGrouped)
             }
             .searchable(text: $searchText, prompt: "Übung suchen")
@@ -52,7 +73,7 @@ struct IOSWorkoutExercisePicker: View {
             .safeAreaInset(edge: .bottom) {
                 if !selected.isEmpty {
                     Button {
-                        selected.compactMap { id in exercises.first { $0.id == id } }.forEach(onSelect)
+                        selected.compactMap { id in allExercises.first { $0.id == id } }.forEach(onSelect)
                         dismiss()
                     } label: { Text("\(selected.count) Übungen hinzufügen").frame(maxWidth: .infinity).padding(.vertical, 6) }
                     .buttonStyle(.borderedProminent).thrymButtonText()
@@ -60,6 +81,32 @@ struct IOSWorkoutExercisePicker: View {
                 }
             }
         }
+        .sheet(item: $creator) { presentation in
+            NavigationStack {
+                IOSExerciseEditorScreen(exercise: nil, initialName: presentation.initialName) { exercise in
+                    // Only ticked, not added: the picker is a multi-selection and the button
+                    // below still adds everything chosen in one go.
+                    created.append(exercise)
+                    if !selected.contains(exercise.id) { selected.append(exercise.id) }
+                }
+            }
+        }
+    }
+
+    private var noResults: some View {
+        let offered = allowCreateCustom ? IOSExerciseCreation.offeredName(searchText: searchText, hasResults: false) : nil
+        return ContentUnavailableView {
+            Label("Keine Treffer", systemImage: "magnifyingglass")
+        } description: {
+            Text("Passe Suche oder Filter an.")
+        } actions: {
+            if let offered {
+                IOSCreateFromSearchButton(term: offered) {
+                    creator = IOSExerciseEditorPresentation(exercise: nil, initialName: offered)
+                }
+            }
+        }
+        .listRowBackground(Color.clear)
     }
     private func row(_ exercise: ILExercise) -> some View {
         Button {

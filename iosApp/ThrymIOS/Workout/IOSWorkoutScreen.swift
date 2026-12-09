@@ -269,6 +269,7 @@ struct IOSWorkoutScreen: View {
             exercises: data?.visibleExercises.sortedByDisplayName() ?? [],
             excludedIDs: Set(adHocExerciseIDs),
             recentIDs: recentExerciseIDs,
+            allowCreateCustom: true,
             onSelect: addAdHocExercise
         )
     }
