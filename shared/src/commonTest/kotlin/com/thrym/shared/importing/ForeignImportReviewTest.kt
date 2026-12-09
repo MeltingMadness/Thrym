@@ -93,4 +93,29 @@ class ForeignImportReviewTest {
         assertEquals(2, review.preview().newExerciseCount)
         assertEquals(2, review.merge(ForeignImportTexts("x", "y")).createdExerciseCount)
     }
+
+    @Test
+    fun rebasingKeepsTheChoicesThatStillWork() {
+        val review = review()
+        val latzug = review.row("Latzug").key
+        val curl = review.row("Jefferson Curl").key
+        val bench = review.row("Bankdrücken").key
+        val pulldown = catalog.first { it.name == "Latzug eng" }.id
+        assertTrue(review.chooseExisting(latzug, pulldown))
+        assertNull(review.setNewExercise(curl, ExerciseImportTarget.NewExercise("Jefferson Curls", "RUECKEN", "LANGHANTEL")))
+        review.confirmSuggestion(bench)
+
+        // Meanwhile the user created an exercise with the name chosen for the new one.
+        val own = com.thrym.shared.backup.BackupExercise(900, "Jefferson Curls", "RUECKEN", "", "LANGHANTEL", isCustom = true)
+        val newer = review.session.current.copy(exercises = review.session.current.exercises + own)
+        val rebased = review.rebasedOn(newer)
+
+        assertEquals(newer, rebased.session.current)
+        assertEquals(review.rows().map { it.key }, rebased.rows().map { it.key })
+        assertEquals(ExerciseImportTarget.Existing(pulldown), rebased.targets[latzug])
+        assertTrue(rebased.row("Latzug").isChangedByUser)
+        // The name is taken now: the row falls back to the new proposal, which is the new exercise.
+        assertEquals(ExerciseImportTarget.Existing(900), rebased.targets[curl])
+        assertTrue(rebased.row("Bankdrücken").isChangedByUser)
+    }
 }

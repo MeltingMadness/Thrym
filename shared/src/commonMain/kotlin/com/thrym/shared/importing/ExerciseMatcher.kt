@@ -49,9 +49,15 @@ data class ExerciseMatch(
  * 5. the most similar exercise as a suggestion, but never across different equipment;
  * 6. otherwise a new custom exercise with guessed muscle group and category.
  *
- * Assisted exercises (negative weight in the source) only match an exercise of the same name; else
- * they become their own custom exercise, because their sets are stored with 0 kg and must not mix
- * with the unassisted exercise's records.
+ * When the source names the equipment separately (Alpha Progression, Boostcamp), steps 1 and 2 only
+ * count if the exercise's equipment does not contradict it: "Kreuzheben · Kurzhantel" is not the
+ * barbell "Kreuzheben".
+ *
+ * Assisted exercises (negative weight in the source) only match a custom exercise of the same name;
+ * else they become their own custom exercise, because their sets are stored with 0 kg and must not
+ * mix with the records of the unassisted exercise. They never go to a built-in exercise, which is
+ * always the unassisted one. The proposed name may still be taken; [ForeignImportSession] makes it
+ * unique.
  */
 class ExerciseMatcher(
     exercises: List<BackupExercise>,
@@ -90,11 +96,16 @@ class ExerciseMatcher(
 
     fun match(sourceName: String, equipment: String? = null, isAssisted: Boolean = false): ExerciseMatch {
         val name = sourceName.trim()
-        byMatchKey[BuiltInExerciseNameTable.matchKey(name)]?.let { return certain(it) }
         if (isAssisted) return assistedMatch(name)
+        val sourceEquipment = equipment?.let { ExerciseNameNormalizer.normalize("", it).equipment }.orEmpty()
+        byMatchKey[BuiltInExerciseNameTable.matchKey(name)]
+            ?.takeIf { fitsEquipment(it, sourceEquipment) }
+            ?.let { return certain(it) }
 
         BuiltInExerciseNameTable.find(name)?.let { builtIn ->
-            builtInByCanonicalName[builtIn.canonicalName]?.let { return certain(it) }
+            builtInByCanonicalName[builtIn.canonicalName]
+                ?.takeIf { fitsEquipment(it, sourceEquipment) }
+                ?.let { return certain(it) }
         }
         val normalized = ExerciseNameNormalizer.normalize(name, equipment)
         candidates.firstOrNull { it.name.key == normalized.key }?.let { return certain(it.exercise) }
@@ -122,11 +133,26 @@ class ExerciseMatcher(
     }
 
     private fun assistedMatch(name: String): ExerciseMatch {
+        // A custom exercise of the same name, e.g. from an earlier import (archived ones too, as
+        // for unassisted names), else another spelling of an active one.
+        byMatchKey[BuiltInExerciseNameTable.matchKey(name)]?.takeIf { it.isCustom }?.let { return certain(it) }
+        // The name an earlier import gave it ("Pull-Up (assisted)" for "Pull-Up") also counts.
         val normalized = ExerciseNameNormalizer.normalize(name)
-        // Another spelling of an assisted exercise the user already has, e.g. from an earlier import.
-        activeExercises.firstOrNull { it.isCustom && ExerciseNameNormalizer.normalize(it.name).key == normalized.key }
-            ?.let { return certain(it) }
+        val core = coreWithoutAssistance(name)
+        activeExercises.firstOrNull { exercise ->
+            exercise.isCustom && (
+                ExerciseNameNormalizer.normalize(exercise.name).key == normalized.key ||
+                    (core.isNotEmpty() && namesAssistance(exercise.name) && coreWithoutAssistance(exercise.name) == core)
+                )
+        }?.let { return certain(it) }
         return ExerciseMatch(assistedNewExercise(name), ExerciseMatchConfidence.NONE)
+    }
+
+    /** False when [sourceEquipment] names equipment and [exercise] stands for other equipment. */
+    private fun fitsEquipment(exercise: BackupExercise, sourceEquipment: Set<ImportEquipment>): Boolean {
+        if (sourceEquipment.isEmpty()) return true
+        val own = ExerciseNameNormalizer.normalize(exercise.name).equipment + listOfNotNull(ImportEquipment.ofCategory(exercise.category))
+        return compatibleEquipment(sourceEquipment, own)
     }
 
     private fun assistedNewExercise(name: String): ExerciseImportTarget.NewExercise {
@@ -203,8 +229,21 @@ class ExerciseMatcher(
             listOf("bank", "bench", "brust", "chest", "fly", "fliegende", "butterfly", "pec", "push up", "pushup", "liegestutz") to listOf("BRUST"),
         )
 
+        /** Words that mark a name itself as the assisted variant ("Klimmzug (assistiert)"). */
+        private val assistedNameWords = setOf("assistiert", "unterstutzt", "assisted")
+
         private fun stripAssistWords(name: String): String =
             ExerciseNameNormalizer.words(name).filterNot { it in assistWords }.joinToString(" ")
+
+        /** The word stems of [name] without equipment and without the words for "assisted". */
+        private fun coreWithoutAssistance(name: String): Set<String> =
+            ExerciseNameNormalizer.normalize(
+                ExerciseNameNormalizer.words(name).filterNot { it in assistedNameWords }.joinToString(" "),
+            ).core
+
+        /** True when [name] itself says it is the assisted variant of an exercise. */
+        internal fun namesAssistance(name: String): Boolean =
+            ExerciseNameNormalizer.words(name).any { it in assistedNameWords }
 
         /** Muscle group for a name by keyword, or null if no keyword fits. */
         internal fun guessMuscleByKeyword(name: String): String? {

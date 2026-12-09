@@ -110,10 +110,41 @@ class ExerciseMatcherTest {
 
     @Test
     fun assistedExerciseDoesNotTakeTheUnassistedBuiltIn() {
-        val target = matcher.match("Klimmzug", isAssisted = true).target
-        // Same stored name: the user's own exercise wins, assisted or not.
-        assertEquals(ExerciseImportTarget.Existing(idOf("Klimmzug")), target)
+        // Neither by the stored nor by the English name: 0-kg sets would spoil its records.
+        assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Klimmzug", isAssisted = true).target)
+        assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Pull-Up", isAssisted = true).target)
         assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Pull-Up (assisted)", isAssisted = true).target)
+        // A custom exercise of the same name is the user's own choice.
+        val ownDips = BackupExercise(710, "Dips", "TRIZEPS", "", "EIGENGEWICHT", isCustom = true)
+        assertEquals(
+            ExerciseImportTarget.Existing(710),
+            ExerciseMatcher(catalog + ownDips, ForeignImportFormat.ALPHA_PROGRESSION_CSV).match("Dips", isAssisted = true).target,
+        )
+    }
+
+    @Test
+    fun assistedExerciseFindsTheNameOfAnEarlierImport() {
+        val earlier = BackupExercise(720, "Pull-Up (assistiert)", "RUECKEN", "", "EIGENGEWICHT", isCustom = true)
+        val again = ExerciseMatcher(catalog + earlier, ForeignImportFormat.ALPHA_PROGRESSION_CSV)
+        assertEquals(
+            ExerciseMatch(ExerciseImportTarget.Existing(720), ExerciseMatchConfidence.CERTAIN),
+            again.match("Pull-Up", equipment = "Bodyweight", isAssisted = true),
+        )
+        // Not for the unassisted sets of the same name.
+        assertEquals(ExerciseImportTarget.Existing(idOf("Klimmzug")), again.match("Pull-Up", equipment = "Bodyweight").target)
+    }
+
+    @Test
+    fun sameNameWithOtherEquipmentIsNotCertain() {
+        val alpha = ExerciseMatcher(catalog, ForeignImportFormat.ALPHA_PROGRESSION_CSV)
+        assertEquals(
+            ExerciseMatch(ExerciseImportTarget.Existing(idOf("Kreuzheben")), ExerciseMatchConfidence.CERTAIN),
+            alpha.match("Kreuzheben", equipment = "Langhantel"),
+        )
+        assertEquals(ExerciseImportTarget.Existing(idOf("Kreuzheben")), alpha.match("Deadlift").target)
+        val dumbbell = alpha.match("Kreuzheben", equipment = "Kurzhantel")
+        assertTrue(dumbbell.target != ExerciseImportTarget.Existing(idOf("Kreuzheben")))
+        assertTrue(dumbbell.confidence != ExerciseMatchConfidence.CERTAIN)
     }
 
     @Test

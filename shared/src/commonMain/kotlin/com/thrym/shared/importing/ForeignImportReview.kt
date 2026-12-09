@@ -1,8 +1,10 @@
 package com.thrym.shared.importing
 
+import com.thrym.shared.backup.BackupPayloadV1
+
 /**
- * One foreign exercise in the review list: what the export calls it, how many sets it has and
- * where they go. [targetName] is the stored name of the target (built-in names are translated by
+ * One foreign exercise in the review list: what the export calls it ([sourceName], with the
+ * equipment if the source names it separately), how many sets it has and where they go. [targetName] is the stored name of the target (built-in names are translated by
  * the platform) or the name of the exercise the import creates.
  */
 data class ForeignImportReviewRow(
@@ -44,7 +46,7 @@ class ForeignImportReview(val session: ForeignImportSession) {
             val existing = (target as? ExerciseImportTarget.Existing)?.let { exercises[it.exerciseId] }
             ForeignImportReviewRow(
                 key = mapping.key,
-                sourceName = mapping.sourceName,
+                sourceName = mapping.displayName,
                 setCount = mapping.setCount,
                 isAssisted = mapping.isAssisted,
                 proposedConfidence = mapping.match.confidence,
@@ -94,4 +96,24 @@ class ForeignImportReview(val session: ForeignImportSession) {
     }
 
     fun merge(texts: ForeignImportTexts): ForeignImportMergeResult = session.merge(targets, texts)
+
+    /**
+     * The same review on top of [newCurrent], after the data changed since it was built. The
+     * user's choices carry over where they still work: an existing exercise that is still there,
+     * a new exercise whose name is still free. Other rows fall back to the new proposal.
+     */
+    fun rebasedOn(newCurrent: BackupPayloadV1): ForeignImportReview {
+        val rebased = ForeignImportReview(session.rebasedOn(newCurrent))
+        val ids = newCurrent.exercises.map { it.id }.toSet()
+        for (key in changedKeys) {
+            when (val target = targets[key]) {
+                is ExerciseImportTarget.Existing -> if (target.exerciseId in ids) rebased.chooseExisting(key, target.exerciseId)
+                is ExerciseImportTarget.NewExercise -> rebased.setNewExercise(key, target)
+                null -> Unit
+            }
+            // A confirmed suggestion stays confirmed if it is still the proposal.
+            if (rebased.targets[key] == targets[key]) rebased.confirmSuggestion(key)
+        }
+        return rebased
+    }
 }

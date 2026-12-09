@@ -316,4 +316,82 @@ class ForeignImportSessionTest {
         assertEquals("12,5", ForeignImportSession.formatKg(12.5, ","))
         assertEquals("2.25", ForeignImportSession.formatKg(2.25, "."))
     }
+
+    /** Alpha Progression (German): one name with two kinds of equipment, and mixed pull-up sets. */
+    private val alphaCsv = "\uFEFF" + """
+        "Rücken · Einzelnes Training";"2024-03-07 07:05 Uhr";"1:05 Std."
+        "1. Kreuzheben · Langhantel · 5 Wdh."
+        #;KG;WDH
+        1;120;5
+        2;120;5
+        "2. Kreuzheben · Kurzhantel · 8 Wdh."
+        #;KG;WDH
+        1;30;8
+        "3. Pull-Up · Körpergewicht · 8 Wdh."
+        #;KG;WDH
+        1;+10;6
+        2;-20;8
+        3;-;10
+    """.trimIndent() + "\n"
+
+    @Test
+    fun sameNameWithOtherEquipmentIsAnExerciseOfItsOwn() {
+        val session = ForeignImportSession(current, parsed(alphaCsv), zone, assistedNameSuffix = "assistiert")
+        val deadlifts = session.mappings.filter { it.sourceName == "Kreuzheben" }.associateBy { it.equipment }
+        assertEquals(setOf("Langhantel", "Kurzhantel"), deadlifts.keys)
+        assertEquals("Kreuzheben · Kurzhantel", deadlifts.getValue("Kurzhantel").displayName)
+        assertEquals(2, deadlifts.getValue("Langhantel").setCount)
+        assertEquals(ExerciseImportTarget.Existing(idOf("Kreuzheben")), deadlifts.getValue("Langhantel").match.target)
+        val dumbbellTarget = deadlifts.getValue("Kurzhantel").match.target
+        assertTrue(dumbbellTarget != ExerciseImportTarget.Existing(idOf("Kreuzheben")))
+
+        val merged = session.merge(session.proposedTargets, texts).payload
+        val imported = merged.workoutSets.filter { it.sessionId == 41L }
+        assertEquals(listOf(120.0, 120.0), imported.filter { it.exerciseId == idOf("Kreuzheben") }.map { it.weightKg })
+    }
+
+    @Test
+    fun onlyAssistedSetsGoToTheAssistedExercise() {
+        val session = ForeignImportSession(current, parsed(alphaCsv), zone, assistedNameSuffix = "assistiert")
+        val pullUps = session.mappings.filter { it.sourceName == "Pull-Up" }.associateBy { it.isAssisted }
+        assertEquals(2, pullUps.getValue(false).setCount)
+        assertEquals(1, pullUps.getValue(true).setCount)
+        assertEquals(ExerciseImportTarget.Existing(idOf("Klimmzug")), pullUps.getValue(false).match.target)
+        // "Pull-Up" is the English name of "Klimmzug": the new exercise needs a free name.
+        val assistedTarget = assertIs<ExerciseImportTarget.NewExercise>(pullUps.getValue(true).match.target)
+        assertEquals("Pull-Up (assistiert)", assistedTarget.name)
+        assertNull(session.newExerciseNameProblem(assistedTarget.name))
+
+        val preview = session.preview()
+        val result = session.merge(session.proposedTargets, texts)
+        assertEquals(preview.newExerciseCount, result.createdExerciseCount)
+        val assisted = result.payload.exercises.single { it.name == "Pull-Up (assistiert)" }
+        val imported = result.payload.workoutSets.filter { it.sessionId == 41L }
+        assertEquals(listOf(10.0, 0.0), imported.filter { it.exerciseId == idOf("Klimmzug") }.map { it.weightKg })
+        assertEquals(listOf(6, 10), imported.filter { it.exerciseId == idOf("Klimmzug") }.map { it.reps })
+        assertEquals(listOf(0.0), imported.filter { it.exerciseId == assisted.id }.map { it.weightKg })
+        assertEquals(listOf(8), imported.filter { it.exerciseId == assisted.id }.map { it.reps })
+        assertEquals(listOf(1, 2), imported.filter { it.exerciseId == idOf("Klimmzug") }.map { it.setNumber })
+
+        // A later export with the same assisted sets goes to the exercise of the first import.
+        val again = ForeignImportSession(result.payload, parsed(alphaCsv), zone, assistedNameSuffix = "assistiert")
+        assertEquals(
+            ExerciseImportTarget.Existing(assisted.id),
+            again.mappings.single { it.sourceName == "Pull-Up" && it.isAssisted }.match.target,
+        )
+    }
+
+    @Test
+    fun namesOfArchivedAndBuiltInExercisesAreTaken() {
+        val archived = BackupExercise(500, "Jefferson Curl", "RUECKEN", "", "LANGHANTEL", isCustom = true, isArchived = true)
+        val session = ForeignImportSession(payload(exercises = catalog + archived), parsed(), zone)
+        assertEquals(NewExerciseNameProblem.TAKEN, session.newExerciseNameProblem("jefferson curl"))
+        assertEquals(NewExerciseNameProblem.TAKEN, session.newExerciseNameProblem("Pull-Up"))
+        assertEquals(NewExerciseNameProblem.TAKEN, session.newExerciseNameProblem("Klimmzug"))
+        assertNull(session.newExerciseNameProblem("Jefferson Curl 2"))
+        // Every proposed new exercise is really created, under a name nothing else has.
+        val result = session.merge(session.proposedTargets, texts)
+        assertEquals(session.preview().newExerciseCount, result.createdExerciseCount)
+        assertEquals(result.payload.exercises.size, result.payload.exercises.map { it.name.lowercase() }.toSet().size)
+    }
 }
