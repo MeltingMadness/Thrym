@@ -163,6 +163,12 @@ class ForeignImportSession(
     /** One entry per foreign exercise name, most sets first. */
     val mappings: List<ForeignExerciseMapping>
 
+    /**
+     * Mapping keys with at least one set above 0 kg. A new exercise without a load and without
+     * an equipment hint becomes a bodyweight exercise ([ExerciseMatcher]).
+     */
+    private val loadedKeys: Set<String>
+
     init {
         val skips = mutableMapOf<ForeignImportSkipReason, Int>()
         fun skip(reason: ForeignImportSkipReason, count: Int = 1) {
@@ -203,6 +209,9 @@ class ForeignImportSession(
         prepared.forEach { workout ->
             workout.exercises.forEach { exercise -> byKey.getOrPut(exercise.key) { mutableListOf() } += workout to exercise }
         }
+        loadedKeys = byKey.filterValues { occurrences ->
+            occurrences.any { (_, exercise) -> exercise.sets.any { (it.weightKg ?: 0.0) > 0.0 } }
+        }.keys
         val reservedNames = mutableSetOf<String>()
         mappings = byKey.map { (key, occurrences) ->
             val first = occurrences.first().second
@@ -213,7 +222,7 @@ class ForeignImportSession(
                 setCount = occurrences.sumOf { it.second.sets.size },
                 workoutCount = occurrences.map { it.first }.distinct().size,
                 isAssisted = first.isAssisted,
-                match = matcher.match(first.sourceName, first.equipment, first.isAssisted),
+                match = matcher.match(first.sourceName, first.equipment, first.isAssisted, hasLoad = key in loadedKeys),
             )
         }.sortedWith(compareByDescending<ForeignExerciseMapping> { it.setCount }.thenBy { it.displayName.lowercase() })
             .map { mapping ->
@@ -242,7 +251,7 @@ class ForeignImportSession(
             .mapNotNull { (it.match.target as? ExerciseImportTarget.NewExercise)?.name }
             .map(BuiltInExerciseNameTable::matchKey)
             .toSet()
-        return matcher.proposeNewExercise(mapping.sourceName, mapping.equipment, mapping.isAssisted)
+        return matcher.proposeNewExercise(mapping.sourceName, mapping.equipment, mapping.isAssisted, hasLoad = mapping.key in loadedKeys)
             .copy(name = freeName(mapping, otherProposals))
     }
 

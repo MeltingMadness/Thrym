@@ -271,6 +271,24 @@ class ForeignImportSessionTest {
     }
 
     @Test
+    fun newExerciseWithoutLoadIsABodyweightExercise() {
+        val text = """
+            Date;Duration;Routine;Exercise;Set;Warmup;Weight;Reps/Time;Goal;Perception
+            2025-03-10 18:00;40m;Beine;Zercher Walk;1;;;12;;
+            2025-03-10 18:00;40m;Beine;Zercher Walk;2;;0 kg;10;;
+            2025-03-10 18:00;40m;Beine;Zercher Carry;1;;80 kg;10;;
+        """.trimIndent() + "\n"
+        val session = ForeignImportSession(payload(), parsed(text), zone)
+        fun proposal(name: String) = assertIs<ExerciseImportTarget.NewExercise>(
+            session.mappings.first { it.sourceName == name }.match.target,
+        )
+        assertEquals("EIGENGEWICHT", proposal("Zercher Walk").category)
+        assertEquals("LANGHANTEL", proposal("Zercher Carry").category)
+        val walk = session.mappings.first { it.sourceName == "Zercher Walk" }.key
+        assertEquals("EIGENGEWICHT", session.newExerciseProposal(walk)?.category)
+    }
+
+    @Test
     fun newExercisesAreSanitized() {
         val session = ForeignImportSession(current, parsed(), zone)
         val crunch = session.mappings.first { it.sourceName == "Ab-Crunch an der Maschine" }.key

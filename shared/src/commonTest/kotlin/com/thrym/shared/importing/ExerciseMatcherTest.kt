@@ -184,6 +184,28 @@ class ExerciseMatcherTest {
     }
 
     @Test
+    fun bodyweightExercisesAreNotBarbellExercises() {
+        listOf("Nordic Curl", "Sissy Squat", "Glute Ham Raise").forEach { name ->
+            val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match(name).target, name)
+            assertEquals("EIGENGEWICHT", target.category, name)
+        }
+        listOf("Ring Dips", "Hanging Knee Raise", "Archer Push-Up").forEach { name ->
+            assertEquals("EIGENGEWICHT", matcher.proposeNewExercise(name).category, name)
+        }
+        // Equipment in the name still wins over the bodyweight word.
+        assertEquals("MASCHINE", matcher.proposeNewExercise("Dip Maschine Spezial").category)
+        assertEquals("KURZHANTEL", matcher.proposeNewExercise("Pistol Squat", equipment = "Dumbbell").category)
+    }
+
+    @Test
+    fun exerciseWithoutLoadBecomesBodyweight() {
+        assertEquals("EIGENGEWICHT", matcher.proposeNewExercise("Zercher Walk", hasLoad = false).category)
+        assertEquals("LANGHANTEL", matcher.proposeNewExercise("Zercher Walk", hasLoad = true).category)
+        val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Zercher Walk", hasLoad = false).target)
+        assertEquals("EIGENGEWICHT", target.category)
+    }
+
+    @Test
     fun newExerciseNeverBorrowsTheLegacyLegGroup() {
         // An older custom exercise still has BEINE; a similar new one gets QUADRIZEPS instead.
         val legacy = BackupExercise(600, "Sissy Maschine Spezial", "BEINE", "BEINE,GESAESS", "MASCHINE", isCustom = true)

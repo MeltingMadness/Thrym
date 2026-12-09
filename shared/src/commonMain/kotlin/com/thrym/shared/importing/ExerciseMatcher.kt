@@ -50,6 +50,11 @@ data class ExerciseMatch(
  * 5. the most similar exercise as a suggestion, but never across different equipment;
  * 6. otherwise a new custom exercise with guessed muscle group and category.
  *
+ * The category of a new exercise comes from the equipment the name or the source names, else
+ * from bodyweight words ("Nordic Curl", "Sissy Squat", "Dips"), else EIGENGEWICHT when no set
+ * of the exercise carries a load (`hasLoad` false), else from the most similar exercise, else
+ * LANGHANTEL.
+ *
  * When the source names the equipment separately (Alpha Progression, Boostcamp), steps 1 and 2 only
  * count if the exercise's equipment does not contradict it: "Kreuzheben · Kurzhantel" is not the
  * barbell "Kreuzheben".
@@ -95,7 +100,12 @@ class ExerciseMatcher(
         }
     }
 
-    fun match(sourceName: String, equipment: String? = null, isAssisted: Boolean = false): ExerciseMatch {
+    fun match(
+        sourceName: String,
+        equipment: String? = null,
+        isAssisted: Boolean = false,
+        hasLoad: Boolean = true,
+    ): ExerciseMatch {
         val name = sourceName.trim()
         if (isAssisted) return assistedMatch(name)
         val sourceEquipment = equipment?.let { ExerciseNameNormalizer.normalize("", it).equipment }.orEmpty()
@@ -122,15 +132,23 @@ class ExerciseMatcher(
         if (best != null && best.second >= SUGGESTION_THRESHOLD) {
             return ExerciseMatch(ExerciseImportTarget.Existing(best.first.exercise.id), ExerciseMatchConfidence.SUGGESTION)
         }
-        return ExerciseMatch(newExercise(name, normalized, best), ExerciseMatchConfidence.NONE)
+        return ExerciseMatch(newExercise(name, normalized, best, hasLoad), ExerciseMatchConfidence.NONE)
     }
 
-    /** A new custom exercise named [sourceName], with muscle group and category guessed. */
-    fun proposeNewExercise(sourceName: String, equipment: String? = null, isAssisted: Boolean = false): ExerciseImportTarget.NewExercise {
+    /**
+     * A new custom exercise named [sourceName], with muscle group and category guessed. [hasLoad]
+     * is false when no imported set of the exercise has a weight above 0 kg.
+     */
+    fun proposeNewExercise(
+        sourceName: String,
+        equipment: String? = null,
+        isAssisted: Boolean = false,
+        hasLoad: Boolean = true,
+    ): ExerciseImportTarget.NewExercise {
         val name = sourceName.trim()
         if (isAssisted) return assistedNewExercise(name)
         val normalized = ExerciseNameNormalizer.normalize(name, equipment)
-        return newExercise(name, normalized, bestCandidate(normalized))
+        return newExercise(name, normalized, bestCandidate(normalized), hasLoad)
     }
 
     private fun assistedMatch(name: String): ExerciseMatch {
@@ -167,7 +185,7 @@ class ExerciseMatcher(
                 .mapNotNull(::selectableMuscle)
                 .filter { it != primary }
                 .distinct(),
-            category = best?.category ?: "EIGENGEWICHT",
+            category = best?.category ?: BODYWEIGHT_CATEGORY,
         )
     }
 
@@ -181,6 +199,7 @@ class ExerciseMatcher(
         name: String,
         normalized: NormalizedExerciseName,
         best: Pair<Candidate, Double>?,
+        hasLoad: Boolean,
     ): ExerciseImportTarget.NewExercise {
         val similar = best?.takeIf { it.second >= GUESS_THRESHOLD }?.first?.exercise
         val ownEquipment = normalized.equipment.firstOrNull()
@@ -189,7 +208,11 @@ class ExerciseMatcher(
             primaryMuscleGroup = guessMuscleByKeyword(name)
                 ?: similar?.primaryMuscleGroup?.let(::selectableMuscle)
                 ?: FALLBACK_MUSCLE,
-            category = ownEquipment?.let(ImportEquipment::categoryOf) ?: similar?.category ?: FALLBACK_CATEGORY,
+            category = ownEquipment?.let(ImportEquipment::categoryOf)
+                ?: guessBodyweightByKeyword(name)
+                ?: BODYWEIGHT_CATEGORY.takeUnless { hasLoad }
+                ?: similar?.category
+                ?: FALLBACK_CATEGORY,
         )
     }
 
@@ -211,6 +234,17 @@ class ExerciseMatcher(
 
         private const val FALLBACK_MUSCLE = "BRUST"
         private const val FALLBACK_CATEGORY = "LANGHANTEL"
+        private const val BODYWEIGHT_CATEGORY = "EIGENGEWICHT"
+
+        /**
+         * Words of exercises done with the own body weight (extra load counts as "body weight +
+         * x kg"). Only used when the name names no equipment: "Dip Machine" stays a machine.
+         */
+        private val bodyweightKeywords = listOf(
+            "nordic", "sissy", "glute ham", "push up", "pushup", "liegestutz", "klimmzug", "pull up",
+            "pullup", "chin up", "chinup", "dip", "muscle up", "pistol", "plank", "unterarmstutz",
+            "burpee", "sit up", "situp", "hanging", "hangend", "inverted row", "handstand",
+        )
 
         private val assistWords = setOf(
             "assistiert", "unterstutzt", "assisted", "assist", "assistance", "band", "maschine", "machine",
@@ -259,6 +293,12 @@ class ExerciseMatcher(
         internal fun guessMuscleByKeyword(name: String): String? {
             val text = ExerciseNameNormalizer.searchText(name)
             return muscleKeywords.firstOrNull { (keywords, _) -> keywords.any { text.contains(" $it") } }?.second
+        }
+
+        /** EIGENGEWICHT for a name with a bodyweight word, else null. */
+        internal fun guessBodyweightByKeyword(name: String): String? {
+            val text = ExerciseNameNormalizer.searchText(name)
+            return BODYWEIGHT_CATEGORY.takeIf { bodyweightKeywords.any { text.contains(" $it") } }
         }
 
         /**
