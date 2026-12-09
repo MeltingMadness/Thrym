@@ -70,4 +70,12 @@ interface AppPreferencesRepository {
     suspend fun readCelebratedXp(): Long? = null
 
     suspend fun writeCelebratedXp(xp: Long?) = Unit
+
+    /**
+     * Window and main figure of the rolling volume card in statistics, as encoded by the shared
+     * `RollingVolumeView`. A local display choice: not part of the backup; `null` removes it.
+     */
+    suspend fun readRollingVolumeView(): String? = null
+
+    suspend fun writeRollingVolumeView(encoded: String?) = Unit
 }

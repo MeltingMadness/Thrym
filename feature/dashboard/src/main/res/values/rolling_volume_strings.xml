@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_rolling_volume_title">Rolling volume</string>
+    <string name="dashboard_rolling_volume_plan_all">All plans</string>
+    <string name="dashboard_rolling_volume_plan_meta">%1$s (meta plan)</string>
+    <string name="dashboard_rolling_volume_plan_label">Plan filter</string>
+    <string name="dashboard_rolling_volume_range_label">Period</string>
+    <string name="dashboard_rolling_volume_mode_label">Show as</string>
+    <plurals name="dashboard_rolling_volume_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_all_time">All time</string>
+    <string name="dashboard_rolling_volume_mode_per_week">Ø per week</string>
+    <string name="dashboard_rolling_volume_mode_total">Total</string>
+    <string name="dashboard_rolling_volume_mode_change">Change</string>
+    <string name="dashboard_rolling_volume_caption_per_week">Average per week</string>
+    <string name="dashboard_rolling_volume_caption_total">Total in this period</string>
+    <plurals name="dashboard_rolling_volume_caption_change">
+        <item quantity="one">Change vs. the day before</item>
+        <item quantity="other">Change vs. the %d days before</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_caption_change_all_time">Change</string>
+    <string name="dashboard_rolling_volume_period_since">since %1$s</string>
+    <plurals name="dashboard_rolling_volume_vs_previous">
+        <item quantity="one">%1$s vs. the day before</item>
+        <item quantity="other">%1$s vs. the %2$d days before</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_previous_value">Before: %1$s</string>
+    <string name="dashboard_rolling_volume_no_previous_period">No comparison: all time has no previous period.</string>
+    <string name="dashboard_rolling_volume_incomplete_history">No comparison yet: your workouts don\'t reach back into the previous period.</string>
+    <string name="dashboard_rolling_volume_empty_previous">No comparison: no volume in the previous period.</string>
+    <string name="dashboard_rolling_volume_trend_up">Rising</string>
+    <string name="dashboard_rolling_volume_trend_stable">Stable</string>
+    <string name="dashboard_rolling_volume_trend_down">Falling</string>
+    <plurals name="dashboard_rolling_volume_work_sets">
+        <item quantity="one">%d work set</item>
+        <item quantity="other">%d work sets</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_deload_current">Includes deload workouts.</string>
+    <string name="dashboard_rolling_volume_deload_previous">The previous period includes deload workouts.</string>
+    <string name="dashboard_rolling_volume_deload_both">Both periods include deload workouts.</string>
+    <string name="dashboard_rolling_volume_empty">No workouts in this selection yet.</string>
+    <string name="dashboard_rolling_volume_explanation">Weight × reps of the work sets, without warm-ups; deloads count. Bodyweight exercises add only their extra load, so the work sets are counted too. The average per week divides by the weeks of the period, at most since your first workout. Within ±3 % counts as stable.</string>
+    <string name="dashboard_rolling_volume_failed">The rolling volume couldn\'t be calculated.</string>
+    <string name="dashboard_rolling_volume_date_range" translatable="false">%1$s – %2$s</string>
+</resources>
