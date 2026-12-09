@@ -9,15 +9,39 @@ enum IOSExerciseCreation {
         return hasResults || term.isEmpty ? nil : term
     }
 
-    /// An exercise, archived or not, that already carries [name] as stored or as shown name.
-    static func existing(named name: String, in exercises: [ILExercise]) -> ILExercise? {
+    /// Whether a new exercise may not be called [name], with the same rule as Android's
+    /// repository: an active exercise already carries it as stored or as shown name, or it is the
+    /// name of a built-in exercise in any app language. Archived exercises do not count, because
+    /// the picker hides them and a search for one offers to create it.
+    static func isNameTaken(
+        _ name: String,
+        by exercises: [ILExercise],
+        reservedNames: [String] = builtInNamesInAllLanguages
+    ) -> Bool {
         let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !wanted.isEmpty else { return nil }
-        return exercises.first {
-            $0.name.compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame ||
-                $0.displayName.compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        guard !wanted.isEmpty else { return false }
+        let matches = { (candidate: String) in
+            candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+                .compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
         }
+        return exercises.contains { !$0.isArchived && (matches($0.name) || matches($0.displayName)) } ||
+            reservedNames.contains(where: matches)
     }
+
+    /// Stored (German) names of the built-in exercises plus their translation in every language
+    /// the app ships, read from the compiled `Exercises` table of each `.lproj`. So a custom
+    /// "Squat" is refused in the German UI too and does not show twice after switching to English.
+    static let builtInNamesInAllLanguages: [String] = {
+        var names = Set<String>()
+        for language in Bundle.main.localizations where language != "Base" {
+            guard let path = Bundle.main.path(forResource: language, ofType: "lproj"),
+                  let url = Bundle(path: path)?.url(forResource: "Exercises", withExtension: "strings"),
+                  let table = NSDictionary(contentsOf: url) as? [String: String] else { continue }
+            names.formUnion(table.keys)
+            names.formUnion(table.values)
+        }
+        return Array(names)
+    }()
 
     /// The exercise a save just added: the shared store hands back the whole snapshot, not the
     /// new id, so it is the one whose id was not there before.
@@ -193,10 +217,14 @@ struct IOSExerciseEditorScreen: View {
                         .frame(minHeight: 90)
                 }
 
-                Section {
-                    Toggle("Archiviert", isOn: $isArchived)
-                } footer: {
-                    Text("Archivierte Übungen bleiben in der Historie erhalten und werden bei der Plan-Auswahl ausgeblendet.")
+                // Only for an existing exercise: a new one archived right away would vanish from
+                // the library list and, created from the picker, still be ticked there.
+                if exercise != nil {
+                    Section {
+                        Toggle("Archiviert", isOn: $isArchived)
+                    } footer: {
+                        Text("Archivierte Übungen bleiben in der Historie erhalten und werden bei der Plan-Auswahl ausgeblendet.")
+                    }
                 }
 
                 if let errorMessage {
@@ -283,7 +311,7 @@ struct IOSExerciseEditorScreen: View {
             .joined(separator: ",")
         // Android rejects a duplicate name in its repository; the shared iOS store does not,
         // and a name prefilled from a search makes one likely.
-        if exercise == nil, IOSExerciseCreation.existing(named: trimmedName, in: store.data?.exercises ?? []) != nil {
+        if exercise == nil, IOSExerciseCreation.isNameTaken(trimmedName, by: store.data?.exercises ?? []) {
             errorMessage = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
             return
         }

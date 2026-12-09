@@ -22,19 +22,38 @@ final class ExerciseCreationTests: XCTestCase {
         XCTAssertNil(IOSExerciseCreation.offeredName(searchText: "   ", hasResults: false))
     }
 
-    func testExistingMatchesStoredNameIgnoringCaseAndArchive() {
-        let archived = exercise(3, "Pallof Press", isArchived: true)
-        let exercises = [exercise(1, "Cable Fly"), archived]
+    func testNameTakenByAnActiveExerciseIgnoringCase() {
+        let exercises = [exercise(1, "Cable Fly"), exercise(2, "Pallof Press")]
 
-        XCTAssertEqual(IOSExerciseCreation.existing(named: " pallof press ", in: exercises)?.id, archived.id)
-        XCTAssertNil(IOSExerciseCreation.existing(named: "Pallof", in: exercises))
-        XCTAssertNil(IOSExerciseCreation.existing(named: "", in: exercises))
+        XCTAssertTrue(IOSExerciseCreation.isNameTaken(" pallof press ", by: exercises, reservedNames: []))
+        XCTAssertFalse(IOSExerciseCreation.isNameTaken("Pallof", by: exercises, reservedNames: []))
+        XCTAssertFalse(IOSExerciseCreation.isNameTaken("", by: exercises, reservedNames: []))
     }
 
-    func testExistingMatchesTheCanonicalNameOfABuiltIn() {
+    /// Like Android: the picker hides archived exercises and offers to create a search term that
+    /// found nothing, so that name must not be refused.
+    func testArchivedExerciseDoesNotTakeItsName() {
+        let archived = exercise(3, "Pallof Press", isArchived: true)
+
+        XCTAssertFalse(IOSExerciseCreation.isNameTaken("Pallof Press", by: [archived], reservedNames: []))
+    }
+
+    func testNameTakenByTheCanonicalNameOfABuiltIn() {
         let squat = exercise(7, "Kniebeuge", isCustom: false)
 
-        XCTAssertEqual(IOSExerciseCreation.existing(named: "kniebeuge", in: [squat])?.id, 7)
+        XCTAssertTrue(IOSExerciseCreation.isNameTaken("kniebeuge", by: [squat], reservedNames: []))
+    }
+
+    /// A built-in name in another app language is refused too, so it does not show twice after
+    /// switching the language.
+    func testBuiltInNamesOfEveryLanguageAreReserved() {
+        let reserved = IOSExerciseCreation.builtInNamesInAllLanguages
+
+        XCTAssertTrue(reserved.contains("Kreuzheben"))
+        XCTAssertTrue(reserved.contains("Deadlift"))
+        XCTAssertTrue(IOSExerciseCreation.isNameTaken("deadlift", by: []))
+        XCTAssertTrue(IOSExerciseCreation.isNameTaken("Squat (Barbell)", by: []))
+        XCTAssertFalse(IOSExerciseCreation.isNameTaken("Antirotation Pull", by: []))
     }
 
     func testCreatedIsTheExerciseWithAnUnknownID() {
