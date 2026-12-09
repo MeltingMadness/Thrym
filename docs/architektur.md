@@ -36,9 +36,9 @@ iosApp/                 Native SwiftUI-App (ThrymIOS), Projekt per generate_proj
 
 **Bottom-Navigation:** Home, Pläne, Verlauf, Übungen. Einstellungen, aktives Workout, Progressions-Review und Detailseiten sind eigene Ziele ohne Tab. Tab-Wechsel laufen über `navigateToTopLevel` (`TopLevelNavigation.kt`); dieselben Optionen nutzt der Sprung von der Level-Karte in Verlauf › Erfolge, der den Bereich als einmalige Anfrage im `SavedStateHandle` des Verlaufs ablegt.
 
-## Datenbank (Room, Version 15)
+## Datenbank (Room, Version 16)
 
-Die Datenbankklasse ist `ThrymDatabase` (`core/database`), die Datei heißt `thrym.db`. Das exportierte Schema liegt in `core/database/schemas/com.thrym.app.data.local.ThrymDatabase/15.json`. Es gibt durchgehende Migrationen von 1 bis 15. Migration 14→15 ergänzt die Erfolgsbestätigung und stellt aktive Planregeln auf Revision 2 um; historische Snapshots behalten ihre Revision. Tests dazu: `app/src/androidTest/.../ThrymDatabaseMigrationTest.kt`.
+Die Datenbankklasse ist `ThrymDatabase` (`core/database`), die Datei heißt `thrym.db`. Das exportierte Schema liegt in `core/database/schemas/com.thrym.app.data.local.ThrymDatabase/16.json`. Es gibt durchgehende Migrationen von 1 bis 16. Migration 14→15 ergänzt die Erfolgsbestätigung und stellt aktive Planregeln auf Revision 2 um; historische Snapshots behalten ihre Revision. Migration 15→16 ergänzt die nullable Spalte `restSeconds` (Pause pro Übung) in `plan_exercises` und `workout_plan_targets`. Tests dazu: `app/src/androidTest/.../ThrymDatabaseMigrationTest.kt`.
 
 | Tabelle | Zweck | Wichtige Beziehungen |
 |---|---|---|
@@ -47,11 +47,11 @@ Die Datenbankklasse ist `ThrymDatabase` (`core/database`), die Datei heißt `thr
 | `workout_sets` | Ein Satz mit Gewicht, Wdh., Satztyp (`NORMAL`, `WARMUP`, `DROP_SET`, `FAILURE`, `BACKOFF`), RPE | → session (CASCADE), → exercise (RESTRICT), → plan-target-snapshot (SET NULL) |
 | `personal_records` | Rekorde pro Übung | → exercise (CASCADE) |
 | `training_plans` | Trainingspläne | – |
-| `plan_exercises` | Übungen im Plan: Zielwerte, optionale individuelle Satzvorgaben (`setTargetsJson`), Supersatz-Gruppe, Progressions-Konfiguration (flach gespeichert) | → plan (CASCADE), → exercise (CASCADE) |
+| `plan_exercises` | Übungen im Plan: Zielwerte, optionale individuelle Satzvorgaben (`setTargetsJson`), Supersatz-Gruppe, Progressions-Konfiguration (flach gespeichert), optionale Pause `restSeconds` (`NULL` = globale Einstellung) | → plan (CASCADE), → exercise (CASCADE) |
 | `meta_training_plans` | Meta-Pläne | – |
 | `meta_plan_items` | Reihenfolge der Teilpläne im Meta-Plan | → meta-plan, → plan (CASCADE) |
 | `meta_plan_skips` | „Überspringen“-Ereignisse für die Rotation | → meta-plan, → plan (CASCADE) |
-| `workout_plan_targets` | Unveränderlicher Snapshot der Planziele und Satzvorgaben beim Workout-Start | → session, → plan (CASCADE), → exercise (RESTRICT) |
+| `workout_plan_targets` | Unveränderlicher Snapshot der Planziele, Satzvorgaben und der Pause pro Übung beim Workout-Start | → session, → plan (CASCADE), → exercise (RESTRICT) |
 | `progression_suggestions` | Ergebnisse des Progressions-Coachs (offen, angenommen, verworfen, veraltet, Info) | → snapshot, → session, → plan (CASCADE), → exercise (RESTRICT) |
 | `readiness_data` | Eine Zeile mit einem JSON-Dokument: Tagesform-Check-ins und Satzintentionen (Format in `:shared`, `readinessdata`) | – |
 
@@ -89,16 +89,16 @@ Gewichte werden immer in **kg** gespeichert. Die Umrechnung nach lb passiert nur
 
 ## Backup
 
-- Format: JSON, `BackupPayloadV1` mit `formatVersion = 1` und `schemaVersion = 15` (`CURRENT_BACKUP_SCHEMA_VERSION`). Es enthält auch die Readiness-Daten, Satzvorgaben, Erfolgsbestätigung und den Satztyp `BACKOFF`. Modelle und Validator liegen in `:shared` (`com.thrym.shared.backup`). `data` nutzt sie über Typaliase. Beim Import werden nur aktive Plan-Konfigurationen auf die aktuelle Regelrevision umgestellt; historische Quellen bleiben erhalten.
+- Format: JSON, `BackupPayloadV1` mit `formatVersion = 1` und `schemaVersion = 16` (`CURRENT_BACKUP_SCHEMA_VERSION`). Es enthält auch die Readiness-Daten, Satzvorgaben, Erfolgsbestätigung, den Satztyp `BACKOFF` und ab Schema 16 die Pause pro Planübung (`restSeconds` an `planExercises` und `workoutPlanTargets`, ohne Wert nicht im JSON). Der Validator lehnt `restSeconds` in Backups unter Schema 16 ab und erlaubt nur 15 bis 600 s in 15-s-Schritten (`PlanRestTime` in `:shared`, `com.thrym.shared.plans`). Modelle und Validator liegen in `:shared` (`com.thrym.shared.backup`). `data` nutzt sie über Typaliase. Beim Import werden nur aktive Plan-Konfigurationen auf die aktuelle Regelrevision umgestellt; historische Quellen bleiben erhalten.
 - Android und iOS verwenden dasselbe Format aus `:shared`. Ein Backup ist sprachunabhängig, weil gespeicherte Werte keine übersetzten Texte enthalten (siehe Lokalisierung): Ein Export aus der deutschen Oberfläche importiert in die englische und umgekehrt.
 - Ältere Backups ohne neuere Felder (Meta-Plan-Skips, Progression, Readiness, Satzvorgaben) lassen sich weiter importieren. Backups aus einer neueren App-Version werden mit einer klaren Meldung abgelehnt. Fehlende Felder bekommen sichere Standardwerte.
-- **Umzug von IronLog:** Thrym ist wegen der neuen IDs eine neue App mit leerer Sandbox und sieht die IronLog-Daten nicht. Der Weg ist „Backup exportieren“ in den Einstellungen von IronLog und „Backup importieren“ in den Einstellungen von Thrym. Der Import ersetzt alle Trainingsdaten in Thrym. IronLog-Backups (`formatVersion` 1, jede `schemaVersion` bis 15) importieren auf beiden Plattformen. Diese Kompatibilität ist eine feste Zusage und braucht Tests, wenn sich das Format ändert. Abgesichert wird sie durch eingefrorene Golden-Backups von IronLog (Android 1.4.0 und iOS, Schema 15) in `IronLogBackupFixtures` (`:shared`, commonTest) und `data/src/test/resources/backup-fixtures/`, die beide `IronLogBackupFixtureImportTest` importieren. Die Fixtures sind per SHA-256 festgenagelt und werden nie geändert; schlägt ein solcher Test fehl, wird der Import-Code korrigiert.
+- **Umzug von IronLog:** Thrym ist wegen der neuen IDs eine neue App mit leerer Sandbox und sieht die IronLog-Daten nicht. Der Weg ist „Backup exportieren“ in den Einstellungen von IronLog und „Backup importieren“ in den Einstellungen von Thrym. Der Import ersetzt alle Trainingsdaten in Thrym. IronLog-Backups (`formatVersion` 1, jede `schemaVersion` bis 15) und Thrym-Backups bis Schema 16 importieren auf beiden Plattformen. Diese Kompatibilität ist eine feste Zusage und braucht Tests, wenn sich das Format ändert. Abgesichert wird sie durch eingefrorene Golden-Backups von IronLog (Android 1.4.0 und iOS, Schema 15) in `IronLogBackupFixtures` (`:shared`, commonTest) und `data/src/test/resources/backup-fixtures/`, die beide `IronLogBackupFixtureImportTest` importieren. Die Fixtures sind per SHA-256 festgenagelt und werden nie geändert; schlägt ein solcher Test fehl, wird der Import-Code korrigiert.
 - Vor jedem Import und jeder Wiederherstellung legt die App ein **internes Sicherheitsbackup** an und prüft es per SHA-256 (`FileRecoveryBackupStore`).
 - Einstellungen (Einheiten, Design, Pausen-Timer, Scheiben …) und Erinnerungen sind **nicht** Teil des Backups. Nach einem Umzug müssen sie neu gesetzt werden.
 
 ## Einstellungen
 
-`AppPreferences` (in `core:model`) wird per DataStore gespeichert. Standardwerte: metrisch, Wochenstart Montag, dunkles Design in der Darstellung Liquid Glass, Farbschema Amber, RPE als Intensitätssystem, getrennte Gewichtshistorie zwischen Einzel- und Meta-Plänen, automatischer Pausen-Timer aus (Standarddauer 120 s), Scheibenrechner an (Scheiben 25 bis 1,25 kg, Stange 20 kg), kein Deload-Modus, Backup-Erinnerung aus, Wochenziel an (ohne Historie Ziel 3).
+`AppPreferences` (in `core:model`) wird per DataStore gespeichert. Standardwerte: metrisch, Wochenstart Montag, dunkles Design in der Darstellung Liquid Glass, Farbschema Amber, RPE als Intensitätssystem, getrennte Gewichtshistorie zwischen Einzel- und Meta-Plänen, automatischer Pausen-Timer aus (Standarddauer 120 s; eine Pause pro Planübung hat Vorrang und zählt immer herunter, Regel in `PlanRestTime.resolve`), Scheibenrechner an (Scheiben 25 bis 1,25 kg, Stange 20 kg), kein Deload-Modus, Backup-Erinnerung aus, Wochenziel an (ohne Historie Ziel 3).
 
 ## Kotlin Multiplatform (`:shared`)
 
