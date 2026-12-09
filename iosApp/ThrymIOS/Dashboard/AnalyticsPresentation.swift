@@ -110,22 +110,6 @@ func ilCountText(_ value: Int?) -> String {
     return value.formatted(.number)
 }
 
-func ilMuscleDisplayName(_ raw: String) -> String {
-    switch raw.uppercased() {
-    case "BRUST": return String(localized: "Brust")
-    case "RUECKEN": return String(localized: "Rücken")
-    case "BEINE": return String(localized: "Beine")
-    case "SCHULTERN": return String(localized: "Schultern")
-    case "BIZEPS": return String(localized: "Bizeps")
-    case "TRIZEPS": return String(localized: "Trizeps")
-    case "GESAESS": return String(localized: "Gesäß")
-    case "CORE": return String(localized: "Core")
-    case "UNTERARME": return String(localized: "Unterarme")
-    case "WADEN": return String(localized: "Waden")
-    default: return raw
-    }
-}
-
 func ilRecordTypeText(_ raw: String) -> String {
     switch raw.uppercased() {
     case "MAX_WEIGHT": return String(localized: "Max. Gewicht")

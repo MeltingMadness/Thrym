@@ -199,7 +199,7 @@ struct IOSDashboardTodayCard: View {
         if let v = checkIn.stress { values.append(String(localized: "Stress") + " " + ilCheckInScaleText(v, dimension: .stress)) }
         let soreness = checkIn.muscleSoreness.filter { (1...5).contains($0.value) }.sorted { $0.key < $1.key }
         if !soreness.isEmpty {
-            values.append(String(localized: "Muskelkater") + ": " + soreness.map { "\(ilMuscleDisplayName($0.key)) \($0.value)/5" }.joined(separator: ", "))
+            values.append(String(localized: "Muskelkater") + ": " + soreness.map { "\(ILMuscleGroups.displayName($0.key)) \($0.value)/5" }.joined(separator: ", "))
         }
         return values.joined(separator: " · ")
     }
@@ -207,7 +207,7 @@ struct IOSDashboardTodayCard: View {
     private func muscleRow(_ muscle: ILMuscleGroupContext) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(ilMuscleDisplayName(muscle.muscleGroup)).font(.geist(.subheadline, weight: .semibold))
+                Text(ILMuscleGroups.displayName(muscle.muscleGroup)).font(.geist(.subheadline, weight: .semibold))
                 if muscle.plannedToday == true { Text("geplant").font(.geist(.caption, weight: .semibold)).thrymAccentText() }
                 Spacer(minLength: 4)
                 if let soreness = muscle.soreness { Text("Muskelkater \(soreness)/5").font(.geist(.caption)).thrymSecondaryText() }

@@ -95,26 +95,6 @@ struct IOSCreateFromSearchButton: View {
     }
 }
 
-enum IOSExerciseLibraryMuscles {
-    static let all = ["BRUST", "RUECKEN", "BEINE", "SCHULTERN", "BIZEPS", "TRIZEPS", "GESAESS", "CORE", "UNTERARME", "WADEN"]
-
-    static func displayName(_ raw: String) -> String {
-        switch raw {
-        case "BRUST": String(localized: "Brust")
-        case "RUECKEN": String(localized: "Rücken")
-        case "BEINE": String(localized: "Beine")
-        case "SCHULTERN": String(localized: "Schultern")
-        case "BIZEPS": String(localized: "Bizeps")
-        case "TRIZEPS": String(localized: "Trizeps")
-        case "GESAESS": String(localized: "Gesäß")
-        case "CORE": String(localized: "Core")
-        case "UNTERARME": String(localized: "Unterarme")
-        case "WADEN": String(localized: "Waden")
-        default: raw
-        }
-    }
-}
-
 /// Opens the exercise editor as a sheet: an existing exercise, or a new one whose name may
 /// be prefilled (e.g. with a search term that found nothing).
 struct IOSExerciseEditorPresentation: Identifiable {
@@ -150,8 +130,10 @@ struct IOSExerciseEditorScreen: View {
     @State private var errorMessage: String?
     @State private var hasLoaded = false
     @State private var showDeleteConfirmation = false
-
-    private let muscleGroups = IOSExerciseLibraryMuscles.all
+    /// Groups the editor lists: the selectable ones plus any group the edited exercise already
+    /// has that is no longer offered (the legacy "BEINE"), so opening and saving an exercise
+    /// never changes its groups behind the user's back.
+    @State private var muscleGroups = ILMuscleGroups.selectable
     private let categories = ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT"]
 
     var body: some View {
@@ -210,6 +192,11 @@ struct IOSExerciseEditorScreen: View {
                     Text("Wähle bis zu 3 weitere Muskelgruppen. Die primäre Muskelgruppe ist hier ausgeschlossen.")
                         .font(.geist(.footnote))
                         .thrymSecondaryText()
+                    if usesLegacyGroup {
+                        Text("„Beine“ ist jetzt in Quadrizeps und Beinbizeps aufgeteilt. Diese Übung behält „Beine“, bis du eine andere Gruppe wählst.")
+                            .font(.geist(.footnote))
+                            .thrymSecondaryText()
+                    }
                 }
 
                 Section("Notizen") {
@@ -286,13 +273,15 @@ struct IOSExerciseEditorScreen: View {
             return
         }
         name = exercise.name
-        primaryMuscle = muscleGroups.contains(exercise.primaryMuscleGroup) ? exercise.primaryMuscleGroup : "BRUST"
-        selectedSecondaryMuscles = Set(
-            exercise.secondaryMuscleGroups
-                .split(separator: ",")
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }
-                .filter { muscleGroups.contains($0) && $0 != primaryMuscle }
-        )
+        let primary = ILMuscleGroups.code(exercise.primaryMuscleGroup)
+        let secondary = exercise.secondaryMuscleGroups
+            .split(separator: ",")
+            .map { ILMuscleGroups.code(String($0)) }
+            .filter { !$0.isEmpty }
+        // Keep every stored group, also one that is no longer offered or unknown to this build.
+        muscleGroups = ILMuscleGroups.offered(keeping: (primary.isEmpty ? [] : [primary]) + secondary)
+        primaryMuscle = primary.isEmpty ? "BRUST" : primary
+        selectedSecondaryMuscles = Set(secondary.filter { $0 != primaryMuscle })
         category = exercise.category
         notes = exercise.notes
         isArchived = exercise.isArchived
@@ -351,7 +340,11 @@ struct IOSExerciseEditorScreen: View {
     }
 
     private func muscleDisplayName(_ raw: String) -> String {
-        IOSExerciseLibraryMuscles.displayName(raw)
+        ILMuscleGroups.displayName(raw)
+    }
+
+    private var usesLegacyGroup: Bool {
+        !ILMuscleGroups.isSelectable(primaryMuscle) || selectedSecondaryMuscles.contains { !ILMuscleGroups.isSelectable($0) }
     }
 
     private func toggleSecondaryMuscle(_ muscle: String) {

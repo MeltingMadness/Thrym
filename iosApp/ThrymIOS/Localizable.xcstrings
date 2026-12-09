@@ -4474,6 +4474,22 @@
         }
       }
     },
+    "Beinbizeps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beinbizeps"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamstrings"
+          }
+        }
+      }
+    },
     "Beine": {
       "localizations": {
         "de": {
@@ -13173,6 +13189,22 @@
       },
       "shouldTranslate": false
     },
+    "Quadrizeps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadrizeps"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quads"
+          }
+        }
+      }
+    },
     "Quellwerte pro abgeschlossener Einheit": {
       "localizations": {
         "de": {
@@ -19724,6 +19756,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create “%@” as custom exercise"
+          }
+        }
+      }
+    },
+    "„Beine“ ist jetzt in Quadrizeps und Beinbizeps aufgeteilt. Diese Übung behält „Beine“, bis du eine andere Gruppe wählst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Beine“ ist jetzt in Quadrizeps und Beinbizeps aufgeteilt. Diese Übung behält „Beine“, bis du eine andere Gruppe wählst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Legs” is now split into Quads and Hamstrings. This exercise keeps “Legs” until you pick another group."
           }
         }
       }

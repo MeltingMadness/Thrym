@@ -62,20 +62,20 @@ struct IOSExerciseLibraryScreen: View {
                     Menu {
                         Button("Alle Muskelgruppen") { muscleGroupFilter = nil }
                         Divider()
-                        ForEach(IOSExerciseLibraryMuscles.all, id: \.self) { muscle in
+                        ForEach(ILMuscleGroups.selectable, id: \.self) { muscle in
                             Button {
                                 muscleGroupFilter = muscle
                             } label: {
                                 if muscleGroupFilter == muscle {
-                                    Label(IOSExerciseLibraryMuscles.displayName(muscle), systemImage: "checkmark")
+                                    Label(ILMuscleGroups.displayName(muscle), systemImage: "checkmark")
                                 } else {
-                                    Text(IOSExerciseLibraryMuscles.displayName(muscle))
+                                    Text(ILMuscleGroups.displayName(muscle))
                                 }
                             }
                         }
                     } label: {
                         Label(
-                            muscleGroupFilter.map(IOSExerciseLibraryMuscles.displayName) ?? String(localized: "Alle Muskelgruppen"),
+                            muscleGroupFilter.map(ILMuscleGroups.displayName) ?? String(localized: "Alle Muskelgruppen"),
                             systemImage: "line.3.horizontal.decrease.circle"
                         )
                     }

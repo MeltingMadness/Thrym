@@ -106,7 +106,7 @@ struct IOSStatisticsScreen: View {
                 rows: (weekly?.volumes ?? analytics.muscleVolumes).map { volume in
                     ThrymWeeklyMuscleVolume(
                         id: volume.id,
-                        title: ilMuscleDisplayName(volume.muscleGroup),
+                        title: ILMuscleGroups.displayName(volume.muscleGroup),
                         weeklySets: volume.weeklySets,
                         minimumSets: volume.mev,
                         targetSets: volume.mav,

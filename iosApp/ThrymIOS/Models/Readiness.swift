@@ -377,21 +377,6 @@ struct ILSetIntentionRecord: Codable, Equatable {
 
 // MARK: - Presentation helpers
 
-/// The ten product muscle groups, in the same order Android and the shared
-/// data layer use them.
-let ilReadinessMuscleGroups: [String] = [
-    "BRUST",
-    "RUECKEN",
-    "BEINE",
-    "SCHULTERN",
-    "BIZEPS",
-    "TRIZEPS",
-    "GESAESS",
-    "CORE",
-    "UNTERARME",
-    "WADEN",
-]
-
 func ilTrendStatusText(_ status: ILTrainingTrendStatus) -> String {
     switch status {
     case .insufficientData: return String(localized: "Noch nicht genug vergleichbare Einheiten")

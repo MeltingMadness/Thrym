@@ -414,10 +414,12 @@ private struct IOSDashboardCheckInSheet: View {
         sleepQuality != nil || energy != nil || stress != nil || !soreness.isEmpty
     }
 
-    /// Today's planned muscles first, so the form opens on what the athlete will train.
+    /// Today's planned muscles first, so the form opens on what the athlete will train. Then the
+    /// selectable groups, plus a legacy group (BEINE) the stored check-in still reports, so its
+    /// value stays visible and can be cleared.
     private var orderedMuscleGroups: [String] {
         let planned = store.readiness?.muscleGroups.map(\.muscleGroup) ?? []
-        return planned + ilReadinessMuscleGroups.filter { !planned.contains($0) }
+        return planned + ILMuscleGroups.offered(keeping: Array(soreness.keys)).filter { !planned.contains($0) }
     }
 
     var body: some View {
@@ -442,7 +444,7 @@ private struct IOSDashboardCheckInSheet: View {
                     Section {
                         ForEach(orderedMuscleGroups, id: \.self) { muscle in
                             ILCheckInScaleRow(
-                                title: ilMuscleDisplayName(muscle),
+                                title: ILMuscleGroups.displayName(muscle),
                                 dimension: .soreness,
                                 value: sorenessBinding(for: muscle)
                             )

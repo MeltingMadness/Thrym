@@ -28,22 +28,6 @@ private func ilOptionalDate(fromEpochMillis value: Int64?) -> Date? {
 }
 
 private enum ILDisplayNames {
-    static func muscle(_ raw: String) -> String {
-        switch raw.uppercased() {
-        case "BRUST": return String(localized: "Brust")
-        case "RUECKEN": return String(localized: "Rücken")
-        case "BEINE": return String(localized: "Beine")
-        case "SCHULTERN": return String(localized: "Schultern")
-        case "BIZEPS": return String(localized: "Bizeps")
-        case "TRIZEPS": return String(localized: "Trizeps")
-        case "GESAESS": return String(localized: "Gesäß")
-        case "CORE": return String(localized: "Core")
-        case "UNTERARME": return String(localized: "Unterarme")
-        case "WADEN": return String(localized: "Waden")
-        default: return raw
-        }
-    }
-
     static func category(_ raw: String) -> String {
         switch raw.uppercased() {
         case "LANGHANTEL": return String(localized: "Langhantel")
@@ -281,12 +265,12 @@ struct ILExercise: Codable, Equatable, Identifiable {
         try c.encode(isArchived, forKey: .isArchived)
     }
 
-    var primaryMuscleGroupDisplayName: String { ILDisplayNames.muscle(primaryMuscleGroup) }
+    var primaryMuscleGroupDisplayName: String { ILMuscleGroups.displayName(primaryMuscleGroup) }
 
     var secondaryMuscleGroupDisplayNames: [String] {
         secondaryMuscleGroups
             .split(separator: ",")
-            .map { ILDisplayNames.muscle($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            .map { ILMuscleGroups.displayName($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             .filter { !$0.isEmpty }
     }
 
