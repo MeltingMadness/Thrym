@@ -87,7 +87,11 @@ class ForeignImportViewModel(
 
     private var review: ForeignImportReview? = null
 
-    fun onFilePicked(uri: Uri) {
+    /**
+     * Reads the file at [uri] and opens the review. [assistedNameSuffix] marks the assisted variant
+     * in the name of a new exercise ("assistiert"), in the app language.
+     */
+    fun onFilePicked(uri: Uri, assistedNameSuffix: String) {
         if (_uiState.value.isBusy) return
         viewModelScope.launch {
             setBusy(true)
@@ -98,7 +102,7 @@ class ForeignImportViewModel(
                 withContext(computeDispatcher) {
                     when (val parsed = ForeignImport.parse(bytes, zone)) {
                         is ForeignImportResult.Failure -> parsed
-                        is ForeignImportResult.Success -> ForeignImportSession(current, parsed.import, zone)
+                        is ForeignImportResult.Success -> ForeignImportSession(current, parsed.import, zone, assistedNameSuffix)
                     }
                 }
             }
@@ -180,14 +184,42 @@ class ForeignImportViewModel(
                 runCatching { appPreferencesRepository.writeCelebratedXp(null) }
                 recoverProgressions()
             }
+            val rebased = (result.exceptionOrNull() as? BackupConcurrentModificationException)?.let { rebase(current) } ?: false
             setBusy(false)
             result
                 .onSuccess { merged ->
                     cancel()
                     _events.emit(ForeignImportEvent.Imported(merged.workoutCount, merged.setCount, merged.createdExerciseCount))
                 }
-                .onFailure { error -> emitError(error) }
+                .onFailure { error ->
+                    if (rebased) {
+                        _events.emit(ForeignImportEvent.Message(R.string.foreign_import_error_data_changed))
+                    } else {
+                        emitError(error)
+                    }
+                }
         }
+    }
+
+    /**
+     * The data changed since the review was built: builds it again on the current data and keeps
+     * the user's choices where they still work, so "Import" does not fail again. False if that
+     * fails too.
+     */
+    private suspend fun rebase(stale: ForeignImportReview): Boolean {
+        if (review !== stale) return false
+        val rebased = runCatching {
+            val fresh = backupRepository.currentPayload()
+            withContext(computeDispatcher) { stale.rebasedOn(fresh) }
+        }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            return false
+        }
+        if (review !== stale) return false
+        review = rebased
+        _uiState.update { it.copy(draft = null) }
+        refresh()
+        return true
     }
 
     private fun refresh() {

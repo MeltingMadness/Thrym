@@ -147,13 +147,12 @@ class BackupRepositoryImpl(
 
     override suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup =
         mutex.withLock {
-            // The merge was computed from expectedCurrent; anything written since would be lost.
-            if (readSnapshot().canonicalPayload(SCHEMA_VERSION) != expectedCurrent) {
-                throw BackupConcurrentModificationException()
-            }
             val candidate = merged.copy(schemaVersion = SCHEMA_VERSION)
             validateOrThrow(candidate)
-            replaceAllWithRecovery(candidate.toImportData())
+            // The merge was computed from expectedCurrent; anything written since would be lost.
+            // The check runs on the snapshot that becomes the recovery point, and the transaction
+            // checks that the data still equals that snapshot, so no write can slip in between.
+            replaceAllWithRecovery(candidate.toImportData(), expectedCurrent)
         }
 
     override suspend fun latestRecovery(): RecoveryBackup? {
@@ -215,11 +214,20 @@ class BackupRepositoryImpl(
     /**
      * Saves a verified recovery snapshot of the current state, then replaces all tables with
      * [importData] in one transaction. If the snapshot cannot be saved, nothing is deleted.
+     * With [expectedCurrent], the current state must equal it (canonically), else
+     * [BackupConcurrentModificationException] and nothing changes.
      */
-    private suspend fun replaceAllWithRecovery(importData: ImportData): RecoveryBackup {
+    private suspend fun replaceAllWithRecovery(
+        importData: ImportData,
+        expectedCurrent: BackupPayloadV1? = null
+    ): RecoveryBackup {
         // Verified snapshot of the exact state we are about to delete. If this
         // fails, no transaction has started and therefore zero rows are deleted.
-        val recoveryBytes = canonicalBytes(readSnapshot())
+        val snapshot = readSnapshot()
+        if (expectedCurrent != null && snapshot.canonicalPayload(SCHEMA_VERSION) != expectedCurrent) {
+            throw BackupConcurrentModificationException()
+        }
+        val recoveryBytes = canonicalBytes(snapshot)
         val recovery = recoveryStore.save(recoveryBytes)
 
         try {

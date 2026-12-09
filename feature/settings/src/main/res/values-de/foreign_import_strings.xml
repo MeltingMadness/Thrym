@@ -10,6 +10,7 @@
     <string name="foreign_import_error_unsupported">Das Dateiformat wurde nicht erkannt. Unterstützte Exporte: %1$s.</string>
     <string name="foreign_import_error_no_workouts">Das Format wurde erkannt, aber kein Training war lesbar.</string>
     <string name="foreign_import_error_failed">Der Import ist fehlgeschlagen. Es wurde nichts geändert.</string>
+    <string name="foreign_import_error_data_changed">Deine Trainingsdaten haben sich seit der Prüfung geändert. Die Prüfung zeigt jetzt den aktuellen Stand, deine Auswahl bleibt, wo es geht. Bitte sieh sie dir an und importiere noch einmal.</string>
 
     <string name="foreign_import_title">Import aus %1$s</string>
     <string name="foreign_import_section_summary">Überblick</string>
@@ -78,10 +79,12 @@
     <string name="foreign_import_action_keep">Vorschlag passt</string>
     <string name="foreign_import_confirm">Importieren</string>
     <string name="foreign_import_name_empty">Bitte gib einen Namen ein.</string>
-    <string name="foreign_import_name_taken">Eine Übung mit diesem Namen gibt es schon. Wähle sie stattdessen über „Übung wählen“.</string>
+    <string name="foreign_import_name_taken">Eine Übung mit diesem Namen gibt es schon, vielleicht archiviert oder eingebaut. Wähle einen anderen Namen oder die Übung über „Übung wählen“.</string>
     <string name="foreign_import_done">Import fertig. Trainings: %1$d, Sätze: %2$d, neue Übungen: %3$d.</string>
 
     <!-- Steht in der Notiz jedes importierten Trainings. -->
     <string name="foreign_import_note_source">Importiert aus %1$s</string>
     <string name="foreign_import_note_assistance">Unterstützung</string>
+    <!-- Zusatz im Namen einer neuen Übung für die unterstützte Variante, z. B. „Pull-Up (assistiert)“. -->
+    <string name="foreign_import_assisted_suffix">assistiert</string>
 </resources>

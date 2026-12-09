@@ -10,6 +10,7 @@ import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.feature.settings.R
+import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPayloadValidator
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
@@ -86,7 +87,7 @@ class ForeignImportViewModelTest {
     fun `picked Liftin file shows preview and marks only the uncertain suggestion`() = runTest {
         repository.document = liftinCsv.encodeToByteArray()
 
-        viewModel.onFilePicked(mockk<Uri>())
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
         advanceUntilIdle()
 
         val review = viewModel.uiState.value.review!!
@@ -107,7 +108,7 @@ class ForeignImportViewModelTest {
     fun `user choices change the review and confirm saves merged data then catches up`() = runTest {
         repository.document = liftinCsv.encodeToByteArray()
         val imported = collectImported()
-        viewModel.onFilePicked(mockk<Uri>())
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
         advanceUntilIdle()
         val review = viewModel.uiState.value.review!!
         val latzugKey = review.rows.single { it.sourceName == "Latzug" }.key
@@ -146,7 +147,7 @@ class ForeignImportViewModelTest {
     @Test
     fun `new exercise with a taken name stays in the editor with a reason`() = runTest {
         repository.document = liftinCsv.encodeToByteArray()
-        viewModel.onFilePicked(mockk<Uri>())
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
         advanceUntilIdle()
         val curlKey = viewModel.uiState.value.review!!.rows.single { it.sourceName == "Jefferson Curl" }.key
 
@@ -163,7 +164,7 @@ class ForeignImportViewModelTest {
         repository.document = """{"formatVersion":1,"schemaVersion":16,"workoutSessions":[]}""".encodeToByteArray()
         val messages = collectMessages()
 
-        viewModel.onFilePicked(mockk<Uri>())
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
         advanceUntilIdle()
 
         assertEquals(listOf(R.string.foreign_import_error_thrym_backup), messages)
@@ -171,20 +172,53 @@ class ForeignImportViewModelTest {
     }
 
     @Test
-    fun `data changed since the preview keeps the review and reports it`() = runTest {
+    fun `data changed since the preview rebuilds the review on the new data`() = runTest {
         repository.document = liftinCsv.encodeToByteArray()
-        repository.mergeError = BackupConcurrentModificationException()
         val messages = collectMessages()
-        viewModel.onFilePicked(mockk<Uri>())
+        val imported = collectImported()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        val latzugKey = viewModel.uiState.value.review!!.rows.single { it.sourceName == "Latzug" }.key
+        val pulldown = DefaultExerciseCatalog.exercises().first { it.name == "Latzug eng" }.id
+        viewModel.chooseExisting(latzugKey, pulldown)
+        // Meanwhile a workout was logged: the review is stale.
+        val own = BackupExercise(500, "Jefferson Curl", "RUECKEN", "", "LANGHANTEL", isCustom = true)
+        repository.current = repository.current.copy(exercises = repository.current.exercises + own)
+
+        viewModel.confirm(texts)
+        advanceUntilIdle()
+
+        assertEquals(listOf(R.string.foreign_import_error_data_changed), messages)
+        assertTrue(repository.merged.isEmpty())
+        assertFalse(viewModel.uiState.value.isBusy)
+        coVerify(exactly = 0) { preferences.writeCelebratedXp(any()) }
+        val rows = viewModel.uiState.value.review!!.rows
+        // The choice stays, and the review knows the new exercise.
+        assertEquals(ExerciseImportTarget.Existing(pulldown), rows.single { it.key == latzugKey }.target)
+        assertEquals(ExerciseImportTarget.Existing(500), rows.single { it.sourceName == "Jefferson Curl" }.target)
+
+        viewModel.confirm(texts)
+        advanceUntilIdle()
+
+        assertEquals(1, repository.merged.size)
+        assertEquals(1, imported.size)
+        assertNull(viewModel.uiState.value.review)
+    }
+
+    @Test
+    fun `other save failures keep the review and report it`() = runTest {
+        repository.document = liftinCsv.encodeToByteArray()
+        repository.mergeError = IllegalStateException("disk full")
+        val messages = collectMessages()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
         advanceUntilIdle()
 
         viewModel.confirm(texts)
         advanceUntilIdle()
 
-        assertEquals(listOf(R.string.settings_error_backup_data_changed), messages)
+        assertEquals(listOf(R.string.foreign_import_error_failed), messages)
         assertNotNull(viewModel.uiState.value.review)
         assertFalse(viewModel.uiState.value.isBusy)
-        coVerify(exactly = 0) { preferences.writeCelebratedXp(any()) }
     }
 
     private fun kotlinx.coroutines.test.TestScope.collectMessages(): List<Int> {
@@ -211,7 +245,7 @@ private class FakeImportRepository : BackupRepository {
     var mergeError: Throwable? = null
     val merged = mutableListOf<BackupPayloadV1>()
 
-    private val current = BackupPayloadV1(
+    var current = BackupPayloadV1(
         formatVersion = 1,
         schemaVersion = CURRENT_BACKUP_SCHEMA_VERSION,
         appVersion = "test",
@@ -229,7 +263,7 @@ private class FakeImportRepository : BackupRepository {
 
     override suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup {
         mergeError?.let { throw it }
-        assertEquals(current, expectedCurrent)
+        if (expectedCurrent != current) throw BackupConcurrentModificationException()
         this.merged += merged
         return RecoveryBackup(timestampMillis = 1L, sha256 = "abc", sizeBytes = 1L)
     }

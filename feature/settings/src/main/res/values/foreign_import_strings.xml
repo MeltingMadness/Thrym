@@ -10,6 +10,7 @@
     <string name="foreign_import_error_unsupported">This file format was not recognised. Supported exports: %1$s.</string>
     <string name="foreign_import_error_no_workouts">The format was recognised, but no workout could be read.</string>
     <string name="foreign_import_error_failed">The import failed. Nothing was changed.</string>
+    <string name="foreign_import_error_data_changed">Your training data changed since the review. The review now shows the current state with your choices kept where possible. Please check it and import again.</string>
 
     <string name="foreign_import_title">Import from %1$s</string>
     <string name="foreign_import_section_summary">Overview</string>
@@ -78,10 +79,12 @@
     <string name="foreign_import_action_keep">Suggestion fits</string>
     <string name="foreign_import_confirm">Import</string>
     <string name="foreign_import_name_empty">Please enter a name.</string>
-    <string name="foreign_import_name_taken">An exercise with this name already exists. Choose it with “Choose exercise” instead.</string>
+    <string name="foreign_import_name_taken">An exercise with this name already exists, possibly archived or built in. Pick another name, or choose the exercise with “Choose exercise”.</string>
     <string name="foreign_import_done">Import finished. Workouts: %1$d, sets: %2$d, new exercises: %3$d.</string>
 
     <!-- Written into the note of every imported workout. -->
     <string name="foreign_import_note_source">Imported from %1$s</string>
     <string name="foreign_import_note_assistance">Assistance</string>
+    <!-- Added to the name of a new exercise for the assisted variant, e.g. "Pull-Up (assisted)". -->
+    <string name="foreign_import_assisted_suffix">assisted</string>
 </resources>

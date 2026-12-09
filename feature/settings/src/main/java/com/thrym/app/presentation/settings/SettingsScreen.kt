@@ -140,7 +140,7 @@ fun SettingsScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            foreignImportViewModel.onFilePicked(uri)
+            foreignImportViewModel.onFilePicked(uri, context.getString(SettingsR.string.foreign_import_assisted_suffix))
         }
     }
 
