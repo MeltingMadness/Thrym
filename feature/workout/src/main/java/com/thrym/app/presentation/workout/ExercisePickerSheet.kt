@@ -184,7 +184,7 @@ fun ExercisePickerSheet(
                     label = { Text(stringResource(id = R.string.common_all)) },
                     colors = ThrymInteractiveColors.filterChip()
                 )
-                MuscleGroup.entries.forEach { group ->
+                MuscleGroup.selectable.forEach { group ->
                     FilterChip(
                         selected = selectedGroup == group,
                         onClick = { selectedGroup = group },

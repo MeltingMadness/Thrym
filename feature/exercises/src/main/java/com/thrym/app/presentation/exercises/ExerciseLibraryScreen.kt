@@ -151,7 +151,7 @@ fun ExerciseLibraryScreen(
                     label = { Text(stringResource(id = R.string.common_all)) },
                     colors = ThrymInteractiveColors.filterChip()
                 )
-                MuscleGroup.entries.forEach { group ->
+                MuscleGroup.selectable.forEach { group ->
                     FilterChip(
                         selected = state.selectedMuscleGroup == group,
                         onClick = { viewModel.onMuscleGroupSelected(group) },

@@ -81,4 +81,40 @@ class ExerciseFormTest {
         assertEquals(setOf(MuscleGroup.BRUST), form.secondaryMuscleGroups)
         assertEquals("tief", form.notes)
     }
+
+    @Test
+    fun `a new exercise offers only the selectable groups`() {
+        val form = ExerciseForm.new("Hack Squat")
+
+        assertEquals(MuscleGroup.selectable, form.offeredGroups)
+        assertFalse(MuscleGroup.BEINE in form.offeredGroups)
+        assertTrue(MuscleGroup.QUADRIZEPS in form.offeredGroups)
+        assertTrue(MuscleGroup.BEINBIZEPS in form.offeredGroups)
+        assertFalse(form.usesLegacyGroup)
+    }
+
+    @Test
+    fun `an exercise with the legacy BEINE keeps it until another group is picked`() {
+        val legPress = Exercise(
+            id = 82L,
+            name = "Beinpresse 45°",
+            primaryMuscleGroup = MuscleGroup.BEINE,
+            secondaryMuscleGroups = listOf(MuscleGroup.GESAESS),
+            category = ExerciseCategory.MASCHINE,
+            isCustom = true
+        )
+        val form = ExerciseForm.fromExercise(legPress)
+
+        assertEquals(MuscleGroup.BEINE, form.primaryMuscleGroup)
+        assertTrue(MuscleGroup.BEINE in form.offeredGroups)
+        assertTrue(form.usesLegacyGroup)
+        // Saving without a change keeps the stored groups.
+        assertEquals(legPress.copy(notes = ""), form.toCustomExercise(id = 82L))
+
+        val moved = form.withPrimary(MuscleGroup.QUADRIZEPS)
+        assertEquals(MuscleGroup.QUADRIZEPS, moved.toCustomExercise(id = 82L).primaryMuscleGroup)
+        assertFalse(moved.usesLegacyGroup)
+        // Still offered while this exercise is open, so the change can be undone.
+        assertTrue(MuscleGroup.BEINE in moved.offeredGroups)
+    }
 }

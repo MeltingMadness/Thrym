@@ -269,6 +269,7 @@
     <string name="exercises_muscle_group_label">Muskelgruppe</string>
     <string name="exercises_secondary_muscle_groups_label">Sekundäre Muskelgruppen</string>
     <string name="exercises_secondary_muscle_groups_hint">Optional, maximal 3</string>
+    <string name="exercises_legacy_legs_hint">„Beine“ ist jetzt in Quadrizeps und Beinbizeps aufgeteilt. Diese Übung behält „Beine“, bis du eine andere Gruppe wählst.</string>
     <string name="exercises_category_label">Kategorie</string>
     <string name="exercises_notes_label">Notiz (optional)</string>
     <string name="exercises_save_cd">Speichern</string>

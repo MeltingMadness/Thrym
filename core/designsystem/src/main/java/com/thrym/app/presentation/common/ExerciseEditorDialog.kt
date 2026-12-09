@@ -47,9 +47,23 @@ data class ExerciseForm(
     val primaryMuscleGroup: MuscleGroup = MuscleGroup.BRUST,
     val secondaryMuscleGroups: Set<MuscleGroup> = emptySet(),
     val category: ExerciseCategory = ExerciseCategory.LANGHANTEL,
-    val notes: String = ""
+    val notes: String = "",
+    /**
+     * Groups of the edited exercise that are no longer offered for a new choice (the legacy
+     * BEINE). The editor keeps listing them for this exercise, so opening and saving it changes
+     * nothing unless the user picks another group.
+     */
+    val legacyGroups: Set<MuscleGroup> = emptySet()
 ) {
     val canSave: Boolean get() = name.isNotBlank()
+
+    /** Groups the editor lists: every selectable group plus [legacyGroups], in display order. */
+    val offeredGroups: List<MuscleGroup>
+        get() = MuscleGroup.displayOrder.filter { it.isSelectable || it in legacyGroups }
+
+    /** Whether the exercise still uses a group that is no longer offered for a new choice. */
+    val usesLegacyGroup: Boolean
+        get() = !primaryMuscleGroup.isSelectable || secondaryMuscleGroups.any { !it.isSelectable }
 
     /** Picks [group] as primary and drops it from the secondary groups. */
     fun withPrimary(group: MuscleGroup): ExerciseForm =
@@ -84,7 +98,10 @@ data class ExerciseForm(
             primaryMuscleGroup = exercise.primaryMuscleGroup,
             secondaryMuscleGroups = exercise.secondaryMuscleGroups.toSet() - exercise.primaryMuscleGroup,
             category = exercise.category,
-            notes = exercise.notes
+            notes = exercise.notes,
+            legacyGroups = (exercise.secondaryMuscleGroups + exercise.primaryMuscleGroup)
+                .filterNot { it.isSelectable }
+                .toSet()
         )
     }
 }
@@ -151,7 +168,7 @@ fun ExerciseEditorDialog(
                             .clickable { groupExpanded = true }
                     )
                     DropdownMenu(expanded = groupExpanded, onDismissRequest = { groupExpanded = false }) {
-                        MuscleGroup.entries.forEach { group ->
+                        form.offeredGroups.forEach { group ->
                             DropdownMenuItem(
                                 text = { Text(group.label()) },
                                 onClick = {
@@ -172,7 +189,7 @@ fun ExerciseEditorDialog(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
                     ) {
-                        MuscleGroup.entries
+                        form.offeredGroups
                             .filter { it != form.primaryMuscleGroup }
                             .forEach { group ->
                                 FilterChip(
@@ -188,6 +205,13 @@ fun ExerciseEditorDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (form.usesLegacyGroup) {
+                        Text(
+                            text = stringResource(id = R.string.exercises_legacy_legs_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 Box {

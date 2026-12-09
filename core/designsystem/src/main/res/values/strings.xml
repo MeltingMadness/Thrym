@@ -284,6 +284,7 @@
     <string name="exercises_muscle_group_label">Muscle group</string>
     <string name="exercises_secondary_muscle_groups_label">Secondary muscle groups</string>
     <string name="exercises_secondary_muscle_groups_hint">Optional, up to 3</string>
+    <string name="exercises_legacy_legs_hint">“Legs” is now split into Quads and Hamstrings. This exercise keeps “Legs” until you pick another group.</string>
     <string name="exercises_category_label">Category</string>
     <string name="exercises_notes_label">Note (optional)</string>
     <string name="exercises_save_cd">Save</string>
