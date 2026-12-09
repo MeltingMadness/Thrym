@@ -113,6 +113,11 @@ class ExerciseMatcherTest {
             "Kabel Crunch kniend" to "KABEL",
             "Smith Inverted Row" to "MASCHINE",
             "Liegestütze an der Multipresse" to "MASCHINE",
+            // Compounds the normalizer keeps as one word.
+            "Crunchmaschine" to "MASCHINE",
+            "Dipmaschine" to "MASCHINE",
+            "Beinhebenmaschine" to "MASCHINE",
+            "Kabelcrunch" to "KABEL",
         )
         cases.forEach { (name, category) ->
             val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match(name).target, name)

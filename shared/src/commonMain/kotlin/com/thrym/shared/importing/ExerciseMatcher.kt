@@ -202,8 +202,11 @@ class ExerciseMatcher(
      */
     private fun guessCategory(name: String, normalized: NormalizedExerciseName, similar: BackupExercise?): String {
         normalized.equipment.firstOrNull()?.let { return ImportEquipment.categoryOf(it) }
+        val words = ExerciseNameNormalizer.words(name)
+        for (word in words) {
+            compoundEquipment.firstOrNull { word.contains(it.first) }?.let { return ImportEquipment.categoryOf(it.second) }
+        }
         val text = ExerciseNameNormalizer.searchText(name)
-        if (machineKeywords.any { text.contains(" $it") }) return ImportEquipment.categoryOf(ImportEquipment.MACHINE)
         if (bodyweightKeywords.any { text.contains(" $it") }) return BODYWEIGHT_CATEGORY
         return similar?.category ?: FALLBACK_CATEGORY
     }
@@ -228,8 +231,21 @@ class ExerciseMatcher(
         private const val FALLBACK_CATEGORY = "LANGHANTEL"
         private const val BODYWEIGHT_CATEGORY = "EIGENGEWICHT"
 
-        /** Machines the normalizer does not count as equipment words (they stay part of the name). */
-        private val machineKeywords = listOf("smith", "multipresse")
+        /**
+         * Equipment inside a word, so compounds the normalizer keeps as one word still beat the
+         * bodyweight guess ("Crunchmaschine", "Dipmaschine", "Kabelcrunch"), plus machines the
+         * normalizer does not count as equipment words at all (Smith, Multipresse).
+         */
+        private val compoundEquipment = listOf(
+            "kurzhantel" to ImportEquipment.DUMBBELL,
+            "langhantel" to ImportEquipment.BARBELL,
+            "kabel" to ImportEquipment.CABLE,
+            "seilzug" to ImportEquipment.CABLE,
+            "maschine" to ImportEquipment.MACHINE,
+            "machine" to ImportEquipment.MACHINE,
+            "smith" to ImportEquipment.MACHINE,
+            "multipresse" to ImportEquipment.MACHINE,
+        )
 
         /**
          * Exercises done with the own body as load, matched at a word start like [muscleKeywords].
