@@ -8,6 +8,9 @@ struct IOSWorkoutExercisePicker: View {
     var recentIDs: [Int64] = []
     /// Shows "Eigene Übung anlegen" on top and offers to create a search term that found nothing.
     var allowCreateCustom = false
+    /// A tap picks one exercise and closes the picker (e.g. to assign one exercise) instead of
+    /// collecting a selection for the add button.
+    var singleSelection = false
     let onSelect: (ILExercise) -> Void
     @State private var searchText = ""
     @State private var group: String?
@@ -40,11 +43,13 @@ struct IOSWorkoutExercisePicker: View {
                         ForEach(Array(Set(allExercises.map(\.primaryMuscleGroupDisplayName))).sorted(), id: \.self) { name in filter(name, value: name) }
                     }.padding(.horizontal)
                 }
-                HStack {
-                    Text("\(selected.count) ausgewählt").thrymAccentText().bold()
-                    Spacer()
-                    Button("Auswahl leeren") { selected = [] }
-                }.font(.geist(.subheadline)).padding(.horizontal)
+                if !singleSelection {
+                    HStack {
+                        Text("\(selected.count) ausgewählt").thrymAccentText().bold()
+                        Spacer()
+                        Button("Auswahl leeren") { selected = [] }
+                    }.font(.geist(.subheadline)).padding(.horizontal)
+                }
                 List {
                     if allowCreateCustom {
                         // Always on top: a missing exercise is noticed right here.
@@ -110,7 +115,10 @@ struct IOSWorkoutExercisePicker: View {
     }
     private func row(_ exercise: ILExercise) -> some View {
         Button {
-            if selected.contains(exercise.id) { selected.removeAll { $0 == exercise.id } }
+            if singleSelection {
+                onSelect(exercise)
+                dismiss()
+            } else if selected.contains(exercise.id) { selected.removeAll { $0 == exercise.id } }
             else { selected.append(exercise.id) }
         } label: {
             HStack(spacing: 12) {
@@ -119,8 +127,10 @@ struct IOSWorkoutExercisePicker: View {
                     Text("\(exercise.primaryMuscleGroupDisplayName) · \(exercise.categoryDisplayName)").font(.geist(.caption)).thrymSecondaryText()
                 }
                 Spacer()
-                Image(systemName: selected.contains(exercise.id) || excludedIDs.contains(exercise.id) ? "checkmark.square.fill" : "square")
-                    .font(.title2).foregroundStyle(.tint)
+                if !singleSelection {
+                    Image(systemName: selected.contains(exercise.id) || excludedIDs.contains(exercise.id) ? "checkmark.square.fill" : "square")
+                        .font(.title2).foregroundStyle(.tint)
+                }
             }.frame(minHeight: 48).contentShape(Rectangle())
         }
         // Plain, so the name keeps the text color instead of the button tint.
