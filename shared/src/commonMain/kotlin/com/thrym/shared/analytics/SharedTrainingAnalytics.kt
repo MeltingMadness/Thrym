@@ -304,17 +304,14 @@ object SharedTrainingAnalytics {
                 .filterValues { date -> date >= start && date < end }
                 .keys
             val volume = sets.asSequence()
-                .filter { isCountedSet(it) }
                 .filter {
                     val date = localDate(it.completedAt, timeZone)
                     date >= start && date < end
                 }
                 .fold(0.0) { total, set ->
-                    val setVolume = set.weightKg * set.reps.toDouble()
+                    val setVolume = workSetTonnage(set) ?: return@fold total
                     val next = total + setVolume
-                    if (set.reps > 0 && set.weightKg.isFinite() && set.weightKg >= 0.0 &&
-                        setVolume.isFinite() && next.isFinite()
-                    ) next else total
+                    if (next.isFinite()) next else total
                 }
             TrainingVolumeBin(
                 weekStart = start.toString(),
@@ -641,10 +638,25 @@ object SharedTrainingAnalytics {
         }
     }
 
-    private fun isCountedSet(set: BackupWorkoutSet): Boolean = when (resolvedSetType(set)) {
+    internal fun isCountedSet(set: BackupWorkoutSet): Boolean = when (resolvedSetType(set)) {
         NORMAL_SET_TYPE, DROP_SET_TYPE, FAILURE_SET_TYPE, "BACKOFF" -> true
         WARMUP_SET_TYPE -> false
         else -> false
+    }
+
+    /**
+     * Tonnage (kg × reps) of one valid work set, or `null` when the set does not count.
+     *
+     * The single rule for every kg volume: the eight-week trend and the rolling volume
+     * ([SharedRollingVolume]) both go through it, so the two cards can never drift apart.
+     * Warmups and unknown set types, sets without reps and non-finite or negative weights do
+     * not count. A bodyweight set without extra load counts with 0 kg.
+     */
+    internal fun workSetTonnage(set: BackupWorkoutSet): Double? {
+        if (!isCountedSet(set)) return null
+        if (set.reps <= 0 || !set.weightKg.isFinite() || set.weightKg < 0.0) return null
+        val tonnage = set.weightKg * set.reps.toDouble()
+        return tonnage.takeIf { it.isFinite() }
     }
 
     private fun resolvedSetType(set: BackupWorkoutSet): String = set.resolvedSetType()
