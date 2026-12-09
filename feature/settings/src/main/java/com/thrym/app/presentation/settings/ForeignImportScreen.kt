@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,12 +18,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,9 +36,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.thrym.app.presentation.common.ExerciseEditorDialog
+import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.ThrymTopBar
@@ -56,85 +57,91 @@ import java.time.format.FormatStyle
 import com.thrym.core.designsystem.R as CoreR
 
 /**
- * Review of an import from another app, shown full screen above the settings: what would be
- * added, what is skipped and why, and the exercise assignment, which the user can change before
- * [onConfirm] merges it into the existing data.
+ * Review of an import from another app, shown in place of the settings: what would be added,
+ * what is skipped and why, and the exercise assignment, which the user can change before
+ * [onConfirm] merges it into the existing data. A screen and not a dialog: the exercise picker
+ * is a bottom sheet with a search field, and a sheet opened from a dialog window fights it for
+ * the keyboard focus until the app stops responding.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ForeignImportReviewDialog(
+fun ForeignImportReviewScreen(
     state: ForeignImportUiState,
     viewModel: ForeignImportViewModel,
+    snackbarHostState: SnackbarHostState,
     onConfirm: () -> Unit
 ) {
     val review = state.review ?: return
     val dims = thrymDimens
     var pickerForKey by remember { mutableStateOf<String?>(null) }
 
-    Dialog(
-        onDismissRequest = { if (!state.isBusy) viewModel.cancel() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(modifier = Modifier.fillMaxSize().testTag("foreign_import_review")) {
-            Column(Modifier.fillMaxSize()) {
-                ThrymTopBar(
-                    title = { Text(stringResource(R.string.foreign_import_title, review.format.appName)) },
-                    navigationIcon = {
-                        IconButton(onClick = viewModel::cancel, enabled = !state.isBusy) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(CoreR.string.settings_import_dialog_cancel))
-                        }
+    BackHandler(enabled = !state.isBusy) { viewModel.cancel() }
+
+    ThrymScreenScaffold(
+        modifier = Modifier.testTag("foreign_import_review"),
+        topBar = {
+            ThrymTopBar(
+                title = { Text(stringResource(R.string.foreign_import_title, review.format.appName)) },
+                navigationIcon = {
+                    IconButton(onClick = viewModel::cancel, enabled = !state.isBusy) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(CoreR.string.settings_import_dialog_cancel))
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            Button(
+                onClick = onConfirm,
+                enabled = !state.isBusy && review.preview.workoutCount > 0,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(dims.spacingMd)
+                    .testTag("foreign_import_confirm")
+            ) {
+                Text(
+                    if (review.preview.workoutCount > 0) {
+                        stringResource(R.string.foreign_import_confirm)
+                    } else {
+                        stringResource(R.string.foreign_import_nothing_new)
                     }
                 )
-                if (state.isBusy) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (state.isBusy) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(dims.spacingSm),
+                contentPadding = PaddingValues(dims.spacingMd)
+            ) {
+                item { SummaryCard(review.preview) }
+                if (review.preview.skipped.isNotEmpty()) {
+                    item { SkippedCard(review.preview) }
                 }
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(dims.spacingSm),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(dims.spacingMd)
-                ) {
-                    item { SummaryCard(review.preview) }
-                    if (review.preview.skipped.isNotEmpty()) {
-                        item { SkippedCard(review.preview) }
-                    }
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
-                            Text(
-                                text = stringResource(R.string.foreign_import_section_exercises),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = stringResource(R.string.foreign_import_exercises_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    items(review.rows, key = { it.key }) { row ->
-                        MappingRow(
-                            row = row,
-                            enabled = !state.isBusy,
-                            onChoose = { pickerForKey = row.key },
-                            onNew = { viewModel.startNewExercise(row.key) },
-                            onKeep = { viewModel.confirmSuggestion(row.key) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
+                        Text(
+                            text = stringResource(R.string.foreign_import_section_exercises),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.foreign_import_exercises_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                Button(
-                    onClick = onConfirm,
-                    enabled = !state.isBusy && review.preview.workoutCount > 0,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(dims.spacingMd)
-                        .testTag("foreign_import_confirm")
-                ) {
-                    Text(
-                        if (review.preview.workoutCount > 0) {
-                            stringResource(R.string.foreign_import_confirm)
-                        } else {
-                            stringResource(R.string.foreign_import_nothing_new)
-                        }
+                items(review.rows, key = { it.key }) { row ->
+                    MappingRow(
+                        row = row,
+                        enabled = !state.isBusy,
+                        onChoose = { pickerForKey = row.key },
+                        onNew = { viewModel.startNewExercise(row.key) },
+                        onKeep = { viewModel.confirmSuggestion(row.key) }
                     )
                 }
             }

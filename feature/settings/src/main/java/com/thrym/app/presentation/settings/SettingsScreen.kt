@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -199,6 +200,28 @@ fun SettingsScreen(
         }
     }
 
+    // Outlives the review screen, so the settings keep their scroll position behind it.
+    val listState = rememberLazyListState()
+
+    if (foreignImportState.review != null) {
+        ForeignImportReviewScreen(
+            state = foreignImportState,
+            viewModel = foreignImportViewModel,
+            snackbarHostState = snackbarHostState,
+            onConfirm = {
+                val appName = foreignImportState.review?.format?.appName.orEmpty()
+                foreignImportViewModel.confirm(
+                    ForeignImportTexts(
+                        sourceNote = context.getString(SettingsR.string.foreign_import_note_source, appName),
+                        assistanceLabel = context.getString(SettingsR.string.foreign_import_note_assistance),
+                        decimalSeparator = DecimalFormatSymbols.getInstance(locale).decimalSeparator.toString()
+                    )
+                )
+            }
+        )
+        return
+    }
+
     ThrymScreenScaffold(
         topBar = {
             ThrymTopBar(
@@ -224,6 +247,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
+            state = listState,
             contentPadding = PaddingValues(dims.spacingMd),
             verticalArrangement = Arrangement.spacedBy(dims.spacingLg)
         ) {
@@ -987,21 +1011,6 @@ fun SettingsScreen(
                 }
             )
         }
-
-        ForeignImportReviewDialog(
-            state = foreignImportState,
-            viewModel = foreignImportViewModel,
-            onConfirm = {
-                val appName = foreignImportState.review?.format?.appName.orEmpty()
-                foreignImportViewModel.confirm(
-                    ForeignImportTexts(
-                        sourceNote = context.getString(SettingsR.string.foreign_import_note_source, appName),
-                        assistanceLabel = context.getString(SettingsR.string.foreign_import_note_assistance),
-                        decimalSeparator = DecimalFormatSymbols.getInstance(locale).decimalSeparator.toString()
-                    )
-                )
-            }
-        )
     }
 }
 

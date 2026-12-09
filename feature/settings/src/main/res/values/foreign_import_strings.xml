@@ -79,7 +79,7 @@
     <string name="foreign_import_confirm">Import</string>
     <string name="foreign_import_name_empty">Please enter a name.</string>
     <string name="foreign_import_name_taken">An exercise with this name already exists. Choose it with “Choose exercise” instead.</string>
-    <string name="foreign_import_done">Import finished: %1$d workouts, %2$d sets, %3$d new exercises.</string>
+    <string name="foreign_import_done">Import finished. Workouts: %1$d, sets: %2$d, new exercises: %3$d.</string>
 
     <!-- Written into the note of every imported workout. -->
     <string name="foreign_import_note_source">Imported from %1$s</string>

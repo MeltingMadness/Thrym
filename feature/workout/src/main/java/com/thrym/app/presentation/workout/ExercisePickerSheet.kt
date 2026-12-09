@@ -232,13 +232,13 @@ fun ExercisePickerSheet(
                     if (recentExercises.isNotEmpty()) {
                         item(key = "recent_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_recent)) }
                         items(recentExercises, key = { "recent_${it.id}" }) { exercise ->
-                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) { toggle(exercise) }
+                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
                         }
                     }
                     item(key = "all_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_all)) }
                 }
                 items(exercises, key = { "all_${it.id}" }) { exercise ->
-                    PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) { toggle(exercise) }
+                    PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
                 }
                 val searchTerm = searchQuery.trim()
                 if (exercises.isEmpty() && searchTerm.isNotEmpty()) {
@@ -389,7 +389,7 @@ private fun PickerNoResults(searchTerm: String, onCreate: (() -> Unit)?) {
 }
 
 @Composable
-private fun PickerExerciseRow(exercise: Exercise, selected: Boolean, onClick: () -> Unit) {
+private fun PickerExerciseRow(exercise: Exercise, selected: Boolean, showCheckbox: Boolean = true, onClick: () -> Unit) {
     ThrymSurfaceCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).semantics { role = Role.Button },
         tone = ThrymSurfaceTone.ACCENT,
@@ -397,7 +397,11 @@ private fun PickerExerciseRow(exercise: Exercise, selected: Boolean, onClick: ()
     ) {
         ListItem(
             headlineContent = { Text(exercise.localizedName()) },
-            trailingContent = { androidx.compose.material3.Checkbox(checked = selected, onCheckedChange = null) },
+            trailingContent = if (showCheckbox) {
+                { androidx.compose.material3.Checkbox(checked = selected, onCheckedChange = null) }
+            } else {
+                null
+            },
             supportingContent = { Text(stringResource(UxR.string.workout_picker_exercise_details, exercise.primaryMuscleGroup.label(), exercise.category.label())) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
