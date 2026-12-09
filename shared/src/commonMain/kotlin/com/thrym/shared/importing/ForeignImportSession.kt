@@ -126,10 +126,11 @@ enum class NewExerciseNameProblem {
  * ([ForeignImportSkipReason.TIMED_SET]). Assisted sets get 0 kg; their support is listed in the
  * workout note.
  *
- * A workout counts as already there when a stored workout starts in the same minute and has the
- * same number of sets and the same exercises. Exercises the import would create count as
- * wildcards there, so a second import of the same file finds its workouts again even if a new
- * exercise was renamed in the first run.
+ * A workout counts as already there when a stored workout starts in the same minute, has the
+ * same number of sets and the same exercises. "The same exercises" holds when the assigned
+ * exercises match (exercises the import would create count as wildcards), or when the stored
+ * workout has as many exercises with the same set counts each. The second rule finds a workout of
+ * an earlier import again even if the user assigned or renamed exercises differently then.
  */
 class ForeignImportSession(
     val current: BackupPayloadV1,
@@ -335,9 +336,12 @@ class ForeignImportSession(
             val existingIds = resolved.filterIsInstance<ExerciseImportTarget.Existing>().map { it.exerciseId }.toSet()
             val newKeys = resolved.filterIsInstance<ExerciseImportTarget.NewExercise>().map(::newExerciseKey).toSet()
             val isDuplicate = existingByMinute[minuteOf(workout.startMillis)].orEmpty().any { stored ->
-                stored.setCount == workout.setCount &&
-                    stored.exerciseIds.containsAll(existingIds) &&
-                    stored.exerciseIds.size == existingIds.size + newKeys.size
+                stored.setCount == workout.setCount && (
+                    stored.setCountsPerExercise == workout.setCountsPerExercise || (
+                        stored.exerciseIds.containsAll(existingIds) &&
+                            stored.exerciseIds.size == existingIds.size + newKeys.size
+                        )
+                    )
             }
             if (isDuplicate) {
                 duplicates += workout
@@ -372,7 +376,11 @@ class ForeignImportSession(
         val setsBySession = current.workoutSets.groupBy { it.sessionId }
         return current.workoutSessions.map { session ->
             val sessionSets = setsBySession[session.id].orEmpty()
-            minuteOf(session.startTime) to StoredWorkout(sessionSets.map { it.exerciseId }.toSet(), sessionSets.size)
+            minuteOf(session.startTime) to StoredWorkout(
+                exerciseIds = sessionSets.map { it.exerciseId }.toSet(),
+                setCount = sessionSets.size,
+                setCountsPerExercise = sessionSets.groupingBy { it.exerciseId }.eachCount().values.sorted(),
+            )
         }.groupBy({ it.first }, { it.second })
     }
 
@@ -414,11 +422,15 @@ class ForeignImportSession(
     ) {
         val setCount: Int = exercises.sumOf { it.sets.size }
 
+        /** Sets per foreign exercise, sorted: the shape of the workout, whatever it is mapped to. */
+        val setCountsPerExercise: List<Int> =
+            exercises.groupBy { it.key }.values.map { group -> group.sumOf { it.sets.size } }.sorted()
+
         fun displayName(format: ForeignImportFormat): String =
             listOfNotNull(source.name, source.routine).map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: format.appName
     }
 
-    private class StoredWorkout(val exerciseIds: Set<Long>, val setCount: Int)
+    private class StoredWorkout(val exerciseIds: Set<Long>, val setCount: Int, val setCountsPerExercise: List<Int>)
 
     private inner class Plan(
         val toImport: List<PreparedWorkout>,

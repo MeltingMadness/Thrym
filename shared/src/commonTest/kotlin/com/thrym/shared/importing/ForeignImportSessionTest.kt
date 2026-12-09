@@ -211,6 +211,22 @@ class ForeignImportSessionTest {
     }
 
     @Test
+    fun otherAssignmentInTheFirstImportStillCountsAsDuplicate() {
+        val first = ForeignImportSession(current, parsed(), zone)
+        val latzug = first.mappings.first { it.sourceName == "Latzug" }.key
+        val bench = first.mappings.first { it.sourceName == "Bankdrücken" }.key
+        val chosen = first.proposedTargets +
+            (latzug to ExerciseImportTarget.Existing(idOf("Latzug eng"))) +
+            (bench to ExerciseImportTarget.NewExercise("Bankdrücken Liftin", "BRUST", "LANGHANTEL"))
+        val once = first.merge(chosen, texts).payload
+
+        val second = ForeignImportSession(once, parsed(), zone).preview()
+
+        assertEquals(0, second.workoutCount)
+        assertEquals(2, second.duplicateWorkoutCount)
+    }
+
+    @Test
     fun ownWorkoutInTheSameMinuteWithOtherExercisesIsNoDuplicate() {
         val sameMinute = existingSession.copy(id = 41, startTime = millis(LocalDateTime(2025, 3, 5, 7, 30)), endTime = millis(LocalDateTime(2025, 3, 5, 8, 0)))
         val sets = (1..3).map { BackupWorkoutSet(950L + it, 41, idOf("Beinpresse"), it, 10, 100.0, NORMAL_SET_TYPE, sameMinute.startTime) }
