@@ -16,6 +16,7 @@ import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.analytics.SharedReadinessProjection
 import com.thrym.shared.analytics.SharedTrainingAnalytics
+import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.SetIntention
@@ -57,6 +58,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSLog
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.create
@@ -539,7 +541,7 @@ object IosTrainingStore {
 
     init {
         try {
-            store = SharedStateStore(persistence)
+            store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
             mutableStore.value = store
         } catch (error: Throwable) {
             // Do not seed or overwrite a corrupt/unreadable file. The error remains visible to
@@ -592,7 +594,7 @@ object IosTrainingStore {
         val candidate = SharedStateStore(staging)
         candidate.importJson(serialized)
         persistence.writeAtomically(requireNotNull(staging.value))
-        store = SharedStateStore(persistence)
+        store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
         mutableStore.value = store
         loadError = null
     }
@@ -798,6 +800,23 @@ private class IosRecoveryPersistence {
 
     private companion object {
         const val MAX_RECOVERY_BACKUPS = 3
+    }
+}
+
+/**
+ * Catalog version of the local training state (see BuiltInCatalogUpgrades). UserDefaults, not
+ * the state file: the version describes this installation and must not travel in backups.
+ */
+private object IosCatalogVersionStore : BuiltInCatalogVersionStore {
+    private const val KEY = "thrym.builtInCatalogVersion"
+
+    override fun readVersion(): Int? {
+        val defaults = NSUserDefaults.standardUserDefaults
+        return if (defaults.objectForKey(KEY) == null) null else defaults.integerForKey(KEY).toInt()
+    }
+
+    override fun writeVersion(version: Int) {
+        NSUserDefaults.standardUserDefaults.setInteger(version.toLong(), forKey = KEY)
     }
 }
 
