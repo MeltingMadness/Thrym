@@ -73,6 +73,8 @@
     <string name="foreign_import_badge_check">Please check</string>
     <string name="foreign_import_badge_new">New</string>
     <string name="foreign_import_badge_assisted">Assisted: saved with 0 kg, the assistance goes into the workout note.</string>
+    <!-- Accessibility label of the tap on an exercise row of the review; the tap opens the actions below. -->
+    <string name="foreign_import_action_change">Change assignment</string>
     <string name="foreign_import_action_choose">Choose exercise</string>
     <string name="foreign_import_action_new">Create as custom exercise</string>
     <string name="foreign_import_action_edit_new">Edit new exercise</string>

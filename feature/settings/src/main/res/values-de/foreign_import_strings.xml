@@ -73,6 +73,7 @@
     <string name="foreign_import_badge_check">Bitte prüfen</string>
     <string name="foreign_import_badge_new">Neu</string>
     <string name="foreign_import_badge_assisted">Unterstützt: wird mit 0 kg gespeichert, die Unterstützung steht in der Trainingsnotiz.</string>
+    <string name="foreign_import_action_change">Zuordnung ändern</string>
     <string name="foreign_import_action_choose">Übung wählen</string>
     <string name="foreign_import_action_new">Als eigene Übung anlegen</string>
     <string name="foreign_import_action_edit_new">Neue Übung bearbeiten</string>

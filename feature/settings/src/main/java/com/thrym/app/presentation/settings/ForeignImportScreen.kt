@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import com.thrym.app.presentation.common.ExerciseEditorDialog
 import com.thrym.app.presentation.common.ThrymScreenScaffold
@@ -244,7 +245,11 @@ private fun MappingRow(
         ThrymSurfaceCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled) { menuOpen = true }
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.foreign_import_action_change)
+                ) { menuOpen = true }
                 .testTag("foreign_import_row_${row.key}"),
             tone = tone,
             semanticColor = if (row.needsCheck) MaterialTheme.semanticText.warning else null

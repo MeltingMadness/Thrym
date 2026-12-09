@@ -19798,6 +19798,22 @@
         }
       }
     },
+    "Zuordnung ändern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuordnung ändern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change assignment"
+          }
+        }
+      }
+    },
     "Zur Zusammenfassung": {
       "localizations": {
         "de": {

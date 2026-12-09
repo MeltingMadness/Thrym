@@ -149,6 +149,7 @@ struct IOSForeignImportReviewScreen: View {
             .contentShape(Rectangle())
         }
         .disabled(viewModel.isBusy)
+        .accessibilityHint(Text("Zuordnung ändern"))
         // On the row, so the dialog points at it.
         .confirmationDialog(
             row.sourceName,
