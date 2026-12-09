@@ -26,8 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
@@ -157,20 +161,10 @@ fun ExerciseEditorDialog(
                 }
 
                 Box {
-                    ThrymTextField(
+                    DropdownField(
+                        label = stringResource(id = R.string.exercises_muscle_group_label),
                         value = form.primaryMuscleGroup.label(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(id = R.string.exercises_muscle_group_label)) },
-                        trailingIcon = { Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    // The read-only text field takes the tap for its focus; this layer on top
-                    // opens the menu wherever the field is tapped.
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable { groupExpanded = true }
+                        onClick = { groupExpanded = true }
                     )
                     DropdownMenu(expanded = groupExpanded, onDismissRequest = { groupExpanded = false }) {
                         form.offeredGroups.forEach { group ->
@@ -220,20 +214,10 @@ fun ExerciseEditorDialog(
                 }
 
                 Box {
-                    ThrymTextField(
+                    DropdownField(
+                        label = stringResource(id = R.string.exercises_category_label),
                         value = form.category.label(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(id = R.string.exercises_category_label)) },
-                        trailingIcon = { Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    // The read-only text field takes the tap for its focus; this layer on top
-                    // opens the menu wherever the field is tapped.
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable { categoryExpanded = true }
+                        onClick = { categoryExpanded = true }
                     )
                     DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                         ExerciseCategory.entries.forEach { category ->
@@ -273,4 +257,34 @@ fun ExerciseEditorDialog(
             }
         }
     )
+}
+
+/**
+ * Read-only field that opens a menu. A layer on top takes every tap (the read-only text field
+ * would only take focus) and carries the semantics: one node with label, value and the
+ * drop-down role, so TalkBack reads the field and a double tap opens the menu.
+ */
+@Composable
+private fun DropdownField(label: String, value: String, onClick: () -> Unit) {
+    Box {
+        ThrymTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics {}
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable(role = Role.DropdownList, onClick = onClick)
+                .semantics {
+                    contentDescription = label
+                    stateDescription = value
+                }
+        )
+    }
 }
