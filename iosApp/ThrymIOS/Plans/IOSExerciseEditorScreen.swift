@@ -95,6 +95,16 @@ struct IOSCreateFromSearchButton: View {
     }
 }
 
+/// The values of a new exercise that is not stored yet, e.g. one the import from another app
+/// will create.
+struct IOSExerciseDraft: Equatable {
+    var name: String
+    var primaryMuscleGroup: String
+    var category: String
+    var secondaryMuscleGroups: [String]
+    var notes: String
+}
+
 /// Opens the exercise editor as a sheet: an existing exercise, or a new one whose name may
 /// be prefilled (e.g. with a search term that found nothing).
 struct IOSExerciseEditorPresentation: Identifiable {
@@ -120,6 +130,10 @@ struct IOSExerciseEditorScreen: View {
     var initialName: String = ""
     /// Called with the stored exercise after a new one was created, before the sheet closes.
     var onCreated: ((ILExercise) -> Void)?
+    /// Draft mode for a new exercise: prefills the form, and "Sichern" hands the values to
+    /// [onDraft] instead of the store. [onDraft] returns an error to show, or nil to close.
+    var draft: IOSExerciseDraft?
+    var onDraft: ((IOSExerciseDraft) -> String?)?
     @State private var name = ""
     @State private var primaryMuscle = "BRUST"
     @State private var selectedSecondaryMuscles: Set<String> = []
@@ -155,8 +169,12 @@ struct IOSExerciseEditorScreen: View {
                 } header: {
                     Text("Übung")
                 } footer: {
-                    // The field edits the stored canonical name; say how the app shows it.
-                    if let exercise, exercise.displayName != exercise.name, name == exercise.name {
+                    // The error stays next to the name: at the end of the form it was off-screen.
+                    if let errorMessage {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                    } else if let exercise, exercise.displayName != exercise.name, name == exercise.name {
+                        // The field edits the stored canonical name; say how the app shows it.
                         Text("Mitgelieferte Übung. Die App zeigt sie als „\(exercise.displayName)“ an.")
                     }
                 }
@@ -214,12 +232,6 @@ struct IOSExerciseEditorScreen: View {
                     }
                 }
 
-                if let errorMessage {
-                    Section {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
-                    }
-                }
             }
             .thrymListRows()
         }
@@ -270,6 +282,15 @@ struct IOSExerciseEditorScreen: View {
         hasLoaded = true
         guard let exercise else {
             name = initialName
+            if let draft {
+                name = draft.name
+                primaryMuscle = muscleGroups.contains(draft.primaryMuscleGroup) ? draft.primaryMuscleGroup : "BRUST"
+                category = categories.contains(draft.category) ? draft.category : "LANGHANTEL"
+                selectedSecondaryMuscles = Set(
+                    draft.secondaryMuscleGroups.filter { muscleGroups.contains($0) && $0 != primaryMuscle }.prefix(3)
+                )
+                notes = draft.notes
+            }
             return
         }
         name = exercise.name
@@ -298,6 +319,21 @@ struct IOSExerciseEditorScreen: View {
             .filter { selectedSecondaryMuscles.contains($0) && $0 != primaryMuscle }
             .prefix(3)
             .joined(separator: ",")
+        if let onDraft {
+            let values = IOSExerciseDraft(
+                name: trimmedName,
+                primaryMuscleGroup: primaryMuscle,
+                category: category,
+                secondaryMuscleGroups: secondary.isEmpty ? [] : secondary.components(separatedBy: ","),
+                notes: notes
+            )
+            if let problem = onDraft(values) {
+                errorMessage = problem
+            } else {
+                dismiss()
+            }
+            return
+        }
         // Android rejects a duplicate name in its repository; the shared iOS store does not,
         // and a name prefilled from a search makes one likely.
         if exercise == nil, IOSExerciseCreation.isNameTaken(trimmedName, by: store.data?.exercises ?? []) {

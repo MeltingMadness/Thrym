@@ -515,6 +515,11 @@ private class FakeBackupRepository : BackupRepository {
         importError?.let { throw it }
     }
 
+    override suspend fun readImportDocument(uri: Uri): ByteArray = ByteArray(0)
+
+    override suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup =
+        throw UnsupportedOperationException("not used by SettingsViewModel")
+
     override suspend fun latestRecovery(): RecoveryBackup? {
         latestRecoveryCalls += 1
         latestRecoveryError?.let { throw it }

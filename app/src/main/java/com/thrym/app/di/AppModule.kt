@@ -59,6 +59,7 @@ import com.thrym.app.presentation.plans.MetaPlanListViewModel
 import com.thrym.app.presentation.plans.PlanEditorViewModel
 import com.thrym.app.presentation.plans.TrainingPlanListViewModel
 import com.thrym.app.presentation.progression.ProgressionReviewViewModel
+import com.thrym.app.presentation.settings.ForeignImportViewModel
 import com.thrym.app.presentation.settings.SettingsViewModel
 import com.thrym.app.presentation.statistics.ExerciseStatsViewModel
 import com.thrym.app.presentation.workout.ActiveWorkoutViewModel
@@ -184,5 +185,6 @@ val appModule = module {
     viewModelOf(::MetaPlanListViewModel)
     viewModelOf(::MetaPlanEditorViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModel { ForeignImportViewModel(get(), get(), get()) }
     viewModelOf(::OnboardingViewModel)
 }

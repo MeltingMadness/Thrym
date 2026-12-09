@@ -60,6 +60,21 @@ interface BackupRepository {
 
     suspend fun importBackup(uri: Uri, expectedSha256: String)
 
+    /**
+     * Reads the raw bytes of a document picked for the import from other apps, with the same
+     * size limit as a backup. Recognising the format is up to `ForeignImport` in :shared.
+     */
+    suspend fun readImportDocument(uri: Uri): ByteArray
+
+    /**
+     * Saves [merged], built on top of [expectedCurrent] by the import from other apps. Like
+     * [importBackup] it first saves a verified recovery snapshot of the current state and then
+     * replaces all tables in one transaction with [merged]. Throws
+     * `BackupConcurrentModificationException` and changes nothing when the stored data is no
+     * longer [expectedCurrent].
+     */
+    suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup
+
     suspend fun latestRecovery(): RecoveryBackup?
 
     suspend fun restoreLatestRecovery(): RecoveryBackup?
