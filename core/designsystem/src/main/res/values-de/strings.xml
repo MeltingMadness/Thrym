@@ -58,9 +58,10 @@
     <string name="dashboard_volume_trend_title">Volumenentwicklung (8 Wochen)</string>
     <string name="dashboard_volume_trend_current_week">Letzter Punkt = laufende Woche, bisher %1$s</string>
     <string name="dashboard_volume_trend_empty">Mindestens 2 Trainingswochen für den Trend nötig.</string>
+    <string name="dashboard_volume_trend_no_volume">Kein Trainingsvolumen in den letzten 8 Wochen.</string>
 
     <string name="workout_picker_search">Übung suchen</string>
-    <string name="workout_picker_create_custom">Eigene Übung erstellen</string>
+    <string name="workout_picker_create_custom">Eigene Übung anlegen</string>
     <string name="workout_title_default">Aktives Training</string>
     <string name="workout_missing_session_title">Kein aktives Training</string>
     <string name="workout_missing_session_subtitle">Diese Session existiert nicht mehr oder wurde bereits beendet.</string>
@@ -248,7 +249,9 @@
     <string name="plan_editor_progression_apply">Übernehmen</string>
 
     <string name="exercises_title">Übungsbibliothek</string>
-    <string name="exercises_add_cd">Übung erstellen</string>
+    <string name="exercises_add_custom">Eigene Übung</string>
+    <string name="exercise_create_custom_hint">Fehlt eine Übung? Lege sie selbst an.</string>
+    <string name="exercise_create_from_search">„%1$s“ als eigene Übung anlegen</string>
     <string name="exercises_search_label">Suche</string>
     <string name="exercises_search_placeholder">Übung suchen</string>
     <string name="exercises_search_clear">Suche löschen</string>
@@ -267,6 +270,7 @@
     <string name="exercises_muscle_group_label">Muskelgruppe</string>
     <string name="exercises_secondary_muscle_groups_label">Sekundäre Muskelgruppen</string>
     <string name="exercises_secondary_muscle_groups_hint">Optional, maximal 3</string>
+    <string name="exercises_legacy_legs_hint">„Beine“ ist jetzt in Quadrizeps und Beinbizeps aufgeteilt. Diese Übung behält „Beine“, bis du eine andere Gruppe wählst.</string>
     <string name="exercises_category_label">Kategorie</string>
     <string name="exercises_notes_label">Notiz (optional)</string>
     <string name="exercises_save_cd">Speichern</string>
@@ -440,6 +444,7 @@
     <string name="settings_auto_rest_timer_title">Feste Pausendauer verwenden</string>
     <string name="settings_auto_rest_timer_subtitle">Zwischen Arbeitssätzen läuft ein Countdown mit der Standarddauer. Ohne feste Dauer zählt die Pausenzeit hoch.</string>
     <string name="settings_rest_time_title">Standard-Pausendauer</string>
+    <string name="settings_rest_per_exercise_hint">Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter.</string>
 
     <string name="progression_review_title">Progression prüfen</string>
     <string name="progression_review_close_cd">Progressionsprüfung schließen</string>

@@ -7,6 +7,8 @@ import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.ContentResolverBackupDocumentIo
 import com.thrym.app.data.backup.FileRecoveryBackupStore
 import com.thrym.app.data.backup.RecoveryBackupStore
+import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
+import com.thrym.app.data.catalog.SharedPreferencesCatalogVersionStore
 import com.thrym.app.data.db.RoomTransactionRunner
 import com.thrym.app.data.db.TransactionRunner
 import com.thrym.app.data.local.ThrymDatabase
@@ -57,9 +59,11 @@ import com.thrym.app.presentation.plans.MetaPlanListViewModel
 import com.thrym.app.presentation.plans.PlanEditorViewModel
 import com.thrym.app.presentation.plans.TrainingPlanListViewModel
 import com.thrym.app.presentation.progression.ProgressionReviewViewModel
+import com.thrym.app.presentation.settings.ForeignImportViewModel
 import com.thrym.app.presentation.settings.SettingsViewModel
 import com.thrym.app.presentation.statistics.ExerciseStatsViewModel
 import com.thrym.app.presentation.workout.ActiveWorkoutViewModel
+import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import kotlinx.coroutines.flow.first
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -95,6 +99,8 @@ val appModule = module {
         ContentResolverBackupDocumentIo(androidContext())
     }
     single<RecoveryBackupStore> { FileRecoveryBackupStore(androidContext()) }
+    single<BuiltInCatalogVersionStore> { SharedPreferencesCatalogVersionStore(androidContext()) }
+    single { BuiltInCatalogMaintenance(transactionRunner = get(), exerciseDao = get(), versionStore = get()) }
 
     single<ExerciseRepository> {
         val context = androidContext().applicationContext
@@ -179,5 +185,6 @@ val appModule = module {
     viewModelOf(::MetaPlanListViewModel)
     viewModelOf(::MetaPlanEditorViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModel { ForeignImportViewModel(get(), get(), get()) }
     viewModelOf(::OnboardingViewModel)
 }

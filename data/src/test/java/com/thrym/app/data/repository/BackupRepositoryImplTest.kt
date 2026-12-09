@@ -45,6 +45,7 @@ import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.store.DefaultExerciseCatalog
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataCodec
@@ -105,8 +106,8 @@ class BackupRepositoryImplTest {
             session = session,
             sets = sets,
             trainingPlan = progressionPlanEntity(),
-            planExercise = progressionPlanExerciseEntity(),
-            target = progressionTargetEntity(),
+            planExercise = progressionPlanExerciseEntity().copy(restSeconds = 150),
+            target = progressionTargetEntity().copy(restSeconds = 90),
             suggestion = progressionSuggestionEntity(),
             skip = skip
         )
@@ -115,11 +116,13 @@ class BackupRepositoryImplTest {
 
         val written = harness.documentIo.writtenBytes ?: throw AssertionError("no document written")
         val payload = json.decodeFromString(BackupPayloadV1.serializer(), written.decodeToString())
-        assertEquals(15, payload.schemaVersion)
+        assertEquals(16, payload.schemaVersion)
         assertEquals(8.5, payload.workoutSets.single().rpe)
         assertEquals(30L, payload.workoutSets.single().planTargetSnapshotId)
         assertEquals("notiz", payload.exercises.single().notes)
         assertEquals("LINEAR", payload.planExercises.single().progression.scheme)
+        assertEquals(150, payload.planExercises.single().restSeconds)
+        assertEquals(90, payload.workoutPlanTargets.single().restSeconds)
         assertEquals(listOf(20L), payload.progressionSuggestions.single().countedSetIds)
         assertEquals(
             listOf("actualWorkSets", "targetSets"),
@@ -160,7 +163,7 @@ class BackupRepositoryImplTest {
         val newerJson = """
             {
               "formatVersion": 1,
-              "schemaVersion": 16,
+              "schemaVersion": 17,
               "appVersion": "2.0",
               "exportedAtEpochMillis": 1000,
               "exercises": [
@@ -195,8 +198,8 @@ class BackupRepositoryImplTest {
             runBlocking { harness.repository.previewImport(URI) }
         }
 
-        assertEquals(16, error.backupSchemaVersion)
-        assertEquals(15, error.appSchemaVersion)
+        assertEquals(17, error.backupSchemaVersion)
+        assertEquals(16, error.appSchemaVersion)
         assertTrue(error.message.orEmpty().contains("newer than this app", ignoreCase = true))
         assertTrue(harness.transactionRunner.events.isEmpty())
         coVerify(exactly = 0) { harness.exerciseDao.getAllExercisesList() }
@@ -787,6 +790,68 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `merged import from another app saves recovery then replaces everything with the merged graph`() {
+        val harness = Harness()
+        val bench = ExerciseEntity(
+            id = 1L,
+            name = "Bankdrücken (Langhantel)",
+            primaryMuscleGroup = "BRUST",
+            secondaryMuscleGroups = "TRIZEPS",
+            category = "LANGHANTEL",
+            isCustom = false
+        )
+        harness.stubSnapshotReads(exercise = bench)
+        harness.stubMutations()
+        val current = runBlocking { harness.repository.currentPayload() }
+        val merged = current.copy(
+            workoutSessions = listOf(
+                BackupWorkoutSession(id = 1L, startTime = 1_000L, endTime = 61_000L, durationSeconds = 60L, name = "Liftin", notes = "")
+            ),
+            workoutSets = listOf(
+                BackupWorkoutSet(
+                    id = 1L, sessionId = 1L, exerciseId = 1L, setNumber = 1, reps = 5, weightKg = 80.0,
+                    setType = "NORMAL", completedAt = 61_000L
+                )
+            )
+        )
+        val insertedSets = slot<List<WorkoutSetEntity>>()
+        coEvery { harness.workoutSetDao.replaceAll(capture(insertedSets)) } returns Unit
+
+        runBlocking { harness.repository.importMerged(current, merged) }
+
+        assertEquals(1, harness.recoveryStore.saved.size)
+        coVerify(exactly = 1) { harness.exerciseDao.deleteAll() }
+        coVerify(exactly = 1) { harness.workoutSessionDao.replaceAll(any()) }
+        assertEquals(listOf(80.0), insertedSets.captured.map { it.weightKg })
+    }
+
+    @Test
+    fun `merged import is refused without any write when the data changed since the preview`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(
+                id = 1L,
+                name = "Kreuzheben",
+                primaryMuscleGroup = "RUECKEN",
+                secondaryMuscleGroups = "",
+                category = "LANGHANTEL",
+                isCustom = false
+            )
+        )
+        harness.stubMutations()
+        val current = runBlocking { harness.repository.currentPayload() }
+        val stale = current.copy(exercises = current.exercises.map { it.copy(notes = "old") })
+
+        assertThrows(BackupConcurrentModificationException::class.java) {
+            runBlocking { harness.repository.importMerged(stale, current) }
+        }
+
+        assertTrue(harness.recoveryStore.saved.isEmpty())
+        coVerify(exactly = 0) { harness.exerciseDao.deleteAll() }
+        coVerify(exactly = 0) { harness.exerciseDao.replaceAll(any()) }
+    }
+
+    @Test
     fun `reset deletes user data and custom exercises in one transaction without wiping the catalog`() {
         val harness = Harness()
         harness.stubMutations()
@@ -815,6 +880,58 @@ class BackupRepositoryImplTest {
             harness.progressionDao.deleteAllTargets()
         }
     }
+
+    @Test
+    fun `reset brings back a built-in the catalog upgrade skipped for a custom exercise of its name`() {
+        val harness = Harness()
+        harness.stubMutations()
+        // State after deleteAllCustomExercises: the custom "Pallof Press" was the reason the
+        // catalog upgrade skipped the built-in, so only the other built-ins remain.
+        val remaining = DefaultExerciseCatalog.exercises().filterNot { it.name == "Pallof Press" }
+        coEvery { harness.exerciseDao.getAllExercisesList() } answers {
+            harness.events += "read-exercises"
+            remaining.map { it.toEntityForTest() }
+        }
+        val inserted = mutableListOf<ExerciseEntity>()
+        coEvery { harness.exerciseDao.insert(capture(inserted)) } answers {
+            harness.events += "insert-exercise"
+            1L
+        }
+
+        runBlocking { harness.repository.resetUserData() }
+
+        assertEquals(
+            listOf(ExerciseEntity(0L, "Pallof Press", "CORE", "", "KABEL", isCustom = false)),
+            inserted,
+        )
+        val events = harness.transactionRunner.events
+        assertTrue(events.indexOf("delete-custom-exercises") < events.indexOf("insert-exercise"))
+        assertEquals("txn-end", events.last())
+    }
+
+    @Test
+    fun `reset inserts nothing when every built-in is present`() {
+        val harness = Harness()
+        harness.stubMutations()
+        coEvery { harness.exerciseDao.getAllExercisesList() } answers {
+            DefaultExerciseCatalog.exercises().map { it.toEntityForTest() }
+        }
+
+        runBlocking { harness.repository.resetUserData() }
+
+        coVerify(exactly = 0) { harness.exerciseDao.insert(any()) }
+    }
+
+    private fun BackupExercise.toEntityForTest() = ExerciseEntity(
+        id = id,
+        name = name,
+        primaryMuscleGroup = primaryMuscleGroup,
+        secondaryMuscleGroups = secondaryMuscleGroups,
+        category = category,
+        isCustom = isCustom,
+        notes = notes,
+        isArchived = isArchived,
+    )
 
     private fun validPayload(): BackupPayloadV1 = BackupPayloadV1(
         formatVersion = 1,

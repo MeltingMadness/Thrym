@@ -14,8 +14,11 @@ import com.thrym.shared.backup.BackupProgressionTarget
 import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.analytics.RollingVolumeFilter
 import com.thrym.shared.analytics.SharedReadinessProjection
+import com.thrym.shared.analytics.SharedRollingVolume
 import com.thrym.shared.analytics.SharedTrainingAnalytics
+import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.SetIntention
@@ -57,6 +60,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSLog
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.create
@@ -138,6 +142,35 @@ class IosTrainingFeature {
                     nowEpochMillis = nowEpochMillis,
                     timeZoneId = timeZoneId,
                     weekStartsSunday = weekStartsSunday,
+                ),
+            )
+        }.onFailure { error -> IosTrainingStore.recordError(error) }
+            .getOrNull()
+    }
+
+    /**
+     * Returns the rolling volume (30/60/90/365 days and all time) for the current snapshot.
+     *
+     * `planId` and `metaPlanId` use `0` as "no filter", like `readinessJson`, so the bridge
+     * stays free of nullable boxed `Long`s. At most one of them may be set.
+     */
+    fun rollingVolumeJson(
+        nowEpochMillis: Long,
+        timeZoneId: String,
+        planId: Long,
+        metaPlanId: Long,
+    ): String? {
+        val store = IosTrainingStore.current() ?: return null
+        return runCatching {
+            analyticsEncoder.encodeToString(
+                SharedRollingVolume.compute(
+                    payload = store.snapshot(),
+                    nowEpochMillis = nowEpochMillis,
+                    timeZoneId = timeZoneId,
+                    filter = RollingVolumeFilter(
+                        planId = planId.takeIf { it > 0L },
+                        metaPlanId = metaPlanId.takeIf { it > 0L },
+                    ),
                 ),
             )
         }.onFailure { error -> IosTrainingStore.recordError(error) }
@@ -539,7 +572,7 @@ object IosTrainingStore {
 
     init {
         try {
-            store = SharedStateStore(persistence)
+            store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
             mutableStore.value = store
         } catch (error: Throwable) {
             // Do not seed or overwrite a corrupt/unreadable file. The error remains visible to
@@ -592,7 +625,7 @@ object IosTrainingStore {
         val candidate = SharedStateStore(staging)
         candidate.importJson(serialized)
         persistence.writeAtomically(requireNotNull(staging.value))
-        store = SharedStateStore(persistence)
+        store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
         mutableStore.value = store
         loadError = null
     }
@@ -619,6 +652,11 @@ private data class IosRecoveryRecord(
     val workoutPlanTargetCount: Int,
     val progressionSuggestionCount: Int,
     val serializedPayload: String,
+    /**
+     * Built-in catalog version of the saved graph (see BuiltInCatalogUpgrades). Device metadata,
+     * not part of the graph; null in records written before it was stored.
+     */
+    val catalogVersion: Int? = null,
 ) {
     fun toPublic(): IosRecoveryBackup = IosRecoveryBackup(
         timestampMillis = timestampMillis,
@@ -686,7 +724,7 @@ private class IosRecoveryPersistence {
             }
             maxOf(kotlin.time.Clock.System.now().toEpochMilliseconds(), nextTimestamp)
         }
-        val record = recordFor(snapshot.payload, snapshot.serialized, timestamp)
+        val record = recordFor(snapshot.payload, snapshot.serialized, timestamp, snapshot.catalogVersion)
         val retained = (existing?.backups.orEmpty() + record).takeLast(MAX_RECOVERY_BACKUPS)
         writeEnvelopeUnsafe(IosRecoveryEnvelope(retained))
 
@@ -711,6 +749,7 @@ private class IosRecoveryPersistence {
             snapshot = RecoverySnapshot(
                 payload = SharedStateStore.decodeAndUpgradeForPreview(record.serializedPayload),
                 serialized = record.serializedPayload,
+                catalogVersion = record.catalogVersion,
             ),
         )
     }
@@ -719,6 +758,7 @@ private class IosRecoveryPersistence {
         payload: BackupPayloadV1,
         serialized: String,
         timestamp: Long,
+        catalogVersion: Int?,
     ): IosRecoveryRecord = IosRecoveryRecord(
         timestampMillis = timestamp,
         sizeBytes = serialized.encodeToByteArray().size.toLong(),
@@ -734,6 +774,7 @@ private class IosRecoveryPersistence {
         workoutPlanTargetCount = payload.workoutPlanTargets.size,
         progressionSuggestionCount = payload.progressionSuggestions.size,
         serializedPayload = serialized,
+        catalogVersion = catalogVersion,
     )
 
     private fun validateRecord(record: IosRecoveryRecord) {
@@ -798,6 +839,23 @@ private class IosRecoveryPersistence {
 
     private companion object {
         const val MAX_RECOVERY_BACKUPS = 3
+    }
+}
+
+/**
+ * Catalog version of the local training state (see BuiltInCatalogUpgrades). UserDefaults, not
+ * the state file: the version describes this installation and must not travel in backups.
+ */
+private object IosCatalogVersionStore : BuiltInCatalogVersionStore {
+    private const val KEY = "thrym.builtInCatalogVersion"
+
+    override fun readVersion(): Int? {
+        val defaults = NSUserDefaults.standardUserDefaults
+        return if (defaults.objectForKey(KEY) == null) null else defaults.integerForKey(KEY).toInt()
+    }
+
+    override fun writeVersion(version: Int) {
+        NSUserDefaults.standardUserDefaults.setInteger(version.toLong(), forKey = KEY)
     }
 }
 

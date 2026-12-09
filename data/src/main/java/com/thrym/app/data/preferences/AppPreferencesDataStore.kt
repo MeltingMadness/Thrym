@@ -47,6 +47,7 @@ internal object AppPreferenceKeys {
     val GAMIFICATION_ENABLED = booleanPreferencesKey("gamification_enabled")
     val CELEBRATED_XP = longPreferencesKey("celebrated_xp")
     val ACTIVE_WORKOUT_EXERCISE_ORDER = stringPreferencesKey("active_workout_exercise_order")
+    val ROLLING_VOLUME_VIEW = stringPreferencesKey("rolling_volume_view")
 
     fun restTimerState(sessionId: Long) =
         stringPreferencesKey("rest_timer_state_$sessionId")

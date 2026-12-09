@@ -22,6 +22,12 @@ enum class ExerciseCategory {
 enum class MuscleGroup {
     BRUST,
     RUECKEN,
+
+    /**
+     * Legacy group from before the legs were split into [QUADRIZEPS] and [BEINBIZEPS]. Stays a
+     * valid stored value (old backups, check-ins and custom exercises carry it) but is no longer
+     * offered for a new choice, see [isSelectable] and [MuscleGroupOrder].
+     */
     BEINE,
     SCHULTERN,
     BIZEPS,
@@ -29,7 +35,15 @@ enum class MuscleGroup {
     GESAESS,
     CORE,
     UNTERARME,
-    WADEN;
+    WADEN,
+
+    // Appended, never reordered: the names are stored keys, and the order of the constants is not
+    // the display order (see MuscleGroupOrder).
+    QUADRIZEPS,
+    BEINBIZEPS;
+
+    /** Whether editors, filters and the check-in offer this group for a new choice. */
+    val isSelectable: Boolean get() = this != BEINE
 
     companion object {
         fun safeValueOf(name: String, fallback: MuscleGroup = BRUST): MuscleGroup =

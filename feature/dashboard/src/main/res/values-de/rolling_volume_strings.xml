@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_rolling_volume_title">Rollierendes Volumen</string>
+    <string name="dashboard_rolling_volume_plan_all">Alle Pläne</string>
+    <string name="dashboard_rolling_volume_plan_meta">%1$s (Meta-Plan)</string>
+    <string name="dashboard_rolling_volume_plan_label">Planfilter</string>
+    <plurals name="dashboard_rolling_volume_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_all_time">Gesamt</string>
+    <string name="dashboard_rolling_volume_mode_per_week">Ø pro Woche</string>
+    <string name="dashboard_rolling_volume_mode_total">Summe</string>
+    <string name="dashboard_rolling_volume_mode_change">Veränderung</string>
+    <string name="dashboard_rolling_volume_caption_per_week">Durchschnitt pro Woche</string>
+    <string name="dashboard_rolling_volume_caption_total">Summe im Zeitraum</string>
+    <plurals name="dashboard_rolling_volume_caption_change">
+        <item quantity="one">Veränderung zum Tag davor</item>
+        <item quantity="other">Veränderung zu den %d Tagen davor</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_caption_change_all_time">Veränderung</string>
+    <string name="dashboard_rolling_volume_period_since">seit %1$s</string>
+    <plurals name="dashboard_rolling_volume_vs_previous">
+        <item quantity="one">%1$s zum Tag davor</item>
+        <item quantity="other">%1$s zu den %2$d Tagen davor</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_previous_value">Vorher: %1$s</string>
+    <string name="dashboard_rolling_volume_no_previous_period">Kein Vergleich: Gesamt hat keine Vorperiode.</string>
+    <string name="dashboard_rolling_volume_incomplete_history">Noch kein Vergleich: Deine Trainings reichen nicht bis in die Vorperiode.</string>
+    <string name="dashboard_rolling_volume_empty_previous">Kein Vergleich: In der Vorperiode gab es kein Volumen.</string>
+    <string name="dashboard_rolling_volume_trend_up">Steigend</string>
+    <string name="dashboard_rolling_volume_trend_stable">Stabil</string>
+    <string name="dashboard_rolling_volume_trend_down">Fallend</string>
+    <plurals name="dashboard_rolling_volume_work_sets">
+        <item quantity="one">%d Arbeitssatz</item>
+        <item quantity="other">%d Arbeitssätze</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_deload_current">Enthält Deload-Trainings.</string>
+    <string name="dashboard_rolling_volume_deload_previous">Die Vorperiode enthält Deload-Trainings.</string>
+    <string name="dashboard_rolling_volume_deload_both">Beide Zeiträume enthalten Deload-Trainings.</string>
+    <string name="dashboard_rolling_volume_empty">Noch keine Trainings in dieser Auswahl.</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">Gewicht × Wiederholungen der Arbeitssätze, ohne Aufwärmsätze; Deloads zählen mit. Körpergewichtsübungen zählen nur mit Zusatzlast, deshalb stehen die Arbeitssätze dabei. Ø pro Woche teilt durch die Wochen des Zeitraums, höchstens ab deinem ersten Training. Bis ±3 % gilt als stabil.</string>
+    <string name="dashboard_rolling_volume_failed">Das rollierende Volumen konnte nicht berechnet werden.</string>
+</resources>

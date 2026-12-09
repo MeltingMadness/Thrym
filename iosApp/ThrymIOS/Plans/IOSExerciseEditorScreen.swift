@@ -1,0 +1,405 @@
+import SwiftUI
+
+/// Helpers around creating a custom exercise, kept apart from the views so they can be tested.
+enum IOSExerciseCreation {
+    /// The name to offer for "„…“ als eigene Übung anlegen": the trimmed search text, but only
+    /// when the search found nothing.
+    static func offeredName(searchText: String, hasResults: Bool) -> String? {
+        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return hasResults || term.isEmpty ? nil : term
+    }
+
+    /// Whether a new exercise may not be called [name], with the same rule as Android's
+    /// repository: an active exercise already carries it as stored or as shown name, or it is the
+    /// name of a built-in exercise in any app language. Archived exercises do not count, because
+    /// the picker hides them and a search for one offers to create it.
+    static func isNameTaken(
+        _ name: String,
+        by exercises: [ILExercise],
+        reservedNames: [String] = builtInNamesInAllLanguages
+    ) -> Bool {
+        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wanted.isEmpty else { return false }
+        let matches = { (candidate: String) in
+            candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+                .compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+        return exercises.contains { !$0.isArchived && (matches($0.name) || matches($0.displayName)) } ||
+            reservedNames.contains(where: matches)
+    }
+
+    /// Stored (German) names of the built-in exercises plus their translation in every language
+    /// the app ships, read from the compiled `Exercises` table of each `.lproj`. So a custom
+    /// "Squat" is refused in the German UI too and does not show twice after switching to English.
+    static let builtInNamesInAllLanguages: [String] = {
+        var names = Set<String>()
+        for language in Bundle.main.localizations where language != "Base" {
+            guard let path = Bundle.main.path(forResource: language, ofType: "lproj"),
+                  let url = Bundle(path: path)?.url(forResource: "Exercises", withExtension: "strings"),
+                  let table = NSDictionary(contentsOf: url) as? [String: String] else { continue }
+            names.formUnion(table.keys)
+            names.formUnion(table.values)
+        }
+        return Array(names)
+    }()
+
+    /// The exercise a save just added: the shared store hands back the whole snapshot, not the
+    /// new id, so it is the one whose id was not there before.
+    static func created(after exercises: [ILExercise], knownIDs: Set<Int64>) -> ILExercise? {
+        exercises.filter { !knownIDs.contains($0.id) }.max { $0.id < $1.id }
+    }
+}
+
+/// "Eigene Übung anlegen" as a list row: as tall as an exercise row, with a plus in an accent
+/// circle, so it reads as a target and not as a side link.
+struct IOSCreateCustomExerciseRow: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 32, height: 32)
+                    .background(Color.accentColor, in: Circle())
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Eigene Übung anlegen").font(.geist(.headline)).thrymAccentText()
+                    Text("Fehlt eine Übung? Lege sie selbst an.").font(.geist(.caption)).thrymSecondaryText()
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// "„Antirotation Pull“ als eigene Übung anlegen" for a search without hits.
+struct IOSCreateFromSearchButton: View {
+    let term: String
+    let action: () -> Void
+
+    var body: some View {
+        // Plain text: a Label collapsed to a narrow empty capsule inside ContentUnavailableView.
+        Button(action: action) {
+            Text("„\(term)“ als eigene Übung anlegen")
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.borderedProminent)
+        .thrymButtonText()
+    }
+}
+
+/// The values of a new exercise that is not stored yet, e.g. one the import from another app
+/// will create.
+struct IOSExerciseDraft: Equatable {
+    var name: String
+    var primaryMuscleGroup: String
+    var category: String
+    var secondaryMuscleGroups: [String]
+    var notes: String
+}
+
+/// Opens the exercise editor as a sheet: an existing exercise, or a new one whose name may
+/// be prefilled (e.g. with a search term that found nothing).
+struct IOSExerciseEditorPresentation: Identifiable {
+    let id: String
+    let exercise: ILExercise?
+    let initialName: String
+
+    init(exercise: ILExercise?, initialName: String = "") {
+        self.exercise = exercise
+        self.initialName = exercise == nil ? initialName.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        id = exercise.map { "exercise-\($0.id)" } ?? "exercise-new"
+    }
+}
+
+/// Creates or edits an exercise: name, category, primary and up to three secondary muscle
+/// groups, note and archive flag. Used by the exercise library and the exercise picker.
+struct IOSExerciseEditorScreen: View {
+    @Environment(IOSTrainingStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    let exercise: ILExercise?
+    /// Prefills the name of a new exercise.
+    var initialName: String = ""
+    /// Called with the stored exercise after a new one was created, before the sheet closes.
+    var onCreated: ((ILExercise) -> Void)?
+    /// Draft mode for a new exercise: prefills the form, and "Sichern" hands the values to
+    /// [onDraft] instead of the store. [onDraft] returns an error to show, or nil to close.
+    var draft: IOSExerciseDraft?
+    var onDraft: ((IOSExerciseDraft) -> String?)?
+    @State private var name = ""
+    @State private var primaryMuscle = "BRUST"
+    @State private var selectedSecondaryMuscles: Set<String> = []
+    @State private var category = "LANGHANTEL"
+    @State private var notes = ""
+    @State private var isArchived = false
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+    @State private var hasLoaded = false
+    @State private var showDeleteConfirmation = false
+    /// Groups the editor lists: the selectable ones plus any group the edited exercise already
+    /// has that is no longer offered (the legacy "BEINE"), so opening and saving an exercise
+    /// never changes its groups behind the user's back.
+    @State private var muscleGroups = ILMuscleGroups.selectable
+    private let categories = ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT"]
+
+    var body: some View {
+        Form {
+            Group {
+                Section {
+                    TextField("Name", text: $name)
+                        .textInputAutocapitalization(.words)
+                    Picker("Kategorie", selection: $category) {
+                        ForEach(categories, id: \.self) { category in
+                            Text(categoryDisplayName(category)).tag(category)
+                        }
+                    }
+                    Picker("Primäre Muskelgruppe", selection: $primaryMuscle) {
+                        ForEach(muscleGroups, id: \.self) { muscle in
+                            Text(muscleDisplayName(muscle)).tag(muscle)
+                        }
+                    }
+                } header: {
+                    Text("Übung")
+                } footer: {
+                    // The error stays next to the name: at the end of the form it was off-screen.
+                    if let errorMessage {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                    } else if let exercise, exercise.displayName != exercise.name, name == exercise.name {
+                        // The field edits the stored canonical name; say how the app shows it.
+                        Text("Mitgelieferte Übung. Die App zeigt sie als „\(exercise.displayName)“ an.")
+                    }
+                }
+
+                Section("Sekundäre Muskelgruppen") {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 118), alignment: .leading)],
+                        alignment: .leading,
+                        spacing: 8
+                    ) {
+                        ForEach(muscleGroups.filter { $0 != primaryMuscle }, id: \.self) { muscle in
+                            let isSelected = selectedSecondaryMuscles.contains(muscle)
+                            Button {
+                                toggleSecondaryMuscle(muscle)
+                            } label: {
+                                Label {
+                                    if isSelected {
+                                        Text(muscleDisplayName(muscle)).thrymAccentText()
+                                    } else {
+                                        Text(muscleDisplayName(muscle)).thrymSecondaryText()
+                                    }
+                                } icon: {
+                                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(.tint)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(isSelected ? Color.accentColor : Color.secondary)
+                            .disabled(!isSelected && selectedSecondaryMuscles.count >= 3)
+                        }
+                    }
+                    Text("Wähle bis zu 3 weitere Muskelgruppen. Die primäre Muskelgruppe ist hier ausgeschlossen.")
+                        .font(.geist(.footnote))
+                        .thrymSecondaryText()
+                    if usesLegacyGroup {
+                        Text("„Beine“ ist jetzt in Quadrizeps und Beinbizeps aufgeteilt. Diese Übung behält „Beine“, bis du eine andere Gruppe wählst.")
+                            .font(.geist(.footnote))
+                            .thrymSecondaryText()
+                    }
+                }
+
+                Section("Notizen") {
+                    TextEditor(text: $notes)
+                        .frame(minHeight: 90)
+                }
+
+                // Only for an existing exercise: a new one archived right away would vanish from
+                // the library list and, created from the picker, still be ticked there.
+                if exercise != nil {
+                    Section {
+                        Toggle("Archiviert", isOn: $isArchived)
+                    } footer: {
+                        Text("Archivierte Übungen bleiben in der Historie erhalten und werden bei der Plan-Auswahl ausgeblendet.")
+                    }
+                }
+
+            }
+            .thrymListRows()
+        }
+        .thrymScreenBackground()
+        .navigationTitle(exercise == nil ? String(localized: "Neue Übung") : String(localized: "Übung bearbeiten"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: primaryMuscle) { _, newPrimary in
+            selectedSecondaryMuscles.remove(newPrimary)
+        }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Abbrechen") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {
+                    Task { await save() }
+                }
+                .disabled(isSaving || store.isBusy || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if let exercise, exercise.isCustom {
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Löschen", systemImage: "trash", role: .destructive) {
+                        showDeleteConfirmation = true
+                    }
+                }
+            }
+        }
+        .overlay {
+            if isSaving {
+                ProgressView()
+                    .padding(22)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+        .task { loadIfNeeded() }
+        .confirmationDialog("Übung löschen?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) {
+                Task { await delete() }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die Übung wird nur gelöscht, wenn keine gespeicherten Daten darauf verweisen.")
+        }
+    }
+
+    private func loadIfNeeded() {
+        guard !hasLoaded else { return }
+        hasLoaded = true
+        guard let exercise else {
+            name = initialName
+            if let draft {
+                name = draft.name
+                primaryMuscle = muscleGroups.contains(draft.primaryMuscleGroup) ? draft.primaryMuscleGroup : "BRUST"
+                category = categories.contains(draft.category) ? draft.category : "LANGHANTEL"
+                selectedSecondaryMuscles = Set(
+                    draft.secondaryMuscleGroups.filter { muscleGroups.contains($0) && $0 != primaryMuscle }.prefix(3)
+                )
+                notes = draft.notes
+            }
+            return
+        }
+        name = exercise.name
+        let primary = ILMuscleGroups.code(exercise.primaryMuscleGroup)
+        let secondary = exercise.secondaryMuscleGroups
+            .split(separator: ",")
+            .map { ILMuscleGroups.code(String($0)) }
+            .filter { !$0.isEmpty }
+        // Keep every stored group, also one that is no longer offered or unknown to this build.
+        muscleGroups = ILMuscleGroups.offered(keeping: (primary.isEmpty ? [] : [primary]) + secondary)
+        primaryMuscle = primary.isEmpty ? "BRUST" : primary
+        selectedSecondaryMuscles = Set(secondary.filter { $0 != primaryMuscle })
+        category = exercise.category
+        notes = exercise.notes
+        isArchived = exercise.isArchived
+    }
+
+    private func save() async {
+        guard !isSaving else { return }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            errorMessage = String(localized: "Bitte gib einen Namen ein.")
+            return
+        }
+        let secondary = muscleGroups
+            .filter { selectedSecondaryMuscles.contains($0) && $0 != primaryMuscle }
+            .prefix(3)
+            .joined(separator: ",")
+        if let onDraft {
+            let values = IOSExerciseDraft(
+                name: trimmedName,
+                primaryMuscleGroup: primaryMuscle,
+                category: category,
+                secondaryMuscleGroups: secondary.isEmpty ? [] : secondary.components(separatedBy: ","),
+                notes: notes
+            )
+            if let problem = onDraft(values) {
+                errorMessage = problem
+            } else {
+                dismiss()
+            }
+            return
+        }
+        // Android rejects a duplicate name in its repository; the shared iOS store does not,
+        // and a name prefilled from a search makes one likely.
+        if exercise == nil, IOSExerciseCreation.isNameTaken(trimmedName, by: store.data?.exercises ?? []) {
+            errorMessage = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
+            return
+        }
+        let saved = ILExercise(
+            id: exercise?.id ?? 0,
+            name: trimmedName,
+            primaryMuscleGroup: primaryMuscle,
+            secondaryMuscleGroups: secondary,
+            category: category,
+            isCustom: exercise?.isCustom ?? true,
+            notes: notes,
+            isArchived: isArchived
+        )
+        isSaving = true
+        defer { isSaving = false }
+        let knownIDs = Set((store.data?.exercises ?? []).map(\.id))
+        if await store.saveExercise(saved) {
+            if exercise == nil,
+               let created = IOSExerciseCreation.created(after: store.data?.exercises ?? [], knownIDs: knownIDs) {
+                onCreated?(created)
+            }
+            dismiss()
+        } else {
+            errorMessage = store.errorMessage ?? String(localized: "Die Übung konnte nicht gespeichert werden.")
+        }
+    }
+
+    private func delete() async {
+        guard let exercise, exercise.isCustom, !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
+        if await store.command("exercise.delete", fields: ["id": exercise.id]) {
+            dismiss()
+        } else {
+            errorMessage = store.errorMessage ?? String(localized: "Die Übung konnte nicht gelöscht werden.")
+        }
+    }
+
+    private func muscleDisplayName(_ raw: String) -> String {
+        ILMuscleGroups.displayName(raw)
+    }
+
+    private var usesLegacyGroup: Bool {
+        !ILMuscleGroups.isSelectable(primaryMuscle) || selectedSecondaryMuscles.contains { !ILMuscleGroups.isSelectable($0) }
+    }
+
+    private func toggleSecondaryMuscle(_ muscle: String) {
+        guard muscle != primaryMuscle else { return }
+        if selectedSecondaryMuscles.contains(muscle) {
+            selectedSecondaryMuscles.remove(muscle)
+        } else if selectedSecondaryMuscles.count < 3 {
+            selectedSecondaryMuscles.insert(muscle)
+        }
+    }
+
+    private func categoryDisplayName(_ raw: String) -> String {
+        switch raw {
+        case "LANGHANTEL": String(localized: "Langhantel")
+        case "KURZHANTEL": String(localized: "Kurzhantel")
+        case "MASCHINE": String(localized: "Maschine")
+        case "KABEL": String(localized: "Kabel")
+        case "EIGENGEWICHT": String(localized: "Eigengewicht")
+        default: raw
+        }
+    }
+}

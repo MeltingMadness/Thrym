@@ -103,7 +103,7 @@ Nur `PENDING` zählt für den Dashboard-Hinweis.
 
 ## Bestandsdaten und Backup
 
-Aktuell gilt **Regelrevision 2**, Datenbank- und Backup-Schema **15**. Neue aktive Konfigurationen verwenden Revision 2. Die Room-Migration 14→15 und der Import beziehungsweise das Laden des iOS-Stores aktualisieren bekannte aktive Plan-Konfigurationen von Revision 1 auf 2; die neue Erfolgsbestätigung beginnt mit dem Standardwert 1. Manuelle Pläne bleiben manuell.
+Aktuell gilt **Regelrevision 2**; sie kam mit Datenbank- und Backup-Schema **15**. Neue aktive Konfigurationen verwenden Revision 2. Die Room-Migration 14→15 und der Import beziehungsweise das Laden des iOS-Stores aktualisieren bekannte aktive Plan-Konfigurationen von Revision 1 auf 2; die neue Erfolgsbestätigung beginnt mit dem Standardwert 1. Manuelle Pläne bleiben manuell.
 
 Historische Trainingssnapshots, Ergebnisse und Entscheidungen behalten ihre Revision und Werte. Revision 1 bleibt auswertbar: Sie zählt nur `NORMAL`, verlangt gleiche Lasten und behält die bisherige Wiederholungssteigerung. Ein offener alter Vorschlag passt nach der Planumstellung nicht mehr zur aktuellen Konfiguration und wird beim Abgleich `STALE`. Ältere Backups ohne Erfolgsbestätigung bleiben lesbar; neue Backups speichern die Bestätigung und den Satztyp `BACKOFF` auf beiden Plattformen.
 

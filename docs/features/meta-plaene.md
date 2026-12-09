@@ -8,6 +8,8 @@ Im Dialog „Training starten“ (Home) stehen **Meta-Pläne oben**, darunter di
 
 Für jeden Meta-Plan zeigt der Dialog den vorgeschlagenen Teilplan mit der Aktion **„Überspringen“**.
 
+Ein Meta-Plan hat keine eigenen Übungsziele. Ein Training daraus übernimmt beim Start die Ziele, Satzvorgaben und die Pause pro Übung des Teilplans in denselben Snapshot (`workout_plan_targets`) wie ein Training aus dem Plan selbst.
+
 ## Pläne-Tab
 
 Trainingspläne und Meta-Pläne teilen sich den Tab „Pläne“. Ein breiter Umschalter unter dem Titel wechselt zwischen beiden („Pläne“ und „Meta-Pläne“, je mit Anzahl). „+“ legt je nach Auswahl einen Trainingsplan oder einen Meta-Plan an. Der Umschalter bleibt auch sichtbar, wenn eine Art noch leer ist; dann zeigt die Liste einen Hinweis.

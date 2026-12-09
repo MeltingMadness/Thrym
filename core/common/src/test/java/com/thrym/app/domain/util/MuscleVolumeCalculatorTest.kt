@@ -180,6 +180,57 @@ class MuscleVolumeCalculatorTest {
         )
     }
 
+    // --- Beine aufgeteilt in Quadrizeps und Beinbizeps ---
+
+    @Test
+    fun `jede Muskelgruppe hat Schwellenwerte, identisch mit shared`() {
+        MuscleGroup.entries.forEach { group ->
+            val landmark = com.thrym.shared.analytics.MuscleVolumeLandmarks
+                .forGroup(com.thrym.shared.model.MuscleGroup.valueOf(group.name))
+            assertEquals(
+                VolumeThresholds(landmark.mev, landmark.mav, landmark.mrv),
+                MuscleVolumeCalculator.DEFAULT_THRESHOLDS.getValue(group)
+            )
+        }
+        assertEquals(VolumeThresholds(8.0, 15.0, 20.0), MuscleVolumeCalculator.defaultThresholdsFor(MuscleGroup.QUADRIZEPS))
+        assertEquals(VolumeThresholds(4.0, 10.0, 16.0), MuscleVolumeCalculator.defaultThresholdsFor(MuscleGroup.BEINBIZEPS))
+    }
+
+    @Test
+    fun `Altwert BEINE wird gezaehlt und bewertet statt abzustuerzen`() {
+        val legPress = Exercise(
+            id = 1L,
+            name = "Beinpresse 45°",
+            primaryMuscleGroup = MuscleGroup.BEINE,
+            secondaryMuscleGroups = listOf(MuscleGroup.GESAESS),
+            category = ExerciseCategory.MASCHINE,
+            isCustom = true
+        )
+
+        val volumes = MuscleVolumeCalculator.aggregateByMuscleGroup(
+            listOf(set(1L), set(2L)), listOf(legPress), monday, thresholds = emptyMap()
+        )
+
+        val legs = volumes.single { it.muscleGroup == MuscleGroup.BEINE }
+        assertEquals(2.0, legs.weeklySets, 0.0)
+        assertEquals(VolumeThresholds(10.0, 16.0, 22.0), legs.thresholds)
+        assertEquals(1.0, volumes.single { it.muscleGroup == MuscleGroup.GESAESS }.weeklySets, 0.0)
+    }
+
+    @Test
+    fun `Anzeigereihenfolge und waehlbare Gruppen kommen aus shared`() {
+        assertEquals(
+            com.thrym.shared.model.MuscleGroupOrder.DISPLAY.map { it.name },
+            MuscleGroup.displayOrder.map { it.name }
+        )
+        assertEquals(MuscleGroup.displayOrder - MuscleGroup.BEINE, MuscleGroup.selectable)
+        // Gleiche Konstanten auf beiden Seiten, sonst bricht die Zuordnung über den Namen.
+        assertEquals(
+            com.thrym.shared.model.MuscleGroup.entries.map { it.name },
+            MuscleGroup.entries.map { it.name }
+        )
+    }
+
     // --- Wochenstart ---
 
     @Test

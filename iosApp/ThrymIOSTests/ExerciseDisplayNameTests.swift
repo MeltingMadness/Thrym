@@ -20,6 +20,11 @@ final class ExerciseDisplayNameTests: XCTestCase {
             ilExerciseDisplayName(name: "Bankdrücken (Langhantel)", isCustom: false, bundle: try languageBundle("en")),
             "Bench Press (Barbell)"
         )
+        // Built-ins added after IronLog (catalog version 2) translate the same way.
+        XCTAssertEqual(
+            ilExerciseDisplayName(name: "Antirotations-Kabelzug (einarmig)", isCustom: false, bundle: try languageBundle("en")),
+            "Single-Arm Anti-Rotation Cable Pull"
+        )
         // The app language decides at runtime; the model property follows Bundle.main.
         XCTAssertEqual(
             deadlift.displayName,

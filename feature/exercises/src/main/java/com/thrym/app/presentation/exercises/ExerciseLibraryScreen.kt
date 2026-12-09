@@ -6,7 +6,6 @@ import com.thrym.app.presentation.common.ThrymTopBar
 import com.thrym.app.presentation.common.GlassSearchField
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,17 +22,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,12 +55,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.app.domain.model.Exercise
-import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
 import androidx.compose.ui.res.pluralStringResource
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.domain.model.ExerciseTrainingSummary
 import com.thrym.app.presentation.common.EmptyStateScreen
+import com.thrym.app.presentation.common.ExerciseEditorDialog
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.LoadingScreen
 import com.thrym.app.presentation.common.label
@@ -102,16 +99,13 @@ fun ExerciseLibraryScreen(
                 title = { Text(stringResource(id = R.string.exercises_title)) })
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = viewModel::onShowAddDialog,
+            ExtendedFloatingActionButton(
+                onClick = { viewModel.onShowAddDialog() },
+                icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
+                text = { Text(stringResource(id = R.string.exercises_add_custom)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(id = R.string.exercises_add_cd)
-                )
-            }
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
@@ -157,7 +151,7 @@ fun ExerciseLibraryScreen(
                     label = { Text(stringResource(id = R.string.common_all)) },
                     colors = ThrymInteractiveColors.filterChip()
                 )
-                MuscleGroup.entries.forEach { group ->
+                MuscleGroup.selectable.forEach { group ->
                     FilterChip(
                         selected = state.selectedMuscleGroup == group,
                         onClick = { viewModel.onMuscleGroupSelected(group) },
@@ -170,10 +164,24 @@ fun ExerciseLibraryScreen(
             Spacer(modifier = Modifier.height(dims.spacingXs))
 
             if (state.exercises.isEmpty()) {
+                val searchTerm = state.searchQuery.trim()
                 EmptyStateScreen(
                     title = stringResource(id = R.string.exercises_empty),
                     subtitle = "",
-                    icon = Icons.Default.SearchOff
+                    icon = Icons.Default.SearchOff,
+                    // A search that finds nothing is the moment an exercise is missing:
+                    // offer to create it under the name just typed.
+                    action = if (searchTerm.isEmpty()) null else {
+                        {
+                            Button(onClick = { viewModel.onShowAddDialog(searchTerm) }) {
+                                Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                                Text(
+                                    text = stringResource(id = R.string.exercise_create_from_search, searchTerm),
+                                    modifier = Modifier.padding(start = dims.spacingXs)
+                                )
+                            }
+                        }
+                    }
                 )
             } else {
                 var deleteExerciseId by remember { mutableStateOf<Long?>(null) }
@@ -249,19 +257,14 @@ fun ExerciseLibraryScreen(
         }
 
         state.editor?.let { editor ->
-            CustomExerciseDialog(
-                initial = editor,
+            ExerciseEditorDialog(
+                form = editor.form,
+                onFormChange = viewModel::onEditorFormChange,
                 onDismiss = viewModel::onDismissExerciseDialog,
-                onConfirm = { name, primary, secondary, category, notes ->
-                    viewModel.saveCustomExercise(
-                        id = editor.id,
-                        name = name,
-                        primaryMuscleGroup = primary,
-                        secondaryMuscleGroups = secondary,
-                        category = category,
-                        notes = notes
-                    )
-                }
+                onConfirm = viewModel::onConfirmExerciseDialog,
+                isEditMode = editor.isEditMode,
+                errorMessage = editor.errorMessage,
+                isSaving = editor.isSaving
             )
         }
     }
@@ -337,188 +340,6 @@ private fun SwipeToDeleteExerciseItem(
                 )
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun CustomExerciseDialog(
-    initial: ExerciseEditorState,
-    onDismiss: () -> Unit,
-    onConfirm: (name: String, primary: MuscleGroup, secondary: List<MuscleGroup>, category: ExerciseCategory, notes: String) -> Unit
-) {
-    val dims = thrymDimens
-    var name by remember(initial.id, initial.name) { mutableStateOf(initial.name) }
-    var selectedPrimary by remember(initial.id, initial.primaryMuscleGroup) {
-        mutableStateOf(initial.primaryMuscleGroup)
-    }
-    var selectedSecondary by remember(initial.id, initial.secondaryMuscleGroups) {
-        mutableStateOf(initial.secondaryMuscleGroups - initial.primaryMuscleGroup)
-    }
-    var selectedCategory by remember(initial.id, initial.category) { mutableStateOf(initial.category) }
-    var notes by remember(initial.id, initial.notes) { mutableStateOf(initial.notes) }
-    var groupExpanded by remember { mutableStateOf(false) }
-    var categoryExpanded by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        title = {
-            Text(
-                if (initial.isEditMode) {
-                    stringResource(id = R.string.exercises_edit_title)
-                } else {
-                    stringResource(id = R.string.exercises_new_title)
-                }
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(dims.spacingSm)) {
-                com.thrym.app.presentation.common.ThrymTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(id = R.string.exercises_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Box {
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = selectedPrimary.label(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(id = R.string.exercises_muscle_group_label)) },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { groupExpanded = true }
-                    )
-                    DropdownMenu(
-                        expanded = groupExpanded,
-                        onDismissRequest = { groupExpanded = false }
-                    ) {
-                        MuscleGroup.entries.forEach { group ->
-                            DropdownMenuItem(
-                                text = { Text(group.label()) },
-                                onClick = {
-                                    selectedPrimary = group
-                                    selectedSecondary = selectedSecondary - group
-                                    groupExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
-                    Text(
-                        text = stringResource(id = R.string.exercises_secondary_muscle_groups_label),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
-                    ) {
-                        MuscleGroup.entries
-                            .filter { it != selectedPrimary }
-                            .forEach { group ->
-                                val isSelected = group in selectedSecondary
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = {
-                                        selectedSecondary = when {
-                                            isSelected -> selectedSecondary - group
-                                            selectedSecondary.size < 3 -> selectedSecondary + group
-                                            else -> selectedSecondary
-                                        }
-                                    },
-                                    label = { Text(group.label()) },
-                                    colors = ThrymInteractiveColors.filterChip()
-                                )
-                            }
-                    }
-                    Text(
-                        text = stringResource(id = R.string.exercises_secondary_muscle_groups_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Box {
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = selectedCategory.label(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(id = R.string.exercises_category_label)) },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { categoryExpanded = true }
-                    )
-                    DropdownMenu(
-                        expanded = categoryExpanded,
-                        onDismissRequest = { categoryExpanded = false }
-                    ) {
-                        ExerciseCategory.entries.forEach { category ->
-                            DropdownMenuItem(
-                                text = { Text(category.label()) },
-                                onClick = {
-                                    selectedCategory = category
-                                    categoryExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                com.thrym.app.presentation.common.ThrymTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text(stringResource(id = R.string.exercises_notes_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 2,
-                    maxLines = 4
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onConfirm(
-                        name.trim(),
-                        selectedPrimary,
-                        selectedSecondary.toList(),
-                        selectedCategory,
-                        notes.trim()
-                    )
-                },
-                enabled = name.isNotBlank(),
-                colors = ThrymInteractiveColors.textButton()
-            ) {
-                Text(
-                    if (initial.isEditMode) {
-                        stringResource(id = R.string.exercises_save_cd)
-                    } else {
-                        stringResource(id = R.string.common_create)
-                    }
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, colors = ThrymInteractiveColors.textButton()) {
-                Text(stringResource(id = R.string.common_cancel))
-            }
-        }
-    )
 }
 
 /**

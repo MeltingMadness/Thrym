@@ -60,6 +60,7 @@
     <string name="dashboard_volume_trend_title">Volume trend (8 weeks)</string>
     <string name="dashboard_volume_trend_current_week">Last point = current week, %1$s so far</string>
     <string name="dashboard_volume_trend_empty">At least 2 training weeks needed for the trend.</string>
+    <string name="dashboard_volume_trend_no_volume">No training volume in the last 8 weeks.</string>
 
     <string name="workout_picker_search">Search exercises</string>
     <string name="workout_picker_create_custom">Create custom exercise</string>
@@ -263,7 +264,9 @@
     <string name="plan_editor_progression_apply">Apply</string>
 
     <string name="exercises_title">Exercise library</string>
-    <string name="exercises_add_cd">Create exercise</string>
+    <string name="exercises_add_custom">Custom exercise</string>
+    <string name="exercise_create_custom_hint">Missing an exercise? Add it yourself.</string>
+    <string name="exercise_create_from_search">Create “%1$s” as custom exercise</string>
     <string name="exercises_search_label">Search</string>
     <string name="exercises_search_placeholder">Search exercises</string>
     <string name="exercises_search_clear">Clear search</string>
@@ -282,6 +285,7 @@
     <string name="exercises_muscle_group_label">Muscle group</string>
     <string name="exercises_secondary_muscle_groups_label">Secondary muscle groups</string>
     <string name="exercises_secondary_muscle_groups_hint">Optional, up to 3</string>
+    <string name="exercises_legacy_legs_hint">“Legs” is now split into Quads and Hamstrings. This exercise keeps “Legs” until you pick another group.</string>
     <string name="exercises_category_label">Category</string>
     <string name="exercises_notes_label">Note (optional)</string>
     <string name="exercises_save_cd">Save</string>
@@ -467,6 +471,7 @@
     <string name="settings_auto_rest_timer_title">Use fixed rest duration</string>
     <string name="settings_auto_rest_timer_subtitle">A countdown with the default duration runs between work sets. Without a fixed duration, rest time counts up.</string>
     <string name="settings_rest_time_title">Default rest duration</string>
+    <string name="settings_rest_per_exercise_hint">You can set a rest time per exercise in the training plan. It always counts down.</string>
 
     <string name="progression_review_title">Review progression</string>
     <string name="progression_review_close_cd">Close progression review</string>

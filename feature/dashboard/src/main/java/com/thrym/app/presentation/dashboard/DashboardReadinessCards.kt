@@ -483,30 +483,34 @@ fun DailyCheckInCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    MuscleGroup.entries.forEach { muscle ->
-                        val value = checkIn.draft.sorenessByMuscle[muscle]
-                        TextButton(
-                            onClick = { onSorenessChange(muscle, nextScaleValue(value)) },
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = if (value != null) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                containerColor = if (value != null) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                }
-                            )
-                        ) {
-                            Text(
-                                text = value?.let { stringResource(UxR.string.dashboard_checkin_scale_value, muscle.label(), it) }
-                                    ?: muscle.label(),
-                                style = MaterialTheme.typography.labelSmall
-                            )
+                    // Selectable groups, plus a legacy group (BEINE) an existing check-in
+                    // still reports, so its value stays visible and can be cleared.
+                    MuscleGroup.displayOrder
+                        .filter { it.isSelectable || it in checkIn.draft.sorenessByMuscle }
+                        .forEach { muscle ->
+                            val value = checkIn.draft.sorenessByMuscle[muscle]
+                            TextButton(
+                                onClick = { onSorenessChange(muscle, nextScaleValue(value)) },
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = if (value != null) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    containerColor = if (value != null) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                    }
+                                )
+                            ) {
+                                Text(
+                                    text = value?.let { stringResource(UxR.string.dashboard_checkin_scale_value, muscle.label(), it) }
+                                        ?: muscle.label(),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
                         }
-                    }
                 }
 
                 Row(

@@ -16,5 +16,10 @@ data class PlanExercise(
     val targetReps: Int = 10,
     val targetWeightKg: Double = 0.0,
     val progressionConfig: ProgressionConfig = ProgressionConfig.Manual(),
-    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList()
+    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList(),
+    /**
+     * Rest time in seconds after each work set of this exercise. `null` uses the global
+     * setting; see [com.thrym.shared.plans.PlanRestTime].
+     */
+    val restSeconds: Int? = null
 )

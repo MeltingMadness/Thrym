@@ -79,7 +79,10 @@ struct IOSPlanEditorScreen: View {
                             .thrymSecondaryText()
                     }
                 } footer: {
-                    Text("Die Reihenfolge wird im Training übernommen. Ziele werden in \(IOSWeight.label(unitSystem)) eingegeben.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Die Reihenfolge wird im Training übernommen. Ziele werden in \(IOSWeight.label(unitSystem)) eingegeben.")
+                        Text("Eine eigene Pause pro Übung startet nach jedem Arbeitssatz immer einen Countdown.")
+                    }
                 }
 
                 if let errorMessage {
@@ -241,7 +244,8 @@ struct IOSPlanEditorScreen: View {
                     targetReps: reps,
                     targetWeightKg: weightKg,
                     setTargets: row.setTargets,
-                    progression: progression
+                    progression: progression,
+                    restSeconds: row.restSeconds
                 ))
             }
         }
@@ -270,6 +274,7 @@ struct IOSPlanEditorScreen: View {
 }
 
 private struct IOSPlanExerciseRow: View {
+    @EnvironmentObject private var settings: IOSSettingsViewModel
     @Binding var row: IOSPlanExerciseDraft
     let exerciseName: String
     /// Bodyweight exercise: the weight target is the added load.
@@ -371,11 +376,54 @@ private struct IOSPlanExerciseRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!row.setTargets.isEmpty)
+
+            restMenu
         }
         .sheet(isPresented: $showingSetTargets) {
             IOSIndividualSetTargetsEditor(row: $row, unitSystem: unitSystem)
         }
         .padding(.vertical, 4)
+    }
+}
+
+private extension IOSPlanExerciseRow {
+    var defaultRestLabel: String {
+        IOSPlanRestTime.defaultLabel(
+            autoRestTimerEnabled: settings.state.autoRestTimerEnabled,
+            defaultRestSeconds: settings.state.defaultRestTimeSeconds,
+            format: settings.restTimeLabel
+        )
+    }
+
+    var restValueLabel: String {
+        row.restSeconds.map(settings.restTimeLabel) ?? defaultRestLabel
+    }
+
+    /// Always visible: "Pause … Standard (2 min)" or "Pause … 2 min 30 s".
+    var restMenu: some View {
+        Menu {
+            Picker("Pause", selection: $row.restSeconds) {
+                Text(defaultRestLabel).tag(Int?.none)
+                ForEach(IOSPlanRestTime.options, id: \.self) { seconds in
+                    Text(settings.restTimeLabel(seconds)).tag(Int?.some(seconds))
+                }
+            }
+        } label: {
+            HStack {
+                Label("Pause", systemImage: "timer")
+                Spacer()
+                Text(restValueLabel)
+                    .thrymSecondaryText()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .thrymSecondaryText()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Pause"))
+        .accessibilityValue(Text(restValueLabel))
+        .accessibilityIdentifier("plan-rest-menu")
     }
 }
 
@@ -407,7 +455,7 @@ private struct IOSExercisePickerSheet: View {
     let exercises: [ILExercise]
     let onSelect: (ILExercise) -> Void
     var body: some View {
-        IOSWorkoutExercisePicker(exercises: exercises, excludedIDs: [], onSelect: onSelect)
+        IOSWorkoutExercisePicker(exercises: exercises, excludedIDs: [], allowCreateCustom: true, onSelect: onSelect)
     }
 }
 

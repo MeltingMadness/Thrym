@@ -59,4 +59,9 @@
         <item quantity="one">%1$d · %2$s · %3$s · %4$d Wdh.</item>
         <item quantity="other">%1$d · %2$s · %3$s · %4$d Wdh.</item>
     </plurals>
+    <string name="plan_rest_label">Pause: %1$s</string>
+    <string name="plan_rest_default_countdown">Standard (%1$s)</string>
+    <string name="plan_rest_default_count_up">Standard (zählt hoch)</string>
+    <string name="plan_rest_sheet_title">Pause für diese Übung</string>
+    <string name="plan_rest_sheet_hint">Gilt nach jedem Arbeitssatz. Ein hier gesetzter Wert startet immer einen Countdown, auch ohne feste Pausendauer in den Einstellungen. Standard übernimmt die Einstellungen.</string>
 </resources>

@@ -4,6 +4,8 @@ import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.analytics.MuscleVolumeLandmarks
+import com.thrym.shared.model.MuscleGroup as SharedMuscleGroup
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -70,24 +72,18 @@ data class MuscleVolume(
 object MuscleVolumeCalculator {
 
     /**
-     * Standard-Schwellenwerte (gewichtete Sätze pro Woche), orientiert an gängigen
-     * Hypertrophie-Empfehlungen mit MEV < MAV < MRV.
+     * Standard-Schwellenwerte (gewichtete Sätze pro Woche) für jede Muskelgruppe. Die Werte und
+     * ihre Quellen stehen in `MuscleVolumeLandmarks` (:shared); die geteilte Statistik nutzt
+     * dieselben, Android und iOS bewerten also gleich.
      */
-    val DEFAULT_THRESHOLDS: Map<MuscleGroup, VolumeThresholds> = mapOf(
-        // Große Muskelgruppen
-        MuscleGroup.BRUST to VolumeThresholds(mev = 10.0, mav = 16.0, mrv = 22.0),
-        MuscleGroup.RUECKEN to VolumeThresholds(mev = 10.0, mav = 16.0, mrv = 22.0),
-        MuscleGroup.BEINE to VolumeThresholds(mev = 10.0, mav = 16.0, mrv = 22.0),
-        // Mittlere Muskelgruppen
-        MuscleGroup.SCHULTERN to VolumeThresholds(mev = 8.0, mav = 12.0, mrv = 18.0),
-        MuscleGroup.GESAESS to VolumeThresholds(mev = 8.0, mav = 12.0, mrv = 18.0),
-        // Kleine Muskelgruppen
-        MuscleGroup.BIZEPS to VolumeThresholds(mev = 6.0, mav = 10.0, mrv = 16.0),
-        MuscleGroup.TRIZEPS to VolumeThresholds(mev = 6.0, mav = 10.0, mrv = 16.0),
-        MuscleGroup.WADEN to VolumeThresholds(mev = 6.0, mav = 10.0, mrv = 16.0),
-        MuscleGroup.UNTERARME to VolumeThresholds(mev = 6.0, mav = 10.0, mrv = 16.0),
-        MuscleGroup.CORE to VolumeThresholds(mev = 6.0, mav = 10.0, mrv = 16.0)
-    )
+    val DEFAULT_THRESHOLDS: Map<MuscleGroup, VolumeThresholds> =
+        MuscleGroup.entries.associateWith(::defaultThresholdsFor)
+
+    /** Standard-Schwellenwerte von [group]; für jede Gruppe vorhanden, auch für Altwerte. */
+    fun defaultThresholdsFor(group: MuscleGroup): VolumeThresholds {
+        val landmark = MuscleVolumeLandmarks.forGroup(SharedMuscleGroup.valueOf(group.name))
+        return VolumeThresholds(mev = landmark.mev, mav = landmark.mav, mrv = landmark.mrv)
+    }
 
     /** Zählt ein Satz für das Wochenvolumen? Nur [SetType.WARMUP] ist ausgenommen. */
     fun isCountedSet(setType: SetType): Boolean = setType != SetType.WARMUP
@@ -127,7 +123,7 @@ object MuscleVolumeCalculator {
             MuscleVolume(
                 muscleGroup = group,
                 weeklySets = setsCount,
-                thresholds = thresholds[group] ?: DEFAULT_THRESHOLDS.getValue(group)
+                thresholds = thresholds[group] ?: defaultThresholdsFor(group)
             )
         }.sortedByDescending { it.weeklySets }
     }

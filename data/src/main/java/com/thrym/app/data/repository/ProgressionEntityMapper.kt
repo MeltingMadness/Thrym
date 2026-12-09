@@ -27,7 +27,8 @@ class ProgressionEntityMapper(
         supersetGroupId = row.supersetGroupId,
         target = row.target.toDomain(),
         config = row.progression.toDomain(),
-        setTargets = com.thrym.shared.plans.PlannedSets.decode(row.setTargetsJson)
+        setTargets = com.thrym.shared.plans.PlannedSets.decode(row.setTargetsJson),
+        restSeconds = row.restSeconds
     ).also(::requireStoredTargetIdentity)
 
     fun toEntity(

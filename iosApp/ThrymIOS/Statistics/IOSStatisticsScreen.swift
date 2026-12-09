@@ -11,6 +11,13 @@ struct IOSStatisticsScreen: View {
     @State private var selectedMuscleVolumeWeek: ILTrainingWeeklyMuscleVolume?
     @State private var isMuscleVolumeLoading = false
     @State private var muscleVolumeError: String?
+    @State private var rollingVolume: ILTrainingRollingVolume?
+    @State private var rollingVolumeError: String?
+    /// Plan filter of the rolling volume; deliberately not remembered across launches.
+    @State private var rollingVolumeFilter: ILRollingVolumeFilter = .all
+    /// Period and main figure of the rolling volume: a local setting, not part of the backup.
+    @AppStorage("thrym.statistics.rollingVolume.range") private var rollingVolumeRangeRaw = ILRollingVolumeRange.days30.rawValue
+    @AppStorage("thrym.statistics.rollingVolume.mode") private var rollingVolumeModeRaw = ILRollingVolumeMode.perWeek.rawValue
 
     private var weekStartsSunday: Bool {
         settings.state.weekStart.uppercased() == "SUNDAY"
@@ -51,6 +58,7 @@ struct IOSStatisticsScreen: View {
                 loadMuscleVolumeWeek(
                     selectedMuscleVolumeWeek?.weekStart ?? store.analytics?.currentWeekStart
                 )
+                loadRollingVolume()
             }
             .navigationDestination(for: Int64.self) { exerciseId in
                 IOSExerciseStatisticsScreen(exerciseId: exerciseId)
@@ -64,6 +72,10 @@ struct IOSStatisticsScreen: View {
             selectedMuscleVolumeWeek = nil
             muscleVolumeError = nil
             loadMuscleVolumeWeek(store.analytics?.currentWeekStart)
+            loadRollingVolume()
+        }
+        .onChange(of: rollingVolumeFilter) { _, _ in
+            loadRollingVolume()
         }
         .onChange(of: store.analytics?.currentWeekStart) { _, currentWeekStart in
             guard selectedMuscleVolumeWeek == nil else { return }
@@ -76,6 +88,7 @@ struct IOSStatisticsScreen: View {
             loadMuscleVolumeWeek(
                 selectedMuscleVolumeWeek?.weekStart ?? store.analytics?.currentWeekStart
             )
+            loadRollingVolume()
         }
     }
 
@@ -97,6 +110,16 @@ struct IOSStatisticsScreen: View {
                 unitSystem: unitSystem
             )
 
+            IOSRollingVolumeCard(
+                result: rollingVolume,
+                errorMessage: rollingVolumeError,
+                filter: $rollingVolumeFilter,
+                range: rollingVolumeRange,
+                mode: rollingVolumeMode,
+                unitSystem: unitSystem,
+                onRetry: loadRollingVolume
+            )
+
             ThrymWeeklyMuscleVolumeCard(
                 title: String(localized: "Muskelvolumen"),
                 subtitle: weekly.map { $0.weekStart == $0.currentWeekStart
@@ -106,7 +129,7 @@ struct IOSStatisticsScreen: View {
                 rows: (weekly?.volumes ?? analytics.muscleVolumes).map { volume in
                     ThrymWeeklyMuscleVolume(
                         id: volume.id,
-                        title: ilMuscleDisplayName(volume.muscleGroup),
+                        title: ILMuscleGroups.displayName(volume.muscleGroup),
                         weeklySets: volume.weeklySets,
                         minimumSets: volume.mev,
                         targetSets: volume.mav,
@@ -187,6 +210,35 @@ struct IOSStatisticsScreen: View {
             muscleVolumeError = store.weeklyMuscleVolumeError ?? String(localized: "Wochenvolumen konnte nicht geladen werden.")
         }
         isMuscleVolumeLoading = false
+    }
+
+    private var rollingVolumeRange: Binding<ILRollingVolumeRange> {
+        Binding(
+            get: { ILRollingVolumeRange(rawValue: rollingVolumeRangeRaw) ?? .days30 },
+            set: { rollingVolumeRangeRaw = $0.rawValue }
+        )
+    }
+
+    private var rollingVolumeMode: Binding<ILRollingVolumeMode> {
+        Binding(
+            get: { ILRollingVolumeMode(rawValue: rollingVolumeModeRaw) ?? .perWeek },
+            set: { rollingVolumeModeRaw = $0.rawValue }
+        )
+    }
+
+    /// Asks shared for every window of the current plan filter. A plan that is no longer
+    /// offered (deleted, no finished workout) falls back to all plans instead of an empty card.
+    private func loadRollingVolume() {
+        var result = store.rollingVolume(filter: rollingVolumeFilter)
+        if let current = result, rollingVolumeFilter != .all,
+           !current.planOptions.contains(where: { $0.filter == rollingVolumeFilter }) {
+            result = store.rollingVolume(filter: .all)
+            rollingVolumeFilter = .all
+        }
+        rollingVolume = result
+        rollingVolumeError = result == nil
+            ? store.rollingVolumeError ?? String(localized: "Das rollierende Volumen konnte nicht berechnet werden.")
+            : nil
     }
 
     private func filteredExercises(_ analytics: ILTrainingAnalytics) -> [ILExerciseAnalytics] {

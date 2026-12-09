@@ -20,6 +20,9 @@ class FakeExerciseRepository : ExerciseRepository {
     /** When set, [deleteCustomExercise] throws this failure instead of deleting/archiving. */
     var deleteErrorToThrow: Throwable? = null
 
+    /** When set, [addCustomExercise] throws this failure instead of adding. */
+    var addErrorToThrow: Throwable? = null
+
     /**
      * Exercise-IDs, die als referenziert gelten. Real zaehlt die Datenbank
      * plan_exercises, workout_sets, personal_records, progression_suggestions
@@ -61,6 +64,7 @@ class FakeExerciseRepository : ExerciseRepository {
     }
 
     override suspend fun addCustomExercise(exercise: Exercise): Long {
+        addErrorToThrow?.let { throw it }
         val id = nextId++
         exercises.value = exercises.value + exercise.copy(id = id, isCustom = true, isArchived = false)
         return id

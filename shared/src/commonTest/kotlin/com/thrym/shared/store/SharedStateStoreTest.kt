@@ -12,13 +12,13 @@ import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.DROP_SET_TYPE
 import com.thrym.shared.backup.NORMAL_SET_TYPE
+import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -232,7 +232,8 @@ class SharedStateStoreTest {
             expectedSnapshot,
             SharedStateStore.decodeAndUpgradeForPreview(savedRecovery.serialized),
         )
-        assertEquals(listOf(42L), store.snapshot().exercises.map { it.id })
+        // The backup's exercise, then the built-ins the import appends (BuiltInCatalogUpgrades).
+        assertEquals(listOf(42L, 43L, 44L), store.snapshot().exercises.map { it.id })
     }
 
     @Test
@@ -281,8 +282,9 @@ class SharedStateStoreTest {
             expectedCurrent = store.snapshot(),
         ) { restoreRecovery = it }
 
-        assertEquals(imported, restoreRecovery?.payload)
-        assertEquals(original, store.snapshot())
+        // Import and restore both append the built-ins a graph lacks (BuiltInCatalogUpgrades).
+        assertEquals(BuiltInCatalogUpgrades.upgradeImported(imported), restoreRecovery?.payload)
+        assertEquals(BuiltInCatalogUpgrades.upgradeImported(original), store.snapshot())
     }
 
     @Test
@@ -643,7 +645,7 @@ class SharedStateStoreTest {
     }
 
     @Test
-    fun importKeepsPayloadExerciseCatalogExact() = runTest {
+    fun importKeepsPayloadExercisesAndOnlyAppendsNewerBuiltIns() = runTest {
         val store = newStore(MemoryPersistence())
         val imported = store.snapshot().copy(
             exercises = listOf(exercise.copy(id = 42L, name = "Imported")),
@@ -655,8 +657,13 @@ class SharedStateStoreTest {
 
         val result = store.importJson(importedJson)
 
-        assertEquals(listOf(42L), result.exercises.map { it.id })
-        assertNotEquals(exercise.id, result.exercises.single().id)
+        // Local seed rows do not come back; only the built-ins of later catalog versions follow.
+        assertEquals(listOf(42L, 43L, 44L), result.exercises.map { it.id })
+        assertEquals(
+            listOf("Imported", "Antirotations-Kabelzug (einarmig)", "Pallof Press"),
+            result.exercises.map { it.name },
+        )
+        assertTrue(result.exercises.none { it.id == exercise.id })
     }
 
     @Test
@@ -708,6 +715,54 @@ class SharedStateStoreTest {
         assertEquals(expected, store.snapshot().planExercises.single().setTargets)
         assertEquals(slots, store.snapshot().workoutPlanTargets.single().setTargets, "Snapshots remain immutable")
         assertEquals(store.snapshot(), newStore(MemoryPersistence(persistence.value)).snapshot())
+    }
+
+    @Test
+    fun planRestTimeIsSavedSnapshottedAndSurvivesReloadAndApply() = runTest {
+        val persistence = MemoryPersistence()
+        val store = newStore(persistence)
+        val second = store.saveExercise(exercise.copy(id = 0L, name = "Rows", isCustom = true))
+        val planId = store.saveTrainingPlan(BackupTrainingPlan(0, "Push", 0), listOf(
+            BackupPlanExercise(0, 0, exercise.id, 0, supersetGroupId = 1, targetSets = 2, targetReps = 8, targetWeightKg = 60.0, restSeconds = 150),
+            BackupPlanExercise(0, 0, second, 1, supersetGroupId = 1, targetSets = 2, targetReps = 8, targetWeightKg = 40.0)))
+        assertEquals(listOf(150, null), store.snapshot().planExercises.map { it.restSeconds })
+
+        // Each superset member keeps its own value in the frozen snapshot.
+        val sessionId = store.startWorkout("Push", planId)
+        assertEquals(listOf(150, null), store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }.map { it.restSeconds })
+
+        // Changing the plan later does not change the running workout.
+        val plan = store.snapshot().trainingPlans.single()
+        store.saveTrainingPlan(plan, store.snapshot().planExercises.sortedBy { it.orderIndex }.map { it.copy(restSeconds = 60) })
+        assertEquals(listOf(150, null), store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }.map { it.restSeconds })
+
+        // Applying performed sets rewrites the targets but keeps the plan's current rest time
+        // (60), not the snapshot's (150). A rest change after the start does not block applying.
+        val target = store.snapshot().workoutPlanTargets.single { it.orderIndex == 0 }
+        store.saveTrainingPlan(plan, store.snapshot().planExercises.sortedBy { it.orderIndex }.mapIndexed { index, row ->
+            row.copy(restSeconds = if (index == 0) 60 else null)
+        })
+        store.addSet(BackupWorkoutSet(0, sessionId, exercise.id, 1, 10, 60.0, setType = "NORMAL", completedAt = 1000, planTargetSnapshotId = target.id))
+        store.finishWorkout(sessionId)
+        store.applyPerformedSetTargets(sessionId)
+        val applied = store.snapshot().planExercises.single { it.orderIndex == 0 }
+        assertEquals(10, applied.setTargets.first().reps)
+        assertEquals(60, applied.restSeconds)
+        assertEquals(listOf(150, null), store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }.map { it.restSeconds })
+
+        assertEquals(store.snapshot(), newStore(MemoryPersistence(persistence.value)).snapshot())
+    }
+
+    @Test
+    fun planRestTimeOutsideTheEditorRangeIsRejected() = runTest {
+        val store = newStore(MemoryPersistence())
+        listOf(0, 10, 601).forEach { seconds ->
+            assertFailsWith<IllegalArgumentException>("rest $seconds") {
+                store.saveTrainingPlan(BackupTrainingPlan(0, "Push", 0), listOf(
+                    BackupPlanExercise(0, 0, exercise.id, 0, targetSets = 3, targetReps = 8, targetWeightKg = 60.0, restSeconds = seconds)))
+            }
+        }
+        assertTrue(store.snapshot().trainingPlans.isEmpty())
     }
 
     @Test
@@ -931,7 +986,10 @@ class SharedStateStoreTest {
         assertEquals(102.0, e1rm.getValue(exercise.id).value, 1e-9)
         assertEquals(110.0, e1rm.getValue(second.id).value)
         assertEquals(1_000L, e1rm.getValue(second.id).achievedAt)
-        assertEquals(SharedStateStore.decodeAndUpgradeForPreview(backup), store.snapshot())
+        assertEquals(
+            BuiltInCatalogUpgrades.upgradeImported(SharedStateStore.decodeAndUpgradeForPreview(backup)),
+            store.snapshot(),
+        )
     }
 
     /**

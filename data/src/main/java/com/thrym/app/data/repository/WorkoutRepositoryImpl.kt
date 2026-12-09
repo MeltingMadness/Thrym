@@ -131,7 +131,8 @@ class WorkoutRepositoryImpl(
                                     weightKg = planExercise.targetWeightKg
                                 ),
                                 progression = planExercise.progression,
-                                setTargetsJson = planExercise.setTargetsJson
+                                setTargetsJson = planExercise.setTargetsJson,
+                                restSeconds = planExercise.restSeconds
                             )
                         }
                     val insertedIds = progressionDao.insertTargets(targets)

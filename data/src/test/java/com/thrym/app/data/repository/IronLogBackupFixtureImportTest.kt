@@ -33,7 +33,9 @@ import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.repository.BackupContentCounts
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.util.BuildInfo
+import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
@@ -113,7 +115,16 @@ class IronLogBackupFixtureImportTest {
             // Built-in rows keep the German canonical names Thrym seeds with the same ids,
             // so display-time translation keyed on those names applies to imported data.
             val builtIns = db.exercises.filterNot { it.isCustom }
-            assertEquals(seededCatalog.map { it.id to it.name }, builtIns.map { it.id to it.name })
+            assertEquals(
+                seededCatalog.take(IRONLOG_BUILT_IN_COUNT).map { it.id to it.name },
+                builtIns.take(IRONLOG_BUILT_IN_COUNT).map { it.id to it.name }
+            )
+            // Built-ins added after IronLog follow the highest fixture id (82), see
+            // BuiltInCatalogUpgrades.
+            assertEquals(
+                catalogAdditions().map { it.id to it.name },
+                builtIns.drop(IRONLOG_BUILT_IN_COUNT).map { it.id to it.name }
+            )
             assertEquals("Bankdrücken (Langhantel)", builtIns.first().name)
             val custom = db.exercises.filter { it.isCustom }
             assertEquals(
@@ -123,7 +134,16 @@ class IronLogBackupFixtureImportTest {
             assertEquals(listOf(false, false, true), custom.map { it.isArchived })
             assertEquals("Griff „neutral“ – 45° Winkel; Ellbogen nah am Körper", custom.first().notes)
             // Persisted codes are German enum constant names and must still resolve 1:1.
-            assertEquals(MuscleGroup.entries.map { it.name }.toSet(), db.exercises.map { it.primaryMuscleGroup }.toSet())
+            val muscleCodes = MuscleGroup.entries.map { it.name }.toSet()
+            assertEquals(muscleCodes - "QUADRIZEPS" - "BEINBIZEPS", payload.exercises.map { it.primaryMuscleGroup }.toSet())
+            assertTrue(db.exercises.all { it.primaryMuscleGroup in muscleCodes })
+            // The import moves the built-in leg exercises from BEINE to QUADRIZEPS/BEINBIZEPS
+            // (catalog version 3) like a fresh install has them; the custom leg press keeps BEINE.
+            assertEquals(
+                ExerciseSeedData.getAll().map { Triple(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups) },
+                builtIns.map { Triple(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups) }
+            )
+            assertEquals("BEINE", custom.single { it.name == "Beinpresse 45° (Studio Süd)" }.primaryMuscleGroup)
             assertEquals(ExerciseCategory.entries.map { it.name }.toSet(), db.exercises.map { it.category }.toSet())
 
             assertEquals(listOf(false, false, false, true, null, false, null), db.sessions.map { it.isDeload })
@@ -188,10 +208,18 @@ class IronLogBackupFixtureImportTest {
 
             val exported = decode(requireNotNull(db.written))
             assertEquals("9.9.9", exported.appVersion)
+            // A re-export carries the app's current schema; the graph itself is unchanged.
+            assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, exported.schemaVersion)
             assertEquals(
                 original.copy(
+                    schemaVersion = exported.schemaVersion,
                     appVersion = exported.appVersion,
                     exportedAtEpochMillis = exported.exportedAtEpochMillis,
+                    // The built-ins come back as the current catalog defines them: the leg
+                    // exercises with QUADRIZEPS/BEINBIZEPS instead of BEINE.
+                    exercises = original.exercises.map { row ->
+                        if (row.isCustom) row else row.withSeedGroups()
+                    } + catalogAdditions(),
                     planExercises = original.planExercises.map { it.copy(progression = it.progression.forCurrentPlan()) }
                 ),
                 exported
@@ -205,6 +233,24 @@ class IronLogBackupFixtureImportTest {
 
     private fun decode(bytes: ByteArray): BackupPayloadV1 =
         json.decodeFromString(BackupPayloadV1.serializer(), bytes.decodeToString())
+
+    private fun BackupExercise.withSeedGroups(): BackupExercise {
+        val seed = ExerciseSeedData.getAll().single { it.name == name }
+        return copy(primaryMuscleGroup = seed.primaryMuscleGroup, secondaryMuscleGroups = seed.secondaryMuscleGroups)
+    }
+
+    /** Seeded built-ins newer than IronLog, as an import appends them after the fixture ids. */
+    private fun catalogAdditions(): List<BackupExercise> =
+        ExerciseSeedData.getAll().drop(IRONLOG_BUILT_IN_COUNT).mapIndexed { index, exercise ->
+            BackupExercise(
+                id = 83L + index,
+                name = exercise.name,
+                primaryMuscleGroup = exercise.primaryMuscleGroup,
+                secondaryMuscleGroups = exercise.secondaryMuscleGroups,
+                category = exercise.category,
+                isCustom = false
+            )
+        }
 
     /**
      * In-memory Room stand-in: every DAO call the backup repository makes reads or replaces one
@@ -329,6 +375,9 @@ class IronLogBackupFixtureImportTest {
     private companion object {
         const val ANDROID_EXPORT = "ironlog-android-export.json"
         const val IOS_EXPORT = "ironlog-ios-export.json"
+
+        /** Built-in exercises IronLog shipped and the fixtures contain (ids 1 to 79). */
+        const val IRONLOG_BUILT_IN_COUNT = 79
         const val ANDROID_SHA256 = "51aad8e8cbab084d117c74ff54dbf17d2a43a78d22ed7752aaa95b45af1c4005"
         const val IOS_SHA256 = "e6a002112d9333d27622e74941faff00b2f2a2a6ff2dabeb9d22722f99ada36f"
         val URI = mockk<Uri>()

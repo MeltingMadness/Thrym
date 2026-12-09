@@ -33,6 +33,8 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
     implementation(project(":data"))
+    // ExercisePickerSheet, to assign an exercise in the import from other apps.
+    implementation(project(":feature:workout"))
 
     val composeBom = platform(libs.compose.bom)
     implementation(composeBom)

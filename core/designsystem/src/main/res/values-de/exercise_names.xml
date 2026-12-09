@@ -80,4 +80,6 @@
     <string name="exercise_builtin_standing_calf_raise_machine">Wadenheben stehend (Maschine)</string>
     <string name="exercise_builtin_seated_calf_raise">Wadenheben sitzend</string>
     <string name="exercise_builtin_leg_press_calf_raise">Wadenheben an der Beinpresse</string>
+    <string name="exercise_builtin_single_arm_anti_rotation_cable_pull">Antirotations-Kabelzug (einarmig)</string>
+    <string name="exercise_builtin_pallof_press">Pallof Press</string>
 </resources>

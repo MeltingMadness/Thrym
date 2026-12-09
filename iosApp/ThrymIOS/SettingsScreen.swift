@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SettingsScreen: View {
     @EnvironmentObject private var viewModel: IOSSettingsViewModel
+    @StateObject private var foreignImport = IOSForeignImportViewModel()
 
     var body: some View {
         NavigationStack {
@@ -168,6 +169,10 @@ struct SettingsScreen: View {
                         )
                         .font(.geist(.footnote))
                         .thrymSecondaryText()
+
+                        Text("Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter.")
+                            .font(.geist(.footnote))
+                            .thrymSecondaryText()
                     }
 
                     Section("Hantel und Platten") {
@@ -238,6 +243,33 @@ struct SettingsScreen: View {
 
                         Button("Backup importieren") {
                             viewModel.isImportingBackup = true
+                        }
+
+                        // Its own presentations hang off this row: a second fileImporter or alert
+                        // on the Form would replace the backup ones.
+                        VStack(alignment: .leading, spacing: 4) {
+                            Button("Aus anderer App importieren") {
+                                foreignImport.isPickingFile = true
+                            }
+                            .disabled(viewModel.isBusy || foreignImport.isBusy)
+                            .accessibilityIdentifier("foreignImportEntry")
+                            Text("Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings und ersetzt nichts.")
+                                .font(.geist(.footnote))
+                                .thrymSecondaryText()
+                        }
+                        .fileImporter(
+                            isPresented: $foreignImport.isPickingFile,
+                            allowedContentTypes: [.commaSeparatedText, .plainText, .text, .json],
+                            allowsMultipleSelection: false
+                        ) { result in
+                            foreignImport.prepare(from: result)
+                        }
+                        .alert(item: $foreignImport.alert) { alert in
+                            Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text("OK")))
+                        }
+                        .onAppear {
+                            let settings = viewModel
+                            foreignImport.onImported = { settings.refreshRecoveryBackup() }
                         }
 
                         Button("Lokale Trainingsdaten zurücksetzen", role: .destructive) {
@@ -318,7 +350,7 @@ struct SettingsScreen: View {
             .thrymScreenBackground()
             .navigationTitle("Einstellungen")
             .overlay {
-                if viewModel.isBusy {
+                if viewModel.isBusy || (foreignImport.isBusy && !foreignImport.isShowingReview) {
                     ProgressView("Bitte warten …")
                         .padding(20)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -350,6 +382,14 @@ struct SettingsScreen: View {
         }
         .sheet(item: $viewModel.shareItem) { item in
             ShareSheet(items: [item.url])
+        }
+        // The review sits outside the lazy Form: presented from a Form row, it lost its state
+        // (scroll position, open dialog, picker) whenever it presented something itself.
+        .background {
+            Color.clear
+                .sheet(isPresented: $foreignImport.isShowingReview, onDismiss: foreignImport.reviewDismissed) {
+                    IOSForeignImportReviewScreen(viewModel: foreignImport)
+                }
         }
         .alert(item: $viewModel.activeAlert) { alert in
             Alert(

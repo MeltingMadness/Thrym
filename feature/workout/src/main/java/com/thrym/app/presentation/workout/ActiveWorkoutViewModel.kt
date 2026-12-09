@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.shared.plans.PlanRestTime
 import com.thrym.app.presentation.common.toSharedWeekStart
 import com.thrym.app.presentation.common.toSharedUnit
 import com.thrym.shared.gamification.SessionCelebration
@@ -653,7 +654,9 @@ class ActiveWorkoutViewModel(
                         emitImprovedRecords(exerciseId, setsBefore)
                     }
                     // A zero duration selects the elapsed-time display. Count only NORMAL sets
-                    // against the deload-adjusted target for this exact planned row.
+                    // against the deload-adjusted target for this exact planned row. A rest time
+                    // stored in the plan always counts down, also with the global switch off;
+                    // every superset member keeps its own value.
                     val plannedTarget = (key as? WorkoutExerciseKey.Planned)?.let { planned ->
                         planTargets.value.orEmpty().find { it.id == planned.snapshotId }
                     }
@@ -670,7 +673,11 @@ class ActiveWorkoutViewModel(
                             currentTimers + (
                                 key to RestTimerUi(
                                     startTime = completedAtInstant,
-                                    durationSeconds = if (prefs.autoRestTimerEnabled) prefs.defaultRestTimeSeconds else 0
+                                    durationSeconds = PlanRestTime.resolve(
+                                        planRestSeconds = plannedTarget?.restSeconds,
+                                        autoRestTimerEnabled = prefs.autoRestTimerEnabled,
+                                        defaultRestSeconds = prefs.defaultRestTimeSeconds
+                                    )
                                 )
                             )
                         }

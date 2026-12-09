@@ -124,6 +124,19 @@ class AppPreferencesDataStoreTest {
     }
 
     @Test
+    fun `rolling volume view persists and null removes it`() = runTest {
+        val repository = AppPreferencesRepositoryImpl(createContextWithTempDataStore())
+
+        assertEquals(null, repository.readRollingVolumeView())
+
+        repository.writeRollingVolumeView("DAYS_90|CHANGE")
+        assertEquals("DAYS_90|CHANGE", repository.readRollingVolumeView())
+
+        repository.writeRollingVolumeView(null)
+        assertEquals(null, repository.readRollingVolumeView())
+    }
+
+    @Test
     fun `workout exercise order persists one entry and null removes it`() = runTest {
         val repository = AppPreferencesRepositoryImpl(createContextWithTempDataStore())
 

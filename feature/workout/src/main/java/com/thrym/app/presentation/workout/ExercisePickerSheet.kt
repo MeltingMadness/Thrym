@@ -3,7 +3,10 @@ package com.thrym.app.presentation.workout
 import com.thrym.feature.workout.R as UxR
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,11 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -38,13 +37,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -52,12 +52,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.accentText
 import com.thrym.app.domain.model.Exercise
-import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.presentation.common.ExerciseEditorDialog
+import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.currentLocale
@@ -78,11 +79,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 private data class ExerciseCreateState(
-    val name: String = "",
-    val primaryMuscleGroup: MuscleGroup = MuscleGroup.BRUST,
-    val secondaryMuscleGroups: Set<MuscleGroup> = emptySet(),
-    val category: ExerciseCategory = ExerciseCategory.LANGHANTEL,
-    val notes: String = "",
+    val form: ExerciseForm = ExerciseForm(),
     // A failed creation is shown inside the dialog: the screen behind the modal sheet would hide it.
     val errorMessage: String? = null,
     val isSaving: Boolean = false
@@ -95,6 +92,7 @@ fun ExercisePickerSheet(
     onExerciseSelected: (Exercise) -> Unit,
     allowCreateCustomExercise: Boolean = false,
     onCreationError: ((String) -> Unit)? = null,
+    singleSelection: Boolean = false,
     exerciseRepository: ExerciseRepository = koinInject(),
     workoutRepository: WorkoutRepository = koinInject()
 ) {
@@ -106,6 +104,25 @@ fun ExercisePickerSheet(
     var selectedGroup by remember { mutableStateOf<MuscleGroup?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var createState by remember { mutableStateOf(ExerciseCreateState()) }
+    val openCreateDialog: (String) -> Unit = { name ->
+        createState = ExerciseCreateState(form = ExerciseForm.new(name))
+        showCreateDialog = true
+    }
+
+    // With singleSelection a tap picks the exercise and closes the sheet (e.g. to assign one
+    // exercise); otherwise taps collect a multi-selection that the button adds in one go.
+    val toggle: (Exercise) -> Unit = { exercise ->
+        if (singleSelection) {
+            onExerciseSelected(exercise)
+            onDismiss()
+        } else {
+            selectedExercises = if (selectedExercises.any { it.id == exercise.id }) {
+                selectedExercises.filterNot { it.id == exercise.id }
+            } else {
+                selectedExercises + exercise
+            }
+        }
+    }
 
     val strings = rememberUiStrings()
     val locale = currentLocale()
@@ -171,26 +188,6 @@ fun ExercisePickerSheet(
                 singleLine = true
             )
 
-            if (allowCreateCustomExercise) {
-                TextButton(
-                    onClick = {
-                        createState = ExerciseCreateState()
-                        showCreateDialog = true
-                    },
-                    modifier = Modifier.padding(horizontal = dims.spacingMd),
-                    colors = ThrymInteractiveColors.textButton()
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = stringResource(id = R.string.workout_picker_create_custom)
-                    )
-                    Text(
-                        text = stringResource(id = R.string.workout_picker_create_custom),
-                        modifier = Modifier.padding(start = dims.spacingXs)
-                    )
-                }
-            }
-
             Row(
                 modifier = Modifier
                     .horizontalScroll(rememberScrollState())
@@ -203,7 +200,7 @@ fun ExercisePickerSheet(
                     label = { Text(stringResource(id = R.string.common_all)) },
                     colors = ThrymInteractiveColors.filterChip()
                 )
-                MuscleGroup.entries.forEach { group ->
+                MuscleGroup.selectable.forEach { group ->
                     FilterChip(
                         selected = selectedGroup == group,
                         onClick = { selectedGroup = group },
@@ -213,76 +210,89 @@ fun ExercisePickerSheet(
                 }
             }
 
-            Row(Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(UxR.string.workout_picker_selected_count, selectedExercises.size), color = MaterialTheme.accentText)
-                TextButton(onClick = { selectedExercises = emptyList() }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.workout_picker_clear_selection)) }
+            if (!singleSelection) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(UxR.string.workout_picker_selected_count, selectedExercises.size), color = MaterialTheme.accentText)
+                    TextButton(onClick = { selectedExercises = emptyList() }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.workout_picker_clear_selection)) }
+                }
             }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(horizontal = dims.spacingMd, vertical = dims.spacingXs),
                 verticalArrangement = Arrangement.spacedBy(dims.spacingXs)
             ) {
+                if (allowCreateCustomExercise) {
+                    // Always on top and as tall as an exercise row, so it reads as a target and
+                    // not as a side link: a missing exercise is noticed right here.
+                    item(key = "create_custom") {
+                        CreateCustomExerciseRow(onClick = { openCreateDialog("") })
+                    }
+                }
                 if (searchQuery.isBlank() && selectedGroup == null) {
                     if (recentExercises.isNotEmpty()) {
                         item(key = "recent_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_recent)) }
                         items(recentExercises, key = { "recent_${it.id}" }) { exercise ->
-                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) {
-                                selectedExercises = if (selectedExercises.any { it.id == exercise.id }) selectedExercises.filterNot { it.id == exercise.id } else selectedExercises + exercise
-                            }
+                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
                         }
                     }
                     item(key = "all_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_all)) }
                 }
                 items(exercises, key = { "all_${it.id}" }) { exercise ->
-                    PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) {
-                        selectedExercises = if (selectedExercises.any { it.id == exercise.id }) selectedExercises.filterNot { it.id == exercise.id } else selectedExercises + exercise
+                    PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
+                }
+                val searchTerm = searchQuery.trim()
+                if (exercises.isEmpty() && searchTerm.isNotEmpty()) {
+                    item(key = "no_results") {
+                        PickerNoResults(
+                            searchTerm = searchTerm,
+                            onCreate = if (allowCreateCustomExercise) {
+                                { openCreateDialog(searchTerm) }
+                            } else {
+                                null
+                            }
+                        )
                     }
                 }
             }
-            androidx.compose.material3.Button(
-                onClick = { selectedExercises.forEach(onExerciseSelected); onDismiss() },
-                enabled = selectedExercises.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd)
-            ) { Text(pluralStringResource(UxR.plurals.workout_picker_add_selected, selectedExercises.size, selectedExercises.size)) }
+            if (!singleSelection) {
+                androidx.compose.material3.Button(
+                    onClick = { selectedExercises.forEach(onExerciseSelected); onDismiss() },
+                    enabled = selectedExercises.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd)
+                ) { Text(pluralStringResource(UxR.plurals.workout_picker_add_selected, selectedExercises.size, selectedExercises.size)) }
+            }
         }
     }
 
     if (showCreateDialog) {
-        CreateExerciseDialog(
-            state = createState,
-            onStateChange = { createState = it },
+        ExerciseEditorDialog(
+            form = createState.form,
+            onFormChange = { form ->
+                // A new name may well be free: the old error no longer applies.
+                createState = createState.copy(
+                    form = form,
+                    errorMessage = createState.errorMessage.takeIf { form.name == createState.form.name }
+                )
+            },
             // While a save runs the dialog stays open: its result belongs to this dialog, and a
             // reopened one must not get the late error or lose its own double-tap guard.
             onDismiss = { if (!createState.isSaving) showCreateDialog = false },
+            errorMessage = createState.errorMessage,
+            isSaving = createState.isSaving,
             onConfirm = {
                 // The name check runs in the repository, so a second tap while the first insert is
                 // still running could create the same exercise twice.
-                if (createState.isSaving) return@CreateExerciseDialog
-                val request = createState
-                createState = request.copy(isSaving = true, errorMessage = null)
+                if (createState.isSaving || !createState.form.canSave) return@ExerciseEditorDialog
+                val request = createState.form.toCustomExercise()
+                createState = createState.copy(isSaving = true, errorMessage = null)
                 scope.launch {
                     runCatching {
-                        val exerciseId = exerciseRepository.addCustomExercise(
-                            Exercise(
-                                name = request.name,
-                                primaryMuscleGroup = request.primaryMuscleGroup,
-                                secondaryMuscleGroups = request.secondaryMuscleGroups.toList(),
-                                category = request.category,
-                                isCustom = true,
-                                notes = request.notes
-                            )
-                        )
-                        exerciseRepository.getExerciseById(exerciseId) ?: Exercise(
-                            id = exerciseId,
-                            name = request.name.trim(),
-                            primaryMuscleGroup = request.primaryMuscleGroup,
-                            secondaryMuscleGroups = request.secondaryMuscleGroups.toList(),
-                            category = request.category,
-                            isCustom = true,
-                            notes = request.notes.trim()
-                        )
+                        val exerciseId = exerciseRepository.addCustomExercise(request)
+                        exerciseRepository.getExerciseById(exerciseId) ?: request.copy(id = exerciseId)
                     }.onSuccess { exercise ->
                         showCreateDialog = false
+                        // Only ticked, not added yet: the picker is a multi-selection and the
+                        // button below still adds everything chosen in one go.
                         selectedExercises = selectedExercises + exercise
                     }.onFailure { throwable ->
                         if (throwable is CancellationException) throw throwable
@@ -315,8 +325,71 @@ private fun PickerSectionTitle(title: String) {
     Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
 }
 
+/**
+ * "Create custom exercise" as the first row of the list: same card and height as an exercise
+ * row, with a plus in an accent circle instead of the checkbox.
+ */
 @Composable
-private fun PickerExerciseRow(exercise: Exercise, selected: Boolean, onClick: () -> Unit) {
+private fun CreateCustomExerciseRow(onClick: () -> Unit) {
+    ThrymSurfaceCard(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).semantics { role = Role.Button },
+        tone = ThrymSurfaceTone.ACCENT,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+    ) {
+        ListItem(
+            leadingContent = {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                }
+            },
+            headlineContent = {
+                Text(
+                    stringResource(R.string.workout_picker_create_custom),
+                    color = MaterialTheme.accentText,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            supportingContent = { Text(stringResource(R.string.exercise_create_custom_hint)) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+    }
+}
+
+/** A search without hits; offers to create the exercise under the name just typed. */
+@Composable
+private fun PickerNoResults(searchTerm: String, onCreate: (() -> Unit)?) {
+    val dims = thrymDimens
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = dims.spacingMd),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(dims.spacingSm)
+    ) {
+        Text(
+            stringResource(R.string.exercises_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (onCreate != null) {
+            androidx.compose.material3.Button(onClick = onCreate) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Text(
+                    stringResource(R.string.exercise_create_from_search, searchTerm),
+                    modifier = Modifier.padding(start = dims.spacingXs),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerExerciseRow(exercise: Exercise, selected: Boolean, showCheckbox: Boolean = true, onClick: () -> Unit) {
     ThrymSurfaceCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).semantics { role = Role.Button },
         tone = ThrymSurfaceTone.ACCENT,
@@ -324,174 +397,13 @@ private fun PickerExerciseRow(exercise: Exercise, selected: Boolean, onClick: ()
     ) {
         ListItem(
             headlineContent = { Text(exercise.localizedName()) },
-            trailingContent = { androidx.compose.material3.Checkbox(checked = selected, onCheckedChange = null) },
+            trailingContent = if (showCheckbox) {
+                { androidx.compose.material3.Checkbox(checked = selected, onCheckedChange = null) }
+            } else {
+                null
+            },
             supportingContent = { Text(stringResource(UxR.string.workout_picker_exercise_details, exercise.primaryMuscleGroup.label(), exercise.category.label())) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CreateExerciseDialog(
-    state: ExerciseCreateState,
-    onStateChange: (ExerciseCreateState) -> Unit,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    val dims = thrymDimens
-    var groupExpanded by remember { mutableStateOf(false) }
-    var categoryExpanded by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        title = { Text(stringResource(id = R.string.exercises_new_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(dims.spacingSm)) {
-                com.thrym.app.presentation.common.ThrymTextField(
-                    value = state.name,
-                    onValueChange = { onStateChange(state.copy(name = it, errorMessage = null)) },
-                    label = { Text(stringResource(id = R.string.exercises_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                state.errorMessage?.let { message ->
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
-
-                Box {
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = state.primaryMuscleGroup.label(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(id = R.string.exercises_muscle_group_label)) },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { groupExpanded = true }
-                    )
-                    DropdownMenu(
-                        expanded = groupExpanded,
-                        onDismissRequest = { groupExpanded = false }
-                    ) {
-                        MuscleGroup.entries.forEach { group ->
-                            DropdownMenuItem(
-                                text = { Text(group.label()) },
-                                onClick = {
-                                    onStateChange(
-                                        state.copy(
-                                            primaryMuscleGroup = group,
-                                            secondaryMuscleGroups = state.secondaryMuscleGroups - group
-                                        )
-                                    )
-                                    groupExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
-                    Text(
-                        text = stringResource(id = R.string.exercises_secondary_muscle_groups_label)
-                    )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
-                    ) {
-                        MuscleGroup.entries
-                            .filter { it != state.primaryMuscleGroup }
-                            .forEach { group ->
-                                val selected = group in state.secondaryMuscleGroups
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = {
-                                        val next = when {
-                                            selected -> state.secondaryMuscleGroups - group
-                                            state.secondaryMuscleGroups.size < 3 -> state.secondaryMuscleGroups + group
-                                            else -> state.secondaryMuscleGroups
-                                        }
-                                        onStateChange(state.copy(secondaryMuscleGroups = next))
-                                    },
-                                    label = { Text(group.label()) },
-                                    colors = ThrymInteractiveColors.filterChip()
-                                )
-                            }
-                    }
-                    Text(
-                        text = stringResource(id = R.string.exercises_secondary_muscle_groups_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Box {
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = state.category.label(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(id = R.string.exercises_category_label)) },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { categoryExpanded = true }
-                    )
-                    DropdownMenu(
-                        expanded = categoryExpanded,
-                        onDismissRequest = { categoryExpanded = false }
-                    ) {
-                        ExerciseCategory.entries.forEach { category ->
-                            DropdownMenuItem(
-                                text = { Text(category.label()) },
-                                onClick = {
-                                    onStateChange(state.copy(category = category))
-                                    categoryExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                com.thrym.app.presentation.common.ThrymTextField(
-                    value = state.notes,
-                    onValueChange = { onStateChange(state.copy(notes = it)) },
-                    label = { Text(stringResource(id = R.string.exercises_notes_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 2,
-                    maxLines = 4
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = state.name.isNotBlank() && !state.isSaving,
-                colors = ThrymInteractiveColors.textButton()
-            ) {
-                Text(stringResource(id = R.string.common_create))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isSaving, colors = ThrymInteractiveColors.textButton()) {
-                Text(stringResource(id = R.string.common_cancel))
-            }
-        }
-    )
-}
-
