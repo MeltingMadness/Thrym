@@ -1,0 +1,79 @@
+# Import aus anderen Apps
+
+Trainings aus Liftin, Alpha Progression und Boostcamp sollen sich in Thrym übernehmen lassen. **Stand:** Es gibt nur den ersten Teil, das Erkennen des Formats und das Einlesen in ein gemeinsames Zwischenmodell, in `:shared` (`com.thrym.shared.importing`). Die Zuordnung zu Thrym-Übungen, das Speichern und die Oberfläche fehlen noch; in der App ist der Import nicht sichtbar.
+
+## Ablauf
+
+`ForeignImport.parse(bytes, timeZone)` erkennt das Format und liest die Trainings. Das Ergebnis ist entweder `ForeignImportResult.Success` mit einem `ParsedForeignImport` (Format, Trainings, Warnungen) oder `ForeignImportResult.Failure` mit einem `ForeignImportFailure`.
+
+1. **Text:** `ImportTextDecoder` entfernt ein BOM (UTF-8, UTF-16 LE/BE) und liest ohne BOM als UTF-8. Ist das kein gültiges UTF-8, liest er als Windows-1252, wie Tabellenprogramme unter Windows CSV speichern.
+2. **Format:** `ForeignImportDetector` entscheidet nur am Inhalt, nicht an Dateiname oder MIME-Typ:
+   - Liftin: Die erste Zeile ist eine Kopfzeile mit `Date`, `Exercise`, `Weight` und `Reps/Time`.
+   - Alpha Progression: In den ersten 200 Zeilen steht eine Spaltenzeile wie `#;KG;REPS` oder eine Trainingszeile mit Startzeit im zweiten Feld.
+   - Boostcamp: JSON mit Sitzungen, deren `records` `sets` haben.
+   - Ein Thrym- oder IronLog-Backup (JSON mit `formatVersion` und `workoutSessions`) wird mit eigenem Grund `THRYM_BACKUP` abgelehnt, weil es über „Backup importieren“ läuft.
+3. **Parser:** je Format einer, alle in dasselbe Zwischenmodell.
+
+Fehlergründe (`ForeignImportFailureReason`): `EMPTY_FILE`, `FILE_TOO_LARGE` (über 32 MiB), `THRYM_BACKUP`, `UNSUPPORTED_FORMAT` und `NO_WORKOUTS` (Format erkannt, aber kein Training lesbar; die Warnungen sind dabei). `ForeignImportFailure.supportedApps` nennt immer die unterstützten Apps (`Liftin`, `Alpha Progression`, `Boostcamp`), damit die Meldung sagen kann, welche Exporte gehen. Gründe und Warnungen sind Codes; die Texte schreiben später die Plattformen in en und de, wie bei den übrigen Reason-Codes aus `:shared`.
+
+## Zwischenmodell
+
+- `ImportedWorkout`: Startzeit als lokale Uhrzeit ohne Zeitzone (`LocalDateTime`), Dauer in Sekunden, Name, Routine bzw. Plan, Notiz, Übungen, Zeilennummer in der Datei. `startIsApproximate` ist gesetzt, wenn die Quelle keine Startzeit hat (Boostcamp).
+- `ImportedExercise`: Name so, wie die Quelle ihn schreibt (nur getrimmt), Gerät, wenn die Quelle es getrennt nennt, Ziel-Wiederholungen, wenn sie eine einzelne Zahl sind, Notiz.
+- `ImportedSet` in der Reihenfolge der Quelle: `weightKg` (aus lb umgerechnet, null ohne Last), `reps`, `durationSeconds`, `distanceMeters`, `isWarmup`, `rpe` (nur 0 bis 10), `assistedKg` für Unterstützung (negatives Gewicht in der Quelle, dann ist `weightKg` null), `note` für Quelltext ohne eigenes Feld. Wiederholungen, Zeit oder Strecke: mindestens eins ist gesetzt und nicht 0.
+- `ImportWarning` mit Grund, Zeilennummer (null bei JSON) und dem auslösenden Rohtext. Gründe: `NOT_COMPLETED` (0 Wiederholungen, `-;-`, `skipped`), `WRONG_COLUMN_COUNT`, `INVALID_DATE`, `INVALID_DURATION` (Training bleibt, ohne Dauer), `INVALID_WEIGHT`, `INVALID_REPS`, `IMPLAUSIBLE_VALUE` (über 1000 kg, über 1000 Wiederholungen, Satz länger als ein Tag), `MISSING_EXERCISE`, `ROW_OUTSIDE_WORKOUT`, `UNKNOWN_LINE`, `EMPTY_WORKOUT`.
+
+Die Trainings sind nach Startzeit aufsteigend sortiert. Gewichte werden auf Gramm gerundet (135 lb = 61,235 kg).
+
+## Formate
+
+Was an echten Dateien belegt und was angenommen ist, steht je Format dabei. Angenommenes ist tolerant gelesen und durch synthetische Tests abgedeckt, aber erst an echten Exporten bestätigt, wenn es hier so steht.
+
+### Liftin (`LiftinCsvParser`)
+
+**Belegt** an einem echten Export: Kopfzeile `Date;Duration;Routine;Exercise;Set;Warmup;Weight;Reps/Time;Goal;Perception`, `;`, keine Anführungszeichen, UTF-8 ohne BOM, eine Zeile pro Satz. Datum `2025-08-12 09:50` ohne Zeitzone, Dauer `38m`, `1h 2m` oder `1h`. Gewicht `57.5 kg`, bei unterstützten Übungen negativ (`-14 kg`), `0 kg` bei Körpergewicht. Aufwärmsätze mit `x` und eigener Nummerierung ab 1. Übungsnamen in der App-Sprache, obwohl die Kopfzeile englisch ist; ein Name mit Leerzeichen am Ende. Sätze mit 0 Wiederholungen.
+
+**Angenommen, nicht gesehen:** `lb`/`lbs`, Dezimalkomma, Zeiten in `Reps/Time` (`45s`, `1:30` als M:SS, `1m 30s`), Werte in `Perception` (Zahl von 0 bis 10 wird RPE, sonst Notiz), andere Spaltenreihenfolge (Spalten werden über den Kopf gefunden), `,` oder Tab als Trenner. Eine deutsche Kopfzeile ist nicht belegt und wird nicht erkannt.
+
+Regeln: Zeilen mit gleichem `Date`, `Duration` und `Routine` bilden ein Training, `Routine` wird `routine`. Innerhalb eines Trainings bilden Zeilen mit gleichem Übungsnamen eine Übung, in der Reihenfolge ihres ersten Auftretens. Die Spalte `Set` wird nicht benutzt, weil Aufwärmsätze neu zählen. `Goal` wird `targetReps` (erster ganzzahliger Wert der Übung). Sätze mit 0 Wiederholungen werden als nicht erledigt übersprungen.
+
+Der Parser liest einen echten Export vollständig: Jede Satzzeile wird ein Satz oder eine Warnung, die einzigen Warnungen sind Sätze mit 0 Wiederholungen. Der Export liegt nicht im Repository.
+
+### Alpha Progression (`AlphaProgressionCsvParser`)
+
+Kein echter Export lag vor. **Belegt** ist, dass es unter „Export training data“ eine CSV-Datei „Workouts“ gibt (Hersteller, App Store). Das Layout stammt aus zwei unabhängigen Parsern anderer Open-Source-Projekte (`gdewael/st-alpha-progression`, englisch; `tuke307/luki-fitti`, deutsch) und den Test-Fixtures eines dritten (`timkrebs/ryft-app`, als synthetisch gekennzeichnet). Code oder Fixtures daraus sind nicht übernommen.
+
+Aufbau, ein Block je Training, neueste zuerst, mit BOM:
+
+```
+"Push · Standalone workout";"2026-03-14 5:45 pm";"42 min"
+"1. Overhead Press · Barbell · 6 reps"
+#;KG;REPS
+1;40;8
+2;-;-
+```
+
+- **Von mehreren Quellen gestützt:** `;`, Trainingszeile mit drei Feldern in Anführungszeichen, nummerierte Übungszeile `Name · Gerät · Ziel`, Spaltenzeile `#;KG;REPS` bzw. `#;KG;WDH`, `-` für keinen Wert. Deutsch: `2025-03-10 07:05 Uhr`, `1:05 Std.` bzw. `42 Min.`, `5 Wdh.`, Dezimalkomma, Ausdauer als `#;KM;MIN.`.
+- **Nur aus einer Quelle oder angenommen:** Datum `14.03.2026 17:45` und Dauer `1 Std. 10 Min.` (nur Fixtures), 12-Stunden-Zeit `5:45 pm` und Dauer `1:12 hr` (Fixtures, die englische Quelle schneidet drei Zeichen am Ende ab), `+10` als Zusatzlast und `-20` als Unterstützung, `LB`/`LBS`, `SEC`, `RPE`, Windows-1252. Aufwärmsätze markiert Alpha Progression nach allen Quellen nicht; alle Sätze sind Arbeitssätze.
+
+Regeln: Titel vor dem ersten `·` wird `name`, der Rest `routine` („Standalone workout“, „Day 2 · Week 4 · Plan“). Aus der Übungszeile werden Name, Gerät und ein Ziel wie `6 reps`/`5 Wdh.` (Spannen wie `8-12 reps` ergeben kein `targetReps`). Eine Übung ohne eigene Spaltenzeile nimmt die letzte der Datei, sonst KG und REPS. Ein Training mit unlesbarem Datum wird mit allen seinen Zeilen übersprungen, damit seine Sätze nicht beim vorigen landen. Aus demselben Grund schließt eine unverständliche Zeile die laufende Übung: Die folgenden Sätze erscheinen als Warnung, bis eine neue Übungszeile kommt. Übungszeilen dürfen von einer Tabellenkalkulation mit leeren Feldern aufgefüllt sein (`"1. Squat";;`). Daten mit Schrägstrich (`05/03/2026 18:10`, etwa nach dem Speichern in einer Tabellenkalkulation) gelten in allen Formaten als unlesbar (`INVALID_DATE`), weil Tag und Monat nicht eindeutig sind. Die zweite Datei „Plans“ wird nicht gelesen; ihre Zeilen erscheinen als Warnungen.
+
+### Boostcamp (`BoostcampParser`)
+
+Boostcamp hat **keinen dokumentierten Export**. Lesbar ist das JSON, das die Web-App auf boostcamp.app/history lädt (Anfrage `history?…` im Netzwerk-Tab des Browsers, „Copy value“). Die Struktur ist nur durch `blaekhossa/boostc_2_dataframe` (Konverter mit Beispieldatei und aus echten Daten abgeleiteter Feldliste) belegt; alle Werte unten sind daraus, nichts an einer eigenen Datei geprüft.
+
+- Wurzel: Objekt Datum → Liste von Sitzungen, auch in `{"data": …}` verpackt oder als reine Liste.
+- Sitzung: `title` wird `name`, `name` wird `routine` (wenn anders), `finished_at` (UTC, ISO oder Epoch) wird in die übergebene Zeitzone umgerechnet und als **ungefähre Startzeit** benutzt; die Dauer bleibt leer. Ohne `finished_at` gilt der Datumsschlüssel um 0:00.
+- Übung (`records`): `name`, `equipments` als Gerät, `user_notes`/`notes` als Notiz.
+- Satz: `value` ist das Gewicht (negativ = Unterstützung), `weight_unit` `kg`/`lbs`, `amount` die Wiederholungen oder, wenn `target_type` eine Zeit nennt, die Zeit (`time_unit` `sec`/`min`). `skipped` wird übersprungen, `isWarmup` markiert Aufwärmsätze, `valueEmpty`/`amountEmpty` heißen kein Wert. RPE nur aus einem Feld `rpe`; was `archived_rpe` bedeutet, ist unklar.
+
+Das CSV der Chrome-Erweiterung „Boostcamp History → CSV“ und „Workout als Text speichern“ werden nicht gelesen; ihr Format ist unbekannt.
+
+## Offen
+
+- Echte Exporte von Alpha Progression (deutsch und englisch) und Boostcamp besorgen und die Annahmen oben bestätigen oder korrigieren.
+- Zweiter Teil: Zuordnung zu Thrym-Übungen (Alias-Tabelle), Muskelgruppen für neue eigene Übungen, Zusammenführen mit vorhandenen Daten und Speichern über den Backup-Pfad mit Wiederherstellungspunkt, Vorschau und Zuordnung auf Android und iOS. Thrym speichert heute weder Zeit noch Strecke pro Satz noch Unterstützung; was mit solchen Sätzen geschieht, entscheidet dieser Teil.
+
+## Tests
+
+`shared/src/commonTest/kotlin/com/thrym/shared/importing/`: `LiftinCsvParserTest`, `AlphaProgressionCsvParserTest`, `BoostcampParserTest`, `ForeignImportDetectorTest`, `ImportValuesTest`, `ImportTextDecoderTest`. Die Beispieldateien in `ForeignImportFixtures` sind synthetisch: Sie bilden die Formate nach, enthalten aber keine echten Trainingsdaten.

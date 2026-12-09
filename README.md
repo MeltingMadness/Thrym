@@ -107,6 +107,7 @@ The internal design and engineering documents in `docs/` are written in **German
 | [`docs/features/onboarding.md`](docs/features/onboarding.md) | First-start introduction: steps, when it appears, implementation |
 | [`docs/features/wochenziel-und-marken.md`](docs/features/wochenziel-und-marken.md) | Weekly goal and streak, workout facts, round marks |
 | [`docs/features/level-und-xp.md`](docs/features/level-und-xp.md) | XP, levels and chapters, the level card and the achievements view |
+| [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Reading exports of Liftin, Alpha Progression and Boostcamp (parsers only so far) |
 | [`docs/readiness-data-integration.md`](docs/readiness-data-integration.md) | Daily check-in and set intention: data model and integration |
 | [`docs/ios-feature-parity.md`](docs/ios-feature-parity.md) | Feature status and acceptance of the iOS app |
 | [`iosApp/README.md`](iosApp/README.md) | Generating the iOS project, native checks |
