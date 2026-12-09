@@ -10,6 +10,7 @@ struct IOSWorkoutExercisePicker: View {
     var allowCreateCustom = false
     let onSelect: (ILExercise) -> Void
     @State private var searchText = ""
+    /// Stored code of the filtered primary group; nil shows all.
     @State private var group: String?
     @State private var selected: [Int64] = []
     @State private var creator: IOSExerciseEditorPresentation?
@@ -23,7 +24,7 @@ struct IOSWorkoutExercisePicker: View {
     private var filtered: [ILExercise] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return allExercises.filter {
-            (group == nil || $0.primaryMuscleGroupDisplayName == group) &&
+            (group == nil || ILMuscleGroups.code($0.primaryMuscleGroup) == group) &&
             (query.isEmpty || $0.nameMatches(query) || $0.categoryDisplayName.localizedCaseInsensitiveContains(query))
         }
     }
@@ -37,7 +38,8 @@ struct IOSWorkoutExercisePicker: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         filter(String(localized: "Alle"), value: nil)
-                        ForEach(Array(Set(allExercises.map(\.primaryMuscleGroupDisplayName))).sorted(), id: \.self) { name in filter(name, value: name) }
+                        // Only the selectable groups, as on Android and in the library.
+                        ForEach(ILMuscleGroups.selectable, id: \.self) { code in filter(ILMuscleGroups.displayName(code), value: code) }
                     }.padding(.horizontal)
                 }
                 HStack {

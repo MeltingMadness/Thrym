@@ -416,10 +416,13 @@ private struct IOSDashboardCheckInSheet: View {
 
     /// Today's planned muscles first, so the form opens on what the athlete will train. Then the
     /// selectable groups, plus a legacy group (BEINE) the stored check-in still reports, so its
-    /// value stays visible and can be cleared.
+    /// value stays visible and can be cleared. A legacy group of a planned custom exercise is not
+    /// offered for a new answer, as on Android.
     private var orderedMuscleGroups: [String] {
-        let planned = store.readiness?.muscleGroups.map(\.muscleGroup) ?? []
-        return planned + ILMuscleGroups.offered(keeping: Array(soreness.keys)).filter { !planned.contains($0) }
+        ILMuscleGroups.checkInOrder(
+            planned: store.readiness?.muscleGroups.map(\.muscleGroup) ?? [],
+            answered: Array(soreness.keys)
+        )
     }
 
     var body: some View {

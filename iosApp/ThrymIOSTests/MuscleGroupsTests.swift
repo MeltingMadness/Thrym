@@ -32,6 +32,23 @@ final class MuscleGroupsTests: XCTestCase {
         XCTAssertEqual(ILMuscleGroups.offered(keeping: ["ADDUKTOREN"]).last, "ADDUKTOREN")
     }
 
+    func testCheckInPutsPlannedGroupsFirstButOffersNoNewLegacyGroup() {
+        let order = ILMuscleGroups.checkInOrder(planned: ["BEINE", "BRUST"], answered: [])
+
+        XCTAssertEqual(order.first, "BRUST")
+        XCTAssertFalse(order.contains("BEINE"))
+        XCTAssertEqual(Set(order), Set(ILMuscleGroups.selectable))
+        XCTAssertEqual(order.count, ILMuscleGroups.selectable.count)
+    }
+
+    func testCheckInKeepsALegacyGroupTheStoredCheckInReports() {
+        let order = ILMuscleGroups.checkInOrder(planned: ["BEINE", "BRUST"], answered: ["BEINE"])
+
+        XCTAssertEqual(Array(order.prefix(2)), ["BEINE", "BRUST"])
+        XCTAssertEqual(order.filter { $0 == "BEINE" }.count, 1)
+        XCTAssertEqual(order.count, ILMuscleGroups.selectable.count + 1)
+    }
+
     func testSplitGroupsAreTranslated() throws {
         func text(_ key: String.LocalizationValue, _ language: String) throws -> String {
             let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))

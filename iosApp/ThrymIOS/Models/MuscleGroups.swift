@@ -32,6 +32,16 @@ enum ILMuscleGroups {
         return (known + unknown).filter { seen.insert($0).inserted }
     }
 
+    /// Muscle groups of the soreness check-in: [planned] groups first, then [offered(keeping:)]
+    /// with the groups the stored check-in already reports. A planned legacy group (BEINE of a
+    /// custom exercise) is offered only if the check-in already has a value for it, as on Android.
+    static func checkInOrder(planned: [String], answered: [String]) -> [String] {
+        let answeredCodes = answered.map(code)
+        let first = planned.map(code).filter { isSelectable($0) || answeredCodes.contains($0) }
+        var seen = Set<String>()
+        return (first + offered(keeping: answered)).filter { seen.insert($0).inserted }
+    }
+
     /// Display name of a stored muscle group; an unknown code is shown as stored.
     static func displayName(_ raw: String) -> String {
         switch code(raw) {
