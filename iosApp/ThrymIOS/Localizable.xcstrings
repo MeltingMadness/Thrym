@@ -6926,6 +6926,22 @@
         }
       }
     },
+    "Eigene Übung anlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Übung anlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create custom exercise"
+          }
+        }
+      }
+    },
     "Eigengewicht": {
       "localizations": {
         "de": {
@@ -7066,6 +7082,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "An exercise can only be deleted once no plans or workouts reference it. You can archive it at any time."
+          }
+        }
+      }
+    },
+    "Eine Übung mit diesem Namen gibt es schon.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Übung mit diesem Namen gibt es schon."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An exercise with this name already exists."
           }
         }
       }
@@ -7720,6 +7752,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dismiss error"
+          }
+        }
+      }
+    },
+    "Fehlt eine Übung? Lege sie selbst an.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlt eine Übung? Lege sie selbst an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing an exercise? Add it yourself."
           }
         }
       }
@@ -19445,18 +19493,18 @@
         }
       }
     },
-    "Übungen suchen, bearbeiten und archivieren": {
+    "Übungen suchen, anlegen und bearbeiten": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übungen suchen, bearbeiten und archivieren"
+            "value": "Übungen suchen, anlegen und bearbeiten"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search, edit and archive exercises"
+            "value": "Search, create and edit exercises"
           }
         }
       }
@@ -19599,6 +19647,22 @@
         }
       },
       "shouldTranslate": false
+    },
+    "„%@“ als eigene Übung anlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ als eigene Übung anlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create “%@” as custom exercise"
+          }
+        }
+      }
     },
     "−15 s": {
       "localizations": {

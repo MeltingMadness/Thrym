@@ -74,8 +74,10 @@
 		9155D65323CBCC2FDBDA47B2 /* IOSWorkoutExerciseOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A94F09FE9DDE2A4B0E63C7 /* IOSWorkoutExerciseOrder.swift */; };
 		916C6AF65FBA8D8B3C3542FD /* IOSHistoryGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6028857DD325A7F9A1D2D06A /* IOSHistoryGlass.swift */; };
 		92E9FE3DD067EC95BA7C405B /* Geist-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EB7BB1CE6F7B229C510E6660 /* Geist-Italic.ttf */; };
+		9585F822C86AF9F6E44ECA40 /* ExerciseCreationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F82746BA2B8B358877C9053B /* ExerciseCreationTests.swift */; };
 		9861FB6BB1B5A5F51A866C2A /* IOSTrainingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E5787FDE5840DAA96D9C88B /* IOSTrainingStore.swift */; };
 		9C0741F51BC07A9038086982 /* IOSWorkoutScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DDEE657B9E610EEE48DAF5D /* IOSWorkoutScreen.swift */; };
+		9C8E43F447C4B8A30AA40A55 /* IOSExerciseEditorScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E7366285EF11C5377DEC1CC /* IOSExerciseEditorScreen.swift */; };
 		9DBA38D1A2E509EEEC35DB4D /* IOSWorkoutStartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4B30723AC61668DC29AC4E /* IOSWorkoutStartView.swift */; };
 		A34F1E6FCF6645B47823A4BD /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B637839ED260DCCEDE13908 /* RootView.swift */; };
 		A359F9A2E3DD08D667DECB2F /* IOSWorkoutPlateVisualizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACBEFC0D1E525226E333CCE8 /* IOSWorkoutPlateVisualizer.swift */; };
@@ -146,6 +148,7 @@
 		37C5F6B19C89596525D066C2 /* NumberInputFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberInputFormatTests.swift; sourceTree = "<group>"; };
 		3B8393612B8FB3E5AEF0E4E7 /* HistoryAchievementsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryAchievementsTests.swift; sourceTree = "<group>"; };
 		3E3E11A41596F0CDA9FF4698 /* TrainingAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingAnalytics.swift; sourceTree = "<group>"; };
+		3E7366285EF11C5377DEC1CC /* IOSExerciseEditorScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSExerciseEditorScreen.swift; sourceTree = "<group>"; };
 		3F1FC166F267E80756524FF8 /* RestDockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestDockTests.swift; sourceTree = "<group>"; };
 		404F7BB55717CDA68382429B /* IOSProgressionReviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSProgressionReviewScreen.swift; sourceTree = "<group>"; };
 		440E37EB8111ACE6D593A0C4 /* DashboardLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardLayoutTests.swift; sourceTree = "<group>"; };
@@ -213,6 +216,7 @@
 		E005FFFFA9545DCDCCC7F06B /* ThrymIOS.app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; name = ThrymIOS.app; path = ThrymIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB00E307D3548D90E540F3DF /* IOSWorkoutExerciseCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutExerciseCard.swift; sourceTree = "<group>"; };
 		EB7BB1CE6F7B229C510E6660 /* Geist-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Geist-Italic.ttf; sourceTree = "<group>"; };
+		F82746BA2B8B358877C9053B /* ExerciseCreationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseCreationTests.swift; sourceTree = "<group>"; };
 		F8374BCAC5F0C3B2B08B511A /* IOSWorkoutSetEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutSetEditor.swift; sourceTree = "<group>"; };
 		F8B516F6F542CE6506348215 /* ExerciseDisplayNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDisplayNameTests.swift; sourceTree = "<group>"; };
 		FAC19442B449CDE29E649187 /* IOSExerciseLibraryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSExerciseLibraryScreen.swift; sourceTree = "<group>"; };
@@ -249,6 +253,7 @@
 		1075C18AFB168B2DFAEC5C36 /* Plans */ = {
 			isa = PBXGroup;
 		children = (
+			3E7366285EF11C5377DEC1CC /* IOSExerciseEditorScreen.swift */,
 			FAC19442B449CDE29E649187 /* IOSExerciseLibraryScreen.swift */,
 			5CFBCEB9E5A7EB3D48561850 /* IOSMetaPlanEditorScreen.swift */,
 			682F3457BF29CA2C89A58865 /* IOSPlanEditorScreen.swift */,
@@ -447,6 +452,7 @@
 			7895A2550F6ED77BA59949FE /* BodyweightLoadTests.swift */,
 			440E37EB8111ACE6D593A0C4 /* DashboardLayoutTests.swift */,
 			D9874E75EFD4E071277479B2 /* DashboardWeekStripTests.swift */,
+			F82746BA2B8B358877C9053B /* ExerciseCreationTests.swift */,
 			F8B516F6F542CE6506348215 /* ExerciseDisplayNameTests.swift */,
 			0E8FEC7346C5AE94410788C9 /* GamificationTests.swift */,
 			3B8393612B8FB3E5AEF0E4E7 /* HistoryAchievementsTests.swift */,
@@ -633,6 +639,7 @@
 				3732B63557AB5662341F6B35 /* TrainingAnalytics.swift in Sources */, 
 				0453D846071EF7D5BBCD4FDB /* TrainingData.swift in Sources */, 
 				AC08426108331C977550FC64 /* IOSOnboardingView.swift in Sources */, 
+				9C8E43F447C4B8A30AA40A55 /* IOSExerciseEditorScreen.swift in Sources */, 
 				0C8A93AF24DBC77CF800B81F /* IOSExerciseLibraryScreen.swift in Sources */, 
 				69E5BA086F1027852CE94E3A /* IOSMetaPlanEditorScreen.swift in Sources */, 
 				07184457FB3C1EF0382A27E3 /* IOSPlanEditorScreen.swift in Sources */, 
@@ -684,6 +691,7 @@
 				5E2AC9B49488759F6D6D13C3 /* BodyweightLoadTests.swift in Sources */, 
 				D167A249339DAA97801D5701 /* DashboardLayoutTests.swift in Sources */, 
 				2851A4E549A9EC0DD9E63BED /* DashboardWeekStripTests.swift in Sources */, 
+				9585F822C86AF9F6E44ECA40 /* ExerciseCreationTests.swift in Sources */, 
 				6D4718E6C37028AAA5148B9D /* ExerciseDisplayNameTests.swift in Sources */, 
 				CC9C39DB931D4BF819F28DF6 /* GamificationTests.swift in Sources */, 
 				48F7ED6E3E4D75C9A5213DBE /* HistoryAchievementsTests.swift in Sources */, 

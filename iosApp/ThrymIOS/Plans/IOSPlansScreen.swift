@@ -50,15 +50,6 @@ struct IOSPlansScreen: View {
                     }
                     .accessibilityHint(mode == .plans ? String(localized: "Neuen Trainingsplan anlegen") : String(localized: "Neuen Meta-Plan anlegen"))
                 }
-
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        exerciseLibrary = IOSExerciseLibraryPresentation()
-                    } label: {
-                        Label("Übungsbibliothek", systemImage: "figure.strengthtraining.traditional")
-                    }
-                    .accessibilityHint("Übungen suchen, bearbeiten und archivieren")
-                }
             }
             .overlay(alignment: .bottom) {
                 if isStarting {
@@ -80,10 +71,9 @@ struct IOSPlansScreen: View {
                 }
             }
         }
+        // The library brings its own NavigationStack.
         .sheet(item: $exerciseLibrary) { _ in
-            NavigationStack {
-                IOSExerciseLibraryScreen()
-            }
+            IOSExerciseLibraryScreen()
         }
         .confirmationDialog(
             pendingDelete.map { String(localized: "\($0.title) löschen?") } ?? String(localized: "Löschen?"),
@@ -124,6 +114,34 @@ struct IOSPlansScreen: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
+            }
+
+            // Labelled, not a bare icon next to "Neu": the library is where exercises are
+            // created and edited.
+            Section {
+                Button {
+                    exerciseLibrary = IOSExerciseLibraryPresentation()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "figure.strengthtraining.traditional")
+                            .font(.title3)
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 32)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Übungsbibliothek").font(.geist(.headline)).foregroundStyle(.primary)
+                            Text("Übungen suchen, anlegen und bearbeiten").font(.geist(.caption)).thrymSecondaryText()
+                        }
+                        Spacer(minLength: 6)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .thrymSecondaryText()
+                    }
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
             }
 
             if let error = store.errorMessage {
