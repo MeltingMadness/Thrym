@@ -92,6 +92,7 @@ fun ExercisePickerSheet(
     onExerciseSelected: (Exercise) -> Unit,
     allowCreateCustomExercise: Boolean = false,
     onCreationError: ((String) -> Unit)? = null,
+    singleSelection: Boolean = false,
     exerciseRepository: ExerciseRepository = koinInject(),
     workoutRepository: WorkoutRepository = koinInject()
 ) {
@@ -106,6 +107,21 @@ fun ExercisePickerSheet(
     val openCreateDialog: (String) -> Unit = { name ->
         createState = ExerciseCreateState(form = ExerciseForm.new(name))
         showCreateDialog = true
+    }
+
+    // With singleSelection a tap picks the exercise and closes the sheet (e.g. to assign one
+    // exercise); otherwise taps collect a multi-selection that the button adds in one go.
+    val toggle: (Exercise) -> Unit = { exercise ->
+        if (singleSelection) {
+            onExerciseSelected(exercise)
+            onDismiss()
+        } else {
+            selectedExercises = if (selectedExercises.any { it.id == exercise.id }) {
+                selectedExercises.filterNot { it.id == exercise.id }
+            } else {
+                selectedExercises + exercise
+            }
+        }
     }
 
     val strings = rememberUiStrings()
@@ -194,9 +210,11 @@ fun ExercisePickerSheet(
                 }
             }
 
-            Row(Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(UxR.string.workout_picker_selected_count, selectedExercises.size), color = MaterialTheme.accentText)
-                TextButton(onClick = { selectedExercises = emptyList() }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.workout_picker_clear_selection)) }
+            if (!singleSelection) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(UxR.string.workout_picker_selected_count, selectedExercises.size), color = MaterialTheme.accentText)
+                    TextButton(onClick = { selectedExercises = emptyList() }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.workout_picker_clear_selection)) }
+                }
             }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -214,17 +232,13 @@ fun ExercisePickerSheet(
                     if (recentExercises.isNotEmpty()) {
                         item(key = "recent_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_recent)) }
                         items(recentExercises, key = { "recent_${it.id}" }) { exercise ->
-                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) {
-                                selectedExercises = if (selectedExercises.any { it.id == exercise.id }) selectedExercises.filterNot { it.id == exercise.id } else selectedExercises + exercise
-                            }
+                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) { toggle(exercise) }
                         }
                     }
                     item(key = "all_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_all)) }
                 }
                 items(exercises, key = { "all_${it.id}" }) { exercise ->
-                    PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) {
-                        selectedExercises = if (selectedExercises.any { it.id == exercise.id }) selectedExercises.filterNot { it.id == exercise.id } else selectedExercises + exercise
-                    }
+                    PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }) { toggle(exercise) }
                 }
                 val searchTerm = searchQuery.trim()
                 if (exercises.isEmpty() && searchTerm.isNotEmpty()) {
@@ -240,11 +254,13 @@ fun ExercisePickerSheet(
                     }
                 }
             }
-            androidx.compose.material3.Button(
-                onClick = { selectedExercises.forEach(onExerciseSelected); onDismiss() },
-                enabled = selectedExercises.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd)
-            ) { Text(pluralStringResource(UxR.plurals.workout_picker_add_selected, selectedExercises.size, selectedExercises.size)) }
+            if (!singleSelection) {
+                androidx.compose.material3.Button(
+                    onClick = { selectedExercises.forEach(onExerciseSelected); onDismiss() },
+                    enabled = selectedExercises.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd)
+                ) { Text(pluralStringResource(UxR.plurals.workout_picker_add_selected, selectedExercises.size, selectedExercises.size)) }
+            }
         }
     }
 

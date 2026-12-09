@@ -142,6 +142,20 @@ class BackupRepositoryImpl(
         }
     }
 
+    override suspend fun readImportDocument(uri: Uri): ByteArray =
+        mutex.withLock { documentIo.readBytes(uri) }
+
+    override suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup =
+        mutex.withLock {
+            // The merge was computed from expectedCurrent; anything written since would be lost.
+            if (readSnapshot().canonicalPayload(SCHEMA_VERSION) != expectedCurrent) {
+                throw BackupConcurrentModificationException()
+            }
+            val candidate = merged.copy(schemaVersion = SCHEMA_VERSION)
+            validateOrThrow(candidate)
+            replaceAllWithRecovery(candidate.toImportData())
+        }
+
     override suspend fun latestRecovery(): RecoveryBackup? {
         return mutex.withLock { recoveryStore.latest() }
     }
@@ -195,7 +209,14 @@ class BackupRepositoryImpl(
         // added after it was written (unless it already uses their names), like on iOS.
         val importData = BuiltInCatalogUpgrades.upgradeImported(payload.repairLegacySingleRepE1rm())
             .toImportData()
+        return replaceAllWithRecovery(importData)
+    }
 
+    /**
+     * Saves a verified recovery snapshot of the current state, then replaces all tables with
+     * [importData] in one transaction. If the snapshot cannot be saved, nothing is deleted.
+     */
+    private suspend fun replaceAllWithRecovery(importData: ImportData): RecoveryBackup {
         // Verified snapshot of the exact state we are about to delete. If this
         // fails, no transaction has started and therefore zero rows are deleted.
         val recoveryBytes = canonicalBytes(readSnapshot())

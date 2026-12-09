@@ -790,6 +790,68 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `merged import from another app saves recovery then replaces everything with the merged graph`() {
+        val harness = Harness()
+        val bench = ExerciseEntity(
+            id = 1L,
+            name = "Bankdrücken (Langhantel)",
+            primaryMuscleGroup = "BRUST",
+            secondaryMuscleGroups = "TRIZEPS",
+            category = "LANGHANTEL",
+            isCustom = false
+        )
+        harness.stubSnapshotReads(exercise = bench)
+        harness.stubMutations()
+        val current = runBlocking { harness.repository.currentPayload() }
+        val merged = current.copy(
+            workoutSessions = listOf(
+                BackupWorkoutSession(id = 1L, startTime = 1_000L, endTime = 61_000L, durationSeconds = 60L, name = "Liftin", notes = "")
+            ),
+            workoutSets = listOf(
+                BackupWorkoutSet(
+                    id = 1L, sessionId = 1L, exerciseId = 1L, setNumber = 1, reps = 5, weightKg = 80.0,
+                    setType = "NORMAL", completedAt = 61_000L
+                )
+            )
+        )
+        val insertedSets = slot<List<WorkoutSetEntity>>()
+        coEvery { harness.workoutSetDao.replaceAll(capture(insertedSets)) } returns Unit
+
+        runBlocking { harness.repository.importMerged(current, merged) }
+
+        assertEquals(1, harness.recoveryStore.saved.size)
+        coVerify(exactly = 1) { harness.exerciseDao.deleteAll() }
+        coVerify(exactly = 1) { harness.workoutSessionDao.replaceAll(any()) }
+        assertEquals(listOf(80.0), insertedSets.captured.map { it.weightKg })
+    }
+
+    @Test
+    fun `merged import is refused without any write when the data changed since the preview`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(
+                id = 1L,
+                name = "Kreuzheben",
+                primaryMuscleGroup = "RUECKEN",
+                secondaryMuscleGroups = "",
+                category = "LANGHANTEL",
+                isCustom = false
+            )
+        )
+        harness.stubMutations()
+        val current = runBlocking { harness.repository.currentPayload() }
+        val stale = current.copy(exercises = current.exercises.map { it.copy(notes = "old") })
+
+        assertThrows(BackupConcurrentModificationException::class.java) {
+            runBlocking { harness.repository.importMerged(stale, current) }
+        }
+
+        assertTrue(harness.recoveryStore.saved.isEmpty())
+        coVerify(exactly = 0) { harness.exerciseDao.deleteAll() }
+        coVerify(exactly = 0) { harness.exerciseDao.replaceAll(any()) }
+    }
+
+    @Test
     fun `reset deletes user data and custom exercises in one transaction without wiping the catalog`() {
         val harness = Harness()
         harness.stubMutations()

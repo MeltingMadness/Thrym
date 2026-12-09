@@ -1,0 +1,257 @@
+package com.thrym.app.presentation.settings
+
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.thrym.app.data.backup.BackupConcurrentModificationException
+import com.thrym.app.domain.model.ExerciseCategory
+import com.thrym.app.domain.model.MuscleGroup
+import com.thrym.app.domain.repository.AppPreferencesRepository
+import com.thrym.app.domain.repository.BackupRepository
+import com.thrym.app.domain.repository.ProgressionRepository
+import com.thrym.app.domain.util.AppLogger
+import com.thrym.app.presentation.common.ExerciseForm
+import com.thrym.feature.settings.R
+import com.thrym.shared.importing.ExerciseImportTarget
+import com.thrym.shared.importing.ForeignImport
+import com.thrym.shared.importing.ForeignImportFailureReason
+import com.thrym.shared.importing.ForeignImportFormat
+import com.thrym.shared.importing.ForeignImportPreview
+import com.thrym.shared.importing.ForeignImportReview
+import com.thrym.shared.importing.ForeignImportReviewRow
+import com.thrym.shared.importing.ForeignImportResult
+import com.thrym.shared.importing.ForeignImportSession
+import com.thrym.shared.importing.ForeignImportTexts
+import com.thrym.shared.importing.NewExerciseNameProblem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+
+/** The row type of the review list; the rules for it live in :shared. */
+typealias ForeignImportRow = ForeignImportReviewRow
+
+data class ForeignImportReviewUi(
+    val format: ForeignImportFormat,
+    val preview: ForeignImportPreview,
+    val rows: List<ForeignImportRow>
+)
+
+/** The "create as custom exercise" dialog for the row [key]. */
+data class ForeignImportExerciseDraft(
+    val key: String,
+    val form: ExerciseForm,
+    val nameProblem: NewExerciseNameProblem? = null
+)
+
+data class ForeignImportUiState(
+    val isBusy: Boolean = false,
+    val review: ForeignImportReviewUi? = null,
+    val draft: ForeignImportExerciseDraft? = null
+)
+
+sealed interface ForeignImportEvent {
+    data class Message(@StringRes val textRes: Int, val args: List<Any> = emptyList()) : ForeignImportEvent
+    data class Imported(val workouts: Int, val sets: Int, val createdExercises: Int) : ForeignImportEvent
+}
+
+/**
+ * Import from other apps (Liftin, Alpha Progression, Boostcamp): reads the picked file, shows
+ * what it would add and which Thrym exercise each foreign exercise goes to, and merges it into
+ * the existing data. Recognising the format, matching, duplicates and merging live in :shared
+ * ([ForeignImport], [ForeignImportSession], [ForeignImportReview]); this class holds the review and saves via
+ * [BackupRepository.importMerged], which first writes a recovery point.
+ */
+class ForeignImportViewModel(
+    private val backupRepository: BackupRepository,
+    private val appPreferencesRepository: AppPreferencesRepository,
+    private val progressionRepository: ProgressionRepository,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() }
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ForeignImportUiState())
+    val uiState: StateFlow<ForeignImportUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<ForeignImportEvent>()
+    val events = _events.asSharedFlow()
+
+    private var review: ForeignImportReview? = null
+
+    fun onFilePicked(uri: Uri) {
+        if (_uiState.value.isBusy) return
+        viewModelScope.launch {
+            setBusy(true)
+            val result = runCatching {
+                val bytes = backupRepository.readImportDocument(uri)
+                val current = backupRepository.currentPayload()
+                val zone = timeZone()
+                withContext(computeDispatcher) {
+                    when (val parsed = ForeignImport.parse(bytes, zone)) {
+                        is ForeignImportResult.Failure -> parsed
+                        is ForeignImportResult.Success -> ForeignImportSession(current, parsed.import, zone)
+                    }
+                }
+            }
+            setBusy(false)
+            result
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        is ForeignImportSession -> {
+                            review = ForeignImportReview(outcome)
+                            refresh()
+                        }
+                        is ForeignImportResult.Failure -> _events.emit(failureMessage(outcome.failure.reason, outcome.failure.supportedApps))
+                    }
+                }
+                .onFailure { error -> emitError(error) }
+        }
+    }
+
+    /** Assigns an existing exercise (from the exercise picker) to the row [key]. */
+    fun chooseExisting(key: String, exerciseId: Long) {
+        if (review?.chooseExisting(key, exerciseId) == true) refresh()
+    }
+
+    /** Accepts the proposal of the row [key] as it is, which removes its "check" marker. */
+    fun confirmSuggestion(key: String) {
+        review?.confirmSuggestion(key) ?: return
+        refresh()
+    }
+
+    /** Opens the editor for a new custom exercise, prefilled with the current or guessed values. */
+    fun startNewExercise(key: String) {
+        val proposal = review?.newExerciseDraft(key) ?: return
+        _uiState.update { it.copy(draft = ForeignImportExerciseDraft(key, proposal.toForm())) }
+    }
+
+    fun updateDraft(form: ExerciseForm) {
+        _uiState.update { state ->
+            val draft = state.draft ?: return@update state
+            // A new name may well be free: the old error no longer applies.
+            state.copy(draft = draft.copy(form = form, nameProblem = draft.nameProblem.takeIf { form.name == draft.form.name }))
+        }
+    }
+
+    fun dismissDraft() {
+        _uiState.update { it.copy(draft = null) }
+    }
+
+    fun confirmDraft() {
+        val current = review ?: return
+        val draft = _uiState.value.draft ?: return
+        val problem = current.setNewExercise(draft.key, draft.form.toTarget())
+        if (problem != null) {
+            _uiState.update { it.copy(draft = draft.copy(nameProblem = problem)) }
+            return
+        }
+        _uiState.update { it.copy(draft = null) }
+        refresh()
+    }
+
+    fun cancel() {
+        review = null
+        _uiState.value = ForeignImportUiState()
+    }
+
+    /** Merges and saves. [texts] are the note texts in the app language. */
+    fun confirm(texts: ForeignImportTexts) {
+        val current = review ?: return
+        if (_uiState.value.isBusy) return
+        viewModelScope.launch {
+            setBusy(true)
+            val result = runCatching {
+                val merged = withContext(computeDispatcher) { current.merge(texts) }
+                backupRepository.importMerged(current.session.current, merged.payload)
+                merged
+            }
+            if (result.isSuccess) {
+                // Like after a backup import: no celebration for the imported history, and the
+                // progression evidence catches up. A failure here does not undo the import.
+                runCatching { appPreferencesRepository.writeCelebratedXp(null) }
+                recoverProgressions()
+            }
+            setBusy(false)
+            result
+                .onSuccess { merged ->
+                    cancel()
+                    _events.emit(ForeignImportEvent.Imported(merged.workoutCount, merged.setCount, merged.createdExerciseCount))
+                }
+                .onFailure { error -> emitError(error) }
+        }
+    }
+
+    private fun refresh() {
+        val current = review ?: return
+        _uiState.update {
+            it.copy(review = ForeignImportReviewUi(current.session.format, current.preview(), current.rows()))
+        }
+    }
+
+    private fun setBusy(busy: Boolean) {
+        _uiState.update { it.copy(isBusy = busy) }
+    }
+
+    private suspend fun recoverProgressions() {
+        try {
+            progressionRepository.generateMissingOutcomes()
+            progressionRepository.reconcileOutstandingSuggestions()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            _events.emit(ForeignImportEvent.Message(com.thrym.core.designsystem.R.string.settings_msg_progression_recovery_failed))
+        }
+    }
+
+    private suspend fun emitError(error: Throwable) {
+        if (error is CancellationException) throw error
+        val message = when (error) {
+            is BackupConcurrentModificationException -> ForeignImportEvent.Message(R.string.settings_error_backup_data_changed)
+            else -> {
+                runCatching { AppLogger.w(TAG, "Foreign import failed: ${error.message}", error) }
+                ForeignImportEvent.Message(R.string.foreign_import_error_failed)
+            }
+        }
+        _events.emit(message)
+    }
+
+    private companion object {
+        const val TAG = "ForeignImportViewModel"
+
+        fun failureMessage(reason: ForeignImportFailureReason, supportedApps: List<String>): ForeignImportEvent.Message {
+            val apps = supportedApps.joinToString(", ")
+            return when (reason) {
+                ForeignImportFailureReason.EMPTY_FILE -> ForeignImportEvent.Message(R.string.foreign_import_error_empty)
+                ForeignImportFailureReason.FILE_TOO_LARGE -> ForeignImportEvent.Message(R.string.foreign_import_error_too_large)
+                ForeignImportFailureReason.THRYM_BACKUP -> ForeignImportEvent.Message(R.string.foreign_import_error_thrym_backup)
+                ForeignImportFailureReason.UNSUPPORTED_FORMAT -> ForeignImportEvent.Message(R.string.foreign_import_error_unsupported, listOf(apps))
+                ForeignImportFailureReason.NO_WORKOUTS -> ForeignImportEvent.Message(R.string.foreign_import_error_no_workouts)
+            }
+        }
+
+        fun ExerciseImportTarget.NewExercise.toForm(): ExerciseForm = ExerciseForm(
+            name = name,
+            primaryMuscleGroup = MuscleGroup.safeValueOf(primaryMuscleGroup),
+            secondaryMuscleGroups = secondaryMuscleGroups.mapNotNull { group -> MuscleGroup.entries.firstOrNull { it.name == group } }.toSet(),
+            category = ExerciseCategory.safeValueOf(category),
+            notes = notes
+        )
+
+        fun ExerciseForm.toTarget(): ExerciseImportTarget.NewExercise = ExerciseImportTarget.NewExercise(
+            name = name.trim(),
+            primaryMuscleGroup = primaryMuscleGroup.name,
+            category = category.name,
+            secondaryMuscleGroups = secondaryMuscleGroups.filter { it != primaryMuscleGroup }.map { it.name },
+            notes = notes.trim()
+        )
+    }
+}

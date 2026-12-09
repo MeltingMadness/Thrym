@@ -447,6 +447,11 @@ class SettingsViewModel(
             }
     }
 
+    /** After the import from other apps, which saved a new recovery point. */
+    fun refreshRecoveryBackup() {
+        viewModelScope.launch { refreshRecoveryAvailability() }
+    }
+
     private suspend fun refreshRecoveryAvailability() {
         runCatching { backupRepository.latestRecovery() }
             .onSuccess { recoveryBackup.value = it }

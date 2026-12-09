@@ -38,6 +38,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import com.thrym.app.presentation.common.LoadingSkeleton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -59,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -89,6 +92,8 @@ import com.thrym.app.presentation.theme.PlateColors
 import com.thrym.app.presentation.theme.semanticText
 import androidx.compose.ui.unit.sp
 import org.koin.androidx.compose.koinViewModel
+import com.thrym.shared.importing.ForeignImportTexts
+import java.text.DecimalFormatSymbols
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -99,9 +104,11 @@ import java.time.ZoneId
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    viewModel: SettingsViewModel = koinViewModel()
+    viewModel: SettingsViewModel = koinViewModel(),
+    foreignImportViewModel: ForeignImportViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val foreignImportState by foreignImportViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val locale = currentLocale()
     val use24Hour = rememberIs24HourFormat()
@@ -128,6 +135,14 @@ fun SettingsScreen(
         }
     }
 
+    val foreignImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            foreignImportViewModel.onFilePicked(uri)
+        }
+    }
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -135,6 +150,23 @@ fun SettingsScreen(
             viewModel.updateReminderConfig(state.preferences.reminderConfig.copy(enabled = true))
         } else {
             viewModel.onNotificationPermissionDenied()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        foreignImportViewModel.events.collect { event ->
+            val message = when (event) {
+                is ForeignImportEvent.Message -> if (event.args.isEmpty()) {
+                    context.getString(event.textRes)
+                } else {
+                    context.getString(event.textRes, *event.args.toTypedArray())
+                }
+                is ForeignImportEvent.Imported -> {
+                    viewModel.refreshRecoveryBackup()
+                    context.getString(SettingsR.string.foreign_import_done, event.workouts, event.sets, event.createdExercises)
+                }
+            }
+            snackbarHostState.showSnackbar(message)
         }
     }
 
@@ -710,6 +742,23 @@ fun SettingsScreen(
                             Text(stringResource(id = R.string.settings_backup_import))
                         }
                     }
+                    OutlinedButton(
+                        onClick = { foreignImportLauncher.launch(FOREIGN_IMPORT_MIME_TYPES) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_foreign_import"),
+                        enabled = !state.isBusy && !foreignImportState.isBusy
+                    ) {
+                        Text(stringResource(id = SettingsR.string.foreign_import_entry))
+                    }
+                    if (foreignImportState.isBusy && foreignImportState.review == null) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    Text(
+                        text = stringResource(id = SettingsR.string.foreign_import_entry_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text(
                         text = state.preferences.lastSuccessfulExportEpochMillis?.let { timestamp ->
                             stringResource(
@@ -938,8 +987,34 @@ fun SettingsScreen(
                 }
             )
         }
+
+        ForeignImportReviewDialog(
+            state = foreignImportState,
+            viewModel = foreignImportViewModel,
+            onConfirm = {
+                val appName = foreignImportState.review?.format?.appName.orEmpty()
+                foreignImportViewModel.confirm(
+                    ForeignImportTexts(
+                        sourceNote = context.getString(SettingsR.string.foreign_import_note_source, appName),
+                        assistanceLabel = context.getString(SettingsR.string.foreign_import_note_assistance),
+                        decimalSeparator = DecimalFormatSymbols.getInstance(locale).decimalSeparator.toString()
+                    )
+                )
+            }
+        )
     }
 }
+
+/** Liftin and Alpha Progression export CSV, Boostcamp JSON; some file providers only say text. */
+private val FOREIGN_IMPORT_MIME_TYPES = arrayOf(
+    "text/csv",
+    "text/comma-separated-values",
+    "text/plain",
+    "text/*",
+    "application/json",
+    "application/csv",
+    "application/octet-stream"
+)
 
 @Composable
 private fun formatEpochMillis(millis: Long): String =

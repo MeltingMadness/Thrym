@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Import from other apps (Liftin, Alpha Progression, Boostcamp). -->
+    <string name="foreign_import_entry">Import from another app</string>
+    <string name="foreign_import_entry_subtitle">Liftin, Alpha Progression or Boostcamp. Adds the workouts to your data and replaces nothing.</string>
+
+    <string name="foreign_import_error_empty">The file is empty.</string>
+    <string name="foreign_import_error_too_large">The file is too large (over 32 MB).</string>
+    <string name="foreign_import_error_thrym_backup">This is a Thrym backup. Use “Import backup” for it.</string>
+    <string name="foreign_import_error_unsupported">This file format was not recognised. Supported exports: %1$s.</string>
+    <string name="foreign_import_error_no_workouts">The format was recognised, but no workout could be read.</string>
+    <string name="foreign_import_error_failed">The import failed. Nothing was changed.</string>
+
+    <string name="foreign_import_title">Import from %1$s</string>
+    <string name="foreign_import_section_summary">Overview</string>
+    <string name="foreign_import_label_range">Period</string>
+    <string name="foreign_import_label_workouts">Workouts</string>
+    <string name="foreign_import_label_sets">Sets</string>
+    <string name="foreign_import_label_new_exercises">New custom exercises</string>
+    <plurals name="foreign_import_duplicates">
+        <item quantity="one">%1$d workout is already in Thrym and is skipped.</item>
+        <item quantity="other">%1$d workouts are already in Thrym and are skipped.</item>
+    </plurals>
+    <string name="foreign_import_recovery_note">Your existing data stays. Before saving, Thrym creates a recovery point.</string>
+    <string name="foreign_import_nothing_new">Nothing new to import.</string>
+
+    <string name="foreign_import_section_skipped">Not imported</string>
+    <plurals name="foreign_import_skip_not_completed">
+        <item quantity="one">%1$d set not done (0 reps)</item>
+        <item quantity="other">%1$d sets not done (0 reps)</item>
+    </plurals>
+    <plurals name="foreign_import_skip_timed">
+        <item quantity="one">%1$d set with time or distance instead of reps</item>
+        <item quantity="other">%1$d sets with time or distance instead of reps</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_date">
+        <item quantity="one">%1$d row with an unreadable date</item>
+        <item quantity="other">%1$d rows with an unreadable date</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_weight">
+        <item quantity="one">%1$d row with an unreadable weight</item>
+        <item quantity="other">%1$d rows with an unreadable weight</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_reps">
+        <item quantity="one">%1$d row with unreadable reps</item>
+        <item quantity="other">%1$d rows with unreadable reps</item>
+    </plurals>
+    <plurals name="foreign_import_skip_implausible">
+        <item quantity="one">%1$d row with an implausible value</item>
+        <item quantity="other">%1$d rows with implausible values</item>
+    </plurals>
+    <plurals name="foreign_import_skip_missing_exercise">
+        <item quantity="one">%1$d row without an exercise name</item>
+        <item quantity="other">%1$d rows without an exercise name</item>
+    </plurals>
+    <plurals name="foreign_import_skip_unreadable">
+        <item quantity="one">%1$d unreadable row</item>
+        <item quantity="other">%1$d unreadable rows</item>
+    </plurals>
+    <plurals name="foreign_import_skip_empty_workout">
+        <item quantity="one">%1$d workout without importable sets</item>
+        <item quantity="other">%1$d workouts without importable sets</item>
+    </plurals>
+
+    <string name="foreign_import_section_exercises">Exercises</string>
+    <string name="foreign_import_exercises_hint">Tap an exercise to change where its sets go. Uncertain suggestions are marked.</string>
+    <plurals name="foreign_import_row_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <string name="foreign_import_row_target">→ %1$s</string>
+    <string name="foreign_import_badge_check">Please check</string>
+    <string name="foreign_import_badge_new">New</string>
+    <string name="foreign_import_badge_assisted">Assisted: saved with 0 kg, the assistance goes into the workout note.</string>
+    <string name="foreign_import_action_choose">Choose exercise</string>
+    <string name="foreign_import_action_new">Create as custom exercise</string>
+    <string name="foreign_import_action_edit_new">Edit new exercise</string>
+    <string name="foreign_import_action_keep">Suggestion fits</string>
+    <string name="foreign_import_confirm">Import</string>
+    <string name="foreign_import_name_empty">Please enter a name.</string>
+    <string name="foreign_import_name_taken">An exercise with this name already exists. Choose it with “Choose exercise” instead.</string>
+    <string name="foreign_import_done">Import finished: %1$d workouts, %2$d sets, %3$d new exercises.</string>
+
+    <!-- Written into the note of every imported workout. -->
+    <string name="foreign_import_note_source">Imported from %1$s</string>
+    <string name="foreign_import_note_assistance">Assistance</string>
+</resources>
