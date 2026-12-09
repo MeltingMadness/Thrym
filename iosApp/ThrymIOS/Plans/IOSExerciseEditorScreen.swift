@@ -60,8 +60,11 @@ struct IOSCreateFromSearchButton: View {
     let action: () -> Void
 
     var body: some View {
+        // Plain text: a Label collapsed to a narrow empty capsule inside ContentUnavailableView.
         Button(action: action) {
-            Label("„\(term)“ als eigene Übung anlegen", systemImage: "plus")
+            Text("„\(term)“ als eigene Übung anlegen")
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.borderedProminent)
         .thrymButtonText()
