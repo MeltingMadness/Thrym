@@ -7,8 +7,8 @@ später anbinden. Es ändert bewusst **kein** bestehendes Store-, Backup- oder D
 > **Heutiger Stand:** Die Anbindung ist umgesetzt. Android speichert das Dokument seit
 > Datenbankschema 13 in der Room-Tabelle `readiness_data` (`ReadinessRepository`), iOS im
 > gemeinsamen Store (`SharedStateStore`), und Backups enthalten es seit Backup-Schema 13 als
-> `readinessData`. Aktuell sind Datenbank- und Backup-Schema 15 (siehe
-> [`architektur.md`](architektur.md)). Die Abschnitte „Konkrete Integrationsstellen“ und
+> `readinessData`. Die aktuellen Versionen von Datenbank- und Backup-Schema stehen in
+> [`architektur.md`](architektur.md). Die Abschnitte „Konkrete Integrationsstellen“ und
 > „Migrationssicherer Plan“ unten dokumentieren die damalige Planung; die Versionsnummern
 > darin beziehen sich auf den Stand vom September 2026.
 

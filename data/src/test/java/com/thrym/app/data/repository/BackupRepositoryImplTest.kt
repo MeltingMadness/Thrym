@@ -105,8 +105,8 @@ class BackupRepositoryImplTest {
             session = session,
             sets = sets,
             trainingPlan = progressionPlanEntity(),
-            planExercise = progressionPlanExerciseEntity(),
-            target = progressionTargetEntity(),
+            planExercise = progressionPlanExerciseEntity().copy(restSeconds = 150),
+            target = progressionTargetEntity().copy(restSeconds = 90),
             suggestion = progressionSuggestionEntity(),
             skip = skip
         )
@@ -115,11 +115,13 @@ class BackupRepositoryImplTest {
 
         val written = harness.documentIo.writtenBytes ?: throw AssertionError("no document written")
         val payload = json.decodeFromString(BackupPayloadV1.serializer(), written.decodeToString())
-        assertEquals(15, payload.schemaVersion)
+        assertEquals(16, payload.schemaVersion)
         assertEquals(8.5, payload.workoutSets.single().rpe)
         assertEquals(30L, payload.workoutSets.single().planTargetSnapshotId)
         assertEquals("notiz", payload.exercises.single().notes)
         assertEquals("LINEAR", payload.planExercises.single().progression.scheme)
+        assertEquals(150, payload.planExercises.single().restSeconds)
+        assertEquals(90, payload.workoutPlanTargets.single().restSeconds)
         assertEquals(listOf(20L), payload.progressionSuggestions.single().countedSetIds)
         assertEquals(
             listOf("actualWorkSets", "targetSets"),
@@ -160,7 +162,7 @@ class BackupRepositoryImplTest {
         val newerJson = """
             {
               "formatVersion": 1,
-              "schemaVersion": 16,
+              "schemaVersion": 17,
               "appVersion": "2.0",
               "exportedAtEpochMillis": 1000,
               "exercises": [
@@ -195,8 +197,8 @@ class BackupRepositoryImplTest {
             runBlocking { harness.repository.previewImport(URI) }
         }
 
-        assertEquals(16, error.backupSchemaVersion)
-        assertEquals(15, error.appSchemaVersion)
+        assertEquals(17, error.backupSchemaVersion)
+        assertEquals(16, error.appSchemaVersion)
         assertTrue(error.message.orEmpty().contains("newer than this app", ignoreCase = true))
         assertTrue(harness.transactionRunner.events.isEmpty())
         coVerify(exactly = 0) { harness.exerciseDao.getAllExercisesList() }

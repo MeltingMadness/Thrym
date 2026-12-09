@@ -46,5 +46,7 @@ data class WorkoutPlanTargetEntity(
     @androidx.room.ColumnInfo(defaultValue = "'[]'")
     val setTargetsJson: String = "[]",
     @Embedded(prefix = "target") val target: ProgressionTargetColumns,
-    @Embedded(prefix = "progression") val progression: ProgressionConfigColumns
+    @Embedded(prefix = "progression") val progression: ProgressionConfigColumns,
+    /** Plan rest time frozen at workout start; `null` uses the global setting (DB v16+). */
+    val restSeconds: Int? = null
 )

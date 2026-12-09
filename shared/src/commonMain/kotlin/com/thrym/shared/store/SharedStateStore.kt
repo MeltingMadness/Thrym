@@ -686,6 +686,7 @@ class SharedStateStore(
                 ),
                 progression = exercise.progression,
                 setTargets = exercise.setTargets,
+                restSeconds = exercise.restSeconds,
             )
         }
         persistAndPublish(

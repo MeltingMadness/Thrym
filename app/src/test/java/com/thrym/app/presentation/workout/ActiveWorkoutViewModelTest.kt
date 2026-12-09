@@ -1685,6 +1685,68 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `rest timer nutzt Planpause pro Uebung auch ohne feste Dauer`() = runTest {
+        prefsRepo.updateAutoRestTimerEnabled(false)
+        val secondExercise = Exercise(
+            id = 2L,
+            name = "Rudern",
+            primaryMuscleGroup = MuscleGroup.RUECKEN,
+            category = ExerciseCategory.KURZHANTEL
+        )
+        exerciseRepo.addExercise(secondExercise)
+        val planId = 88L
+        planRepo.savePlan(
+            com.thrym.app.domain.model.TrainingPlan(
+                id = planId,
+                name = "Superset",
+                exercises = listOf(
+                    com.thrym.app.domain.model.PlanExercise(
+                        exerciseId = testExercise.id, orderIndex = 0, supersetGroupId = 1,
+                        targetSets = 3, targetReps = 8, targetWeightKg = 80.0, restSeconds = 45
+                    ),
+                    com.thrym.app.domain.model.PlanExercise(
+                        exerciseId = secondExercise.id, orderIndex = 1, supersetGroupId = 1,
+                        targetSets = 3, targetReps = 8, targetWeightKg = 30.0
+                    )
+                )
+            )
+        )
+        progressionTargets.value = listOf(
+            snapshotTarget(id = 881L, exerciseId = testExercise.id, orderIndex = 0, planId = planId, supersetGroupId = 1, weightKg = 80.0)
+                .copy(restSeconds = 45),
+            snapshotTarget(id = 882L, exerciseId = secondExercise.id, orderIndex = 1, planId = planId, supersetGroupId = 1, weightKg = 30.0)
+        )
+
+        val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId, "planId" to planId))
+        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.logSet(key = WorkoutExerciseKey.Planned(881L), exerciseId = testExercise.id, reps = 8, weightKg = 80.0)
+        vm.logSet(key = WorkoutExerciseKey.Planned(882L), exerciseId = secondExercise.id, reps = 8, weightKg = 30.0)
+        vm.logSet(exerciseId = testExercise.id, reps = 10, weightKg = 60.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val timers = vm.uiState.value.restTimers
+        // The plan value counts down although the global switch is off.
+        assertEquals(45, timers.getValue(WorkoutExerciseKey.Planned(881L)).durationSeconds)
+        // The superset partner without its own value follows the global setting (counts up).
+        assertEquals(0, timers.getValue(WorkoutExerciseKey.Planned(882L)).durationSeconds)
+        // Ad-hoc exercises always follow the global setting.
+        assertEquals(0, timers.getValue(WorkoutExerciseKey.AdHoc(testExercise.id)).durationSeconds)
+
+        prefsRepo.updateAutoRestTimerEnabled(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.logSet(key = WorkoutExerciseKey.Planned(882L), exerciseId = secondExercise.id, reps = 8, weightKg = 30.0)
+        vm.logSet(key = WorkoutExerciseKey.Planned(881L), exerciseId = testExercise.id, reps = 8, weightKg = 80.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(120, vm.uiState.value.restTimers.getValue(WorkoutExerciseKey.Planned(882L)).durationSeconds)
+        assertEquals(45, vm.uiState.value.restTimers.getValue(WorkoutExerciseKey.Planned(881L)).durationSeconds)
+
+        collector.cancel()
+    }
+
+    @Test
     fun `rest timer endet nach letztem geplanten Arbeitssatz mit Countdown`() = runTest {
         prefsRepo.updateAutoRestTimerEnabled(true)
         val planId = 88L

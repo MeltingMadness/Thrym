@@ -49,7 +49,8 @@ class IndividualSetTargetsTest {
         val db = Room.databaseBuilder(context, ThrymDatabase::class.java, name)
             .addMigrations(
                 ThrymDatabase.migration13To14ForTests(),
-                ThrymDatabase.migration14To15ForTests()
+                ThrymDatabase.migration14To15ForTests(),
+                ThrymDatabase.migration15To16ForTests()
             )
             .build()
         try {
@@ -58,7 +59,7 @@ class IndividualSetTargetsTest {
             assertEquals(60.0, plan.targetWeightKg, 0.0)
             assertEquals("[]", plan.setTargetsJson)
             assertEquals("[]", db.progressionDao().getTargetsForSession(1).single().setTargetsJson)
-            assertEquals(15, db.openHelper.writableDatabase.version)
+            assertEquals(16, db.openHelper.writableDatabase.version)
         } finally { db.close(); context.deleteDatabase(name) }
     }
 

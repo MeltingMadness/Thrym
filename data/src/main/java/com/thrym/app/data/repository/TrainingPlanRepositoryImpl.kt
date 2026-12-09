@@ -41,6 +41,7 @@ class TrainingPlanRepositoryImpl(
     override suspend fun savePlan(plan: TrainingPlan): Long {
         require(plan.exercises.all { com.thrym.shared.plans.PlannedSets.valid(it.setTargets) &&
             (it.setTargets.isEmpty() || (it.progressionConfig is com.thrym.app.domain.model.ProgressionConfig.Manual && it.targetSets == it.setTargets.count { slot -> slot.kind != "WARMUP" })) }) { "Invalid per-set targets" }
+        require(plan.exercises.all { com.thrym.shared.plans.PlanRestTime.isValidOrDefault(it.restSeconds) }) { "Invalid rest time" }
         val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
 
         val entity = if (plan.id == 0L) {

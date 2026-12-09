@@ -52,6 +52,22 @@ object BackupPayloadValidator {
         if (payload.schemaVersion < 14 && (payload.planExercises.any { it.setTargets.isNotEmpty() } || payload.workoutPlanTargets.any { it.setTargets.isNotEmpty() })) {
             errors += "Individual set targets require backup schema 14"
         }
+        // Per-exercise rest is a schema-16 field. Older payloads must not carry it.
+        if (payload.schemaVersion < PLAN_REST_BACKUP_SCHEMA_VERSION &&
+            (payload.planExercises.any { it.restSeconds != null } || payload.workoutPlanTargets.any { it.restSeconds != null })
+        ) {
+            errors += "Schema ${payload.schemaVersion} backup contains per-exercise rest times"
+        }
+        payload.planExercises.forEach { planExercise ->
+            if (!com.thrym.shared.plans.PlanRestTime.isValidOrDefault(planExercise.restSeconds)) {
+                errors += "Plan exercise ${planExercise.id} has an invalid rest time ${planExercise.restSeconds}"
+            }
+        }
+        payload.workoutPlanTargets.forEach { target ->
+            if (!com.thrym.shared.plans.PlanRestTime.isValidOrDefault(target.restSeconds)) {
+                errors += "Workout plan target ${target.id} has an invalid rest time ${target.restSeconds}"
+            }
+        }
         if (payload.schemaVersion < PROGRESSION_SCHEMA_VERSION) {
             if (payload.workoutPlanTargets.isNotEmpty()) {
                 errors += "Schema ${payload.schemaVersion} backup contains workout plan targets"

@@ -518,6 +518,9 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
     var targetWeightKg: Double
     var setTargets: [ILPlannedSet]
     var progression: ILProgressionConfig
+    /// Rest after every work set in seconds; `nil` uses the global setting (schema 16+).
+    /// `plan.save` decodes strictly, so this field must travel with every save.
+    var restSeconds: Int?
 
     init(
         id: Int64 = 0,
@@ -529,7 +532,8 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         targetReps: Int = 10,
         targetWeightKg: Double = 0,
         setTargets: [ILPlannedSet] = [],
-        progression: ILProgressionConfig = ILProgressionConfig()
+        progression: ILProgressionConfig = ILProgressionConfig(),
+        restSeconds: Int? = nil
     ) {
         self.id = id
         self.planId = planId
@@ -541,10 +545,11 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         self.targetWeightKg = targetWeightKg
         self.setTargets = setTargets
         self.progression = progression
+        self.restSeconds = restSeconds
     }
 
     private enum CodingKeys: String, CodingKey {
-        case setTargets
+        case setTargets, restSeconds
         case id, planId, exerciseId, orderIndex, supersetGroupId, targetSets, targetReps, targetWeightKg, progression
     }
 
@@ -560,6 +565,7 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         targetReps = try c.decode(Int.self, forKey: .targetReps)
         targetWeightKg = try c.decode(Double.self, forKey: .targetWeightKg)
         progression = try c.decodeOrDefault(ILProgressionConfig.self, forKey: .progression, default: ILProgressionConfig())
+        restSeconds = try c.decodeIfPresent(Int.self, forKey: .restSeconds)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -574,6 +580,7 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         try c.encode(targetReps, forKey: .targetReps)
         try c.encode(targetWeightKg, forKey: .targetWeightKg)
         try c.encode(progression, forKey: .progression)
+        try c.encodeIfPresent(restSeconds, forKey: .restSeconds)
     }
 }
 
@@ -705,6 +712,8 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
     var target: ILProgressionTarget
     var setTargets: [ILPlannedSet]
     var progression: ILProgressionConfig
+    /// Plan rest time frozen at workout start; `nil` uses the global setting.
+    var restSeconds: Int?
 
     init(
         id: Int64 = 0,
@@ -715,7 +724,8 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         supersetGroupId: Int? = nil,
         target: ILProgressionTarget = ILProgressionTarget(),
         setTargets: [ILPlannedSet] = [],
-        progression: ILProgressionConfig = ILProgressionConfig()
+        progression: ILProgressionConfig = ILProgressionConfig(),
+        restSeconds: Int? = nil
     ) {
         self.id = id
         self.sessionId = sessionId
@@ -726,10 +736,11 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         self.target = target
         self.setTargets = setTargets
         self.progression = progression
+        self.restSeconds = restSeconds
     }
 
     private enum CodingKeys: String, CodingKey {
-        case setTargets
+        case setTargets, restSeconds
         case id, sessionId, planId, exerciseId, orderIndex, supersetGroupId, target, progression
     }
 
@@ -744,6 +755,7 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         supersetGroupId = try c.decodeIfPresent(Int.self, forKey: .supersetGroupId)
         target = try c.decode(ILProgressionTarget.self, forKey: .target)
         progression = try c.decode(ILProgressionConfig.self, forKey: .progression)
+        restSeconds = try c.decodeIfPresent(Int.self, forKey: .restSeconds)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -757,6 +769,7 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         try c.encode(supersetGroupId, forKey: .supersetGroupId)
         try c.encode(target, forKey: .target)
         try c.encode(progression, forKey: .progression)
+        try c.encodeIfPresent(restSeconds, forKey: .restSeconds)
     }
 }
 

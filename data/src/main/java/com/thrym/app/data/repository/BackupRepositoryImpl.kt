@@ -426,7 +426,8 @@ class BackupRepositoryImpl(
         targetReps = targetReps,
         targetWeightKg = targetWeightKg,
         progression = progression.toBackup(),
-        setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson)
+        setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson),
+        restSeconds = restSeconds
     )
 
     private fun ProgressionConfigColumns.toBackup(): BackupProgressionConfig =
@@ -459,7 +460,8 @@ class BackupRepositoryImpl(
             supersetGroupId = supersetGroupId,
             target = target.toBackup(),
             progression = progression.toBackup(),
-        setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson)
+            setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson),
+            restSeconds = restSeconds
         )
 
     private fun ProgressionSuggestionEntity.toBackup(): BackupProgressionSuggestion =
@@ -559,7 +561,8 @@ class BackupRepositoryImpl(
         targetReps = targetReps,
         targetWeightKg = targetWeightKg,
         progression = progression.toEntity(),
-        setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(setTargets)
+        setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(setTargets),
+        restSeconds = restSeconds
     )
 
     private fun BackupProgressionConfig.toEntity(): ProgressionConfigColumns =
@@ -592,7 +595,8 @@ class BackupRepositoryImpl(
             supersetGroupId = supersetGroupId,
             target = target.toEntity(),
             progression = progression.toEntity(),
-        setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(setTargets)
+            setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(setTargets),
+            restSeconds = restSeconds
         )
 
     private fun BackupProgressionSuggestion.toEntity(): ProgressionSuggestionEntity =

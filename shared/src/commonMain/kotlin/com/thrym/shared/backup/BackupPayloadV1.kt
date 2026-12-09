@@ -13,11 +13,19 @@ import kotlinx.serialization.Serializable
  *
  * Schema 13 adds the optional readiness side channel [BackupPayloadV1.readinessData]
  * (daily check-ins and per-set intentions) without changing the workout graph.
+ *
+ * Schema 16 adds the optional per-exercise rest time
+ * ([BackupPlanExercise.restSeconds], [BackupWorkoutPlanTarget.restSeconds]).
+ * Every additive change of the next release shares this one step to 16; a
+ * feature constant such as [PLAN_REST_BACKUP_SCHEMA_VERSION] names the version
+ * that first allowed its fields, so the validator can reject them in older
+ * payloads.
  */
-const val CURRENT_BACKUP_SCHEMA_VERSION = 15
+const val CURRENT_BACKUP_SCHEMA_VERSION = 16
 const val SET_TYPE_BACKUP_SCHEMA_VERSION = 12
 const val READINESS_BACKUP_SCHEMA_VERSION = 13
 const val SESSION_DELOAD_BACKUP_SCHEMA_VERSION = 13
+const val PLAN_REST_BACKUP_SCHEMA_VERSION = 16
 
 const val NORMAL_SET_TYPE = "NORMAL"
 const val WARMUP_SET_TYPE = "WARMUP"
@@ -158,7 +166,15 @@ data class BackupPlanExercise(
     val targetReps: Int,
     val targetWeightKg: Double,
     val progression: BackupProgressionConfig = BackupProgressionConfig(),
-    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList()
+    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList(),
+    /**
+     * Rest time in seconds for all work sets of this exercise (schema 16+).
+     * `null` uses the global setting and is omitted from the JSON, so a plan
+     * without its own rest exports exactly as before. See
+     * [com.thrym.shared.plans.PlanRestTime].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val restSeconds: Int? = null
 )
 
 @Serializable
@@ -191,7 +207,10 @@ data class BackupWorkoutPlanTarget(
     val supersetGroupId: Int? = null,
     val target: BackupProgressionTarget,
     val progression: BackupProgressionConfig,
-    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList()
+    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList(),
+    /** Plan rest time frozen at workout start (schema 16+), `null` = global setting. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val restSeconds: Int? = null
 )
 
 @Serializable

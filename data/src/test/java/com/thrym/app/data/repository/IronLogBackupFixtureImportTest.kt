@@ -34,6 +34,7 @@ import com.thrym.app.domain.repository.BackupContentCounts
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.util.BuildInfo
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
@@ -188,8 +189,11 @@ class IronLogBackupFixtureImportTest {
 
             val exported = decode(requireNotNull(db.written))
             assertEquals("9.9.9", exported.appVersion)
+            // A re-export carries the app's current schema; the graph itself is unchanged.
+            assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, exported.schemaVersion)
             assertEquals(
                 original.copy(
+                    schemaVersion = exported.schemaVersion,
                     appVersion = exported.appVersion,
                     exportedAtEpochMillis = exported.exportedAtEpochMillis,
                     planExercises = original.planExercises.map { it.copy(progression = it.progression.forCurrentPlan()) }

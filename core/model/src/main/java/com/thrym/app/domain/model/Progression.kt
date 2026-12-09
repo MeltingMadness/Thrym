@@ -82,7 +82,9 @@ data class WorkoutPlanTarget(
     val supersetGroupId: Int?,
     val target: ProgressionTarget,
     val config: ProgressionConfig,
-    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList()
+    val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList(),
+    /** Plan rest time frozen at workout start; `null` uses the global setting. */
+    val restSeconds: Int? = null
 )
 
 enum class ProgressionOutcomeType { PROPOSE_CHANGE, KEEP_TARGET, INSUFFICIENT_DATA, NOT_APPLICABLE }
