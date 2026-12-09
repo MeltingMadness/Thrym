@@ -81,4 +81,6 @@
     <string name="exercise_builtin_standing_calf_raise_machine">Standing Calf Raise (Machine)</string>
     <string name="exercise_builtin_seated_calf_raise">Seated Calf Raise</string>
     <string name="exercise_builtin_leg_press_calf_raise">Leg Press Calf Raise</string>
+    <string name="exercise_builtin_single_arm_anti_rotation_cable_pull">Single-Arm Anti-Rotation Cable Pull</string>
+    <string name="exercise_builtin_pallof_press">Pallof Press</string>
 </resources>

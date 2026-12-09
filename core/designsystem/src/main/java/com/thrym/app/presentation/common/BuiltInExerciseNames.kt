@@ -101,6 +101,8 @@ object BuiltInExerciseNames {
         "Wadenheben stehend (Maschine)" to R.string.exercise_builtin_standing_calf_raise_machine,
         "Wadenheben sitzend" to R.string.exercise_builtin_seated_calf_raise,
         "Wadenheben an der Beinpresse" to R.string.exercise_builtin_leg_press_calf_raise,
+        "Antirotations-Kabelzug (einarmig)" to R.string.exercise_builtin_single_arm_anti_rotation_cable_pull,
+        "Pallof Press" to R.string.exercise_builtin_pallof_press,
     )
 
     /** German canonical names of all built-in exercises, as stored in the database. */
