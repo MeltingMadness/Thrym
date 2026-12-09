@@ -82,6 +82,63 @@ class ExerciseMatcherTest {
     }
 
     @Test
+    fun newBodyweightExercisesGetTheBodyweightCategory() {
+        val names = listOf(
+            "Nordic Curl", "Sissy Squat", "Glute Ham Raise", "Weighted Pull-Ups", "Chin-Up (eng)",
+            "Klimmzüge breit", "Dips an der Bank", "Liegestütze erhöht", "Push-Up mit Klatschen",
+            "Plank mit Armheben", "Hanging Leg Raise", "Hanging Knee Raise", "Rückenstrecker",
+            "Back Extension 45°", "Inverted Row", "Muscle-Up",
+        )
+        names.forEach { name ->
+            assertEquals("EIGENGEWICHT", matcher.proposeNewExercise(name).category, name)
+            // Some are suggestions for a built-in exercise; a new one is bodyweight all the same.
+            (matcher.match(name).target as? ExerciseImportTarget.NewExercise)?.let {
+                assertEquals("EIGENGEWICHT", it.category, name)
+            }
+        }
+        // The exercises of the beta report have no Thrym counterpart and are proposed as new ones.
+        listOf("Nordic Curl", "Sissy Squat", "Glute Ham Raise").forEach { name ->
+            val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match(name).target, name)
+            assertEquals("EIGENGEWICHT", target.category, name)
+        }
+    }
+
+    @Test
+    fun equipmentWordsBeatTheBodyweightGuess() {
+        val cases = mapOf(
+            "Klimmzug an der Maschine" to "MASCHINE",
+            "Dips Maschine" to "MASCHINE",
+            "Liegestütze mit Kurzhanteln" to "KURZHANTEL",
+            "Nordic Curl Langhantel" to "LANGHANTEL",
+            "Kabel Crunch kniend" to "KABEL",
+            "Smith Inverted Row" to "MASCHINE",
+            "Liegestütze an der Multipresse" to "MASCHINE",
+        )
+        cases.forEach { (name, category) ->
+            val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match(name).target, name)
+            assertEquals(category, target.category, name)
+        }
+        // An equipment line of the source counts like an equipment word in the name.
+        val alpha = ExerciseMatcher(catalog, ForeignImportFormat.ALPHA_PROGRESSION_CSV)
+        assertEquals("KURZHANTEL", alpha.proposeNewExercise("Nordic Curl", equipment = "Dumbbells").category)
+        assertEquals("EIGENGEWICHT", alpha.proposeNewExercise("Zottman Spezial", equipment = "Körpergewicht").category)
+    }
+
+    @Test
+    fun assistedExercisesAreAlwaysBodyweight() {
+        listOf("Assisted Pull-Up Machine", "Dips (unterstützt)", "Klimmzug hoch (assistiert)", "Band Pull-Up").forEach { name ->
+            assertEquals("EIGENGEWICHT", matcher.proposeNewExercise(name, isAssisted = true).category, name)
+        }
+    }
+
+    @Test
+    fun unknownExerciseWithoutHintsStaysBarbell() {
+        // No equipment word, no bodyweight word, nothing similar: the editors' default.
+        val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Zercher Spezialhebung").target)
+        assertEquals("LANGHANTEL", target.category)
+    }
+
+    @Test
     fun ownCustomExerciseMatchesByName() {
         val match = matcher.match("jefferson curl")
         assertEquals(ExerciseMatch(ExerciseImportTarget.Existing(500), ExerciseMatchConfidence.CERTAIN), match)
