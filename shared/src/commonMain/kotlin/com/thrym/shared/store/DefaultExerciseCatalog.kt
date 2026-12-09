@@ -84,6 +84,10 @@ object DefaultExerciseCatalog {
         exercise(77, "Wadenheben stehend (Maschine)", "WADEN", "", "MASCHINE"),
         exercise(78, "Wadenheben sitzend", "WADEN", "", "MASCHINE"),
         exercise(79, "Wadenheben an der Beinpresse", "WADEN", "", "MASCHINE"),
+        // Added after IronLog. Existing installations and imported backups receive them
+        // through BuiltInCatalogUpgrades (catalog version 2).
+        exercise(80, "Antirotations-Kabelzug (einarmig)", "CORE", "RUECKEN", "KABEL"),
+        exercise(81, "Pallof Press", "CORE", "", "KABEL"),
     )
 
     private fun exercise(id: Long, name: String, primary: String, secondary: String, category: String) =

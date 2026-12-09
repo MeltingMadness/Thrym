@@ -1,0 +1,288 @@
+package com.thrym.shared.catalog
+
+import com.thrym.shared.backup.BackupExercise
+import com.thrym.shared.backup.IronLogBackupFixtures
+import com.thrym.shared.store.DefaultExerciseCatalog
+import com.thrym.shared.store.RecoverySnapshot
+import com.thrym.shared.store.SharedStatePersistence
+import com.thrym.shared.store.SharedStateStore
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+
+class BuiltInCatalogUpgradesTest {
+
+    private val catalog = DefaultExerciseCatalog.exercises()
+
+    /** The catalog an installation from before version 2 has: IronLog's 79 built-ins. */
+    private val legacyCatalog = catalog.take(LEGACY_BUILT_IN_COUNT)
+
+    private val antiRotation = catalog.single { it.name == "Antirotations-Kabelzug (einarmig)" }
+    private val pallof = catalog.single { it.name == "Pallof Press" }
+
+    @Test
+    fun versionTwoAddsBothCoreExercisesAsTheDefaultCatalogDefinesThem() {
+        assertEquals(2, BuiltInCatalogUpgrades.currentVersion)
+        assertEquals(listOf(antiRotation, pallof), catalog.drop(LEGACY_BUILT_IN_COUNT))
+        assertEquals(listOf(80L, 81L), listOf(antiRotation.id, pallof.id))
+        assertEquals(
+            BackupExercise(80L, "Antirotations-Kabelzug (einarmig)", "CORE", "RUECKEN", "KABEL", isCustom = false),
+            antiRotation,
+        )
+        assertEquals(BackupExercise(81L, "Pallof Press", "CORE", "", "KABEL", isCustom = false), pallof)
+    }
+
+    @Test
+    fun freshInstallationNeedsNoStep() {
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(catalog, recordedVersion = null)
+
+        assertFalse(result.changed)
+        assertEquals(catalog, result.exercises)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, result.version)
+    }
+
+    @Test
+    fun installationWithTheLegacyCatalogGetsBothExercisesWithTheFreshInstallIds() {
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog, recordedVersion = null)
+
+        assertEquals(listOf(antiRotation, pallof), result.added)
+        assertTrue(result.updated.isEmpty())
+        assertEquals(catalog, result.exercises)
+        assertEquals(2, result.version)
+    }
+
+    @Test
+    fun newExercisesTakeTheNextIdsAfterCustomExercises() {
+        val landmine = custom(80L, "Landmine Press (einarmig)")
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + landmine, recordedVersion = null)
+
+        assertEquals(listOf(81L, 82L), result.added.map { it.id })
+        assertEquals(listOf(antiRotation.name, pallof.name), result.added.map { it.name })
+        assertEquals(legacyCatalog + landmine, result.exercises.take(LEGACY_BUILT_IN_COUNT + 1))
+    }
+
+    @Test
+    fun customExerciseWithTheSameNameBlocksOnlyThatExercise() {
+        // Case, surrounding and repeated whitespace do not matter; archived rows count too.
+        val ownPallof = custom(90L, "  pallof   PRESS ").copy(notes = "mit Band", isArchived = true)
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + ownPallof, recordedVersion = null)
+
+        assertEquals(listOf(antiRotation.name), result.added.map { it.name })
+        assertEquals(91L, result.added.single().id)
+        assertEquals(ownPallof, result.exercises.single { it.id == 90L })
+    }
+
+    @Test
+    fun theEnglishDisplayNameAlsoCountsAsTaken() {
+        val ownPull = custom(80L, "Single-Arm Anti-Rotation Cable Pull")
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + ownPull, recordedVersion = null)
+
+        assertEquals(listOf(pallof.name), result.added.map { it.name })
+    }
+
+    @Test
+    fun aSecondRunChangesNothing() {
+        val first = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog, recordedVersion = null)
+
+        val second = BuiltInCatalogUpgrades.upgrade(first.exercises, BuiltInCatalogUpgrades.BASELINE_VERSION)
+
+        assertFalse(second.changed)
+        assertEquals(first.exercises, second.exercises)
+    }
+
+    @Test
+    fun aRecordedVersionKeepsARenamedBuiltInFromComingBack() {
+        // iOS lets users rename built-in exercises; the recorded version stops the step.
+        val renamed = catalog.map { if (it.id == pallof.id) it.copy(name = "Pallof (Kabelturm)") else it }
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(renamed, recordedVersion = 2)
+
+        assertFalse(result.changed)
+        assertEquals(2, result.version)
+    }
+
+    @Test
+    fun aRecordedNewerVersionIsKept() {
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog, recordedVersion = 7)
+
+        assertFalse(result.changed)
+        assertEquals(7, result.version)
+    }
+
+    @Test
+    fun aLaterStepCanReassignMuscleGroupsOfUntouchedBuiltIns() {
+        // Shape of a later step: change a built-in only while it still has the old groups.
+        val reassign = object : BuiltInCatalogStep {
+            override val version = 3
+
+            override fun apply(exercises: List<BackupExercise>) = exercises.map { row ->
+                if (!row.isCustom && row.name == "Beinpresse" && row.primaryMuscleGroup == "BEINE") {
+                    row.copy(primaryMuscleGroup = "QUADRIZEPS")
+                } else {
+                    row
+                }
+            }
+        }
+        val steps = BuiltInCatalogUpgrades.steps + reassign
+
+        val fromBaseline = BuiltInCatalogUpgrades.upgrade(legacyCatalog, 1, steps)
+        assertEquals(2, fromBaseline.added.size)
+        assertEquals(listOf("Beinpresse" to "QUADRIZEPS"), fromBaseline.updated.map { it.name to it.primaryMuscleGroup })
+        assertEquals(3, fromBaseline.version)
+
+        val edited = catalog.map { if (it.name == "Beinpresse") it.copy(primaryMuscleGroup = "GESAESS") else it }
+        val fromTwo = BuiltInCatalogUpgrades.upgrade(edited, 2, steps)
+        assertFalse(fromTwo.changed)
+        assertEquals(3, fromTwo.version)
+    }
+
+    @Test
+    fun aStepMustNotDropRows() {
+        val dropping = object : BuiltInCatalogStep {
+            override val version = 3
+
+            override fun apply(exercises: List<BackupExercise>) = exercises.drop(1)
+        }
+
+        assertFailsWith<IllegalArgumentException> {
+            BuiltInCatalogUpgrades.upgrade(catalog, 2, listOf(dropping))
+        }
+    }
+
+    // region SharedStateStore (iOS)
+
+    @Test
+    fun freshStoreSeedsTheCurrentCatalogAndRecordsItsVersion() {
+        val versions = MemoryVersionStore()
+
+        val store = SharedStateStore(MemoryPersistence(), catalogVersionStore = versions)
+
+        assertEquals(catalog, store.snapshot().exercises)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, versions.version)
+    }
+
+    @Test
+    fun storeUpgradesAPersistedLegacyStateOnceOnLaunch() = runTest {
+        val persistence = legacyPersistence()
+        val versions = MemoryVersionStore()
+
+        val upgraded = SharedStateStore(persistence, catalogVersionStore = versions)
+
+        assertEquals(catalog, upgraded.snapshot().exercises)
+        assertEquals(2, versions.version)
+        assertEquals(upgraded.snapshot(), SharedStateStore.decodeAndUpgradeForPreview(requireNotNull(persistence.value)))
+
+        // A renamed new built-in stays renamed on the next launch instead of coming back.
+        upgraded.saveExercise(pallof.copy(name = "Pallof (Kabelturm)"))
+        val writesBefore = persistence.writeCount
+        val relaunched = SharedStateStore(persistence, catalogVersionStore = versions)
+
+        assertEquals(LEGACY_BUILT_IN_COUNT + 2, relaunched.snapshot().exercises.size)
+        assertEquals("Pallof (Kabelturm)", relaunched.snapshot().exercises.single { it.id == pallof.id }.name)
+        assertEquals(writesBefore, persistence.writeCount)
+        assertEquals(1, versions.writeCount)
+    }
+
+    @Test
+    fun storeWithoutVersionStoreLoadsAPersistedStateUnchanged() {
+        val store = SharedStateStore(legacyPersistence())
+
+        assertEquals(legacyCatalog, store.snapshot().exercises)
+    }
+
+    @Test
+    fun importOfAnOldBackupAddsTheMissingExercisesAndKeepsEveryBackupRow() = runTest {
+        val versions = MemoryVersionStore()
+        val store = SharedStateStore(MemoryPersistence(), catalogVersionStore = versions)
+        val backup = SharedStateStore.decodeAndUpgradeForPreview(IronLogBackupFixtures.IOS_EXPORT_JSON)
+
+        val imported = store.importJson(IronLogBackupFixtures.IOS_EXPORT_JSON)
+
+        assertEquals(backup.exercises, imported.exercises.take(backup.exercises.size))
+        assertEquals(
+            listOf(antiRotation.copy(id = 83L), pallof.copy(id = 84L)),
+            imported.exercises.drop(backup.exercises.size),
+        )
+        assertEquals(backup.copy(exercises = imported.exercises), imported)
+        // The local version describes the installation and stays current.
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, versions.version)
+    }
+
+    @Test
+    fun importOfABackupThatHasTheExercisesAddsNothing() = runTest {
+        val source = SharedStateStore(MemoryPersistence())
+        val exported = source.exportJson()
+        val target = SharedStateStore(MemoryPersistence(), catalogVersionStore = MemoryVersionStore())
+
+        val imported = target.importJson(exported)
+
+        assertEquals(catalog, imported.exercises)
+    }
+
+    @Test
+    fun importDoesNotAddABuiltInWhoseNameTheBackupUses() = runTest {
+        val source = SharedStateStore(MemoryPersistence(), seedExercises = legacyCatalog)
+        source.saveExercise(custom(0L, "Pallof Press"))
+        val target = SharedStateStore(MemoryPersistence())
+
+        val imported = target.importJson(source.exportJson())
+
+        assertEquals(1, imported.exercises.count { it.name == "Pallof Press" })
+        assertTrue(imported.exercises.single { it.name == "Pallof Press" }.isCustom)
+        assertEquals(listOf(antiRotation.copy(id = 81L)), imported.exercises.drop(LEGACY_BUILT_IN_COUNT + 1))
+    }
+
+    @Test
+    fun restoringALegacyRecoveryPointAddsTheMissingExercises() = runTest {
+        val legacy = requireNotNull(legacyPersistence().value)
+        val candidate = RecoverySnapshot(SharedStateStore.decodeAndUpgradeForPreview(legacy), legacy)
+        val store = SharedStateStore(MemoryPersistence(), catalogVersionStore = MemoryVersionStore())
+
+        val restored = store.restoreWithRecovery(candidate, store.snapshot()) { }
+
+        assertEquals(catalog, restored.exercises)
+    }
+
+    // endregion
+
+    private fun custom(id: Long, name: String) =
+        BackupExercise(id, name, "CORE", "", "KABEL", isCustom = true)
+
+    /** Local iOS state as a build before catalog version 2 persisted it. */
+    private fun legacyPersistence(): MemoryPersistence =
+        MemoryPersistence().also { SharedStateStore(it, seedExercises = legacyCatalog) }
+
+    private class MemoryPersistence(var value: String? = null) : SharedStatePersistence {
+        var writeCount = 0
+            private set
+
+        override fun read(): String? = value
+
+        override fun writeAtomically(serialized: String) {
+            value = serialized
+            writeCount += 1
+        }
+    }
+
+    private class MemoryVersionStore(var version: Int? = null) : BuiltInCatalogVersionStore {
+        var writeCount = 0
+            private set
+
+        override fun readVersion(): Int? = version
+
+        override fun writeVersion(version: Int) {
+            this.version = version
+            writeCount += 1
+        }
+    }
+
+    private companion object {
+        const val LEGACY_BUILT_IN_COUNT = 79
+    }
+}

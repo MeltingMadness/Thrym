@@ -19,6 +19,8 @@ import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.backup.bestE1rmOf
 import com.thrym.shared.backup.countsForPersonalRecords
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
+import com.thrym.shared.catalog.BuiltInCatalogUpgrades
+import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataValidator
@@ -184,12 +186,18 @@ data class RecoverySnapshot(
  * Mutating methods are suspend functions because the common mutex is suspendable. The synchronous
  * persistence interface is intentional: platform file/database adapters should perform the
  * actual atomic replace in one call, while the store still serializes callers safely.
+ *
+ * With a [catalogVersionStore], loading the persisted graph brings its built-in exercises up to
+ * the current catalog once per catalog version (see [BuiltInCatalogUpgrades]). Without one (an
+ * in-memory staging store, tests) the persisted graph loads unchanged. Imports and restores
+ * always run the catalog upgrade.
  */
 class SharedStateStore(
     private val persistence: SharedStatePersistence,
     seedExercises: List<BackupExercise> = DefaultExerciseCatalog.exercises(),
     private val appVersion: String = "0.1.0",
     private val nowEpochMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val catalogVersionStore: BuiltInCatalogVersionStore? = null,
 ) {
     companion object {
         /** Decodes and upgrades a backup without opening the local persistence adapter. */
@@ -240,12 +248,14 @@ class SharedStateStore(
 
     /**
      * Imports and upgrades a V1 JSON payload. Legacy schema 11 warmup flags are resolved to the
-     * current setType field before the payload becomes local state. The imported exercise catalog
-     * is kept exact: a backup is authoritative and does not silently gain local seed rows.
+     * current setType field before the payload becomes local state. The backup is authoritative
+     * with one exception: built-in exercises added to the catalog after the backup was written
+     * are appended (see [BuiltInCatalogUpgrades.upgradeImported]). Rows of the backup keep their
+     * ids and contents, and an exercise whose name the backup already uses is not added.
      */
     suspend fun importJson(serialized: String): BackupPayloadV1 =
         mutex.withLock {
-            persistAndPublish(decodeAndUpgradeForPreview(serialized))
+            persistAndPublish(decodeForImport(serialized))
         }
 
     /**
@@ -261,7 +271,7 @@ class SharedStateStore(
         serialized: String,
         expectedSnapshot: BackupPayloadV1,
     ): BackupPayloadV1 = mutex.withLock {
-        val upgraded = decodeAndUpgradeForPreview(serialized)
+        val upgraded = decodeForImport(serialized)
         check(snapshot() == expectedSnapshot) {
             "Trainingsdaten wurden zwischen Vorschau und Import geändert. Bitte Backup erneut prüfen."
         }
@@ -283,7 +293,7 @@ class SharedStateStore(
         expectedSnapshot: BackupPayloadV1,
         saveRecovery: suspend (RecoverySnapshot) -> Unit,
     ): BackupPayloadV1 = mutex.withLock {
-        val upgraded = decodeAndUpgradeForPreview(serialized)
+        val upgraded = decodeForImport(serialized)
         check(snapshot() == expectedSnapshot) {
             "Trainingsdaten wurden zwischen Vorschau und Import geändert. Bitte Backup erneut prüfen."
         }
@@ -296,7 +306,8 @@ class SharedStateStore(
      * visible to the caller.  The candidate bytes are decoded and compared with the payload
      * carried by [RecoverySnapshot] so a platform adapter cannot silently restore a different
      * document than the one it inspected.  A stale current graph or a failed recovery write
-     * leaves this store unchanged.
+     * leaves this store unchanged.  Like an import, the restored graph gets the built-in
+     * exercises it lacks (a recovery point may predate a catalog version).
      */
     suspend fun restoreWithRecovery(
         candidate: RecoverySnapshot,
@@ -311,7 +322,7 @@ class SharedStateStore(
             "Trainingsdaten wurden seit der Recovery-Vorschau geändert. Bitte erneut prüfen."
         }
         saveRecovery(recoverySnapshot(snapshot()))
-        persistAndPublish(decodedCandidate)
+        persistAndPublish(BuiltInCatalogUpgrades.upgradeImported(decodedCandidate))
     }
 
     /**
@@ -1205,15 +1216,42 @@ class SharedStateStore(
             // Seed the first launch through the same atomic path as all later mutations. This
             // keeps a crash between app startup and the first user action from losing the catalog.
             persistence.writeAtomically(encodeCanonical(empty))
+            // The seed is the current catalog; no upgrade step may run on it later.
+            recordCatalogVersion(recorded = catalogVersionStore?.readVersion())
             return empty
         }
-        val upgraded = decodeAndUpgradeForPreview(persisted)
+        val recordedCatalogVersion = catalogVersionStore?.readVersion()
+        val decoded = decodeAndUpgradeForPreview(persisted)
+        val upgraded = if (catalogVersionStore != null && catalogUpgradePending(recordedCatalogVersion)) {
+            val result = BuiltInCatalogUpgrades.upgradeInstalled(decoded.exercises, recordedCatalogVersion)
+            if (result.changed) canonicalize(decoded.copy(exercises = result.exercises)) else decoded
+        } else {
+            decoded
+        }
+        validateOrThrow(upgraded)
         val upgradedSerialized = encodeCanonical(upgraded)
         if (upgradedSerialized != persisted) {
             persistence.writeAtomically(upgradedSerialized)
         }
+        // Recorded only after the upgraded graph is on disk. A crash in between repeats the
+        // upgrade on the next launch, which finds the exercises by name and adds nothing.
+        recordCatalogVersion(recordedCatalogVersion)
         return upgraded
     }
+
+    private fun catalogUpgradePending(recorded: Int?): Boolean =
+        recorded == null || recorded < BuiltInCatalogUpgrades.currentVersion
+
+    private fun recordCatalogVersion(recorded: Int?) {
+        val store = catalogVersionStore ?: return
+        if (catalogUpgradePending(recorded)) {
+            store.writeVersion(BuiltInCatalogUpgrades.currentVersion)
+        }
+    }
+
+    /** Decodes a backup for import: schema upgrade, then the built-in catalog upgrade. */
+    private fun decodeForImport(serialized: String): BackupPayloadV1 =
+        BuiltInCatalogUpgrades.upgradeImported(decodeAndUpgradeForPreview(serialized))
 
     private fun emptyPayload(exercises: List<BackupExercise>): BackupPayloadV1 = BackupPayloadV1(
         formatVersion = 1,
