@@ -166,6 +166,7 @@ class ExerciseMatcherTest {
         assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Pistol Squat"))
         assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Sissy Kniebeuge"))
         assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Nordic Curl"))
+        assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Glute Ham Raise"))
         assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Single Leg Romanian Deadlift"))
         assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Kreuzheben mit gestreckten Beinen"))
         assertEquals("RUECKEN", ExerciseMatcher.guessMuscleByKeyword("Deficit Deadlift"))

@@ -224,7 +224,7 @@ class ExerciseMatcher(
         private val muscleKeywords: List<Pair<List<String>, String>> = listOf(
             listOf(
                 "beinbeuger", "leg curl", "hamstring", "nordic", "rumanisch", "romanian", "rdl",
-                "stiff leg", "gestreckt",
+                "stiff leg", "gestreckt", "glute ham",
             ) to "BEINBIZEPS",
             listOf("jefferson", "ruckenstreck", "hyperext", "back extension", "good morning") to "RUECKEN",
             listOf("wade", "waden", "calf") to "WADEN",
