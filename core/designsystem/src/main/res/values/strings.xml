@@ -60,6 +60,7 @@
     <string name="dashboard_volume_trend_title">Volume trend (8 weeks)</string>
     <string name="dashboard_volume_trend_current_week">Last point = current week, %1$s so far</string>
     <string name="dashboard_volume_trend_empty">At least 2 training weeks needed for the trend.</string>
+    <string name="dashboard_volume_trend_no_volume">No training volume in the last 8 weeks.</string>
 
     <string name="workout_picker_search">Search exercises</string>
     <string name="workout_picker_create_custom">Create custom exercise</string>

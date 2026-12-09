@@ -1,11 +1,44 @@
 import Charts
 import SwiftUI
 
+/// Y axis of a volume chart: from 0 to `max` in steps of `step`. Both are whole numbers (step 1,
+/// 2 or 5 times a power of ten, at least 1), so labels without decimals never repeat, even for
+/// tiny volumes. Same rule as `VolumeChartAxis` on Android.
+struct ILVolumeChartAxis: Equatable {
+    let max: Double
+    let step: Double
+
+    /// About this many steps from 0 to the top.
+    private static let targetSteps = 4.0
+
+    /// The axis for `values`, or nil when none is above zero and the chart would be empty.
+    static func forValues(_ values: [Double]) -> ILVolumeChartAxis? {
+        guard let top = values.filter(\.isFinite).max(), top > 0 else { return nil }
+        let step = niceStep(top / targetSteps)
+        return ILVolumeChartAxis(max: (top / step).rounded(.up) * step, step: step)
+    }
+
+    /// The tick values from 0 to `max`.
+    var ticks: [Double] {
+        Array(stride(from: 0, through: max, by: step))
+    }
+
+    private static func niceStep(_ raw: Double) -> Double {
+        guard raw > 1 else { return 1 }
+        let magnitude = pow(10, (log10(raw)).rounded(.down))
+        let fraction = raw / magnitude
+        let nice: Double = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10
+        return nice * magnitude
+    }
+}
+
 /// Eight fixed calendar-week bins from shared analytics.
 ///
 /// The y-axis converts the source kilograms to the selected display unit while
 /// preserving the zero bins and calendar dates, so a quiet week is still
-/// visible instead of being dropped from the series.
+/// visible instead of being dropped from the series. The y axis runs from 0 in whole, round
+/// steps (`ILVolumeChartAxis`); without any volume in the eight weeks the card shows a short
+/// text instead of a flat line.
 struct IOSWeeklyVolumeTrendCard: View {
     let bins: [ILTrainingVolumeBin]
     let unitSystem: String
@@ -22,6 +55,7 @@ struct IOSWeeklyVolumeTrendCard: View {
 
     var body: some View {
         let palette = theme.palette(for: colorScheme)
+        let axis = ILVolumeChartAxis.forValues(points.map { ilWeightValue($0.bin.volumeKg, unitSystem: unitSystem) })
 
         ThrymCard(
             title: String(localized: "Volumen über acht Wochen"),
@@ -31,7 +65,7 @@ struct IOSWeeklyVolumeTrendCard: View {
                 Text("Noch keine Wochenwerte verfügbar")
                     .font(.geist(.body))
                     .foregroundStyle(palette.textSecondary)
-            } else {
+            } else if let axis {
                 Chart {
                     ForEach(points.indices, id: \.self) { index in
                         let point = points[index]
@@ -56,7 +90,7 @@ struct IOSWeeklyVolumeTrendCard: View {
                         .symbolSize(30)
                     }
                 }
-                .chartYScale(domain: .automatic(includesZero: true))
+                .chartYScale(domain: 0...axis.max)
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
@@ -68,7 +102,7 @@ struct IOSWeeklyVolumeTrendCard: View {
                     }
                 }
                 .chartYAxis {
-                    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                    AxisMarks(position: .leading, values: axis.ticks) { value in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                             .foregroundStyle(palette.separator)
                         AxisValueLabel {
@@ -93,6 +127,10 @@ struct IOSWeeklyVolumeTrendCard: View {
                         .font(.geist(.caption))
                         .foregroundStyle(palette.textSecondary)
                 }
+            } else {
+                Text("Kein Trainingsvolumen in den letzten 8 Wochen.")
+                    .font(.geist(.body))
+                    .foregroundStyle(palette.textSecondary)
             }
         }
     }

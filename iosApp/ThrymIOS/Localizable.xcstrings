@@ -10470,6 +10470,22 @@
         }
       }
     },
+    "Kein Trainingsvolumen in den letzten 8 Wochen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Trainingsvolumen in den letzten 8 Wochen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No training volume in the last 8 weeks."
+          }
+        }
+      }
+    },
     "Kein Vergleich: Gesamt hat keine Vorperiode.": {
       "localizations": {
         "de": {

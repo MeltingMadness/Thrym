@@ -58,6 +58,7 @@
     <string name="dashboard_volume_trend_title">Volumenentwicklung (8 Wochen)</string>
     <string name="dashboard_volume_trend_current_week">Letzter Punkt = laufende Woche, bisher %1$s</string>
     <string name="dashboard_volume_trend_empty">Mindestens 2 Trainingswochen für den Trend nötig.</string>
+    <string name="dashboard_volume_trend_no_volume">Kein Trainingsvolumen in den letzten 8 Wochen.</string>
 
     <string name="workout_picker_search">Übung suchen</string>
     <string name="workout_picker_create_custom">Eigene Übung anlegen</string>

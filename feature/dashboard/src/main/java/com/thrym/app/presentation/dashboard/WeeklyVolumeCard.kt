@@ -34,6 +34,7 @@ import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.currentLocale
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.thrym.feature.dashboard.R as DashboardR
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
@@ -45,7 +46,8 @@ import java.time.LocalDate
 /**
  * Displays a line chart of total training volume per week over the last 8 weeks.
  * [weeklyVolume] holds the week start and the volume in kg; the chart, axis and labels
- * show it in [unitSystem].
+ * show it in [unitSystem]. The y axis runs from 0 in whole, round steps ([VolumeChartAxis]);
+ * without any volume in the 8 weeks the card shows a short text instead of a flat line.
  */
 @Composable
 fun WeeklyVolumeCard(
@@ -62,12 +64,17 @@ fun WeeklyVolumeCard(
         weeklyVolume.map { format.format(it.first) }
     }
 
-    LaunchedEffect(weeklyVolume, unitSystem) {
-        if (weeklyVolume.size >= 2) {
+    val displayVolume = remember(weeklyVolume, unitSystem) {
+        weeklyVolume.map { WeightFormatting.convertToDisplay(it.second, unitSystem) }
+    }
+    val axis = remember(displayVolume) { VolumeChartAxis.forValues(displayVolume) }
+
+    LaunchedEffect(displayVolume, axis) {
+        if (weeklyVolume.size >= 2 && axis != null) {
             withContext(Dispatchers.Default) {
                 modelProducer.runTransaction {
                     lineModel {
-                        series(weeklyVolume.map { WeightFormatting.convertToDisplay(it.second, unitSystem) })
+                        series(displayVolume)
                     }
                 }
             }
@@ -95,7 +102,7 @@ fun WeeklyVolumeCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (weeklyVolume.size >= 2) {
+            if (weeklyVolume.size >= 2 && axis != null) {
                 CartesianChartHost(
                     chart = rememberCartesianChart(
                         rememberLineCartesianLayer(
@@ -103,12 +110,16 @@ fun WeeklyVolumeCard(
                                 LineCartesianLayer.rememberLine(
                                     fill = LineCartesianLayer.LineFill.single(Fill(MaterialTheme.semantic.teal))
                                 )
-                            )
+                            ),
+                            rangeProvider = remember(axis) {
+                                CartesianLayerRangeProvider.fixed(minY = 0.0, maxY = axis.max)
+                            },
                         ),
                         startAxis = VerticalAxis.rememberStart(
                             valueFormatter = CartesianValueFormatter { _, value, _ ->
                                 WeightFormatting.formatNumber(value, 0)
-                            }
+                            },
+                            itemPlacer = remember(axis) { VerticalAxis.ItemPlacer.step({ axis.step }) },
                         ),
                         bottomAxis = HorizontalAxis.rememberBottom(
                             valueFormatter = CartesianValueFormatter { _, value, _ ->
@@ -132,7 +143,13 @@ fun WeeklyVolumeCard(
                 )
             } else {
                 Text(
-                    text = stringResource(id = R.string.dashboard_volume_trend_empty),
+                    text = stringResource(
+                        id = if (weeklyVolume.size >= 2) {
+                            R.string.dashboard_volume_trend_no_volume
+                        } else {
+                            R.string.dashboard_volume_trend_empty
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
