@@ -163,8 +163,13 @@ fun ExerciseEditorDialog(
                         readOnly = true,
                         label = { Text(stringResource(id = R.string.exercises_muscle_group_label)) },
                         trailingIcon = { Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // The read-only text field takes the tap for its focus; this layer on top
+                    // opens the menu wherever the field is tapped.
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .matchParentSize()
                             .clickable { groupExpanded = true }
                     )
                     DropdownMenu(expanded = groupExpanded, onDismissRequest = { groupExpanded = false }) {
@@ -221,8 +226,13 @@ fun ExerciseEditorDialog(
                         readOnly = true,
                         label = { Text(stringResource(id = R.string.exercises_category_label)) },
                         trailingIcon = { Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // The read-only text field takes the tap for its focus; this layer on top
+                    // opens the menu wherever the field is tapped.
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .matchParentSize()
                             .clickable { categoryExpanded = true }
                     )
                     DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
