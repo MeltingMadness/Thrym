@@ -16,6 +16,9 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelectable
@@ -150,6 +153,26 @@ class NavigationSmokeTest {
         composeRule.activity.resources.getQuantityString(id, quantity, *args)
 
     /** Wie waitUntil, schreibt bei einem Timeout aber den Semantik-Baum in die Fehlermeldung. */
+    /**
+     * Scrolls the list of the open exercise picker sheet until [matcher] is composed. Retries
+     * until the search has been applied; dumps the tree if the node never appears.
+     */
+    private fun scrollPickerTo(matcher: SemanticsMatcher, timeoutMillis: Long = 30_000L) {
+        val list = hasScrollToIndexAction() and hasAnyAncestor(isDialog())
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        while (true) {
+            val scrolled = runCatching {
+                composeRule.onNode(list).performScrollToNode(matcher)
+            }.isSuccess
+            if (scrolled && composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            if (System.currentTimeMillis() > deadline) {
+                waitOrDump(0L) { false }
+            }
+            Thread.sleep(250L)
+            composeRule.waitForIdle()
+        }
+    }
+
     private fun waitOrDump(timeoutMillis: Long, condition: () -> Boolean) {
         try {
             composeRule.waitUntil(timeoutMillis) { condition() }
@@ -800,9 +823,10 @@ class NavigationSmokeTest {
         val name = "Antirotation Pull"
         composeRule.onNode(hasSetTextAction()).performTextInput(name)
         val offer = text(R.string.exercise_create_from_search, name)
-        waitOrDump(30_000L) {
-            composeRule.onAllNodes(hasText(offer) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
-        }
+        // Auf kleinen Displays (CI-Emulator 320 x 640 dp) mit offener Tastatur liegt das Angebot
+        // unter der festen Zeile "Eigene Uebung anlegen" ausserhalb des sichtbaren Bereichs der
+        // Liste. Die Liste wird deshalb bis zum Angebot gescrollt, sobald die Suche greift.
+        scrollPickerTo(hasText(offer) and hasClickAction())
         composeRule.onNode(hasText(offer) and hasClickAction()).performClick()
 
         // Der Editor ist mit dem Suchbegriff vorbelegt: Suchfeld und Namensfeld tragen ihn.
