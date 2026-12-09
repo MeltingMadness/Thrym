@@ -594,6 +594,13 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(dims.spacingXs))
+                    Text(
+                        text = stringResource(id = R.string.settings_rest_per_exercise_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

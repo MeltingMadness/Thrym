@@ -218,7 +218,9 @@ fun PlanEditorScreen(
                         viewModel.validateTargetInput(index, field)
                     },
                     onOpenProgression = { viewModel.openProgressionEditor(index) },
-                    onSetTargetsChange = { viewModel.updateSetTargets(index, it) }
+                    onSetTargetsChange = { viewModel.updateSetTargets(index, it) },
+                    globalRest = state.globalRest,
+                    onRestChange = { viewModel.updateRestSeconds(index, it) }
                 )
             }
 
@@ -289,15 +291,30 @@ private fun PlanExerciseCard(
     targetInputErrors: Set<PlanExerciseNumericField>,
     onTargetInputFocusLost: (PlanExerciseNumericField) -> Unit,
     onOpenProgression: () -> Unit,
-    onSetTargetsChange: (List<com.thrym.shared.plans.PlannedSet>) -> Unit
+    onSetTargetsChange: (List<com.thrym.shared.plans.PlannedSet>) -> Unit,
+    globalRest: GlobalRestUi,
+    onRestChange: (Int?) -> Unit
 ) {
     val dims = thrymDimens
     var showSetTargets by remember { mutableStateOf(false) }
+    var showRestPicker by remember { mutableStateOf(false) }
     if (showSetTargets) {
         IndividualSetTargetsSheet(item, onDismiss = { showSetTargets = false }, onApply = {
             onSetTargetsChange(it)
             showSetTargets = false
         })
+    }
+    if (showRestPicker) {
+        PlanRestTimeSheet(
+            exerciseName = item.exercise.localizedName(),
+            restSeconds = item.planExercise.restSeconds,
+            globalRest = globalRest,
+            onSelect = {
+                onRestChange(it)
+                showRestPicker = false
+            },
+            onDismiss = { showRestPicker = false }
+        )
     }
     val supersetGroupId = item.planExercise.supersetGroupId
 
@@ -455,6 +472,12 @@ private fun PlanExerciseCard(
                 TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
                 Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
             }
+
+            PlanRestTimeRow(
+                restSeconds = item.planExercise.restSeconds,
+                globalRest = globalRest,
+                onClick = { showRestPicker = true }
+            )
 
             TextButton(
                 onClick = onOpenProgression,

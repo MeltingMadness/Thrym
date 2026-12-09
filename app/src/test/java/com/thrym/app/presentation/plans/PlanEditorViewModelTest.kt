@@ -119,6 +119,39 @@ class PlanEditorViewModelTest {
     }
 
     @Test
+    fun `rest time per exercise is set, reset to default and persisted`() = runTest {
+        preferencesRepository.updateAutoRestTimerEnabled(true)
+        preferencesRepository.updateDefaultRestTimeSeconds(90)
+        val planId = seedPlanExercise(ProgressionConfig.Manual())
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.exercises.single().planExercise.restSeconds)
+        assertEquals(GlobalRestUi(autoRestTimerEnabled = true, defaultRestSeconds = 90), vm.uiState.value.globalRest)
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        // Values outside the editor's list are ignored.
+        vm.updateRestSeconds(0, 0)
+        vm.updateRestSeconds(0, 20)
+        assertNull(vm.uiState.value.exercises.single().planExercise.restSeconds)
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.updateRestSeconds(0, 150)
+        assertEquals(150, vm.uiState.value.exercises.single().planExercise.restSeconds)
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+        vm.savePlan()
+        advanceUntilIdle()
+        assertEquals(150, fakePlanRepo.getPlanById(planId)!!.exercises.single().restSeconds)
+
+        val reopened = createViewModel(planId)
+        advanceUntilIdle()
+        assertEquals(150, reopened.uiState.value.exercises.single().planExercise.restSeconds)
+        reopened.updateRestSeconds(0, null)
+        reopened.savePlan()
+        advanceUntilIdle()
+        assertNull(fakePlanRepo.getPlanById(planId)!!.exercises.single().restSeconds)
+    }
+
+    @Test
     fun `invalid success count stays editable without changing the plan`() = runTest {
         val planId = seedPlanExercise(ProgressionConfig.Linear(WeightStep(2.5, UnitSystem.METRIC, 2.5), successThreshold = 2))
         val vm = createViewModel(planId)

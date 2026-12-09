@@ -60,4 +60,9 @@
         <item quantity="one">%1$d · %2$s · %3$s · %4$d rep</item>
         <item quantity="other">%1$d · %2$s · %3$s · %4$d reps</item>
     </plurals>
+    <string name="plan_rest_label">Rest: %1$s</string>
+    <string name="plan_rest_default_countdown">Default (%1$s)</string>
+    <string name="plan_rest_default_count_up">Default (counts up)</string>
+    <string name="plan_rest_sheet_title">Rest for this exercise</string>
+    <string name="plan_rest_sheet_hint">Applies after every work set. A value set here always starts a countdown, even without a fixed rest duration in the settings. Default uses the settings.</string>
 </resources>

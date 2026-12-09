@@ -98,7 +98,15 @@ data class PlanEditorUiState(
     val progressionEditor: ProgressionEditorUi? = null,
     val isSaving: Boolean = false,
     val hasUnsavedChanges: Boolean = false,
-    val targetInputErrors: Map<Int, Set<PlanExerciseNumericField>> = emptyMap()
+    val targetInputErrors: Map<Int, Set<PlanExerciseNumericField>> = emptyMap(),
+    /** Global rest setting, shown for exercises that use "Default". */
+    val globalRest: GlobalRestUi = GlobalRestUi()
+)
+
+/** The global rest setting a plan exercise without its own rest time falls back to. */
+data class GlobalRestUi(
+    val autoRestTimerEnabled: Boolean = false,
+    val defaultRestSeconds: Int = 120
 )
 
 enum class PlanExerciseNumericField {
@@ -123,6 +131,7 @@ class PlanEditorViewModel(
 
     init {
         observeUnitSystem()
+        observeGlobalRest()
         if (isEditMode) {
             loadPlan()
         }
@@ -152,6 +161,18 @@ class PlanEditorViewModel(
                         unitSystem = unitSystem,
                         exercises = exercises
                     )
+                }
+        }
+    }
+
+    private fun observeGlobalRest() {
+        viewModelScope.launch {
+            appPreferencesRepository.preferences
+                .map { GlobalRestUi(it.autoRestTimerEnabled, it.defaultRestTimeSeconds) }
+                .distinctUntilChanged()
+                .collect { globalRest ->
+                    // Display only: a settings change is not an edit to the plan.
+                    _uiState.value = _uiState.value.copy(globalRest = globalRest)
                 }
         }
     }
@@ -519,6 +540,19 @@ class PlanEditorViewModel(
                 }
                 .filterValues { it.isNotEmpty() }
         )
+    }
+
+    /**
+     * Sets the rest time for all work sets of one exercise. `null` returns it to the global
+     * setting; any other value must be one of [com.thrym.shared.plans.PlanRestTime.OPTIONS].
+     */
+    fun updateRestSeconds(index: Int, seconds: Int?) {
+        val current = _uiState.value
+        if (current.isSaving || current.isSaved) return
+        if (!com.thrym.shared.plans.PlanRestTime.isValidOrDefault(seconds)) return
+        val row = current.exercises.getOrNull(index) ?: return
+        if (row.planExercise.restSeconds == seconds) return
+        updateExercise(index) { it.copy(restSeconds = seconds) }
     }
 
     fun updateSetTargets(index: Int, targets: List<com.thrym.shared.plans.PlannedSet>) {
