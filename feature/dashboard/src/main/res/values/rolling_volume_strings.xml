@@ -4,8 +4,6 @@
     <string name="dashboard_rolling_volume_plan_all">All plans</string>
     <string name="dashboard_rolling_volume_plan_meta">%1$s (meta plan)</string>
     <string name="dashboard_rolling_volume_plan_label">Plan filter</string>
-    <string name="dashboard_rolling_volume_range_label">Period</string>
-    <string name="dashboard_rolling_volume_mode_label">Show as</string>
     <plurals name="dashboard_rolling_volume_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
@@ -41,7 +39,7 @@
     <string name="dashboard_rolling_volume_deload_previous">The previous period includes deload workouts.</string>
     <string name="dashboard_rolling_volume_deload_both">Both periods include deload workouts.</string>
     <string name="dashboard_rolling_volume_empty">No workouts in this selection yet.</string>
-    <string name="dashboard_rolling_volume_explanation">Weight × reps of the work sets, without warm-ups; deloads count. Bodyweight exercises add only their extra load, so the work sets are counted too. The average per week divides by the weeks of the period, at most since your first workout. Within ±3 % counts as stable.</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">Weight × reps of the work sets, without warm-ups; deloads count. Bodyweight exercises add only their extra load, so the work sets are counted too. The average per week divides by the weeks of the period, at most since your first workout. Within ±3% counts as stable.</string>
     <string name="dashboard_rolling_volume_failed">The rolling volume couldn\'t be calculated.</string>
     <string name="dashboard_rolling_volume_date_range" translatable="false">%1$s – %2$s</string>
 </resources>

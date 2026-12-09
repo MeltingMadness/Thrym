@@ -256,7 +256,7 @@ class SharedRollingVolumeTest {
     }
 
     @Test
-    fun `a first training today counts as one week, not a seventh of one`() {
+    fun `a first training today counts as one week and not as a seventh of one`() {
         val payload = payload(
             sessions = listOf(session(1L, now)),
             sets = listOf(set(1L, 1L, now, weightKg = 100.0, reps = 10)),

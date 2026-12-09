@@ -4,8 +4,6 @@
     <string name="dashboard_rolling_volume_plan_all">Alle Pläne</string>
     <string name="dashboard_rolling_volume_plan_meta">%1$s (Meta-Plan)</string>
     <string name="dashboard_rolling_volume_plan_label">Planfilter</string>
-    <string name="dashboard_rolling_volume_range_label">Zeitraum</string>
-    <string name="dashboard_rolling_volume_mode_label">Anzeige</string>
     <plurals name="dashboard_rolling_volume_days">
         <item quantity="one">%d Tag</item>
         <item quantity="other">%d Tage</item>
@@ -41,6 +39,6 @@
     <string name="dashboard_rolling_volume_deload_previous">Die Vorperiode enthält Deload-Trainings.</string>
     <string name="dashboard_rolling_volume_deload_both">Beide Zeiträume enthalten Deload-Trainings.</string>
     <string name="dashboard_rolling_volume_empty">Noch keine Trainings in dieser Auswahl.</string>
-    <string name="dashboard_rolling_volume_explanation">Gewicht × Wiederholungen der Arbeitssätze, ohne Aufwärmsätze; Deloads zählen mit. Körpergewichtsübungen zählen nur mit Zusatzlast, deshalb stehen die Arbeitssätze dabei. Ø pro Woche teilt durch die Wochen des Zeitraums, höchstens ab deinem ersten Training. Bis ±3 % gilt als stabil.</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">Gewicht × Wiederholungen der Arbeitssätze, ohne Aufwärmsätze; Deloads zählen mit. Körpergewichtsübungen zählen nur mit Zusatzlast, deshalb stehen die Arbeitssätze dabei. Ø pro Woche teilt durch die Wochen des Zeitraums, höchstens ab deinem ersten Training. Bis ±3 % gilt als stabil.</string>
     <string name="dashboard_rolling_volume_failed">Das rollierende Volumen konnte nicht berechnet werden.</string>
 </resources>
