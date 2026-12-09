@@ -293,6 +293,21 @@ class AppPreferencesRepositoryImpl(
         }
     }
 
+    override suspend fun readRollingVolumeView(): String? =
+        context.appPreferencesDataStore.data
+            .catch { emit(emptyPreferences()) }
+            .first()[AppPreferenceKeys.ROLLING_VOLUME_VIEW]
+
+    override suspend fun writeRollingVolumeView(encoded: String?) {
+        context.appPreferencesDataStore.edit { prefs ->
+            if (encoded.isNullOrBlank()) {
+                prefs.remove(AppPreferenceKeys.ROLLING_VOLUME_VIEW)
+            } else {
+                prefs[AppPreferenceKeys.ROLLING_VOLUME_VIEW] = encoded
+            }
+        }
+    }
+
     override suspend fun readWorkoutExerciseOrder(): String? =
         context.appPreferencesDataStore.data
             .catch { emit(emptyPreferences()) }

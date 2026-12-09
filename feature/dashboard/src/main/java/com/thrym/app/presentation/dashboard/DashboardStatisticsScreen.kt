@@ -55,6 +55,16 @@ fun DashboardStatisticsScreen(onBack: () -> Unit, viewModel: DashboardViewModel 
             ) {
                 item(key = "training_trend") { TrainingTrendCard(state.trainingTrend, viewModel::reloadTrainingTrend) }
                 item(key = "weekly_volume") { WeeklyVolumeCard(state.weeklyVolume, state.unitSystem) }
+                item(key = "rolling_volume") {
+                    RollingVolumeCard(
+                        state = state.rollingVolume,
+                        unitSystem = state.unitSystem,
+                        onRangeSelected = viewModel::selectRollingVolumeRange,
+                        onModeSelected = viewModel::selectRollingVolumeMode,
+                        onFilterSelected = viewModel::selectRollingVolumeFilter,
+                        onRetry = viewModel::reloadRollingVolume
+                    )
+                }
                 item(key = "weekly_muscle_volume") {
                     val volume = state.weeklyMuscleVolume
                     WeeklyMuscleVolumeCard(

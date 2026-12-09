@@ -14,7 +14,9 @@ import com.thrym.shared.backup.BackupProgressionTarget
 import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.analytics.RollingVolumeFilter
 import com.thrym.shared.analytics.SharedReadinessProjection
+import com.thrym.shared.analytics.SharedRollingVolume
 import com.thrym.shared.analytics.SharedTrainingAnalytics
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.model.MuscleGroup
@@ -140,6 +142,35 @@ class IosTrainingFeature {
                     nowEpochMillis = nowEpochMillis,
                     timeZoneId = timeZoneId,
                     weekStartsSunday = weekStartsSunday,
+                ),
+            )
+        }.onFailure { error -> IosTrainingStore.recordError(error) }
+            .getOrNull()
+    }
+
+    /**
+     * Returns the rolling volume (30/60/90/365 days and all time) for the current snapshot.
+     *
+     * `planId` and `metaPlanId` use `0` as "no filter", like `readinessJson`, so the bridge
+     * stays free of nullable boxed `Long`s. At most one of them may be set.
+     */
+    fun rollingVolumeJson(
+        nowEpochMillis: Long,
+        timeZoneId: String,
+        planId: Long,
+        metaPlanId: Long,
+    ): String? {
+        val store = IosTrainingStore.current() ?: return null
+        return runCatching {
+            analyticsEncoder.encodeToString(
+                SharedRollingVolume.compute(
+                    payload = store.snapshot(),
+                    nowEpochMillis = nowEpochMillis,
+                    timeZoneId = timeZoneId,
+                    filter = RollingVolumeFilter(
+                        planId = planId.takeIf { it > 0L },
+                        metaPlanId = metaPlanId.takeIf { it > 0L },
+                    ),
                 ),
             )
         }.onFailure { error -> IosTrainingStore.recordError(error) }

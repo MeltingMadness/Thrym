@@ -26,6 +26,7 @@ final class IOSTrainingStore {
     private(set) var readiness: ILReadinessAssessment?
     private(set) var weeklyMuscleVolume: ILTrainingWeeklyMuscleVolume?
     private(set) var weeklyMuscleVolumeError: String?
+    private(set) var rollingVolumeError: String?
     private(set) var isBusy = false
     private(set) var isLoading = false
     var errorMessage: String?
@@ -177,6 +178,35 @@ final class IOSTrainingStore {
         } catch {
             weeklyMuscleVolume = nil
             weeklyMuscleVolumeError = String(localized: "Wochenvolumen konnte nicht gelesen werden: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Rolling volume (30/60/90/365 days and all time) for one plan filter from shared.
+    ///
+    /// Returns `nil` with `rollingVolumeError` set when the projection fails, so the card
+    /// shows an error instead of an apparently empty 0 kg.
+    @discardableResult
+    func rollingVolume(
+        filter: ILRollingVolumeFilter,
+        timeZoneId: String = TimeZone.current.identifier
+    ) -> ILTrainingRollingVolume? {
+        guard let json = feature.rollingVolumeJson(
+            nowEpochMillis: Int64(Date().timeIntervalSince1970 * 1_000),
+            timeZoneId: timeZoneId,
+            // `0` means "no filter" on the Kotlin side.
+            planId: filter.planId ?? 0,
+            metaPlanId: filter.metaPlanId ?? 0
+        ) else {
+            rollingVolumeError = String(localized: "Das rollierende Volumen konnte nicht berechnet werden.")
+            return nil
+        }
+        do {
+            let result = try JSONDecoder().decode(ILTrainingRollingVolume.self, from: Data(json.utf8))
+            rollingVolumeError = nil
+            return result
+        } catch {
+            rollingVolumeError = String(localized: "Das rollierende Volumen konnte nicht berechnet werden.")
             return nil
         }
     }

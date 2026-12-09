@@ -166,6 +166,14 @@ class FakeAppPreferencesRepository(
         }
     }
 
+    var rollingVolumeView: String? = null
+
+    override suspend fun readRollingVolumeView(): String? = rollingVolumeView
+
+    override suspend fun writeRollingVolumeView(encoded: String?) {
+        rollingVolumeView = encoded?.takeIf { it.isNotBlank() }
+    }
+
     override suspend fun readWorkoutExerciseOrder(): String? {
         workoutExerciseOrderReadGate?.await()
         return workoutExerciseOrder

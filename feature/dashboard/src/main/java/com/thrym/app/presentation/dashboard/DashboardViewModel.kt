@@ -38,7 +38,13 @@ import com.thrym.app.domain.repository.ReadinessRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.analytics.RollingVolumeDisplayMode
+import com.thrym.shared.analytics.RollingVolumeFilter
+import com.thrym.shared.analytics.RollingVolumeRange
+import com.thrym.shared.analytics.RollingVolumeView
 import com.thrym.shared.analytics.SharedReadinessProjection
+import com.thrym.shared.analytics.SharedRollingVolume
+import com.thrym.shared.analytics.TrainingRollingVolume
 import com.thrym.shared.readiness.ReadinessAssessment
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.model.MuscleGroup as SharedMuscleGroup
@@ -143,6 +149,22 @@ data class DashboardTrendState(
     val error: String? = null
 )
 
+/**
+ * Rollierendes Volumen aus dem geteilten Kern ([SharedRollingVolume]).
+ *
+ * [result] enthält alle Zeiträume für den gewählten [filter]; Zeitraum und
+ * Darstellung ([view]) wählt die Karte nur aus und rechnet nicht neu. Bei einem
+ * Fehler bleibt [result] `null`, damit kein veralteter Wert neben der
+ * Fehlermeldung steht und nichts als 0 kg erscheint.
+ */
+data class DashboardRollingVolumeState(
+    val result: TrainingRollingVolume? = null,
+    val view: RollingVolumeView = RollingVolumeView(),
+    val filter: RollingVolumeFilter = RollingVolumeFilter.ALL,
+    val isLoading: Boolean = true,
+    val error: String? = null
+)
+
 /** One day of the current week for the week strip; [trained] means a completed workout started that day. */
 data class DashboardWeekDay(
     val date: LocalDate,
@@ -187,6 +209,7 @@ data class DashboardUiState(
     /** Verhindert doppelte Deload-Aktionen, solange der Persistenzschritt läuft. */
     val isDeloadModeUpdating: Boolean = false,
     val trainingTrend: DashboardTrendState = DashboardTrendState(),
+    val rollingVolume: DashboardRollingVolumeState = DashboardRollingVolumeState(),
     /** Optionaler Tagesform-Entwurf; ohne Antwort bleibt er leer statt vorbelegt. */
     val checkIn: DashboardCheckInState = DashboardCheckInState(),
     val checkInNotice: DashboardCheckInNotice? = null,
@@ -228,6 +251,8 @@ class DashboardViewModel(
     var todayProvider: () -> LocalDate = { LocalDate.now() }
     /** Plan id the current trend was projected with, so a late plan change re-projects. */
     private var projectedPlanId: Long? = null
+    /** Last payload, so a filter change recomputes without reading the database again. */
+    private var latestPayload: BackupPayloadV1? = null
 
     init {
         loadDashboard()
@@ -235,6 +260,7 @@ class DashboardViewModel(
         observeDashboardRefreshSignals()
         observePendingProgressionCount()
         observeTrainingTrend()
+        loadRollingVolumeView()
         observeTodayCheckIn()
         recoverProgressions()
     }
@@ -278,8 +304,11 @@ class DashboardViewModel(
     private fun observeTrainingTrend() {
         viewModelScope.launch {
             readinessProjectionSource.observePayload()
-                .catch { error -> onTrendFailure(error) }
-                .collect { payload -> recomputeTrainingTrend(payload) }
+                .catch { error ->
+                    onTrendFailure(error)
+                    onRollingVolumeFailure(error)
+                }
+                .collect { payload -> onPayload(payload) }
         }
     }
 
@@ -294,8 +323,120 @@ class DashboardViewModel(
 
     private suspend fun fetchTrendPayload() {
         runCatching { readinessProjectionSource.currentPayload() }
-            .onSuccess { payload -> recomputeTrainingTrend(payload) }
-            .onFailure(::onTrendFailure)
+            .onSuccess { payload -> onPayload(payload) }
+            .onFailure { error ->
+                // Wie im Datenstrom: beide Karten zeigen den Fehler, keine
+                // bleibt mit veralteten Fenstern stehen.
+                onTrendFailure(error)
+                onRollingVolumeFailure(error)
+            }
+    }
+
+    private fun onPayload(payload: BackupPayloadV1) {
+        recomputeTrainingTrend(payload)
+        latestPayload = payload
+        recomputeRollingVolume(payload)
+    }
+
+    /**
+     * Rechnet das rollierende Volumen für den gewählten Filter neu.
+     *
+     * Ein Plan, der nicht mehr unter den Optionen steht (gelöscht, ohne
+     * abgeschlossenes Training), fällt auf "Alle Pläne" zurück, statt still
+     * eine leere Auswahl zu zeigen.
+     */
+    private fun recomputeRollingVolume(payload: BackupPayloadV1) {
+        runCatching {
+            val requested = _uiState.value.rollingVolume.filter
+            val result = computeRollingVolume(payload, requested)
+            val stillOffered = requested == RollingVolumeFilter.ALL ||
+                result.planOptions.any { RollingVolumeFilter.of(it) == requested }
+            if (stillOffered) result else computeRollingVolume(payload, RollingVolumeFilter.ALL)
+        }
+            .onSuccess { result ->
+                _uiState.update {
+                    it.copy(
+                        rollingVolume = it.rollingVolume.copy(
+                            result = result,
+                            filter = result.filter,
+                            isLoading = false,
+                            error = null
+                        )
+                    )
+                }
+            }
+            .onFailure(::onRollingVolumeFailure)
+    }
+
+    private fun computeRollingVolume(payload: BackupPayloadV1, filter: RollingVolumeFilter): TrainingRollingVolume =
+        SharedRollingVolume.compute(
+            payload = payload,
+            nowEpochMillis = System.currentTimeMillis(),
+            timeZoneId = java.util.TimeZone.getDefault().id,
+            filter = filter
+        )
+
+    private fun onRollingVolumeFailure(error: Throwable) {
+        AppLogger.w("DashboardVM", "Rollierendes Volumen fehlgeschlagen: ${error.message}", error)
+        _uiState.update {
+            it.copy(
+                rollingVolume = it.rollingVolume.copy(
+                    result = null,
+                    isLoading = false,
+                    error = strings.get(UxR.string.dashboard_rolling_volume_failed)
+                )
+            )
+        }
+    }
+
+    /** Liest den Payload neu, etwa nach einem Fehler im Datenstrom. */
+    fun reloadRollingVolume() {
+        _uiState.update {
+            it.copy(rollingVolume = it.rollingVolume.copy(isLoading = true, error = null))
+        }
+        viewModelScope.launch {
+            runCatching { readinessProjectionSource.currentPayload() }
+                .onSuccess { payload ->
+                    latestPayload = payload
+                    recomputeRollingVolume(payload)
+                }
+                .onFailure(::onRollingVolumeFailure)
+        }
+    }
+
+    fun selectRollingVolumeFilter(filter: RollingVolumeFilter) {
+        if (filter == _uiState.value.rollingVolume.filter) return
+        _uiState.update { it.copy(rollingVolume = it.rollingVolume.copy(filter = filter)) }
+        latestPayload?.let(::recomputeRollingVolume)
+    }
+
+    fun selectRollingVolumeRange(range: RollingVolumeRange) =
+        updateRollingVolumeView { it.copy(range = range) }
+
+    fun selectRollingVolumeMode(mode: RollingVolumeDisplayMode) =
+        updateRollingVolumeView { it.copy(mode = mode) }
+
+    /** Zeitraum und Darstellung sind eine lokale Einstellung, nicht Teil des Backups. */
+    private fun updateRollingVolumeView(transform: (RollingVolumeView) -> RollingVolumeView) {
+        val view = transform(_uiState.value.rollingVolume.view)
+        if (view == _uiState.value.rollingVolume.view) return
+        _uiState.update { it.copy(rollingVolume = it.rollingVolume.copy(view = view)) }
+        viewModelScope.launch {
+            runCatching { appPreferencesRepository.writeRollingVolumeView(view.encode()) }
+                .onFailure { error ->
+                    AppLogger.w("DashboardVM", "Volumen-Ansicht nicht gespeichert: ${error.message}", error)
+                }
+        }
+    }
+
+    private fun loadRollingVolumeView() {
+        viewModelScope.launch {
+            val stored = runCatching { appPreferencesRepository.readRollingVolumeView() }.getOrNull()
+                ?: return@launch
+            _uiState.update {
+                it.copy(rollingVolume = it.rollingVolume.copy(view = RollingVolumeView.decode(stored)))
+            }
+        }
     }
 
     private fun recomputeTrainingTrend(payload: BackupPayloadV1) {

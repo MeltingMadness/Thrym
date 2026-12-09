@@ -37,7 +37,15 @@ import com.thrym.app.fakes.FakeStatisticsRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
 import com.thrym.app.fakes.TestUiStrings
+import com.thrym.feature.dashboard.R as UxR
+import com.thrym.shared.analytics.RollingVolumeComparison
+import com.thrym.shared.analytics.RollingVolumeDisplayMode
+import com.thrym.shared.analytics.RollingVolumeFilter
+import com.thrym.shared.analytics.RollingVolumeRange
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.BackupTrainingPlan
+import com.thrym.shared.backup.BackupWorkoutSession
+import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
@@ -1462,6 +1470,129 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `rolling volume comes from the shared core and a plan filter recomputes it`() = runTest {
+        readinessSource.emit(rollingVolumePayload())
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value.rollingVolume
+        assertFalse(state.isLoading)
+        assertNull(state.error)
+        assertEquals(RollingVolumeFilter.ALL, state.filter)
+        val all = state.result!!.window(RollingVolumeRange.DAYS_30)!!
+        assertEquals(1_500.0, all.volumeKg, 0.0)
+        assertEquals(2, all.workSets)
+        assertEquals(listOf(1L, 2L), state.result!!.planOptions.map { it.id })
+
+        vm.selectRollingVolumeFilter(RollingVolumeFilter.plan(2L))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val filtered = vm.uiState.value.rollingVolume
+        assertEquals(RollingVolumeFilter.plan(2L), filtered.filter)
+        assertEquals(500.0, filtered.result!!.window(RollingVolumeRange.DAYS_30)!!.volumeKg, 0.0)
+        assertEquals(
+            RollingVolumeComparison.NO_PREVIOUS_PERIOD,
+            filtered.result!!.window(RollingVolumeRange.ALL_TIME)!!.comparison
+        )
+    }
+
+    @Test
+    fun `a rolling volume plan that disappears falls back to all plans`() = runTest {
+        readinessSource.emit(rollingVolumePayload())
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.selectRollingVolumeFilter(RollingVolumeFilter.plan(2L))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Plan 2 is gone together with its session.
+        val payload = rollingVolumePayload()
+        readinessSource.emit(
+            payload.copy(
+                trainingPlans = payload.trainingPlans.filter { it.id != 2L },
+                workoutSessions = payload.workoutSessions.filter { it.planId != 2L }
+            )
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value.rollingVolume
+        assertEquals(RollingVolumeFilter.ALL, state.filter)
+        assertEquals(1_000.0, state.result!!.window(RollingVolumeRange.DAYS_30)!!.volumeKg, 0.0)
+    }
+
+    @Test
+    fun `a failing payload stream shows a rolling volume error instead of zero`() = runTest {
+        mockkObject(AppLogger)
+        try {
+            every { AppLogger.w(any(), any(), any()) } returns Unit
+            readinessSource.emit(rollingVolumePayload())
+            val vm = createViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertNotNull(vm.uiState.value.rollingVolume.result)
+
+            readinessSource.fail()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = vm.uiState.value.rollingVolume
+            assertNull(state.result)
+            assertFalse(state.isLoading)
+            assertEquals(TestUiStrings.get(UxR.string.dashboard_rolling_volume_failed), state.error)
+
+            readinessSource.emit(rollingVolumePayload())
+            vm.reloadRollingVolume()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertNull(vm.uiState.value.rollingVolume.error)
+            assertNotNull(vm.uiState.value.rollingVolume.result)
+        } finally {
+            unmockkObject(AppLogger)
+        }
+    }
+
+    @Test
+    fun `a failing re-read on day change clears the rolling volume too`() = runTest {
+        mockkObject(AppLogger)
+        try {
+            every { AppLogger.w(any(), any(), any()) } returns Unit
+            readinessSource.emit(rollingVolumePayload())
+            val vm = createViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            vm.todayProvider = { LocalDate.of(2026, 9, 10) }
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertNotNull(vm.uiState.value.rollingVolume.result)
+
+            readinessSource.failCurrentPayload = true
+            vm.todayProvider = { LocalDate.of(2026, 9, 11) }
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = vm.uiState.value.rollingVolume
+            assertNull(state.result)
+            assertFalse(state.isLoading)
+            assertEquals(TestUiStrings.get(UxR.string.dashboard_rolling_volume_failed), state.error)
+            assertNotNull(vm.uiState.value.trainingTrend.error)
+        } finally {
+            unmockkObject(AppLogger)
+        }
+    }
+
+    @Test
+    fun `rolling volume period and mode are restored and saved locally`() = runTest {
+        preferencesRepo.rollingVolumeView = "DAYS_365|TOTAL"
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val view = vm.uiState.value.rollingVolume.view
+        assertEquals(RollingVolumeRange.DAYS_365, view.range)
+        assertEquals(RollingVolumeDisplayMode.TOTAL, view.mode)
+
+        vm.selectRollingVolumeRange(RollingVolumeRange.ALL_TIME)
+        vm.selectRollingVolumeMode(RollingVolumeDisplayMode.CHANGE)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("ALL_TIME|CHANGE", preferencesRepo.rollingVolumeView)
+    }
+
+    @Test
     fun `a draft started before midnight is discarded on the day change`() = runTest {
         val yesterday = LocalDate.of(2026, 9, 10)
         val today = LocalDate.of(2026, 9, 11)
@@ -1661,12 +1792,20 @@ class DashboardViewModelTest {
         var currentPayloadCalls = 0
             private set
 
+        /** Lässt nur das einmalige Lesen scheitern, der Datenstrom bleibt intakt. */
+        var failCurrentPayload = false
+
         fun fail() {
             state.value = null
         }
 
+        fun emit(payload: BackupPayloadV1) {
+            state.value = payload
+        }
+
         override suspend fun currentPayload(): BackupPayloadV1 {
             currentPayloadCalls++
+            if (failCurrentPayload) throw IOException("Readiness-Payload nicht lesbar")
             return state.value ?: throw IOException("Readiness-Payload nicht verfügbar")
         }
 
@@ -1737,6 +1876,24 @@ class DashboardViewModelTest {
             document.value = ReadinessData()
         }
     }
+}
+
+/** Two plans, one 1,000 kg and one 500 kg session in the last week. */
+private fun rollingVolumePayload(): BackupPayloadV1 {
+    val now = System.currentTimeMillis()
+    val day = 86_400_000L
+    return emptyBackupPayload().copy(
+        trainingPlans = listOf(BackupTrainingPlan(1L, "A", 0L), BackupTrainingPlan(2L, "B", 0L)),
+        workoutSessions = listOf(
+            BackupWorkoutSession(1L, now - 3 * day, now - 3 * day + 3_600_000L, 3_600L, "A", "", planId = 1L),
+            BackupWorkoutSession(2L, now - 2 * day, now - 2 * day + 3_600_000L, 3_600L, "B", "", planId = 2L)
+        ),
+        workoutSets = listOf(
+            BackupWorkoutSet(1L, 1L, 1L, 1, reps = 10, weightKg = 100.0, setType = "NORMAL", completedAt = now - 3 * day),
+            BackupWorkoutSet(2L, 2L, 1L, 1, reps = 10, weightKg = 50.0, setType = "NORMAL", completedAt = now - 2 * day),
+            BackupWorkoutSet(3L, 2L, 1L, 2, reps = 10, weightKg = 40.0, setType = "WARMUP", completedAt = now - 2 * day)
+        )
+    )
 }
 
 private fun emptyBackupPayload(): BackupPayloadV1 = BackupPayloadV1(
