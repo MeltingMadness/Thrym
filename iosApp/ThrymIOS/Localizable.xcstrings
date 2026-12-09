@@ -7038,6 +7038,38 @@
         }
       }
     },
+    "Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can set a rest time per exercise in the training plan. It always counts down."
+          }
+        }
+      }
+    },
+    "Eine eigene Pause pro Übung startet nach jedem Arbeitssatz immer einen Countdown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine eigene Pause pro Übung startet nach jedem Arbeitssatz immer einen Countdown."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rest time of its own always starts a countdown after every work set of that exercise."
+          }
+        }
+      }
+    },
     "Eine Übung fällt wiederholt ab": {
       "localizations": {
         "de": {
@@ -14506,6 +14538,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stagnation alone doesn't count as fatigue"
+          }
+        }
+      }
+    },
+    "Standard (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default (%@)"
+          }
+        }
+      }
+    },
+    "Standard (zählt hoch)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard (zählt hoch)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default (counts up)"
           }
         }
       }

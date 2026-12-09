@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 
 enum IOSProgressionScheme: String, CaseIterable, Identifiable {
     case manual = "MANUAL"
@@ -136,6 +137,8 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
     var targetWeight: String
     var supersetGroupID: Int?
     var progression: IOSProgressionDraft
+    /// Own rest time for all work sets; `nil` uses the global setting.
+    var restSeconds: Int?
 
     init(record: ILPlanExercise, unitSystem: String) {
         id = UUID()
@@ -147,6 +150,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         targetWeight = IOSNumber.format(IOSWeight.display(kg: record.targetWeightKg, unit: unitSystem))
         supersetGroupID = record.supersetGroupId
         progression = IOSProgressionDraft(record: record.progression, unitSystem: unitSystem)
+        restSeconds = record.restSeconds
     }
 
     /// Target weight in the input unit. An empty field means no weight (0), as on Android, so a
@@ -164,6 +168,20 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         targetWeight = "0"
         supersetGroupID = nil
         progression = IOSProgressionDraft(unitSystem: unitSystem)
+        restSeconds = nil
+    }
+}
+
+/// Rest time per plan exercise. The values and the rule come from `:shared` (`PlanRestTime`), so
+/// the picker offers exactly what both platforms accept: "Default" plus 0:15 ... 10:00.
+enum IOSPlanRestTime {
+    static let options: [Int] = PlanRestTime.shared.OPTIONS.map { $0.intValue }
+
+    /// "Standard (2 min)" with a fixed global duration, otherwise "Standard (zählt hoch)".
+    static func defaultLabel(autoRestTimerEnabled: Bool, defaultRestSeconds: Int, format: (Int) -> String) -> String {
+        autoRestTimerEnabled
+            ? String(localized: "Standard (\(format(defaultRestSeconds)))")
+            : String(localized: "Standard (zählt hoch)")
     }
 }
 

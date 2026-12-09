@@ -168,6 +168,10 @@ struct SettingsScreen: View {
                         )
                         .font(.geist(.footnote))
                         .thrymSecondaryText()
+
+                        Text("Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter.")
+                            .font(.geist(.footnote))
+                            .thrymSecondaryText()
                     }
 
                     Section("Hantel und Platten") {

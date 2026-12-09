@@ -1004,13 +1004,19 @@ struct IOSWorkoutScreen: View {
                     dismissRestTimer(rowKey: rowKey)
                 } else {
                     // The next superset exercise comes first, so its pause stays in the dock.
-                    startRestTimer(sessionID: session.id, rowKey: rowKey, mayOpenPause: nextSupersetRowID == nil)
+                    // Each superset member counts its own plan rest time.
+                    startRestTimer(
+                        sessionID: session.id,
+                        rowKey: rowKey,
+                        planRestSeconds: row.target?.restSeconds,
+                        mayOpenPause: nextSupersetRowID == nil
+                    )
                 }
             } else if resolvedIOSWorkoutSetType(set) != .warmup {
                 // Ad-hoc exercises have no immutable target to complete, so their
                 // timer remains elapsed/countdown until the athlete dismisses it.
                 // Android starts a timer for every non-warmup submission too.
-                startRestTimer(sessionID: session.id, rowKey: rowKey)
+                startRestTimer(sessionID: session.id, rowKey: rowKey, planRestSeconds: nil)
             }
         }
         if let nextSupersetRowID {
@@ -1236,13 +1242,16 @@ struct IOSWorkoutScreen: View {
         return "adhoc-\(set.exerciseId)"
     }
 
-    private func startRestTimer(sessionID: Int64, rowKey: String, mayOpenPause: Bool = true) {
+    /// A rest time stored in the plan always counts down, also with the global switch off;
+    /// without one the global setting decides (countdown or counting up), as on Android.
+    private func startRestTimer(sessionID: Int64, rowKey: String, planRestSeconds: Int?, mayOpenPause: Bool = true) {
         let timer = IOSWorkoutRestTimer.make(
             sessionID: sessionID,
             rowKey: rowKey,
-            durationSeconds: max(
-                0,
-                settings.state.autoRestTimerEnabled ? settings.state.defaultRestTimeSeconds : 0
+            durationSeconds: IOSWorkoutRestTimer.durationSeconds(
+                planRestSeconds: planRestSeconds,
+                autoRestTimerEnabled: settings.state.autoRestTimerEnabled,
+                defaultRestSeconds: settings.state.defaultRestTimeSeconds
             )
         )
         let opensPause = mayOpenPause && appearance == .liquidGlass &&

@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 import SwiftUI
 import UIKit
 
@@ -46,6 +47,17 @@ struct IOSWorkoutRestTimer: Codable, Equatable, Identifiable {
             deadlineEpochMillis: deadline,
             durationSeconds: Int((deadline - startedAtEpochMillis + 999) / 1_000)
         )
+    }
+
+    /// Length of the timer after a work set in seconds, `0` counts up. The rule lives in
+    /// `:shared` (`PlanRestTime.resolve`), so iOS and Android count the same: the plan's own
+    /// rest time always counts down, otherwise the global setting decides.
+    static func durationSeconds(planRestSeconds: Int?, autoRestTimerEnabled: Bool, defaultRestSeconds: Int) -> Int {
+        Int(PlanRestTime.shared.resolve(
+            planRestSeconds: planRestSeconds.map { KotlinInt(int: Int32(clamping: $0)) },
+            autoRestTimerEnabled: autoRestTimerEnabled,
+            defaultRestSeconds: Int32(clamping: defaultRestSeconds)
+        ))
     }
 
     static func make(
