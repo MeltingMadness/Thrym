@@ -1498,6 +1498,34 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `a failing re-read on day change clears the rolling volume too`() = runTest {
+        mockkObject(AppLogger)
+        try {
+            every { AppLogger.w(any(), any(), any()) } returns Unit
+            readinessSource.emit(rollingVolumePayload())
+            val vm = createViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            vm.todayProvider = { LocalDate.of(2026, 9, 10) }
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertNotNull(vm.uiState.value.rollingVolume.result)
+
+            readinessSource.failCurrentPayload = true
+            vm.todayProvider = { LocalDate.of(2026, 9, 11) }
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = vm.uiState.value.rollingVolume
+            assertNull(state.result)
+            assertFalse(state.isLoading)
+            assertEquals(TestUiStrings.get(UxR.string.dashboard_rolling_volume_failed), state.error)
+            assertNotNull(vm.uiState.value.trainingTrend.error)
+        } finally {
+            unmockkObject(AppLogger)
+        }
+    }
+
+    @Test
     fun `rolling volume period and mode are restored and saved locally`() = runTest {
         preferencesRepo.rollingVolumeView = "DAYS_365|TOTAL"
         val vm = createViewModel()
@@ -1714,6 +1742,9 @@ class DashboardViewModelTest {
         var currentPayloadCalls = 0
             private set
 
+        /** Lässt nur das einmalige Lesen scheitern, der Datenstrom bleibt intakt. */
+        var failCurrentPayload = false
+
         fun fail() {
             state.value = null
         }
@@ -1724,6 +1755,7 @@ class DashboardViewModelTest {
 
         override suspend fun currentPayload(): BackupPayloadV1 {
             currentPayloadCalls++
+            if (failCurrentPayload) throw IOException("Readiness-Payload nicht lesbar")
             return state.value ?: throw IOException("Readiness-Payload nicht verfügbar")
         }
 

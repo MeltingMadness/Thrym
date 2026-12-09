@@ -110,7 +110,7 @@ struct IOSRollingVolumeCard: View {
             }()
             let text = mode == .change
                 ? String(localized: "Vorher: \(volumeText(window.previousVolumeKg ?? 0))")
-                : String(localized: "\(ilPercentChangeText(change)) zu den \(days) Tagen davor")
+                : String(localized: "\(ilPercentChangeText(change, fractionDigits: 0...1)) zu den \(days) Tagen davor")
             Label(text, systemImage: symbol)
                 .font(.geist(.subheadline, weight: .semibold))
                 .foregroundStyle(color)

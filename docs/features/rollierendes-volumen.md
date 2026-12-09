@@ -37,7 +37,7 @@ Zeitraum und Anzeige merkt sich jedes Gerät lokal: Android im DataStore (`rolli
 
 ## Planfilter
 
-Oben rechts in der Karte (Android Filter-Chip mit Menü, iOS Menü): „Alle Pläne“, darunter die Meta-Pläne (mit „(Meta-Plan)“) und die Pläne, jeweils nur mit mindestens einem abgeschlossenen Training, nach Namen sortiert.
+Auf Android oben rechts neben dem Titel als Filter-Chip mit Menü, auf iOS als Menü direkt unter dem Titel: „Alle Pläne“, darunter die Meta-Pläne (mit „(Meta-Plan)“) und die Pläne, jeweils nur mit mindestens einem abgeschlossenen Training, nach Namen sortiert.
 
 - **Plan:** zählt Trainings mit `session.planId`. Ein Plan, der in einer Meta-Plan-Rotation lief, trägt dort ebenfalls seine `planId`; er zählt also innerhalb und außerhalb der Rotation. So vergleicht man bei gleichem Plan.
 - **Meta-Plan:** zählt Trainings mit `session.metaPlanId`, also die ganze Rotation (etwa Push, Pull und Beine zusammen). Wer rotiert, vergleicht damit am ehesten Gleiches mit Gleichem, weil ein einzelner Teilplan nur jede dritte Einheit trifft.

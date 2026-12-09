@@ -324,7 +324,12 @@ class DashboardViewModel(
     private suspend fun fetchTrendPayload() {
         runCatching { readinessProjectionSource.currentPayload() }
             .onSuccess { payload -> onPayload(payload) }
-            .onFailure(::onTrendFailure)
+            .onFailure { error ->
+                // Wie im Datenstrom: beide Karten zeigen den Fehler, keine
+                // bleibt mit veralteten Fenstern stehen.
+                onTrendFailure(error)
+                onRollingVolumeFailure(error)
+            }
     }
 
     private fun onPayload(payload: BackupPayloadV1) {
