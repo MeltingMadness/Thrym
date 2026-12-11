@@ -155,6 +155,10 @@ class SettingsViewModel(
         preferencesController.updateKeepScreenOnDuringWorkout(enabled)
     }
 
+    fun updateLockScreenRestTimerEnabled(enabled: Boolean) {
+        preferencesController.updateLockScreenRestTimerEnabled(enabled)
+    }
+
     fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
         preferencesController.updateBetaDiagnosticsOptIn(enabled)
     }

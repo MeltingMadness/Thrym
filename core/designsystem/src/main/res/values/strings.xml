@@ -472,6 +472,8 @@
     <string name="settings_auto_rest_timer_subtitle">A countdown with the default duration runs between work sets. Without a fixed duration, rest time counts up.</string>
     <string name="settings_rest_time_title">Default rest duration</string>
     <string name="settings_rest_per_exercise_hint">You can set a rest time per exercise in the training plan. It always counts down.</string>
+    <string name="settings_lock_screen_rest_timer_title">Rest timer on lock screen</string>
+    <string name="settings_lock_screen_rest_timer_subtitle">Shows the running rest as a notification on the lock screen, with −15 s, +30 s and Skip. Sounds when the rest is over.</string>
 
     <string name="progression_review_title">Review progression</string>
     <string name="progression_review_close_cd">Close progression review</string>

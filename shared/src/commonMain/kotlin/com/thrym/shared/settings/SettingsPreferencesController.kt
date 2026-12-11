@@ -32,6 +32,7 @@ interface SharedAppPreferencesRepository {
     suspend fun updateReducedMotion(enabled: Boolean)
     suspend fun updateDefaultWarmupFlag(enabled: Boolean)
     suspend fun updateKeepScreenOnDuringWorkout(enabled: Boolean)
+    suspend fun updateLockScreenRestTimerEnabled(enabled: Boolean)
     suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean)
     suspend fun updateReminderConfig(config: ReminderConfig)
     suspend fun updateIntensitySystem(intensitySystem: IntensitySystem)
@@ -129,6 +130,10 @@ class SettingsPreferencesController(
 
     fun updateKeepScreenOnDuringWorkout(enabled: Boolean) {
         controllerScope.launch { appPreferencesRepository.updateKeepScreenOnDuringWorkout(enabled) }
+    }
+
+    fun updateLockScreenRestTimerEnabled(enabled: Boolean) {
+        controllerScope.launch { appPreferencesRepository.updateLockScreenRestTimerEnabled(enabled) }
     }
 
     fun updateBetaDiagnosticsOptIn(enabled: Boolean) {

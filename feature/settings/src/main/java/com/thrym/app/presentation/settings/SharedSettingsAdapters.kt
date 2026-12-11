@@ -59,6 +59,10 @@ internal class AndroidSharedAppPreferencesRepository(
         delegate.updateKeepScreenOnDuringWorkout(enabled)
     }
 
+    override suspend fun updateLockScreenRestTimerEnabled(enabled: Boolean) {
+        delegate.updateLockScreenRestTimerEnabled(enabled)
+    }
+
     override suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
         delegate.updateBetaDiagnosticsOptIn(enabled)
     }
@@ -147,6 +151,7 @@ internal fun AppPreferences.toShared(): com.thrym.shared.model.AppPreferences =
         reducedMotion = reducedMotion,
         defaultWarmupFlag = defaultWarmupFlag,
         keepScreenOnDuringWorkout = keepScreenOnDuringWorkout,
+        lockScreenRestTimerEnabled = lockScreenRestTimerEnabled,
         betaDiagnosticsOptIn = betaDiagnosticsOptIn,
         reminderConfig = reminderConfig.toShared(),
         intensitySystem = intensitySystem.toShared(),
@@ -178,6 +183,7 @@ internal fun com.thrym.shared.model.AppPreferences.toApp(): AppPreferences =
         reducedMotion = reducedMotion,
         defaultWarmupFlag = defaultWarmupFlag,
         keepScreenOnDuringWorkout = keepScreenOnDuringWorkout,
+        lockScreenRestTimerEnabled = lockScreenRestTimerEnabled,
         betaDiagnosticsOptIn = betaDiagnosticsOptIn,
         reminderConfig = reminderConfig.toApp(),
         intensitySystem = intensitySystem.toApp(),

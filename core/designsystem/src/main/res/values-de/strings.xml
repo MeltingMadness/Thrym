@@ -445,6 +445,8 @@
     <string name="settings_auto_rest_timer_subtitle">Zwischen Arbeitssätzen läuft ein Countdown mit der Standarddauer. Ohne feste Dauer zählt die Pausenzeit hoch.</string>
     <string name="settings_rest_time_title">Standard-Pausendauer</string>
     <string name="settings_rest_per_exercise_hint">Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter.</string>
+    <string name="settings_lock_screen_rest_timer_title">Pausentimer auf dem Sperrbildschirm</string>
+    <string name="settings_lock_screen_rest_timer_subtitle">Zeigt die laufende Pause als Benachrichtigung auf dem Sperrbildschirm, mit −15 s, +30 s und Überspringen. Am Ende der Pause ertönt ein Signal.</string>
 
     <string name="progression_review_title">Progression prüfen</string>
     <string name="progression_review_close_cd">Progressionsprüfung schließen</string>

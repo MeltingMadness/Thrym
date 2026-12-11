@@ -681,6 +681,14 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    Spacer(modifier = Modifier.height(dims.spacingXs))
+                    ToggleRow(
+                        title = stringResource(id = R.string.settings_lock_screen_rest_timer_title),
+                        subtitle = stringResource(id = R.string.settings_lock_screen_rest_timer_subtitle),
+                        checked = state.preferences.lockScreenRestTimerEnabled,
+                        onCheckedChange = viewModel::updateLockScreenRestTimerEnabled
+                    )
                 }
             }
 

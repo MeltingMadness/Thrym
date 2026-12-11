@@ -995,6 +995,10 @@ private class NavigationSmokePreferencesRepository : AppPreferencesRepository {
         state.value = state.value.copy(keepScreenOnDuringWorkout = enabled)
     }
 
+    override suspend fun updateLockScreenRestTimerEnabled(enabled: Boolean) {
+        state.value = state.value.copy(lockScreenRestTimerEnabled = enabled)
+    }
+
     override suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
         state.value = state.value.copy(betaDiagnosticsOptIn = enabled)
     }
