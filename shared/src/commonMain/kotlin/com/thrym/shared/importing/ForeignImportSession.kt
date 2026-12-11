@@ -1,6 +1,5 @@
 package com.thrym.shared.importing
 
-import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
@@ -8,8 +7,7 @@ import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
-import com.thrym.shared.model.ExerciseCategory
-import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.importing.ImportExerciseCatalog.Companion.toBackupExercise
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 
@@ -154,9 +152,7 @@ class ForeignImportSession(
     val format: ForeignImportFormat get() = parsed.format
 
     private val matcher = ExerciseMatcher(current.exercises, parsed.format)
-
-    /** Match keys of every stored exercise name, archived ones included. */
-    private val takenNameKeys: Set<String> = current.exercises.map { BuiltInExerciseNameTable.matchKey(it.name) }.toSet()
+    private val catalog = ImportExerciseCatalog(current.exercises, assistedNameSuffix)
     private val workouts: List<PreparedWorkout>
     private val baseSkips: Map<ForeignImportSkipReason, Int>
 
@@ -256,11 +252,7 @@ class ForeignImportSession(
     }
 
     /** Null if [name] can be used for a new exercise of this import. */
-    fun newExerciseNameProblem(name: String): NewExerciseNameProblem? {
-        val trimmed = name.trim()
-        if (trimmed.isEmpty()) return NewExerciseNameProblem.EMPTY
-        return if (isNameTaken(trimmed)) NewExerciseNameProblem.TAKEN else null
-    }
+    fun newExerciseNameProblem(name: String): NewExerciseNameProblem? = catalog.nameProblem(name)
 
     /**
      * The same import on top of [newCurrent], e.g. after the data changed since this review was
@@ -298,13 +290,13 @@ class ForeignImportSession(
         var nextExerciseId = (exercises.maxOfOrNull { it.id } ?: 0L) + 1L
         val newExerciseIds = mutableMapOf<String, Long>()
         for ((nameKey, draft) in plan.newExerciseTargets) {
-            val existing = existingExerciseFor(draft.name)
+            val existing = catalog.existingExerciseFor(draft.name)
             if (existing != null) {
                 newExerciseIds[nameKey] = existing.id
                 continue
             }
             val id = nextExerciseId++
-            exercises += sanitize(draft).toBackupExercise(id)
+            exercises += ImportExerciseCatalog.sanitize(draft).toBackupExercise(id)
             newExerciseIds[nameKey] = id
         }
 
@@ -420,40 +412,9 @@ class ForeignImportSession(
         return target
     }
 
-    /**
-     * The active exercise named [name], if any. Proposals and the user's names are free (see
-     * [newExerciseNameProblem]), so this only guards against creating a second exercise of the
-     * same name; it never reaches archived exercises or built-ins by another language.
-     */
-    private fun existingExerciseFor(name: String): BackupExercise? {
-        val key = BuiltInExerciseNameTable.matchKey(name)
-        return current.exercises.firstOrNull { !it.isArchived && BuiltInExerciseNameTable.matchKey(it.name) == key }
-    }
-
-    private fun isNameTaken(name: String): Boolean =
-        BuiltInExerciseNameTable.matchKey(name) in takenNameKeys || BuiltInExerciseNameTable.find(name) != null
-
-    /**
-     * A name for a new exercise of [mapping] that no exercise has and that is not in [reserved]
-     * (match keys): the source name, else with the equipment or the assisted marker in brackets,
-     * else numbered.
-     */
-    private fun freeName(mapping: ForeignExerciseMapping, reserved: Set<String>): String {
-        val base = mapping.sourceName
-        val equipment = mapping.equipment
-        val variants = buildList {
-            add(base)
-            if (mapping.isAssisted) {
-                if (!ExerciseMatcher.namesAssistance(base)) add("$base ($assistedNameSuffix)")
-                if (equipment != null) add("$base ($equipment, $assistedNameSuffix)")
-            } else if (equipment != null) {
-                add("$base ($equipment)")
-            }
-        }
-        fun isFree(name: String) = !isNameTaken(name) && BuiltInExerciseNameTable.matchKey(name) !in reserved
-        variants.firstOrNull(::isFree)?.let { return it }
-        return generateSequence(2) { it + 1 }.map { "${variants.last()} $it" }.first(::isFree)
-    }
+    /** A free name for a new exercise of [mapping]; see [ImportExerciseCatalog.freeName]. */
+    private fun freeName(mapping: ForeignExerciseMapping, reserved: Set<String>): String =
+        catalog.freeName(mapping.sourceName, mapping.equipment, mapping.isAssisted, reserved)
 
     private fun existingWorkoutsByMinute(): Map<Long, List<StoredWorkout>> {
         val setsBySession = current.workoutSets.groupBy { it.sessionId }
@@ -466,34 +427,6 @@ class ForeignImportSession(
             )
         }.groupBy({ it.first }, { it.second })
     }
-
-    private fun sanitize(draft: ExerciseImportTarget.NewExercise): ExerciseImportTarget.NewExercise {
-        // Only groups the editors offer; the legacy BEINE becomes QUADRIZEPS.
-        val primary = ExerciseMatcher.selectableMuscle(draft.primaryMuscleGroup) ?: MuscleGroup.BRUST.name
-        return draft.copy(
-            name = draft.name.trim(),
-            primaryMuscleGroup = primary,
-            secondaryMuscleGroups = draft.secondaryMuscleGroups
-                .mapNotNull(ExerciseMatcher::selectableMuscle)
-                .filter { it != primary }
-                .distinct()
-                .take(3),
-            category = draft.category.takeIf { category -> ExerciseCategory.entries.any { it.name == category } }
-                ?: ExerciseCategory.LANGHANTEL.name,
-            notes = draft.notes.trim(),
-        )
-    }
-
-    private fun ExerciseImportTarget.NewExercise.toBackupExercise(id: Long) = BackupExercise(
-        id = id,
-        name = name,
-        primaryMuscleGroup = primaryMuscleGroup,
-        secondaryMuscleGroups = secondaryMuscleGroups.joinToString(","),
-        category = category,
-        isCustom = true,
-        notes = notes,
-        isArchived = false,
-    )
 
     private class PreparedExercise(
         val key: String,
@@ -528,21 +461,21 @@ class ForeignImportSession(
     ) {
         /** The new exercises the merge creates: those whose name no exercise has yet. */
         val newExercisesToCreate: Map<String, ExerciseImportTarget.NewExercise>
-            get() = newExerciseTargets.filterValues { existingExerciseFor(it.name) == null }
+            get() = newExerciseTargets.filterValues { catalog.existingExerciseFor(it.name) == null }
     }
 
     companion object {
         private const val MILLIS_PER_MINUTE = 60_000L
 
         /** Name, the source's equipment and whether the sets are assisted. */
-        private fun keyOf(name: String, equipment: String?, isAssisted: Boolean): String = buildString {
+        internal fun keyOf(name: String, equipment: String?, isAssisted: Boolean): String = buildString {
             append(BuiltInExerciseNameTable.matchKey(name))
             if (equipment != null) append(" · ").append(BuiltInExerciseNameTable.matchKey(equipment))
             if (isAssisted) append(" · assisted")
         }
 
         private fun newExerciseKey(target: ExerciseImportTarget.NewExercise): String =
-            BuiltInExerciseNameTable.matchKey(target.name)
+            ImportExerciseCatalog.newExerciseKey(target)
 
         private fun minuteOf(millis: Long): Long = millis.floorDiv(MILLIS_PER_MINUTE)
 
@@ -551,6 +484,7 @@ class ForeignImportSession(
             ImportWarningReason.WRONG_COLUMN_COUNT,
             ImportWarningReason.ROW_OUTSIDE_WORKOUT,
             ImportWarningReason.UNKNOWN_LINE,
+            ImportWarningReason.UNKNOWN_VALUE,
             -> ForeignImportSkipReason.UNREADABLE_LINE
             ImportWarningReason.INVALID_DATE -> ForeignImportSkipReason.INVALID_DATE
             ImportWarningReason.INVALID_DURATION -> null

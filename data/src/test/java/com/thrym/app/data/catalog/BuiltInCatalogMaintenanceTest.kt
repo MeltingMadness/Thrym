@@ -84,6 +84,21 @@ class BuiltInCatalogMaintenanceTest {
     }
 
     @Test
+    fun `load distribution switch neither blocks nor gets lost in the upgrade`() {
+        val switchedOn = setOf("Kniebeuge (Langhantel)", "Beinpresse")
+        val versionTwo = seeded().map { row ->
+            row.withLegsBeforeSplit().let { if (it.name in switchedOn) it.copy(loadDistribution = true) else it }
+        }
+        val db = FakeExerciseTable(versionTwo)
+
+        val result = runBlocking { db.maintenance(MemoryVersionStore(version = 2)).upgradeInstalledCatalog() }
+
+        assertEquals(seeded().map { if (it.name in switchedOn) it.copy(loadDistribution = true) else it }, db.rows)
+        assertEquals(LEGS_BEFORE_SPLIT.keys, result?.updated?.map { it.name }?.toSet())
+        assertEquals("QUADRIZEPS", db.rows.single { it.name == "Kniebeuge (Langhantel)" }.primaryMuscleGroup)
+    }
+
+    @Test
     fun `custom exercise with the same name keeps the built-in out`() {
         val ownPallof = custom(80L, "PALLOF PRESS")
         val db = FakeExerciseTable(ironLogRows() + ownPallof)

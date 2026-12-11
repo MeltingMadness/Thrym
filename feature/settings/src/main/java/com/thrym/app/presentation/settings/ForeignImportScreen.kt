@@ -149,9 +149,28 @@ fun ForeignImportReviewScreen(
         }
     }
 
+    ExerciseAssignmentOverlays(
+        state = state,
+        viewModel = viewModel,
+        pickerForKey = pickerForKey,
+        onPickerDismiss = { pickerForKey = null }
+    )
+}
+
+/**
+ * The exercise picker for the row [pickerForKey] and the "new custom exercise" dialog of the open
+ * review, shared by the workout and the plan review.
+ */
+@Composable
+internal fun ExerciseAssignmentOverlays(
+    state: ForeignImportUiState,
+    viewModel: ForeignImportViewModel,
+    pickerForKey: String?,
+    onPickerDismiss: () -> Unit
+) {
     pickerForKey?.let { key ->
         ExercisePickerSheet(
-            onDismiss = { pickerForKey = null },
+            onDismiss = onPickerDismiss,
             onExerciseSelected = { exercise -> viewModel.chooseExisting(key, exercise.id) },
             singleSelection = true
         )
@@ -163,6 +182,8 @@ fun ForeignImportReviewScreen(
             onFormChange = viewModel::updateDraft,
             onDismiss = viewModel::dismissDraft,
             onConfirm = viewModel::confirmDraft,
+            // The import creates its exercises without a load distribution (as on iOS).
+            showLoadDistribution = false,
             errorMessage = when (draft.nameProblem) {
                 NewExerciseNameProblem.EMPTY -> stringResource(R.string.foreign_import_name_empty)
                 NewExerciseNameProblem.TAKEN -> stringResource(R.string.foreign_import_name_taken)
@@ -207,7 +228,7 @@ private fun SummaryCard(preview: ForeignImportPreview) {
 }
 
 @Composable
-private fun SummaryLine(label: String, value: String) {
+internal fun SummaryLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -231,7 +252,7 @@ private fun SkippedCard(preview: ForeignImportPreview) {
 }
 
 @Composable
-private fun MappingRow(
+internal fun MappingRow(
     row: ForeignImportRow,
     enabled: Boolean,
     onChoose: () -> Unit,

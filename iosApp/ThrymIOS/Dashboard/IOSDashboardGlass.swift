@@ -125,6 +125,7 @@ struct IOSDashboardGlassCommandCenter: View {
                 Text(title)
                     .font(.geist(size: 44, weight: .bold))
                     .tracking(-1.5)
+                    .lineLimit(3)
                 Text(subtitle)
                     .font(.geist(.subheadline))
                     .thrymSecondaryText()
@@ -193,7 +194,9 @@ struct IOSDashboardGlassCommandCenter: View {
 
     private var title: String {
         if let activeSession { return activeSession.name.isEmpty ? String(localized: "Training läuft") : activeSession.name }
-        return planName ?? String(localized: "Freies Training")
+        // The tag above already names the meta-plan: "Herbstblock · Tag 1: Beine" → "Tag 1: Beine".
+        guard let planName else { return String(localized: "Freies Training") }
+        return MetaPlanNames.shared.subPlanTitle(planName: planName, metaPlanName: suggestion?.metaPlanName)
     }
 
     private var subtitle: String {

@@ -65,6 +65,7 @@ import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.LoadingScreen
 import com.thrym.app.presentation.common.label
 import com.thrym.app.presentation.common.localizedName
+import com.thrym.app.presentation.common.localizedExerciseName
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.semantic
@@ -210,6 +211,16 @@ fun ExerciseLibraryScreen(
                                 headlineContent = { ExerciseName(exercise.localizedName()) },
                                 supportingContent = { ExerciseSupportingText(exercise, summary) },
                                 colors = exerciseRowColors(),
+                                // A built-in can't be renamed or deleted; the editor only offers
+                                // its load distribution switch.
+                                trailingContent = {
+                                    IconButton(onClick = { viewModel.onShowEditDialog(exercise) }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = stringResource(id = R.string.exercises_edit_cd)
+                                        )
+                                    }
+                                },
                                 modifier = Modifier
                                     .exerciseRowSurface()
                                     .combinedClickable(
@@ -264,7 +275,8 @@ fun ExerciseLibraryScreen(
                 onConfirm = viewModel::onConfirmExerciseDialog,
                 isEditMode = editor.isEditMode,
                 errorMessage = editor.errorMessage,
-                isSaving = editor.isSaving
+                isSaving = editor.isSaving,
+                builtInName = if (editor.isBuiltIn) localizedExerciseName(editor.form.name) else null
             )
         }
     }
@@ -353,7 +365,8 @@ private fun ExerciseSupportingText(exercise: Exercise, summary: ExerciseTraining
             listOfNotNull(
                 exercise.primaryMuscleGroup.label(),
                 exercise.category.label(),
-                exercise.notes.takeIf { exercise.isCustom && it.isNotBlank() }
+                exercise.notes.takeIf { exercise.isCustom && it.isNotBlank() },
+                stringResource(id = R.string.load_distribution_title).takeIf { exercise.loadDistribution }
             ).joinToString(" · ")
         )
         if (summary != null) {

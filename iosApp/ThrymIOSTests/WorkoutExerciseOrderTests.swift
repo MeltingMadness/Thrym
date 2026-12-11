@@ -179,6 +179,46 @@ final class WorkoutExerciseOrderTests: XCTestCase {
         XCTAssertNil(layout.nextSupersetRowID(after: "target-1"))
     }
 
+    /// Exercises added from the picker: each is appended once, and the first picked one becomes
+    /// the active exercise, also when it was already in the workout.
+    func testAddingAppendsNewExercisesOnceAndFocusesTheFirstPicked() {
+        let fresh = IOSWorkoutExerciseLayout.adding([12, 11, 12], to: [9])
+        XCTAssertEqual(fresh.appended, [12, 11])
+        XCTAssertEqual(fresh.focusRowID, "adhoc-12")
+
+        let again = IOSWorkoutExerciseLayout.adding([9], to: [9, 12])
+        XCTAssertEqual(again.appended, [])
+        XCTAssertEqual(again.focusRowID, "adhoc-9")
+
+        XCTAssertNil(IOSWorkoutExerciseLayout.adding([], to: [9]).focusRowID)
+    }
+
+    /// Head and rail mark the added exercise while it is there, else the plan's focus block.
+    func testCurrentBlockIsTheAddedExerciseElseThePlanFocus() {
+        let layout = IOSWorkoutExerciseLayout(
+            rowsInDefaultOrder: [
+                row("target-1", sets: 3, logged: 3),
+                row("target-2", group: 1, sets: 3, logged: 1),
+                row("target-3", group: 1, sets: 3, logged: 0),
+                row("adhoc-9", planned: false)
+            ],
+            storedKeys: []
+        )
+
+        XCTAssertEqual(layout.planFocusGroupID, "superset-1-target-2-target-3")
+        XCTAssertEqual(layout.currentGroupIndex(addedFocusRowID: nil), 1)
+        XCTAssertEqual(layout.currentGroupIndex(addedFocusRowID: "adhoc-9"), 2)
+        XCTAssertEqual(layout.currentGroupIndex(addedFocusRowID: "adhoc-77"), 1)
+        XCTAssertTrue(layout.hasOpenPlannedSets(groupID: "superset-1-target-2-target-3"))
+        XCTAssertFalse(layout.hasOpenPlannedSets(groupID: "single-target-1"))
+
+        // A free workout has no plan focus; the added exercise is the current one.
+        let free = IOSWorkoutExerciseLayout(rowsInDefaultOrder: [row("adhoc-9", planned: false), row("adhoc-10", planned: false)], storedKeys: [])
+        XCTAssertNil(free.planFocusGroupID)
+        XCTAssertNil(free.currentGroupIndex(addedFocusRowID: nil))
+        XCTAssertEqual(free.currentGroupIndex(addedFocusRowID: "adhoc-10"), 1)
+    }
+
     private func row(_ id: String, group: Int? = nil, sets: Int, logged: Int) -> IOSWorkoutExerciseRow {
         let numericID = Int64(id.split(separator: "-").last ?? "0") ?? 0
         let target = ILProgressionTarget(sets: sets, reps: 8, weightKg: 50)

@@ -17,7 +17,9 @@ import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.dao.WorkoutSetDao
 import com.thrym.app.data.local.entity.ExerciseEntity
+import com.thrym.app.data.local.entity.MetaPlanItemEntity
 import com.thrym.app.data.local.entity.MetaPlanSkipEntity
+import com.thrym.app.data.local.entity.MetaTrainingPlanEntity
 import com.thrym.app.data.local.entity.PersonalRecordEntity
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.ProgressionConfigColumns
@@ -44,6 +46,11 @@ import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.importing.ForeignImport
+import com.thrym.shared.importing.ForeignImportResult
+import com.thrym.shared.importing.ForeignPlanImportReview
+import com.thrym.shared.importing.ForeignPlanImportSession
+import com.thrym.shared.importing.ForeignPlanImportTexts
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.store.DefaultExerciseCatalog
 import com.thrym.shared.readinessdata.ReadinessCheckIn
@@ -116,7 +123,7 @@ class BackupRepositoryImplTest {
 
         val written = harness.documentIo.writtenBytes ?: throw AssertionError("no document written")
         val payload = json.decodeFromString(BackupPayloadV1.serializer(), written.decodeToString())
-        assertEquals(16, payload.schemaVersion)
+        assertEquals(17, payload.schemaVersion)
         assertEquals(8.5, payload.workoutSets.single().rpe)
         assertEquals(30L, payload.workoutSets.single().planTargetSnapshotId)
         assertEquals("notiz", payload.exercises.single().notes)
@@ -163,7 +170,7 @@ class BackupRepositoryImplTest {
         val newerJson = """
             {
               "formatVersion": 1,
-              "schemaVersion": 17,
+              "schemaVersion": 18,
               "appVersion": "2.0",
               "exportedAtEpochMillis": 1000,
               "exercises": [
@@ -198,8 +205,8 @@ class BackupRepositoryImplTest {
             runBlocking { harness.repository.previewImport(URI) }
         }
 
-        assertEquals(17, error.backupSchemaVersion)
-        assertEquals(16, error.appSchemaVersion)
+        assertEquals(18, error.backupSchemaVersion)
+        assertEquals(17, error.appSchemaVersion)
         assertTrue(error.message.orEmpty().contains("newer than this app", ignoreCase = true))
         assertTrue(harness.transactionRunner.events.isEmpty())
         coVerify(exactly = 0) { harness.exerciseDao.getAllExercisesList() }
@@ -340,6 +347,54 @@ class BackupRepositoryImplTest {
         assertTrue(harness.transactionRunner.events.isEmpty())
         coVerify(exactly = 0) { harness.exerciseDao.getAllExercisesList() }
         coVerify(exactly = 0) { harness.exerciseDao.deleteAll() }
+    }
+
+    @Test
+    fun `load distribution is exported and a contradicting one is dropped on import instead of failing`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(
+                id = 1L, name = "Prime Press", primaryMuscleGroup = "BRUST", secondaryMuscleGroups = "",
+                category = "MASCHINE", isCustom = true, loadDistribution = true
+            ),
+            sets = progressionSetEntities().map {
+                it.copy(loadTopKg = 30.0, loadMidKg = 30.0, loadBottomKg = 20.0)
+            }
+        )
+        runBlocking { harness.repository.exportBackup(URI) }
+        val exported = json.decodeFromString(
+            BackupPayloadV1.serializer(),
+            requireNotNull(harness.documentIo.writtenBytes).decodeToString()
+        )
+        assertTrue(exported.exercises.single().loadDistribution)
+        assertEquals(com.thrym.shared.workout.LoadParts(30.0, 30.0, 20.0), exported.workoutSets.single().loadParts())
+
+        // 30 + 30 + 30 is not 80 kg: the preview stays valid and the import keeps the set without parts.
+        val contradicting = validPayload().copy(
+            schemaVersion = 17,
+            workoutSets = validPayload().workoutSets.map {
+                it.copy(isWarmup = null, setType = "NORMAL", loadTopKg = 30.0, loadMidKg = 30.0, loadBottomKg = 30.0)
+            }
+        )
+        val importer = Harness()
+        importer.stubSnapshotReads()
+        importer.stubMutations()
+        importer.documentIo.bytes = json.encodeToString(BackupPayloadV1.serializer(), contradicting).encodeToByteArray()
+
+        val preview = runBlocking { importer.repository.previewImport(URI) }
+        assertTrue(preview.validationErrors.joinToString(), preview.isValid)
+        runBlocking { importer.repository.importBackup(URI, preview.sha256) }
+
+        coVerify(exactly = 1) {
+            importer.workoutSetDao.replaceAll(
+                match { sets ->
+                    sets.single().weightKg == 80.0 &&
+                        sets.single().loadTopKg == null &&
+                        sets.single().loadMidKg == null &&
+                        sets.single().loadBottomKg == null
+                }
+            )
+        }
     }
 
     @Test
@@ -826,6 +881,56 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `plan import from another app writes plans and meta plan in the one transaction`() {
+        val harness = Harness()
+        val bench = ExerciseEntity(
+            id = 1L,
+            name = "Bankdrücken (Langhantel)",
+            primaryMuscleGroup = "BRUST",
+            secondaryMuscleGroups = "TRIZEPS",
+            category = "LANGHANTEL",
+            isCustom = false
+        )
+        harness.stubSnapshotReads(exercise = bench)
+        harness.stubMutations()
+        val current = runBlocking { harness.repository.currentPayload() }
+        val csv = """
+            "Block · 4 Wochen";2026-01-05
+            "Tag 1 · A"
+            "1. Bankdrücken · Langhantel · Superset 1";"3 Sätze";"8 Wdh"
+            "2. Jefferson Curl · Kurzhanteln · Superset 1";"3 Sätze";"1 Dropset";"10 Wdh"
+            "Tag 2 · B"
+            "1. Bankdrücken · Langhantel";"4 Sätze";"6-8 Wdh"
+        """.trimIndent()
+        val parsed = (ForeignImport.parse(csv.encodeToByteArray()) as ForeignImportResult.PlansSuccess).import
+        val review = ForeignPlanImportReview(ForeignPlanImportSession(current, parsed))
+        val merged = review.merge(ForeignPlanImportTexts("Tag"), nowMillis = 5_000L).payload
+        val plans = slot<List<TrainingPlanEntity>>()
+        val planExercises = slot<List<PlanExerciseEntity>>()
+        val metaPlans = slot<List<MetaTrainingPlanEntity>>()
+        val metaItems = slot<List<MetaPlanItemEntity>>()
+        coEvery { harness.trainingPlanDao.replaceAllPlans(capture(plans)) } answers { harness.events += "plans" }
+        coEvery { harness.trainingPlanDao.replaceAllExercises(capture(planExercises)) } returns Unit
+        coEvery { harness.metaTrainingPlanDao.replaceAllMetaPlans(capture(metaPlans)) } returns Unit
+        coEvery { harness.metaTrainingPlanDao.replaceAllItems(capture(metaItems)) } answers { harness.events += "meta-items" }
+
+        runBlocking { harness.repository.importMerged(current, merged) }
+
+        assertEquals(1, harness.recoveryStore.saved.size)
+        assertEquals(listOf("Block · Tag 1: A", "Block · Tag 2: B"), plans.captured.map { it.name })
+        assertEquals(listOf("Block"), metaPlans.captured.map { it.name })
+        assertEquals(plans.captured.map { it.id }, metaItems.captured.sortedBy { it.orderIndex }.map { it.trainingPlanId })
+        assertEquals(listOf(3, 3, 4), planExercises.captured.map { it.targetSets })
+        assertEquals(listOf(8, 10, 6), planExercises.captured.map { it.targetReps })
+        assertEquals(listOf(1, 1, null), planExercises.captured.map { it.supersetGroupId })
+        val events = harness.transactionRunner.events
+        val start = events.lastIndexOf("txn-start")
+        val end = events.lastIndexOf("txn-end")
+        assertTrue(events.indexOf("plans") in start..end)
+        assertTrue(events.indexOf("meta-items") in start..end)
+    }
+
+    @Test
     fun `merged import is refused without any write when the data changed since the preview`() {
         val harness = Harness()
         harness.stubSnapshotReads(
@@ -869,11 +974,13 @@ class BackupRepositoryImplTest {
         coVerify(exactly = 1) { harness.metaTrainingPlanDao.deleteAllMetaPlans() }
         coVerify(exactly = 1) { harness.trainingPlanDao.deleteAllPlans() }
         coVerify(exactly = 1) { harness.exerciseDao.deleteAllCustomExercises() }
+        coVerify(exactly = 1) { harness.exerciseDao.clearAllLoadDistribution() }
         coVerify(exactly = 0) { harness.exerciseDao.deleteAll() }
         val events = harness.transactionRunner.events
         assertEquals("txn-start", events.first())
         assertEquals("txn-end", events.last())
         assertTrue("delete-custom-exercises" in events)
+        assertTrue("clear-load-distribution" in events)
         coVerifyOrder {
             harness.progressionDao.deleteAllSuggestions()
             harness.workoutSetDao.deleteAll()
@@ -1293,6 +1400,9 @@ class BackupRepositoryImplTest {
             }
             coEvery { exerciseDao.deleteAllCustomExercises() } answers {
                 events += "delete-custom-exercises"
+            }
+            coEvery { exerciseDao.clearAllLoadDistribution() } answers {
+                events += "clear-load-distribution"
             }
             coEvery { exerciseDao.replaceAll(any()) } answers {
                 events += "insert-exercises"

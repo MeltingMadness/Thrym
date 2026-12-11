@@ -2,13 +2,14 @@
 <resources>
     <!-- Import from other apps (Liftin, Alpha Progression, Boostcamp). -->
     <string name="foreign_import_entry">Import from another app</string>
-    <string name="foreign_import_entry_subtitle">Liftin, Alpha Progression or Boostcamp. Adds the workouts to your data and replaces nothing.</string>
+    <string name="foreign_import_entry_subtitle">Liftin, Alpha Progression or Boostcamp. Adds the workouts or plans to your data and replaces nothing.</string>
 
     <string name="foreign_import_error_empty">The file is empty.</string>
     <string name="foreign_import_error_too_large">The file is too large (over 32 MB).</string>
     <string name="foreign_import_error_thrym_backup">This is a Thrym backup. Use “Import backup” for it.</string>
     <string name="foreign_import_error_unsupported">This file format was not recognised. Supported exports: %1$s.</string>
     <string name="foreign_import_error_no_workouts">The format was recognised, but no workout could be read.</string>
+    <string name="foreign_import_error_no_plans">The plan export was recognised, but no plan with exercises could be read.</string>
     <string name="foreign_import_error_failed">The import failed. Nothing was changed.</string>
     <string name="foreign_import_error_data_changed">Your training data changed since the review. The review now shows the current state with your choices kept where possible. Please check it and import again.</string>
 
@@ -89,4 +90,65 @@
     <string name="foreign_import_note_assistance">Assistance</string>
     <!-- Added to the name of a new exercise for the assisted variant, e.g. "Pull-Up (assisted)". -->
     <string name="foreign_import_assisted_suffix">assisted</string>
+
+    <!-- Import of training plans (Alpha Progression's plan export). -->
+    <string name="foreign_import_plans_section">Plans</string>
+    <string name="foreign_import_plans_hint">The newest plan is selected. Select more plans to import them too.</string>
+    <string name="foreign_import_plans_none_selected">Select at least one plan.</string>
+    <string name="foreign_import_plans_exercises_hint">Tap an exercise to change which Thrym exercise the plans use. Uncertain suggestions are marked.</string>
+    <string name="foreign_import_plans_notes_section">Notes</string>
+    <plurals name="foreign_import_plan_row_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <string name="foreign_import_plan_row_start">Start %1$s</string>
+    <!-- The training plans created in Thrym: one per day. "Plans" above means the plans of the file. -->
+    <string name="foreign_import_label_day_plans">Day plans</string>
+    <string name="foreign_import_label_meta_plans">Meta plans</string>
+    <string name="foreign_import_label_plan_exercises">Exercises in the plans</string>
+    <string name="foreign_import_plans_mapping_note">Each day of a plan becomes its own day plan; a plan with several days also gets a meta plan that rotates them. Duration and start date are not imported.</string>
+    <plurals name="foreign_import_plan_note_zero_sets">
+        <item quantity="one">%1$d exercise with 0 sets left out</item>
+        <item quantity="other">%1$d exercises with 0 sets left out</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_drop_sets">
+        <item quantity="one">Drop sets not imported for %1$d exercise</item>
+        <item quantity="other">Drop sets not imported for %1$d exercises</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_time_goals">
+        <item quantity="one">Time goal not imported for %1$d exercise (10 reps instead)</item>
+        <item quantity="other">Time goal not imported for %1$d exercises (10 reps instead)</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_missing_goal">
+        <item quantity="one">%1$d exercise without a rep goal (10 reps)</item>
+        <item quantity="other">%1$d exercises without a rep goal (10 reps)</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_days">
+        <item quantity="one">%1$d day without exercises left out</item>
+        <item quantity="other">%1$d days without exercises left out</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_plans">
+        <item quantity="one">%1$d plan without exercises left out</item>
+        <item quantity="other">%1$d plans without exercises left out</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_day_plans">
+        <item quantity="one">%1$d day plan</item>
+        <item quantity="other">%1$d day plans</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_meta_plans">
+        <item quantity="one">%1$d meta plan</item>
+        <item quantity="other">%1$d meta plans</item>
+    </plurals>
+    <!-- %1$s is foreign_import_plans_done_day_plans, %2$s foreign_import_plans_done_meta_plans. -->
+    <string name="foreign_import_plans_done">Import finished: %1$s and %2$s created.</string>
+    <!-- The word for a training day in names of imported plans, e.g. "Push Pull · Day 1: A". -->
+    <string name="foreign_import_plans_day_label">Day</string>
 </resources>

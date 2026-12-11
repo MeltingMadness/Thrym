@@ -19,6 +19,9 @@ enum class ForeignImportFailureReason {
 
     /** The format was recognised, but not one workout could be read; see the warnings. */
     NO_WORKOUTS,
+
+    /** A plan export was recognised, but not one plan with an exercise could be read. */
+    NO_PLANS,
 }
 
 /**
@@ -33,7 +36,11 @@ data class ForeignImportFailure(
 )
 
 sealed interface ForeignImportResult {
+    /** Workouts (Liftin, Alpha Progression's workout export, Boostcamp). */
     data class Success(val import: ParsedForeignImport, val encoding: ImportTextEncoding) : ForeignImportResult
+
+    /** Training plans (Alpha Progression's plan export); see [ForeignPlanImportSession]. */
+    data class PlansSuccess(val import: ParsedPlanImport, val encoding: ImportTextEncoding) : ForeignImportResult
     data class Failure(val failure: ForeignImportFailure) : ForeignImportResult
 }
 
@@ -47,8 +54,11 @@ sealed interface ForeignImportDetection {
  * Recognises which app an export comes from, by content alone (file names and MIME types are
  * unreliable after sharing):
  * - Liftin: the first line is a header with `Date`, `Exercise`, `Weight` and `Reps/Time`.
- * - Alpha Progression: a column line such as `#;KG;REPS` or a workout line with a start time in
- *   its second field, within the first [SCAN_LINES] lines.
+ * - Alpha Progression plans: a plan line (`"Name · 12 Wochen";2026-09-10`, a date without time)
+ *   and an exercise line with a set count (`"1. Bankdrücken · Langhantel";"4 Sätze";"8 Wdh"`),
+ *   and no column line of the workout export, within the first [SCAN_LINES] lines.
+ * - Alpha Progression workouts: a column line such as `#;KG;REPS` or a workout line with a start
+ *   time in its second field, within the first [SCAN_LINES] lines.
  * - Boostcamp: JSON with sessions that have `records` with `sets`.
  * - Thrym/IronLog backup: JSON with `formatVersion` and `workoutSessions`; refused with its own
  *   reason, because it has its own import that replaces everything.
@@ -81,6 +91,12 @@ object ForeignImportDetector {
         if (LiftinCsvParser.matchesHeader(lines.first())) {
             return ForeignImportDetection.Detected(ForeignImportFormat.LIFTIN_CSV, decoded)
         }
+        if (lines.any(AlphaProgressionPlanCsvParser::isPlanLine) &&
+            lines.any(AlphaProgressionPlanCsvParser::isPlanExerciseLine) &&
+            lines.none(AlphaProgressionCsvParser::isColumnLine)
+        ) {
+            return ForeignImportDetection.Detected(ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV, decoded)
+        }
         if (lines.any { AlphaProgressionCsvParser.isColumnLine(it) || AlphaProgressionCsvParser.isWorkoutLine(it) }) {
             return ForeignImportDetection.Detected(ForeignImportFormat.ALPHA_PROGRESSION_CSV, decoded)
         }
@@ -92,32 +108,48 @@ object ForeignImportDetector {
 }
 
 /**
- * Entry point: recognises the format of [bytes] and reads the workouts. [timeZone] is only used
- * for Boostcamp, which stores UTC times; the CSV formats carry local times already.
+ * Entry point: recognises the format of [bytes] and reads the workouts, or for a plan export the
+ * plans ([ForeignImportResult.PlansSuccess]). [timeZone] is only used for Boostcamp, which stores
+ * UTC times; the CSV formats carry local times already.
  */
 object ForeignImport {
 
-    fun parse(bytes: ByteArray, timeZone: TimeZone = TimeZone.currentSystemDefault()): ForeignImportResult =
-        when (val detection = ForeignImportDetector.detect(bytes)) {
-            is ForeignImportDetection.Rejected -> ForeignImportResult.Failure(detection.failure)
-            is ForeignImportDetection.Detected -> {
-                val text = detection.text.text
-                val parsed = when (detection.format) {
-                    ForeignImportFormat.LIFTIN_CSV -> LiftinCsvParser.parse(text)
-                    ForeignImportFormat.ALPHA_PROGRESSION_CSV -> AlphaProgressionCsvParser.parse(text)
-                    ForeignImportFormat.BOOSTCAMP_JSON -> BoostcampParser.parse(text, timeZone)
-                }
-                if (parsed.workouts.isEmpty()) {
-                    ForeignImportResult.Failure(
-                        ForeignImportFailure(
-                            reason = ForeignImportFailureReason.NO_WORKOUTS,
-                            format = parsed.format,
-                            warnings = parsed.warnings,
-                        ),
-                    )
-                } else {
-                    ForeignImportResult.Success(parsed, detection.text.encoding)
-                }
-            }
+    fun parse(bytes: ByteArray, timeZone: TimeZone = TimeZone.currentSystemDefault()): ForeignImportResult {
+        val detection = when (val detected = ForeignImportDetector.detect(bytes)) {
+            is ForeignImportDetection.Rejected -> return ForeignImportResult.Failure(detected.failure)
+            is ForeignImportDetection.Detected -> detected
+        }
+        val text = detection.text.text
+        val parsed = when (detection.format) {
+            ForeignImportFormat.LIFTIN_CSV -> LiftinCsvParser.parse(text)
+            ForeignImportFormat.ALPHA_PROGRESSION_CSV -> AlphaProgressionCsvParser.parse(text)
+            ForeignImportFormat.BOOSTCAMP_JSON -> BoostcampParser.parse(text, timeZone)
+            ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV ->
+                return parsePlans(AlphaProgressionPlanCsvParser.parse(text), detection.text.encoding)
+        }
+        return if (parsed.workouts.isEmpty()) {
+            ForeignImportResult.Failure(
+                ForeignImportFailure(
+                    reason = ForeignImportFailureReason.NO_WORKOUTS,
+                    format = parsed.format,
+                    warnings = parsed.warnings,
+                ),
+            )
+        } else {
+            ForeignImportResult.Success(parsed, detection.text.encoding)
+        }
+    }
+
+    private fun parsePlans(parsed: ParsedPlanImport, encoding: ImportTextEncoding): ForeignImportResult =
+        if (parsed.plans.none { plan -> plan.days.any { day -> day.exercises.any { it.sets > 0 } } }) {
+            ForeignImportResult.Failure(
+                ForeignImportFailure(
+                    reason = ForeignImportFailureReason.NO_PLANS,
+                    format = parsed.format,
+                    warnings = parsed.warnings,
+                ),
+            )
+        } else {
+            ForeignImportResult.PlansSuccess(parsed, encoding)
         }
 }

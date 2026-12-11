@@ -71,6 +71,44 @@ internal fun List<ExerciseRenderGroup>.nextSupersetMember(key: WorkoutExerciseKe
         ?.key
 }
 
+/** The block that holds [stableKey] (see [stableListKey]), or -1. */
+internal fun List<ExerciseRenderGroup>.indexOfExercise(stableKey: String?): Int =
+    if (stableKey == null) -1 else indexOfFirst { group -> group.exercises.any { it.key.stableListKey() == stableKey } }
+
+/**
+ * The block the workout marks as current ("Übung x von n", the rail): the exercise just added
+ * from the picker ([addedFocusKey]) while it is there, else the plan's focus block
+ * ([planFocusIndex], the first one with open planned sets). -1 if there is none.
+ */
+internal fun List<ExerciseRenderGroup>.currentGroupIndex(planFocusIndex: Int, addedFocusKey: String?): Int =
+    indexOfExercise(addedFocusKey).takeIf { it >= 0 } ?: planFocusIndex
+
+/**
+ * Card expansion after [targetKey] was added from the picker: its block opens, and every other
+ * card that is open now ([isExpanded] by block index) closes, so the next set is not logged on
+ * the previous exercise by mistake. Closed cards get no entry, so a later plan focus still opens
+ * by default; their sets stay as they are, and a tap on the head opens them again.
+ */
+internal fun List<ExerciseRenderGroup>.expansionForAddedFocus(
+    targetKey: String,
+    overrides: Map<String, Boolean>,
+    isExpanded: (ExerciseWithSets, Int) -> Boolean
+): Map<String, Boolean> {
+    val targetIndex = indexOfExercise(targetKey)
+    if (targetIndex < 0) return overrides
+    val changes = flatMapIndexed { index, group ->
+        group.exercises.mapNotNull { exercise ->
+            val key = exercise.key.stableListKey()
+            when {
+                index == targetIndex -> key to true
+                isExpanded(exercise, index) -> key to false
+                else -> null
+            }
+        }
+    }
+    return overrides + changes
+}
+
 /**
  * Rows of the active workout in the default order: planned snapshots by `(orderIndex, id)`, then
  * ad-hoc exercises in insertion order. Built from the eagerly held plan targets, so a move never

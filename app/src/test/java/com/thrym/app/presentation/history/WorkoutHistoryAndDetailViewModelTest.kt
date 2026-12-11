@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.history
 
+import com.thrym.shared.workout.LoadParts
 import androidx.lifecycle.SavedStateHandle
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
@@ -119,6 +120,25 @@ class WorkoutHistoryAndDetailViewModelTest {
         vm.updateSet(set.id, reps = -1, weightKg = 50.0, rpe = null, intention = null)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(set, workoutRepo.getSetsForSessionList(7L).single())
+        assertTrue(vm.uiState.value.editError != null)
+    }
+
+    @Test
+    fun `updateSet korrigiert die Lastverteilung eines abgeschlossenen Satzes`() = runTest {
+        val set = completedSessionWithSet()
+        val vm = detailViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.updateSet(set.id, reps = set.reps, weightKg = 0.0, rpe = null, intention = null, loadParts = LoadParts(30.0, 30.0, 20.0))
+        testDispatcher.scheduler.advanceUntilIdle()
+        val distributed = workoutRepo.getSetsForSessionList(7L).single()
+        assertEquals(80.0, distributed.weightKg, 0.0)
+        assertEquals(LoadParts(30.0, 30.0, 20.0), distributed.loadParts)
+
+        // Negative parts are refused; the stored set stays as it was.
+        vm.updateSet(set.id, reps = set.reps, weightKg = 0.0, rpe = null, intention = null, loadParts = LoadParts(-1.0, 30.0, 20.0))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(distributed, workoutRepo.getSetsForSessionList(7L).single())
         assertTrue(vm.uiState.value.editError != null)
     }
 

@@ -1,5 +1,9 @@
 package com.thrym.app.presentation.statistics
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.thrym.app.presentation.common.setLoadContentDescription
+import com.thrym.app.presentation.common.setLoadTextWithDistribution
 import com.thrym.feature.statistics.R as UxR
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +45,6 @@ import com.thrym.app.domain.model.AppPreferences
 import com.thrym.app.domain.model.RecordType
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.repository.AppPreferencesRepository
-import com.thrym.app.presentation.common.setLoadText
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.rememberDateTimeFormatter
 import com.thrym.app.domain.util.DateFormatting
@@ -554,16 +557,28 @@ private fun RecentSetsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
+                    val typeLabel = recentSetTypeLabel(set.setType)
+                    val loadDescription = setLoadContentDescription(set, unitSystem, addedLoad)?.let {
+                        stringResource(StatisticsR.string.stats_recent_set_value, typeLabel, it, set.reps)
+                    }
                     Text(
                         text = stringResource(
                             StatisticsR.string.stats_recent_set_value,
-                            recentSetTypeLabel(set.setType),
-                            setLoadText(set.weightKg, unitSystem, addedLoad),
+                            typeLabel,
+                            setLoadTextWithDistribution(set, unitSystem, addedLoad),
                             set.reps
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(start = dims.spacingSm)
+                        modifier = Modifier
+                            .padding(start = dims.spacingSm)
+                            .then(
+                                if (loadDescription != null) {
+                                    Modifier.semantics { contentDescription = loadDescription }
+                                } else {
+                                    Modifier
+                                }
+                            )
                     )
                 }
             }

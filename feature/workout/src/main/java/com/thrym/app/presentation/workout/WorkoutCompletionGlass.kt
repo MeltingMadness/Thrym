@@ -38,7 +38,6 @@ import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.tracksAddedLoad
-import com.thrym.app.presentation.common.setLoadText
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.app.presentation.theme.AthleticLabel
 import com.thrym.app.presentation.common.localizedName
@@ -158,14 +157,10 @@ internal fun GlassWorkoutCompletion(
                 ) {
                     Text(row.exercise.localizedName(), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                     row.sets.filter { it.reps > 0 }.forEach { set ->
+                        val line = summarySetLine(set, unitSystem, row.exercise.tracksAddedLoad)
                         Text(
-                            pluralStringResource(
-                                R.plurals.workout_summary_set_line,
-                                set.reps,
-                                set.setNumber,
-                                setLoadText(set.weightKg, unitSystem, row.exercise.tracksAddedLoad),
-                                set.reps
-                            ),
+                            line.text,
+                            modifier = line.semantics(),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

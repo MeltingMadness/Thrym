@@ -1,5 +1,9 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.app.presentation.common.setLoadContentDescription
+import com.thrym.app.presentation.common.setLoadTextWithDistribution
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.thrym.shared.gamification.SessionCelebration
 import com.thrym.shared.recognition.CompletionFacts
 import com.thrym.shared.recognition.CompletionHighlights
@@ -19,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.common.tracksAddedLoad
-import com.thrym.app.presentation.common.setLoadText
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberHapticFeedback
 import com.thrym.app.presentation.common.rememberUiStrings
@@ -235,7 +238,10 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
             rows.filter { it.sets.any { set -> set.reps > 0 } }.forEach { row ->
                 Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(row.exercise.localizedName(), style = MaterialTheme.typography.titleMedium)
-                    row.sets.filter { it.reps > 0 }.forEach { set -> Text(pluralStringResource(R.plurals.workout_summary_set_line, set.reps, set.setNumber, setLoadText(set.weightKg, unitSystem, row.exercise.tracksAddedLoad), set.reps)) }
+                    row.sets.filter { it.reps > 0 }.forEach { set ->
+                        val line = summarySetLine(set, unitSystem, row.exercise.tracksAddedLoad)
+                        Text(line.text, modifier = line.semantics())
+                    }
                 } }
             }
             followUps()
@@ -328,4 +334,26 @@ private fun WorkoutPlanChangesSheet(sessionId: Long, rows: List<ExerciseWithSets
             }
         }
     }
+}
+
+/** A set line of the summary; [description] spells out a load distribution for TalkBack. */
+internal data class SummarySetLine(val text: String, val description: String?) {
+    fun semantics(): Modifier =
+        description?.let { spoken -> Modifier.semantics { contentDescription = spoken } } ?: Modifier
+}
+
+/** "Set 1 · 50 kg (20 · 20 · 10) × 10 reps"; spoken with the three positions written out. */
+@Composable
+internal fun summarySetLine(set: WorkoutSet, unitSystem: UnitSystem, addedLoad: Boolean): SummarySetLine {
+    val text = pluralStringResource(
+        R.plurals.workout_summary_set_line,
+        set.reps,
+        set.setNumber,
+        setLoadTextWithDistribution(set, unitSystem, addedLoad),
+        set.reps
+    )
+    val description = setLoadContentDescription(set, unitSystem, addedLoad)?.let { load ->
+        pluralStringResource(R.plurals.workout_summary_set_line, set.reps, set.setNumber, load, set.reps)
+    }
+    return SummarySetLine(text, description)
 }

@@ -4,4 +4,5 @@
     <string name="workout_exercise_move_down_cd">%1$s nach unten verschieben</string>
     <string name="workout_superset_move_up_cd">Supersatz S%1$d nach oben verschieben</string>
     <string name="workout_superset_move_down_cd">Supersatz S%1$d nach unten verschieben</string>
+    <string name="workout_exercise_added">%1$s hinzugefügt</string>
 </resources>

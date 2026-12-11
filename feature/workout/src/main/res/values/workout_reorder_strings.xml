@@ -4,4 +4,6 @@
     <string name="workout_exercise_move_down_cd">Move %1$s down</string>
     <string name="workout_superset_move_up_cd">Move superset S%1$d up</string>
     <string name="workout_superset_move_down_cd">Move superset S%1$d down</string>
+    <!-- Screen reader, once an exercise added from the picker is the active one. -->
+    <string name="workout_exercise_added">%1$s added</string>
 </resources>

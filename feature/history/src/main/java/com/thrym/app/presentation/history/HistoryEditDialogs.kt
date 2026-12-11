@@ -31,14 +31,26 @@ import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.core.designsystem.R
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.LoadDistribution
+import com.thrym.shared.workout.LoadParts
+import com.thrym.app.presentation.common.LoadPartsInput
+import com.thrym.app.presentation.common.LoadPartsInputFields
+import com.thrym.app.presentation.common.LoadPartsTotal
+import com.thrym.app.presentation.common.currentLocale
+import androidx.compose.ui.platform.testTag
+import java.util.Locale
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.semanticText
 
-/** Parsed values of the set editor; weight is already converted to kg. */
+/**
+ * Parsed values of the set editor; weight is already converted to kg. With the three load fields
+ * [loadParts] holds them in kg and [weightKg] is their sum.
+ */
 internal data class HistorySetInput(
     val reps: Int,
     val weightKg: Double,
-    val rpe: Double?
+    val rpe: Double?,
+    val loadParts: LoadParts? = null
 )
 
 internal sealed interface HistorySetInputResult {
@@ -53,6 +65,12 @@ internal sealed interface HistorySetInputResult {
  * (native digits accepted, see [WeightFormatting.parseInputNumber]),
  * weight in the user's unit, optional intensity in the active system (RIR is stored as RPE).
  * With intensity tracking off the stored RPE is kept unchanged.
+ *
+ * With [loadPartsInput] (the three load fields) the weight is their sum and [weightText] is
+ * ignored; an empty field is 0, any other text that is not a number >= 0 is an invalid weight.
+ * [set] is the edited set: fields still showing their prefill keep its exact kg, and a set
+ * without distribution whose fields stay as prefilled keeps only its total (no parts), the
+ * same rules as on iOS.
  */
 internal fun parseHistorySetInput(
     weightText: String,
@@ -60,11 +78,33 @@ internal fun parseHistorySetInput(
     intensityText: String,
     unitSystem: UnitSystem,
     intensitySystem: IntensitySystem,
-    currentRpe: Double?
+    currentRpe: Double?,
+    loadPartsInput: LoadPartsInput? = null,
+    set: WorkoutSet? = null,
+    locale: Locale = Locale.getDefault()
 ): HistorySetInputResult {
-    val displayWeight = WeightFormatting.parseInputNumber(weightText)
-        ?.takeIf { it.isFinite() && it >= 0.0 }
-        ?: return HistorySetInputResult.InvalidWeight
+    val prefill = set?.let { LoadDistribution.partsOrMid(it.weightKg, it.loadParts) }
+    val prefillInput = prefill?.let { LoadPartsInput.fromParts(it, unitSystem, locale) }
+    val entered = loadPartsInput?.let { input ->
+        val parts = if (prefill != null && prefillInput != null) {
+            input.toLoadPartsKg(unitSystem, unchangedFrom = prefillInput, original = prefill)
+        } else {
+            input.toLoadPartsKg(unitSystem)
+        }
+        parts ?: return HistorySetInputResult.InvalidWeight
+    }
+    val loadParts = entered?.let {
+        LoadDistribution.partsToSave(set?.loadParts, it, fieldsUnchanged = set != null && loadPartsInput == prefillInput)
+    }
+    val weightKg = when {
+        loadParts != null -> loadParts.totalKg
+        // The three fields stayed as prefilled on a set without distribution.
+        entered != null -> set?.weightKg ?: entered.totalKg
+        else -> WeightFormatting.parseInputNumber(weightText)
+            ?.takeIf { it.isFinite() && it >= 0.0 }
+            ?.let { WeightFormatting.convertToKg(it, unitSystem) }
+            ?: return HistorySetInputResult.InvalidWeight
+    }
     val reps = repsText.trim().toIntOrNull()?.takeIf { it >= 0 }
         ?: return HistorySetInputResult.InvalidReps
     val rpe = when {
@@ -80,8 +120,9 @@ internal fun parseHistorySetInput(
     return HistorySetInputResult.Valid(
         HistorySetInput(
             reps = reps,
-            weightKg = WeightFormatting.convertToKg(displayWeight, unitSystem),
-            rpe = rpe
+            weightKg = weightKg,
+            rpe = rpe,
+            loadParts = loadParts
         )
     )
 }
@@ -92,6 +133,11 @@ internal fun HistorySetEditDialog(
     set: WorkoutSet,
     /** Bodyweight exercise: the weight field holds the added load. */
     addedLoad: Boolean = false,
+    /**
+     * Three load fields instead of the weight field: the exercise has the switch on, or the set
+     * has a stored distribution (it stays editable after the switch was turned off).
+     */
+    loadDistribution: Boolean = false,
     intention: SetIntention?,
     intentionsLoaded: Boolean,
     unitSystem: UnitSystem,
@@ -104,6 +150,12 @@ internal fun HistorySetEditDialog(
 ) {
     var weightText by remember(set.id) {
         mutableStateOf(WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(set.weightKg, unitSystem)))
+    }
+    val locale = currentLocale()
+    var loadPartsInput by remember(set.id) {
+        mutableStateOf(
+            LoadPartsInput.fromParts(LoadDistribution.partsOrMid(set.weightKg, set.loadParts), unitSystem, locale)
+        )
     }
     var repsText by remember(set.id) { mutableStateOf(set.reps.toString()) }
     var intensityText by remember(set.id) {
@@ -149,28 +201,42 @@ internal fun HistorySetEditDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = weightText,
-                    onValueChange = { weightText = it },
-                    label = {
-                        Text(
-                            stringResource(
-                                if (addedLoad) R.string.weight_added_load_field_label else R.string.workout_detail_weight_label,
-                                WeightFormatting.unitLabel(unitSystem)
+                if (loadDistribution) {
+                    Text(
+                        text = stringResource(R.string.load_distribution_title),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    LoadPartsInputFields(
+                        input = loadPartsInput,
+                        onInputChange = { loadPartsInput = it },
+                        unitSystem = unitSystem,
+                        enabled = !isSaving
+                    )
+                    LoadPartsTotal(input = loadPartsInput, unitSystem = unitSystem)
+                } else {
+                    OutlinedTextField(
+                        value = weightText,
+                        onValueChange = { weightText = it },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (addedLoad) R.string.weight_added_load_field_label else R.string.workout_detail_weight_label,
+                                    WeightFormatting.unitLabel(unitSystem)
+                                )
                             )
-                        )
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 OutlinedTextField(
                     value = repsText,
                     onValueChange = { repsText = it },
                     label = { Text(stringResource(R.string.workout_detail_reps_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag(HISTORY_EDIT_REPS_TAG)
                 )
                 if (intensitySystem != IntensitySystem.OFF) {
                     OutlinedTextField(
@@ -237,7 +303,10 @@ internal fun HistorySetEditDialog(
                             intensityText = intensityText,
                             unitSystem = unitSystem,
                             intensitySystem = intensitySystem,
-                            currentRpe = set.rpe
+                            currentRpe = set.rpe,
+                            loadPartsInput = loadPartsInput.takeIf { loadDistribution },
+                            set = set,
+                            locale = locale
                         )
                     ) {
                         is HistorySetInputResult.Valid -> {
@@ -262,6 +331,9 @@ internal fun HistorySetEditDialog(
         }
     )
 }
+
+/** Test tag of the reps field in [HistorySetEditDialog]. */
+internal const val HISTORY_EDIT_REPS_TAG = "history_edit_reps"
 
 @Composable
 internal fun HistoryNotesDialog(

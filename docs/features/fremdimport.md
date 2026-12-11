@@ -1,10 +1,10 @@
 # Import aus anderen Apps
 
-Trainings aus Liftin, Alpha Progression und Boostcamp lassen sich in Thrym übernehmen, auf Android und iOS. Die Logik liegt in `:shared` (`com.thrym.shared.importing`): Formaterkennung, Parser, Zuordnung zu Thrym-Übungen, Vorschau und Zusammenführen. Die Plattformen zeigen die Prüfung und speichern das Ergebnis über ihren Backup-Pfad mit Wiederherstellungspunkt.
+Trainings aus Liftin, Alpha Progression und Boostcamp lassen sich in Thrym übernehmen, auf Android und iOS, dazu die Trainingspläne aus dem Planexport von Alpha Progression (Abschnitt [Pläne aus Alpha Progression](#pläne-aus-alpha-progression)). Die Logik liegt in `:shared` (`com.thrym.shared.importing`): Formaterkennung, Parser, Zuordnung zu Thrym-Übungen, Vorschau und Zusammenführen. Die Plattformen zeigen die Prüfung und speichern das Ergebnis über ihren Backup-Pfad mit Wiederherstellungspunkt.
 
 ## Bedienung
 
-In den Einstellungen unter „Daten“ steht unter „Backup exportieren“/„Backup importieren“ der Knopf „Aus anderer App importieren“ mit dem Hinweis „Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings und ersetzt nichts.“ Er öffnet die Dateiauswahl für CSV, Text und JSON (Android: CSV- und Text-Typen, `application/json`, `application/octet-stream`; iOS: `.commaSeparatedText`, `.plainText`, `.text`, `.json`). Das Format erkennt Thrym am Inhalt.
+In den Einstellungen unter „Daten“ steht unter „Backup exportieren“/„Backup importieren“ der Knopf „Aus anderer App importieren“ mit dem Hinweis „Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings oder Pläne und ersetzt nichts.“ Er öffnet die Dateiauswahl für CSV, Text und JSON (Android: CSV- und Text-Typen, `application/json`, `application/octet-stream`; iOS: `.commaSeparatedText`, `.plainText`, `.text`, `.json`). Das Format erkennt Thrym am Inhalt.
 
 - Eine unbekannte Datei meldet, welche Apps unterstützt sind. Ein Thrym- oder IronLog-Backup verweist auf „Backup importieren“. Leere, zu große und Dateien ohne lesbares Training haben eigene Meldungen.
 - Sonst öffnet sich „Import aus Liftin“ (bzw. der App) als eigener Bildschirm (Android: Vollbild mit Schließen-Knopf und Zurück-Taste; iOS: Sheet mit „Abbrechen“ und „Importieren“):
@@ -18,24 +18,25 @@ Der Name einer neuen Übung darf weder leer sein noch einer vorhandenen Übung (
 
 ## Ablauf
 
-`ForeignImport.parse(bytes, timeZone)` erkennt das Format und liest die Trainings. Das Ergebnis ist entweder `ForeignImportResult.Success` mit einem `ParsedForeignImport` (Format, Trainings, Warnungen) oder `ForeignImportResult.Failure` mit einem `ForeignImportFailure`.
+`ForeignImport.parse(bytes, timeZone)` erkennt das Format und liest die Trainings. Das Ergebnis ist `ForeignImportResult.Success` mit einem `ParsedForeignImport` (Format, Trainings, Warnungen), für einen Planexport `ForeignImportResult.PlansSuccess` mit einem `ParsedPlanImport` (Format, Pläne, Warnungen) oder `ForeignImportResult.Failure` mit einem `ForeignImportFailure`.
 
 1. **Text:** `ImportTextDecoder` entfernt ein BOM (UTF-8, UTF-16 LE/BE) und liest ohne BOM als UTF-8. Ist das kein gültiges UTF-8, liest er als Windows-1252, wie Tabellenprogramme unter Windows CSV speichern.
 2. **Format:** `ForeignImportDetector` entscheidet nur am Inhalt, nicht an Dateiname oder MIME-Typ:
    - Liftin: Die erste Zeile ist eine Kopfzeile mit `Date`, `Exercise`, `Weight` und `Reps/Time`.
-   - Alpha Progression: In den ersten 200 Zeilen steht eine Spaltenzeile wie `#;KG;REPS` oder eine Trainingszeile mit Startzeit im zweiten Feld.
+   - Alpha Progression, Pläne (`ALPHA_PROGRESSION_PLANS_CSV`): In den ersten 200 Zeilen steht eine Planzeile (Name mit Dauer in Wochen, Datum ohne Uhrzeit im zweiten Feld) und eine Übungszeile mit Satzzahl, aber keine Spaltenzeile des Trainingsexports. Das wird vor den Trainings geprüft; Trainingsexporte haben nie eine solche Planzeile, weil ihr zweites Feld eine Uhrzeit trägt.
+   - Alpha Progression, Trainings: In den ersten 200 Zeilen steht eine Spaltenzeile wie `#;KG;REPS` oder eine Trainingszeile mit Startzeit im zweiten Feld.
    - Boostcamp: JSON mit Sitzungen, deren `records` `sets` haben.
    - Ein Thrym- oder IronLog-Backup (JSON mit `formatVersion` und `workoutSessions`) wird mit eigenem Grund `THRYM_BACKUP` abgelehnt, weil es über „Backup importieren“ läuft.
 3. **Parser:** je Format einer, alle in dasselbe Zwischenmodell.
 
-Fehlergründe (`ForeignImportFailureReason`): `EMPTY_FILE`, `FILE_TOO_LARGE` (über 32 MiB), `THRYM_BACKUP`, `UNSUPPORTED_FORMAT` und `NO_WORKOUTS` (Format erkannt, aber kein Training lesbar; die Warnungen sind dabei). `ForeignImportFailure.supportedApps` nennt immer die unterstützten Apps (`Liftin`, `Alpha Progression`, `Boostcamp`), damit die Meldung sagen kann, welche Exporte gehen. Gründe und Warnungen sind Codes; die Texte schreiben später die Plattformen in en und de, wie bei den übrigen Reason-Codes aus `:shared`.
+Fehlergründe (`ForeignImportFailureReason`): `EMPTY_FILE`, `FILE_TOO_LARGE` (über 32 MiB), `THRYM_BACKUP`, `UNSUPPORTED_FORMAT`, `NO_WORKOUTS` (Format erkannt, aber kein Training lesbar; die Warnungen sind dabei) und `NO_PLANS` (Planexport erkannt, aber kein Plan mit einer Übung mit Sätzen). `ForeignImportFailure.supportedApps` nennt immer die unterstützten Apps (`Liftin`, `Alpha Progression`, `Boostcamp`, jede einmal), damit die Meldung sagen kann, welche Exporte gehen. Gründe und Warnungen sind Codes; die Texte schreiben später die Plattformen in en und de, wie bei den übrigen Reason-Codes aus `:shared`.
 
 ## Zwischenmodell
 
 - `ImportedWorkout`: Startzeit als lokale Uhrzeit ohne Zeitzone (`LocalDateTime`), Dauer in Sekunden, Name, Routine bzw. Plan, Notiz, Übungen, Zeilennummer in der Datei. `startIsApproximate` ist gesetzt, wenn die Quelle keine Startzeit hat (Boostcamp).
 - `ImportedExercise`: Name so, wie die Quelle ihn schreibt (nur getrimmt), Gerät, wenn die Quelle es getrennt nennt, Ziel-Wiederholungen, wenn sie eine einzelne Zahl sind, Notiz.
 - `ImportedSet` in der Reihenfolge der Quelle: `weightKg` (aus lb umgerechnet, null ohne Last), `reps`, `durationSeconds`, `distanceMeters`, `isWarmup`, `rpe` (nur 0 bis 10), `assistedKg` für Unterstützung (negatives Gewicht in der Quelle, dann ist `weightKg` null), `note` für Quelltext ohne eigenes Feld. Wiederholungen, Zeit oder Strecke: mindestens eins ist gesetzt und nicht 0.
-- `ImportWarning` mit Grund, Zeilennummer (null bei JSON) und dem auslösenden Rohtext. Gründe: `NOT_COMPLETED` (0 Wiederholungen, `-;-`, `skipped`), `WRONG_COLUMN_COUNT`, `INVALID_DATE`, `INVALID_DURATION` (Training bleibt, ohne Dauer), `INVALID_WEIGHT`, `INVALID_REPS`, `IMPLAUSIBLE_VALUE` (über 1000 kg, über 1000 Wiederholungen, Satz länger als ein Tag), `MISSING_EXERCISE`, `ROW_OUTSIDE_WORKOUT`, `UNKNOWN_LINE`, `EMPTY_WORKOUT`.
+- `ImportWarning` mit Grund, Zeilennummer (null bei JSON) und dem auslösenden Rohtext. Gründe: `NOT_COMPLETED` (0 Wiederholungen, `-;-`, `skipped`), `WRONG_COLUMN_COUNT`, `INVALID_DATE`, `INVALID_DURATION` (Training bleibt, ohne Dauer), `INVALID_WEIGHT`, `INVALID_REPS`, `IMPLAUSIBLE_VALUE` (über 1000 kg, über 1000 Wiederholungen, Satz länger als ein Tag), `MISSING_EXERCISE`, `ROW_OUTSIDE_WORKOUT`, `UNKNOWN_LINE`, `UNKNOWN_VALUE` (ein unbekanntes Feld; der Rest der Zeile gilt, bisher nur im Planexport), `EMPTY_WORKOUT`.
 
 Die Trainings sind nach Startzeit aufsteigend sortiert. Gewichte werden auf Gramm gerundet (135 lb = 61,235 kg).
 
@@ -51,7 +52,7 @@ Nennt die Quelle das Gerät getrennt, zählen gleicher Name und Name der eingeba
 
 Unterstützte Sätze (negatives Gewicht in der Quelle) bilden eine eigene Zuordnung, getrennt von den Sätzen mit Körpergewicht oder Zusatzlast unter demselben Namen; ein Name, der selbst „assistiert“, „unterstützt“ oder „assisted“ sagt, ist ganz unterstützt. Sie passen nur zu einer eigenen Übung gleichen Namens oder zu der, die ein früherer Import dafür angelegt hat („Pull-Up (assistiert)“ für „Pull-Up“), nie zu einer eingebauten Übung. Sonst werden sie eine eigene Übung (Kategorie Eigengewicht). Ihre Sätze stehen mit 0 kg da und sollen die Rekorde der normalen Übung nicht verfälschen.
 
-Jede vorgeschlagene neue Übung bekommt einen Namen, den noch keine Übung trägt (auch keine archivierte, keine eingebaute in irgendeiner Sprache) und kein anderer Vorschlag desselben Imports. Ist der fremde Name vergeben, hängt `ForeignImportSession` das Gerät an („Kreuzheben (Kurzhantel)“), bei unterstützten Übungen den Zusatz „assistiert“ bzw. „assisted“ aus der App-Sprache („Pull-Up (assistiert)“, weil „Pull-Up“ der englische Name von „Klimmzug“ ist), notfalls eine Zahl. So landen die Sätze einer als „Neu“ gezeigten Übung nie still in einer vorhandenen.
+Jede vorgeschlagene neue Übung bekommt einen Namen, den noch keine Übung trägt (auch keine archivierte, keine eingebaute in irgendeiner Sprache) und kein anderer Vorschlag desselben Imports. Diese Regeln stehen in `ImportExerciseCatalog` und gelten für Trainings- und Planimport gleich. Ist der fremde Name vergeben, hängt `ForeignImportSession` das Gerät an („Kreuzheben (Kurzhantel)“), bei unterstützten Übungen den Zusatz „assistiert“ bzw. „assisted“ aus der App-Sprache („Pull-Up (assistiert)“, weil „Pull-Up“ der englische Name von „Klimmzug“ ist), notfalls eine Zahl. So landen die Sätze einer als „Neu“ gezeigten Übung nie still in einer vorhandenen.
 
 `ForeignImportReview` hält den Prüfzustand für beide Plattformen: Ziele je Übung, `chooseExisting`, `confirmSuggestion`, `newExerciseDraft`/`setNewExercise` (prüft den Namen und liefert `NewExerciseNameProblem.EMPTY` oder `TAKEN`), `rows()` für die Liste, `preview()` und `rebasedOn(newCurrent)`, das die Prüfung auf geänderten Daten neu aufbaut und die Auswahl übernimmt, wo sie noch geht (vorhandene Übung noch da, Name der neuen Übung noch frei).
 
@@ -108,7 +109,7 @@ Aufbau, ein Block je Training, neueste zuerst, mit BOM:
 - **Von mehreren Quellen gestützt:** `;`, Trainingszeile mit drei Feldern in Anführungszeichen, nummerierte Übungszeile `Name · Gerät · Ziel`, Spaltenzeile `#;KG;REPS` bzw. `#;KG;WDH`, `-` für keinen Wert. Deutsch: `2025-03-10 07:05 Uhr`, `1:05 Std.` bzw. `42 Min.`, `5 Wdh.`, Dezimalkomma, Ausdauer als `#;KM;MIN.`.
 - **Nur aus einer Quelle oder angenommen:** Datum `14.03.2026 17:45` und Dauer `1 Std. 10 Min.` (nur Fixtures), 12-Stunden-Zeit `5:45 pm` und Dauer `1:12 hr` (Fixtures, die englische Quelle schneidet drei Zeichen am Ende ab), `+10` als Zusatzlast und `-20` als Unterstützung, `LB`/`LBS`, `SEC`, `RPE`, Windows-1252. Aufwärmsätze markiert Alpha Progression nach allen Quellen nicht; alle Sätze sind Arbeitssätze.
 
-Regeln: Titel vor dem ersten `·` wird `name`, der Rest `routine` („Standalone workout“, „Day 2 · Week 4 · Plan“). Aus der Übungszeile werden Name, Gerät und ein Ziel wie `6 reps`/`5 Wdh.` (Spannen wie `8-12 reps` ergeben kein `targetReps`). Eine Übung ohne eigene Spaltenzeile nimmt die letzte der Datei, sonst KG und REPS. Ein Training mit unlesbarem Datum wird mit allen seinen Zeilen übersprungen, damit seine Sätze nicht beim vorigen landen. Aus demselben Grund schließt eine unverständliche Zeile die laufende Übung: Die folgenden Sätze erscheinen als Warnung, bis eine neue Übungszeile kommt. Übungszeilen dürfen von einer Tabellenkalkulation mit leeren Feldern aufgefüllt sein (`"1. Squat";;`). Daten mit Schrägstrich (`05/03/2026 18:10`, etwa nach dem Speichern in einer Tabellenkalkulation) gelten in allen Formaten als unlesbar (`INVALID_DATE`), weil Tag und Monat nicht eindeutig sind. Die zweite Datei „Plans“ wird nicht gelesen; ihre Zeilen erscheinen als Warnungen.
+Regeln: Titel vor dem ersten `·` wird `name`, der Rest `routine` („Standalone workout“, „Day 2 · Week 4 · Plan“). Aus der Übungszeile werden Name, Gerät und ein Ziel wie `6 reps`/`5 Wdh.` (Spannen wie `8-12 reps` ergeben kein `targetReps`). Eine Übung ohne eigene Spaltenzeile nimmt die letzte der Datei, sonst KG und REPS. Ein Training mit unlesbarem Datum wird mit allen seinen Zeilen übersprungen, damit seine Sätze nicht beim vorigen landen. Aus demselben Grund schließt eine unverständliche Zeile die laufende Übung: Die folgenden Sätze erscheinen als Warnung, bis eine neue Übungszeile kommt. Übungszeilen dürfen von einer Tabellenkalkulation mit leeren Feldern aufgefüllt sein (`"1. Squat";;`). Daten mit Schrägstrich (`05/03/2026 18:10`, etwa nach dem Speichern in einer Tabellenkalkulation) gelten in allen Formaten als unlesbar (`INVALID_DATE`), weil Tag und Monat nicht eindeutig sind. Die zweite Datei „Plans“ liest `AlphaProgressionPlanCsvParser` (nächster Abschnitt).
 
 ### Boostcamp (`BoostcampParser`)
 
@@ -121,13 +122,74 @@ Boostcamp hat **keinen dokumentierten Export**. Lesbar ist das JSON, das die Web
 
 Das CSV der Chrome-Erweiterung „Boostcamp History → CSV“ und „Workout als Text speichern“ werden nicht gelesen; ihr Format ist unbekannt.
 
+## Pläne aus Alpha Progression
+
+Der Planexport von Alpha Progression enthält die Trainingspläne, nicht die Trainings. Thrym legt daraus Pläne und Meta-Pläne an. Dauer und Startdatum eines Plans speichert Thrym nicht; Datenbank und Backup-Format ändern sich dafür nicht.
+
+### Format (`AlphaProgressionPlanCsvParser`)
+
+**Belegt** an einem echten deutschen Export (13 Pläne, 42 Tage; er liegt nicht im Repository): UTF-8 mit BOM, CRLF, `;`, Felder in Anführungszeichen, Blöcke durch Leerzeilen getrennt, neuester Plan zuerst.
+
+```
+"Herbstblock · 12 Wochen";2026-09-10                          Plan: Name · Dauer; Startdatum
+"Tag 1 · Tag 1: SCHWERE BEINE"                                Tag: Tag n · Name des Tages
+"1. Kniebeugen · Langhantel";"4 Sätze";"8 Wdh"                Übung: n. Name · Gerät; Sätze; Ziel
+"2. Rudern weit · Maschine";"3 Sätze";"1 Dropset";"8 Wdh"     mit Dropsets („1 Dropset“, „2 Dropsets“)
+"3. Seitheben · Maschine · Superset 1";"3 Sätze";"15 Wdh"     Supersatz innerhalb des Tages
+"4. Beinpresse dual · Maschine";"0 Sätze";"15 Wdh"            0 Sätze kommen vor
+```
+
+Der Name des Tages steht hinter „Tag n · “ und kann „Tag 1“, „Tag 1: NAME“, „Tag 1-Oberkörper“ oder „A“ sein; die Nummer im Namen muss nicht zur Nummer davor passen. „1 Woche“ und „1 Satz“ stehen im Singular, Namen können Ziffern enthalten („Schrägbankdrücken 20°“).
+
+**Angenommen, nicht gesehen:** der englische Export („Day 1 · Push“, „4 sets“, „1 set“, „8 reps“, „1 drop set“/„dropsets“, „6 weeks“/„1 week“), Wiederholungsbereiche („8-12 Wdh“), Zeitziele („30 Sek“, „45 sec“, „2 Min“), Datum als `10.09.2026` oder `2026/09/10`, Dateien ohne BOM, mit LF und ohne Anführungszeichen. Ein unbekanntes Feld meldet der Parser als `UNKNOWN_VALUE` und behält den Rest der Zeile, eine Übungszeile ohne Satzzahl als `UNKNOWN_LINE`, mehr als 100 Sätze oder über 1000 Wiederholungen als `IMPLAUSIBLE_VALUE`. Ein Plan mit unlesbarem Datum bleibt (ohne Datum) und meldet `INVALID_DATE`; ein leeres oder fehlendes Datum ist kein Fehler. Tage und Übungen vor dem ersten Plan bzw. Tag melden `ROW_OUTSIDE_WORKOUT`.
+
+Kopfzeilen liest der Parser nachsichtig, damit nichts still im falschen Plan oder Tag landet: Die erste Zeile eines Blocks (Dateianfang oder nach einer Leerzeile), die weder Tag noch Übung ist, beginnt einen neuen Plan, auch ohne Datum oder Dauer; ebenso jede Zeile mit Dauer in Wochen oder einem datumsähnlichen zweiten Feld. Ein Tag darf auch „Tag1 · Push“, „Tag 1: Push“, „Day 1 - Push“, „Day 2 Pull“ oder nur „Tag 3“ heißen. Nach einer Leerzeile und nach einer unverständlichen Zeile mit nur einem Feld (vermutlich ein Kopf in unbekannter Form, `UNKNOWN_LINE`) gehören Übungen zu keinem Tag mehr; sie melden `ROW_OUTSIDE_WORKOUT`, bis die nächste Tageszeile kommt.
+
+Zwischenmodell (`ImportedPlan.kt`): `ImportedPlan` (Name ohne Dauer, Dauer in Wochen, Startdatum, Tage, Zeile), `ImportedPlanDay` (Nummer, Name, Übungen), `ImportedPlanExercise` (Nummer, Name, Gerät, Supersatznummer, Sätze, Dropsets, Ziel als `ImportedPlanGoal.Reps(min, max)` oder `Seconds(min, max)`).
+
+### Prüfung (`ForeignPlanImportSession`, `ForeignPlanImportReview`)
+
+- **Planauswahl:** `plans` listet die importierbaren Pläne in Dateireihenfolge mit Name, Startdatum, Wochen und der Zahl der Tage und Übungen, die der Import anlegt. Vorausgewählt ist nur der neueste (`defaultSelection`: spätestes Startdatum, bei Gleichstand der erste in der Datei). Weitere lassen sich mit `togglePlan(index)` dazuwählen. Ein Plan ohne Tag mit Übungen wird nicht angeboten und als `EMPTY_PLANS` gezählt.
+- **Zuordnung:** dieselbe wie beim Trainingsimport (`ExerciseMatcher`, `ForeignImportReviewRow`, „Übung wählen“, „Als eigene Übung anlegen“, „Vorschlag passt“), aber nur für die Übungen der ausgewählten Pläne. Eine Wahl bleibt, wenn ihr Plan ab- und wieder angewählt wird. Satzzahl einer Zeile ist die Summe der geplanten Sätze, das Gerät gehört wie beim Trainingsimport zum Schlüssel.
+- **Vorschau** (`ForeignPlanImportPreview`): ausgewählte Pläne, anzulegende Thrym-Pläne und Meta-Pläne, Übungen in den Plänen, neue eigene Übungen und Hinweise je `ForeignPlanImportNoteReason`: `ZERO_SET_EXERCISES` (Übungen mit 0 Sätzen, ausgelassen), `DROP_SETS_NOT_IMPORTED` (Übungen mit Dropsets), `TIME_GOALS_NOT_IMPORTED` (Übungen mit Zeitziel), `MISSING_GOAL`, `EMPTY_DAYS`, `EMPTY_PLANS`, `UNREADABLE_LINES` (Warnungen des Parsers, je Plan nach Zeilen zugeordnet).
+
+### Abbildung auf Thrym (`ForeignPlanImportSession.merge`)
+
+- Ein Plan mit mehreren Tagen wird je Tag ein Trainingsplan „<Plan> · <Tag>“ und ein Meta-Plan mit dem Plannamen, die Tagespläne in Dateireihenfolge. Ein Plan mit einem Tag wird ein einzelner Trainingsplan mit dem Plannamen, ohne Meta-Plan.
+- Der Tagesteil ist der Name hinter „Tag n · “. Beginnt er nicht schon mit „Tag n“ oder „Day n“, steht „Tag n: “ davor, mit dem Wort für Tag aus der App-Sprache (`ForeignPlanImportTexts.dayLabel`, Android `foreign_import_plans_day_label`, iOS `IOSForeignImportTexts.planDayLabel`): „Plan · Tag 1: A“, aber „Plan · Tag 1-Oberkörper“. Ohne Namen heißt der Tag „Tag n“.
+- Trägt ein bestehender Plan oder Meta-Plan den Namen schon (Groß-/Kleinschreibung egal), oder ein früherer Plan desselben Imports, bekommt der neue „ (2)“, „ (3)“ … Ein zweiter Import derselben Datei legt die Pläne also noch einmal an, mit Nummer; die neuen Übungen des ersten Imports werden dabei wiederverwendet.
+- Je Übung: Sätze als Zielsätze, die untere Grenze des Wiederholungsziels als Zielwiederholungen (10, der Standard des Planeditors, bei Zeitziel oder ohne Ziel), 0 kg, Standardpause, manuelle Progression, keine Einzelsatzziele. Dropsets werden nicht übernommen, weil Planvorgaben keine Drop-Satzart kennen (`PlannedSets.valid` erlaubt `NORMAL`, `WARMUP` und `BACKOFF`); Zeitziele nicht, weil Pläne keine kennen. Übungen mit 0 Sätzen, Tage ohne Übungen und Pläne ohne Tage entfallen.
+- „Superset n“ wird eine Supersatzgruppe des Tagesplans, wie der Planeditor sie speichert: aufeinanderfolgende Übungen mit derselben Nummer und mindestens zwei Mitgliedern bilden eine Gruppe, nummeriert 1, 2, … je Plan; eine Nummer an einer einzelnen Übung entfällt. Die Reihenfolge der Datei bleibt.
+- Die Pläne werden vom ältesten zum neuesten angelegt (`createdAt` aufsteigend), damit der neueste Plan der Datei auch in Thrym der neueste ist. Innerhalb eines Plans bekommt Tag 1 die späteste Anlagezeit: Die Planliste auf Android sortiert neueste zuerst (`ORDER BY createdAt DESC`) und zeigt die Tage so von Tag 1 abwärts; iOS sortiert nach Namen. Alles bekommt frische Ids über den vorhandenen.
+
+### Speichern
+
+Wie beim Trainingsimport ein vollständiges `BackupPayloadV1`, gespeichert in einem Schritt mit Wiederherstellungspunkt: Android `ForeignImportViewModel.confirmPlans` über `BackupRepository.importMerged` (eine Room-Transaktion mit Prüfung auf zwischenzeitliche Änderungen), iOS `IosForeignImportFeature.importPlans` über `SharedStateStore.mergeIfUnchangedWithRecovery`. Pläne, Meta-Pläne und neue Übungen entstehen also ganz oder gar nicht. Haben sich die Daten seit der Prüfung geändert, wird nichts gespeichert und die Prüfung mit Auswahl neu aufgebaut, wie beim Trainingsimport. XP und Progression werden nicht nachgezogen, weil keine Trainings dazukommen. Das Ergebnis lautet „X Tagespläne und Y Meta-Pläne angelegt“ (Android `foreign_import_plans_done`, iOS `IOSForeignImportTexts.plansImportDone`). „Tagespläne“ heißen hier die angelegten Thrym-Trainingspläne, damit sie nicht mit den „Plänen“ der Datei verwechselt werden.
+
+### Oberfläche (iOS)
+
+`IOSForeignImportReviewScreen` (dasselbe Sheet wie beim Trainingsimport, Titel „Planimport“): oben „Pläne“ mit allen Plänen der Datei, je Zeile Haken, Name und „Start 28. Juli 2026 · 8 Wochen · 2 Tage · 4 Übungen“; ein Tipp wählt den Plan an oder ab (Fußzeile „Der neueste Plan ist ausgewählt. Wähle weitere Pläne, um sie mit zu importieren.“). Darunter „Überblick“ mit „Tagespläne“, „Meta-Pläne“, „Übungen in den Plänen“ und „Neue eigene Übungen“, dem Hinweis zur Abbildung auf Tagespläne und Meta-Plan und dem Wiederherstellungspunkt; ohne gewählten Plan steht dort „Wähle mindestens einen Plan.“, und „Importieren“ ist gesperrt. Es folgen „Hinweise“ (`IOSForeignImportTexts.planNote`) und „Übungen“ mit derselben Zuordnung wie beim Trainingsimport. Nach dem Import schließt das Sheet, und die Einstellungen melden „Import fertig“ mit etwa „5 Tagespläne und 2 Meta-Pläne angelegt“. VoiceOver liest eine Planzeile als Name mit Details, dem Zustand „Ausgewählt“ und dem Hinweis „Nimmt den Plan in den Import auf.“ bzw. „Nimmt den Plan aus dem Import.“, eine Übungszeile als „Quelle, n Sätze, Zuordnung: Ziel, Neu/Bitte prüfen“ ohne den Pfeil (`IOSForeignImportTexts.planAccessibilityLabel`, `rowAccessibilityLabel`; gilt auch beim Trainingsimport). Das Sheet hängt an `IOSForeignImportViewModel.isShowingAnyReview`; `canConfirm` und `confirm()` gelten für die offene Prüfung.
+
+Schnittstellen für die Oberfläche: Android `ForeignImportUiState.planReview` (`ForeignPlanImportReviewUi` mit `plans`, `preview`, `rows`), `togglePlan(index)`, `confirmPlans(texts)` und das Ereignis `ForeignImportEvent.ImportedPlans`; die Aktionen der Zuordnung gelten für die offene Prüfung. iOS `IosForeignImportFeature.inspect` liefert eine `IosForeignPlanImportReview`, dazu `togglePlan`, `planChooseExisting`, `planConfirmSuggestion`, `planDraftForNewExercise`, `planSetNewExercise`, `importPlans`; `IOSForeignImportViewModel` hat `planReview`, `isShowingPlanReview`, `togglePlan(index:)` und `confirmPlanImport()`.
+
+### Oberfläche (Android)
+
+`ForeignPlanImportReviewScreen` (feature/settings) ersetzt wie die Trainingsprüfung die Einstellungen, solange `ForeignImportUiState.planReview` gesetzt ist: Vollbild „Import aus Alpha Progression“ mit Schließen-Knopf und Zurück-Taste (beides verwirft die Prüfung ohne Änderung).
+
+- **Pläne:** „Der neueste Plan ist ausgewählt. Wähle weitere Pläne, um sie mit zu importieren.“ Darunter jeder Plan als Karte mit Kontrollkästchen, Name und „Start 28.07.2026 · 8 Wochen · 2 Tage · 4 Übungen“ (Datum im Gerätelocale; was die Datei nicht nennt, fehlt). Die ganze Karte schaltet um (`toggleable`, Rolle Checkbox), TalkBack liest sie als ein Kontrollkästchen mit Name, Details und Zustand.
+- **Überblick:** Tagespläne, Meta-Pläne, Übungen in den Plänen, neue eigene Übungen, der Hinweis zur Abbildung („Jeder Tag eines Plans wird ein eigener Tagesplan; ein Plan mit mehreren Tagen bekommt dazu einen Meta-Plan …“) und der Wiederherstellungspunkt.
+- **Hinweise:** nur wenn es welche gibt, je Grund eine Zeile („5 Übungen mit 0 Sätzen ausgelassen“, „Dropsets nicht übernommen bei 12 Übungen“ …).
+- **Übungen:** dieselben Zeilen und dasselbe Menü wie bei der Trainingsprüfung (`MappingRow`, `ExerciseAssignmentOverlays`), nur für die gewählten Pläne; die Satzzahl ist die Summe der geplanten Sätze.
+- „Importieren“ ist gesperrt, solange kein Plan gewählt ist; der Knopf sagt dann „Wähle mindestens einen Plan.“ Nach dem Import schließt die Prüfung, und die Einstellungen zeigen als Snackbar „Import fertig: 6 Tagespläne und 2 Meta-Pläne angelegt.“ (Pluralformen in en und de).
+
 ## Offen
 
-- Echte Exporte von Alpha Progression (deutsch und englisch) und Boostcamp besorgen und die Annahmen oben bestätigen oder korrigieren. Bisher ist nur Liftin an einer echten Datei geprüft.
+- Echte Exporte von Alpha Progression (Trainings deutsch und englisch, Pläne englisch) und Boostcamp besorgen und die Annahmen oben bestätigen oder korrigieren. Bisher sind Liftin und der deutsche Planexport von Alpha Progression an echten Dateien geprüft.
 - Thrym speichert weder Zeit noch Strecke pro Satz noch Unterstützung; solche Werte gehen nur als Zählung bzw. Notiz mit.
 
 ## Tests
 
-- `shared/src/commonTest/kotlin/com/thrym/shared/importing/`: `LiftinCsvParserTest`, `AlphaProgressionCsvParserTest`, `BoostcampParserTest`, `ForeignImportDetectorTest`, `ImportValuesTest`, `ImportTextDecoderTest`, `ExerciseMatcherTest`, `ForeignImportSessionTest`, `ForeignImportReviewTest`.
-- Android: `ForeignImportViewModelTest` (app), `BackupRepositoryImplTest` (data, `importMerged`).
-- iOS: `ForeignImportTests` (Vorschau, Zuordnung, Namensprüfung und Speichern über die Brücke). Die Beispieldateien in `ForeignImportFixtures` sind synthetisch: Sie bilden die Formate nach, enthalten aber keine echten Trainingsdaten.
+- `shared/src/commonTest/kotlin/com/thrym/shared/importing/`: `LiftinCsvParserTest`, `AlphaProgressionCsvParserTest`, `AlphaProgressionPlanCsvParserTest`, `BoostcampParserTest`, `ForeignImportDetectorTest`, `ImportValuesTest`, `ImportTextDecoderTest`, `ExerciseMatcherTest`, `ForeignImportSessionTest`, `ForeignImportReviewTest`, `ForeignPlanImportSessionTest`, `ForeignPlanImportReviewTest`.
+- Android: `ForeignImportViewModelTest` (app, auch Planprüfung und `confirmPlans`), `BackupRepositoryImplTest` (data, `importMerged`, auch Pläne und Meta-Plan in einer Transaktion).
+- Android-UI: `ForeignPlanImportFlowTest` (androidTest in app): Prüfansicht mit synthetischer Plandatei, Vorauswahl nach Startdatum, „Wähle mindestens einen Plan.“, zweiten Plan dazuwählen, Zuordnung über die Übungsauswahl ändern, importieren; prüft Snackbar und gespeicherte Pläne, Meta-Plan, Supersatz, Sätze und Wiederholungen. Texte über `getString`, läuft in Englisch und Deutsch.
+- iOS: `ForeignImportTests` (Vorschau, Zuordnung, Namensprüfung und Speichern über die Brücke, Planprüfung und Planauswahl, gesperrtes „Importieren“ ohne Plan, VoiceOver-Texte), `LocalizationTests` (Pluralformen der Plantexte in beiden Sprachen). Die Beispieldateien in `ForeignImportFixtures` und `ForeignPlanImportFixtures` sind synthetisch: Sie bilden die Formate nach (beim Planexport alle Formen des echten deutschen Exports), enthalten aber keine echten Trainingsdaten.

@@ -140,6 +140,22 @@
         }
       }
     },
+    "%@ hinzugefügt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hinzugefügt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ added"
+          }
+        }
+      }
+    },
     "%@ kg": {
       "localizations": {
         "de": {
@@ -257,6 +273,17 @@
           }
         }
       }
+    },
+    "%@ · %@ · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
+          }
+        }
+      },
+      "shouldTranslate": false
     },
     "%@ · %lld Wdh. · %@ e1RM · %@": {
       "localizations": {
@@ -696,6 +723,22 @@
         }
       }
     },
+    "%@: Ladung oben %@, Ladung Mitte %@, Ladung unten %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Ladung oben %@, Ladung Mitte %@, Ladung unten %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: top load %@, middle load %@, bottom load %@"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "de": {
@@ -1000,6 +1043,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld plans"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Pläne ohne Übungen ausgelassen": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Plan ohne Übungen ausgelassen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pläne ohne Übungen ausgelassen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plan without exercises left out"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plans without exercises left out"
                 }
               }
             }
@@ -1396,6 +1479,146 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Tage ohne Übungen ausgelassen": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tag ohne Übungen ausgelassen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tage ohne Übungen ausgelassen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day without exercises left out"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days without exercises left out"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Tagespläne und %lld Meta-Pläne angelegt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@dayPlans@ und %#@metaPlans@ angelegt"
+          },
+          "substitutions": {
+            "dayPlans": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Tagesplan"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Tagespläne"
+                    }
+                  }
+                }
+              }
+            },
+            "metaPlans": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Meta-Plan"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Meta-Pläne"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@dayPlans@ and %#@metaPlans@ created"
+          },
+          "substitutions": {
+            "dayPlans": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day plan"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day plans"
+                    }
+                  }
+                }
+              }
+            },
+            "metaPlans": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg meta plan"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg meta plans"
+                    }
+                  }
                 }
               }
             }
@@ -1844,6 +2067,46 @@
                       "value": "%arg reps"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Wochen": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Woche"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Wochen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld weeks"
                 }
               }
             }
@@ -3066,6 +3329,46 @@
         }
       }
     },
+    "%lld Übungen mit 0 Sätzen ausgelassen": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Übung mit 0 Sätzen ausgelassen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Übungen mit 0 Sätzen ausgelassen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld exercise with 0 sets left out"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld exercises with 0 sets left out"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Übungen mit wiederholtem Rückgang": {
       "localizations": {
         "de": {
@@ -3099,6 +3402,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld exercises with repeated decline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Übungen ohne Wiederholungsziel (10 Wdh.)": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Übung ohne Wiederholungsziel (10 Wdh.)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Übungen ohne Wiederholungsziel (10 Wdh.)"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld exercise without a rep goal (10 reps)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld exercises without a rep goal (10 reps)"
                 }
               }
             }
@@ -6695,6 +7038,22 @@
         }
       }
     },
+    "Der Planexport wurde erkannt, aber kein Plan mit Übungen war lesbar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Planexport wurde erkannt, aber kein Plan mit Übungen war lesbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan export was recognised, but no plan with exercises could be read."
+          }
+        }
+      }
+    },
     "Der Progressionsschritt muss größer als 0 sein.": {
       "localizations": {
         "de": {
@@ -6867,6 +7226,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your current training data will first be saved as a new restore point."
+          }
+        }
+      }
+    },
+    "Der neueste Plan ist ausgewählt. Wähle weitere Pläne, um sie mit zu importieren.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der neueste Plan ist ausgewählt. Wähle weitere Pläne, um sie mit zu importieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The newest plan is selected. Select more plans to import them too."
           }
         }
       }
@@ -7685,6 +8060,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Drop set"
+          }
+        }
+      }
+    },
+    "Dropsets nicht übernommen bei %lld Übungen": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Dropsets nicht übernommen bei %lld Übung"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Dropsets nicht übernommen bei %lld Übungen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Drop sets not imported for %lld exercise"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Drop sets not imported for %lld exercises"
+                }
+              }
+            }
           }
         }
       }
@@ -8910,6 +9325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add at least one plan. The order sets the rotation."
+          }
+        }
+      }
+    },
+    "Für Geräte mit mehreren Hebelarmen: Gewicht getrennt als Ladung oben, Mitte und unten eintragen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Geräte mit mehreren Hebelarmen: Gewicht getrennt als Ladung oben, Mitte und unten eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For machines with several lever arms: enter the weight separately as top, middle and bottom load."
           }
         }
       }
@@ -10307,6 +10738,22 @@
         }
       }
     },
+    "Jeder Tag eines Plans wird ein eigener Tagesplan; ein Plan mit mehreren Tagen bekommt dazu einen Meta-Plan, der sie abwechselt. Dauer und Startdatum werden nicht übernommen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Tag eines Plans wird ein eigener Tagesplan; ein Plan mit mehreren Tagen bekommt dazu einen Meta-Plan, der sie abwechselt. Dauer und Startdatum werden nicht übernommen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each day of a plan becomes its own day plan; a plan with several days also gets a meta plan that rotates them. Duration and start date are not imported."
+          }
+        }
+      }
+    },
     "Jötunheim": {
       "localizations": {
         "de": {
@@ -10966,6 +11413,54 @@
         }
       }
     },
+    "Ladung Mitte": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung Mitte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middle load"
+          }
+        }
+      }
+    },
+    "Ladung oben": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung oben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top load"
+          }
+        }
+      }
+    },
+    "Ladung unten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung unten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom load"
+          }
+        }
+      }
+    },
     "Lange Pause: neue Reihe": {
       "localizations": {
         "de": {
@@ -10994,6 +11489,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Barbell"
+          }
+        }
+      }
+    },
+    "Lastverteilung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastverteilung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load distribution"
           }
         }
       }
@@ -11158,18 +11669,18 @@
         }
       }
     },
-    "Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings und ersetzt nichts.": {
+    "Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings oder Pläne und ersetzt nichts.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings und ersetzt nichts."
+            "value": "Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings oder Pläne und ersetzt nichts."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liftin, Alpha Progression or Boostcamp. Adds the workouts to your data and replaces nothing."
+            "value": "Liftin, Alpha Progression or Boostcamp. Adds the workouts or plans to your data and replaces nothing."
           }
         }
       }
@@ -12775,6 +13286,38 @@
         }
       }
     },
+    "Nimmt den Plan aus dem Import.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimmt den Plan aus dem Import."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes the plan from the import."
+          }
+        }
+      }
+    },
+    "Nimmt den Plan in den Import auf.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimmt den Plan in den Import auf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds the plan to the import."
+          }
+        }
+      }
+    },
     "Noch %@": {
       "localizations": {
         "de": {
@@ -13391,6 +13934,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next suggestion from %@."
+          }
+        }
+      }
+    },
+    "Nächstes Feld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Feld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next field"
           }
         }
       }
@@ -14063,6 +14622,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan filter"
+          }
+        }
+      }
+    },
+    "Planimport": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planimport"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan import"
           }
         }
       }
@@ -15833,6 +16408,22 @@
         }
       }
     },
+    "Start %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start %@"
+          }
+        }
+      }
+    },
     "Starte ein freies Training oder lege zuerst einen Plan an.": {
       "localizations": {
         "de": {
@@ -16193,6 +16784,22 @@
         }
       }
     },
+    "Summe %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summe %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total %@"
+          }
+        }
+      }
+    },
     "Summe im Zeitraum": {
       "localizations": {
         "de": {
@@ -16429,6 +17036,23 @@
         }
       }
     },
+    "Tag": {
+      "comment": "Word for a training day in names of imported plans, e.g. “Push Pull · Day 1: A”.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        }
+      }
+    },
     "Tagesform": {
       "localizations": {
         "de": {
@@ -16457,6 +17081,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daily form · %@"
+          }
+        }
+      }
+    },
+    "Tagespläne": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagespläne"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day plans"
           }
         }
       }
@@ -16631,6 +17271,22 @@
         }
       },
       "shouldTranslate": false
+    },
+    "Tippe auf eine Übung, um zu ändern, welche Thrym-Übung in den Plänen steht. Unsichere Vorschläge sind markiert.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine Übung, um zu ändern, welche Thrym-Übung in den Plänen steht. Unsichere Vorschläge sind markiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap an exercise to change which Thrym exercise goes into the plans. Uncertain suggestions are marked."
+          }
+        }
+      }
     },
     "Tippe auf eine Übung, um zu ändern, wohin ihre Sätze gehen. Unsichere Vorschläge sind markiert.": {
       "localizations": {
@@ -18266,6 +18922,22 @@
         }
       }
     },
+    "Vorschlag: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlag: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestion: %@"
+          }
+        }
+      }
+    },
     "Vorschläge nicht übernommen": {
       "localizations": {
         "de": {
@@ -19172,6 +19844,22 @@
         }
       }
     },
+    "Wähle mindestens einen Plan.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle mindestens einen Plan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select at least one plan."
+          }
+        }
+      }
+    },
     "Zeigt den Trainingskopf": {
       "localizations": {
         "de": {
@@ -19282,6 +19970,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter time range"
+          }
+        }
+      }
+    },
+    "Zeitziel nicht übernommen bei %lld Übungen (stattdessen 10 Wdh.)": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zeitziel nicht übernommen bei %lld Übung (stattdessen 10 Wdh.)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zeitziel nicht übernommen bei %lld Übungen (stattdessen 10 Wdh.)"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Time goal not imported for %lld exercise (10 reps instead)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Time goal not imported for %lld exercises (10 reps instead)"
+                }
+              }
+            }
           }
         }
       }
@@ -19826,6 +20554,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change assignment"
+          }
+        }
+      }
+    },
+    "Zuordnung: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuordnung: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned to %@"
           }
         }
       }
@@ -20972,6 +21716,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "You add exercises during the workout."
+          }
+        }
+      }
+    },
+    "Übungen in den Plänen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungen in den Plänen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exercises in the plans"
           }
         }
       }

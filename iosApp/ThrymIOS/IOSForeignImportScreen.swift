@@ -8,6 +8,8 @@ private struct IOSForeignImportRowKey: Identifiable {
 
 /// Review of an import from another app: what would be added, what is skipped and why, and the
 /// exercise assignment, which can be changed before "Importieren" merges it into the data.
+/// For Alpha Progression's plan export it first lists the plans of the file to pick from; the
+/// assignment then covers the exercises of the picked plans only.
 struct IOSForeignImportReviewScreen: View {
     @Environment(IOSTrainingStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
@@ -22,12 +24,14 @@ struct IOSForeignImportReviewScreen: View {
             Group {
                 if let review = viewModel.review {
                     content(review)
+                } else if let planReview = viewModel.planReview {
+                    planContent(planReview)
                 } else {
                     ProgressView()
                 }
             }
             .thrymScreenBackground()
-            .navigationTitle(viewModel.review.map { String(localized: "Import aus \($0.appName)") } ?? "")
+            .navigationTitle(title)
             // Large: inline, "Import aus Alpha Progression" did not fit between the two buttons.
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -36,8 +40,8 @@ struct IOSForeignImportReviewScreen: View {
                         .disabled(viewModel.isBusy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Importieren") { viewModel.confirmImport() }
-                        .disabled(viewModel.isBusy || (viewModel.review?.workoutCount ?? 0) == 0)
+                    Button("Importieren") { viewModel.confirm() }
+                        .disabled(!viewModel.canConfirm)
                         .accessibilityIdentifier("foreignImportConfirm")
                 }
             }
@@ -71,6 +75,17 @@ struct IOSForeignImportReviewScreen: View {
                 )
             }
         }
+    }
+
+    private var title: String {
+        if let review = viewModel.review {
+            return String(localized: "Import aus \(review.appName)")
+        }
+        if viewModel.planReview != nil {
+            // Short: a title does not wrap, "Pläne aus Alpha Progression" was cut off.
+            return String(localized: "Planimport")
+        }
+        return ""
     }
 
     private func content(_ review: IosForeignImportReview) -> some View {
@@ -121,6 +136,96 @@ struct IOSForeignImportReviewScreen: View {
         .listStyle(.insetGrouped)
     }
 
+    /// The plan review: the plans of the file to pick from, what they become, the hints and the
+    /// assignment of their exercises.
+    private func planContent(_ review: IosForeignPlanImportReview) -> some View {
+        List {
+            Section {
+                ForEach(review.plans, id: \.index) { plan in
+                    planRow(plan)
+                }
+            } header: {
+                Text("Pläne")
+            } footer: {
+                Text("Der neueste Plan ist ausgewählt. Wähle weitere Pläne, um sie mit zu importieren.")
+            }
+            .thrymListRows()
+
+            Section("Überblick") {
+                if review.selectedPlanCount == 0 {
+                    Text("Wähle mindestens einen Plan.")
+                        .font(.geist(.footnote, weight: .semibold))
+                } else {
+                    LabeledContent("Tagespläne", value: "\(Int(review.trainingPlanCount))")
+                    LabeledContent("Meta-Pläne", value: "\(Int(review.metaPlanCount))")
+                    LabeledContent("Übungen in den Plänen", value: "\(Int(review.planExerciseCount))")
+                    LabeledContent("Neue eigene Übungen", value: "\(Int(review.newExerciseCount))")
+                }
+                Text("Jeder Tag eines Plans wird ein eigener Tagesplan; ein Plan mit mehreren Tagen bekommt dazu einen Meta-Plan, der sie abwechselt. Dauer und Startdatum werden nicht übernommen.")
+                    .font(.geist(.footnote))
+                    .thrymSecondaryText()
+                Text("Deine vorhandenen Daten bleiben. Vor dem Speichern legt Thrym einen Wiederherstellungspunkt an.")
+                    .font(.geist(.footnote))
+                    .thrymSecondaryText()
+            }
+            .thrymListRows()
+
+            if !review.notes.isEmpty {
+                Section("Hinweise") {
+                    ForEach(review.notes, id: \.reason) { note in
+                        Text(IOSForeignImportTexts.planNote(reason: note.reason, count: Int(note.count)))
+                            .font(.geist(.subheadline))
+                    }
+                }
+                .thrymListRows()
+            }
+
+            if !review.rows.isEmpty {
+                Section {
+                    ForEach(review.rows, id: \.key) { row in
+                        rowMenu(row)
+                    }
+                } header: {
+                    Text("Übungen")
+                } footer: {
+                    Text("Tippe auf eine Übung, um zu ändern, welche Thrym-Übung in den Plänen steht. Unsichere Vorschläge sind markiert.")
+                }
+                .thrymListRows()
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+
+    /// One plan of the file; tapping it adds it to the import or takes it out.
+    private func planRow(_ plan: IosForeignImportPlan) -> some View {
+        Button {
+            viewModel.togglePlan(index: Int(plan.index))
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: plan.isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.geist(.title3))
+                    .foregroundStyle(plan.isSelected ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    // The text colour, not the tint a button label gets: the mark shows the selection.
+                    Text(verbatim: plan.name)
+                        .font(.geist(.headline))
+                        .foregroundStyle(Color.primary)
+                    Text(IOSForeignImportTexts.planDetails(plan))
+                        .font(.geist(.caption))
+                        .thrymSecondaryText()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .disabled(viewModel.isBusy)
+        .accessibilityLabel(Text(verbatim: IOSForeignImportTexts.planAccessibilityLabel(plan)))
+        .accessibilityAddTraits(plan.isSelected ? .isSelected : [])
+        .accessibilityHint(Text(plan.isSelected ? "Nimmt den Plan aus dem Import." : "Nimmt den Plan in den Import auf."))
+        .accessibilityIdentifier("foreignImportPlan.\(plan.index)")
+    }
+
     private func rowMenu(_ row: IosForeignImportRow) -> some View {
         // The warning colour of the design system: legible as text in both schemes.
         let ink = ThrymSemanticInk.forDark(colorScheme == .dark)
@@ -149,6 +254,7 @@ struct IOSForeignImportReviewScreen: View {
             .contentShape(Rectangle())
         }
         .disabled(viewModel.isBusy)
+        .accessibilityLabel(Text(verbatim: IOSForeignImportTexts.rowAccessibilityLabel(row, target: targetName(row))))
         .accessibilityHint(Text("Zuordnung ändern"))
         // On the row, so the dialog points at it.
         .confirmationDialog(

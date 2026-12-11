@@ -9,6 +9,7 @@ import com.thrym.app.presentation.common.rememberUiStrings
 import com.thrym.app.presentation.common.weekFooterText
 import com.thrym.app.presentation.common.weekProgressDescription
 import com.thrym.app.presentation.common.weekProgressText
+import com.thrym.shared.plans.MetaPlanNames
 import com.thrym.shared.recognition.WeeklyGoalStatus
 import com.thrym.feature.dashboard.R as UxR
 import androidx.compose.foundation.layout.Arrangement
@@ -515,7 +516,10 @@ private fun CommandCenterCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val recommendedPlanName = recommended?.plan?.name
+            // The subtitle names the meta-plan: "Herbstblock · Tag 1: Beine" → "Tag 1: Beine".
+            val recommendedPlanName = recommended?.let {
+                MetaPlanNames.subPlanTitle(it.plan.name, it.metaPlan?.metaPlanName)
+            }
             val heroTag = if (hasActiveSession) {
                 stringResource(id = R.string.dashboard_hero_active_tag)
             } else {
@@ -545,7 +549,9 @@ private fun CommandCenterCard(
                 text = heroTitle,
                 style = AthleticHero,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Black
+                fontWeight = FontWeight.Black,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
 
             val heroSubtitle = if (hasActiveSession) {

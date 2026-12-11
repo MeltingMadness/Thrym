@@ -64,6 +64,7 @@ import com.thrym.app.presentation.theme.LocalAppearanceStyle
 import com.thrym.app.presentation.theme.liquidGlass
 import com.thrym.core.designsystem.R
 import com.thrym.feature.dashboard.R as DashboardR
+import com.thrym.shared.plans.MetaPlanNames
 import com.thrym.shared.recognition.WeeklyGoalStatus
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -205,7 +206,8 @@ internal fun GlassCommandCenterCard(
             val title = when {
                 hasActiveSession -> activeSessionName?.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.workout_title_default)
-                recommended != null -> recommended.plan.name
+                // The line above already names the meta-plan: "Herbstblock · Tag 1: Beine" → "Tag 1: Beine".
+                recommended != null -> MetaPlanNames.subPlanTitle(recommended.plan.name, recommended.metaPlan?.metaPlanName)
                 else -> stringResource(R.string.dashboard_command_title)
             }
             Text(
@@ -215,6 +217,8 @@ internal fun GlassCommandCenterCard(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-1.5).sp,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
             val subtitle = when {
                 hasActiveSession -> stringResource(R.string.dashboard_command_subtitle_active)

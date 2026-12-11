@@ -60,7 +60,14 @@ import com.thrym.app.presentation.common.HapticFeedbackHelper
 import com.thrym.app.presentation.common.PlateVisualizer
 import com.thrym.app.presentation.common.label
 import com.thrym.app.presentation.common.currentLocale
+import com.thrym.app.presentation.common.LoadPartsInput
+import com.thrym.app.presentation.common.LoadPartsInputFields
+import com.thrym.app.presentation.common.LoadPartsTotal
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.LoadDistribution
+import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.LoadPosition
+import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
@@ -99,13 +106,26 @@ internal fun ActiveSetCockpitCard(
      * starts at 0 (bodyweight only) when no other value is known, so the set can be logged at once.
      */
     addedLoad: Boolean = false,
+    /**
+     * Load distribution ("Lastverteilung"): three fields top · mid · bottom replace the
+     * weight field, their sum is the set weight, and the plate calculator is hidden. The parts
+     * go to [onLog] as its last argument (null without distribution).
+     */
+    loadDistribution: Boolean = false,
+    /** Prefill of the three fields in kg; null leaves them empty (each empty field is 0). */
+    defaultLoadParts: LoadParts? = null,
+    /**
+     * Edit mode only: the distribution stored on the set (null without one). A set without one
+     * whose fields stay as prefilled is saved without parts (`LoadDistribution.partsToSave`).
+     */
+    storedLoadParts: LoadParts? = null,
     locked: Boolean = false,
     completedSubmissions: Set<Long> = emptySet(),
     plateCalculatorEnabled: Boolean,
     availablePlates: List<Double>,
     barbellWeightKg: Double,
     haptic: com.thrym.app.presentation.common.HapticFeedbackHelper,
-    onLog: (Int, Double, SetType, String, Long, SetIntention?) -> Unit,
+    onLog: (Int, Double, SetType, String, Long, SetIntention?, LoadParts?) -> Unit,
     onCancelEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -135,6 +155,11 @@ internal fun ActiveSetCockpitCard(
     var intensityInput by remember(setNumber, defaultIntensity) {
         mutableStateOf(TextFieldValue(defaultIntensity, TextRange(defaultIntensity.length)))
     }
+    val locale = currentLocale()
+    val initialLoadParts = remember(setNumber, defaultLoadParts, unitSystem, locale) {
+        defaultLoadParts?.let { LoadPartsInput.fromParts(it, unitSystem, locale) } ?: LoadPartsInput()
+    }
+    var loadPartsInput by remember(initialLoadParts) { mutableStateOf(initialLoadParts) }
     var activeSubmissionId by remember(setNumber) { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(activeSubmissionId, completedSubmissions) {
@@ -142,6 +167,7 @@ internal fun ActiveSetCockpitCard(
         if (submissionId in completedSubmissions) {
             if (!isEditMode) {
                 weightInput = TextFieldValue("", TextRange.Zero)
+                loadPartsInput = LoadPartsInput()
                 repsInput = TextFieldValue("", TextRange.Zero)
                 intensityInput = TextFieldValue("", TextRange.Zero)
             }
@@ -214,7 +240,8 @@ internal fun ActiveSetCockpitCard(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            coachRecommendation?.let { recommendation ->
+                            // A suggestion is a total; it is never spread over the three parts.
+                            coachRecommendation?.takeUnless { loadDistribution }?.let { recommendation ->
                                 val suggestedWeight = formatWeightValue(
                                     recommendation.recommendedWeightKg,
                                     unitSystem
@@ -249,7 +276,63 @@ internal fun ActiveSetCockpitCard(
             }
 
             valueSource?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.accentText) }
-            if (liquidGlass) {
+            if (loadDistribution) {
+                LoadPartsInputFields(
+                    input = loadPartsInput,
+                    onInputChange = { loadPartsInput = it },
+                    unitSystem = unitSystem,
+                    enabled = !locked,
+                    glass = liquidGlass
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LoadPartsTotal(
+                        input = loadPartsInput,
+                        unitSystem = unitSystem,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (liquidGlass) {
+                        GlassStepper(
+                            label = stringResource(WorkoutR.string.workout_glass_reps),
+                            value = repsInput,
+                            onValueChange = { repsInput = it },
+                            placeholder = repsPlaceholder,
+                            unit = null,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            enabled = !locked,
+                            decreaseLabel = stringResource(WorkoutR.string.workout_glass_reps_decrease),
+                            increaseLabel = stringResource(WorkoutR.string.workout_glass_reps_increase),
+                            onDecrease = { adjustReps(-1) },
+                            onIncrease = { adjustReps(1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = repsInput, onValueChange = { repsInput = it },
+                            label = { Text(stringResource(UxR.string.workout_reps_short)) }, singleLine = true,
+                            modifier = Modifier.weight(1f).testTag(LOAD_DISTRIBUTION_REPS_TAG), enabled = !locked,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
+                        )
+                    }
+                }
+                if (liquidGlass && tracksIntensity) {
+                    GlassIntensitySection(
+                        intensitySystem = intensitySystem,
+                        selected = intensityInput.text,
+                        onSelect = { value ->
+                            intensityInput = if (intensityInput.text == value) {
+                                TextFieldValue("", TextRange.Zero)
+                            } else {
+                                TextFieldValue(value, TextRange(value.length))
+                            }
+                            haptic.tick()
+                        }
+                    )
+                }
+            } else if (liquidGlass) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassStepper(
                         label = stringResource(if (addedLoad) R.string.weight_added_load else WorkoutR.string.workout_glass_weight),
@@ -263,7 +346,7 @@ internal fun ActiveSetCockpitCard(
                         increaseLabel = stringResource(WorkoutR.string.workout_glass_weight_increase, weightStepText, weightSuffix),
                         onDecrease = { adjustWeight(-weightStep) },
                         onIncrease = { adjustWeight(weightStep) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).testTag(SET_WEIGHT_INPUT_TAG)
                     )
                     GlassStepper(
                         label = stringResource(WorkoutR.string.workout_glass_reps),
@@ -281,40 +364,24 @@ internal fun ActiveSetCockpitCard(
                     )
                 }
                 if (tracksIntensity) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(WorkoutR.string.workout_glass_intensity_label, intensitySystem.label()).uppercase(),
-                            style = AthleticLabel,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        val locale = currentLocale()
-                        val options = if (intensitySystem == IntensitySystem.RPE) {
-                            listOf(7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0).map { rpe ->
-                                val value = if (rpe % 1.0 == 0.0) rpe.toInt().toString() else rpe.toString()
-                                value to formatRpeValue(rpe, locale)
+                    GlassIntensitySection(
+                        intensitySystem = intensitySystem,
+                        selected = intensityInput.text,
+                        onSelect = { value ->
+                            intensityInput = if (intensityInput.text == value) {
+                                TextFieldValue("", TextRange.Zero)
+                            } else {
+                                TextFieldValue(value, TextRange(value.length))
                             }
-                        } else {
-                            (0..4).map { it.toString() to it.toString() }
+                            haptic.tick()
                         }
-                        GlassIntensityBar(
-                            options = options,
-                            selected = intensityInput.text,
-                            onSelect = { value ->
-                                intensityInput = if (intensityInput.text == value) {
-                                    TextFieldValue("", TextRange.Zero)
-                                } else {
-                                    TextFieldValue(value, TextRange(value.length))
-                                }
-                                haptic.tick()
-                            }
-                        )
-                    }
+                    )
                 }
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 androidx.compose.material3.OutlinedTextField(
                     value = weightInput, onValueChange = { weightInput = it },
                     label = { Text(if (addedLoad) stringResource(R.string.weight_added_load_field_label, weightSuffix) else weightSuffix) }, singleLine = true,
-                    modifier = Modifier.weight(1f), enabled = !locked,
+                    modifier = Modifier.weight(1f).testTag(SET_WEIGHT_INPUT_TAG), enabled = !locked,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
                 )
                 androidx.compose.material3.OutlinedTextField(
@@ -488,8 +555,9 @@ internal fun ActiveSetCockpitCard(
                 }
             }
 
-            // Embedded Plate Visualizer (zero disruption when disabled)
-            if (plateCalculatorEnabled) {
+            // Embedded Plate Visualizer (zero disruption when disabled). Hidden with a load
+            // distribution: the plates sit on several lever arms, not on one bar.
+            if (plateCalculatorEnabled && !loadDistribution) {
                 val parsedW = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal) ?: 0.0
                 val targetWeightKg = WeightFormatting.convertToKg(parsedW, unitSystem)
                 val sideWeight = maxOf(0.0, (targetWeightKg - barbellWeightKg) / 2.0)
@@ -575,7 +643,22 @@ internal fun ActiveSetCockpitCard(
 
             }
 
-            val enteredWeight = if (weightInput.text.isBlank()) null else parseDecimal(weightInput.text)
+            // Fields still showing the prefill keep its exact kg (no lb rounding drift).
+            val enteredLoadParts = if (!loadDistribution) {
+                null
+            } else if (defaultLoadParts != null) {
+                loadPartsInput.toLoadPartsKg(unitSystem, unchangedFrom = initialLoadParts, original = defaultLoadParts)
+            } else {
+                loadPartsInput.toLoadPartsKg(unitSystem)
+            }
+            val enteredWeight = if (loadDistribution) {
+                // The total in the user's unit, summed as typed so 20 + 22.5 stays 42.5.
+                enteredLoadParts?.let { loadPartsInput.displayTotal() }
+            } else if (weightInput.text.isBlank()) {
+                null
+            } else {
+                parseDecimal(weightInput.text)
+            }
             val enteredReps = repsInput.text.toIntOrNull()
             val canLog = !locked && activeSubmissionId == null &&
                 enteredReps != null && enteredReps > 0 &&
@@ -583,8 +666,12 @@ internal fun ActiveSetCockpitCard(
 
             val logAction = {
                     val reps = repsInput.text.toIntOrNull() ?: repsPlaceholder?.toIntOrNull()
-                    val weightVal = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal)
-                    val weightKg = weightVal?.let { WeightFormatting.convertToKg(it, unitSystem) }
+                    val weightKg = if (loadDistribution) {
+                        enteredLoadParts?.totalKg
+                    } else {
+                        val weightVal = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal)
+                        weightVal?.let { WeightFormatting.convertToKg(it, unitSystem) }
+                    }
                     if (reps != null && reps > 0 && weightKg != null && weightKg >= 0 && weightKg.isFinite()) {
                         val submissionId = nextSubmissionId()
                         activeSubmissionId = submissionId
@@ -597,7 +684,16 @@ internal fun ActiveSetCockpitCard(
                             submissionId,
                             // null = the user made no deliberate choice, so an edit keeps
                             // the stored answer instead of erasing it.
-                            if (intentionDirty) currentIntention else null
+                            if (intentionDirty) currentIntention else null,
+                            if (isEditMode) {
+                                LoadDistribution.partsToSave(
+                                    stored = storedLoadParts,
+                                    entered = enteredLoadParts,
+                                    fieldsUnchanged = loadPartsInput == initialLoadParts
+                                )
+                            } else {
+                                enteredLoadParts
+                            }
                         )
                     }
             }
@@ -612,7 +708,7 @@ internal fun ActiveSetCockpitCard(
                             stringResource(R.string.weight_bodyweight),
                             enteredReps
                         )
-                    } else if (addedLoad) {
+                    } else if (addedLoad && !loadDistribution) {
                         val wStr = WeightFormatting.formatNumber(enteredWeight, maxFractionDigits = 2)
                         pluralStringResource(
                             R.plurals.workout_log_set_button_bodyweight,
@@ -687,6 +783,50 @@ internal fun ActiveSetCockpitCard(
                 }
             }
         }
+    }
+}
+
+/** Test tag of the reps field next to the load total (Ember); UI tests type the reps there. */
+internal const val LOAD_DISTRIBUTION_REPS_TAG = "load_distribution_reps"
+
+/**
+ * Test tag of the single weight field of the set input (Ember and Liquid Glass). It stands where
+ * the three load fields are while the exercise has no load distribution.
+ */
+const val SET_WEIGHT_INPUT_TAG = "set_weight_input"
+
+/** Sum of the three fields in the user's unit as typed (empty = 0); null while one is invalid. */
+private fun LoadPartsInput.displayTotal(): Double? {
+    val values = LoadPosition.entries.map { position ->
+        val text = this[position]
+        if (text.isBlank()) 0.0 else parseDecimal(text)?.takeIf { it.isFinite() && it >= 0.0 } ?: return null
+    }
+    return Math.round(values.sum() * 100.0) / 100.0
+}
+
+/** RPE/RIR chips of the Liquid Glass set input under their label. */
+@Composable
+private fun GlassIntensitySection(
+    intensitySystem: IntensitySystem,
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(WorkoutR.string.workout_glass_intensity_label, intensitySystem.label()).uppercase(),
+            style = AthleticLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val locale = currentLocale()
+        val options = if (intensitySystem == IntensitySystem.RPE) {
+            listOf(7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0).map { rpe ->
+                val value = if (rpe % 1.0 == 0.0) rpe.toInt().toString() else rpe.toString()
+                value to formatRpeValue(rpe, locale)
+            }
+        } else {
+            (0..4).map { it.toString() to it.toString() }
+        }
+        GlassIntensityBar(options = options, selected = selected, onSelect = onSelect)
     }
 }
 

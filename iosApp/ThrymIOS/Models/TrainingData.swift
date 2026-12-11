@@ -216,6 +216,9 @@ struct ILExercise: Codable, Equatable, Identifiable {
     var isCustom: Bool
     var notes: String
     var isArchived: Bool
+    /// Schema 17 switch "Lastverteilung": the set input asks for three weights
+    /// (Ladung oben, Ladung Mitte, Ladung unten). Also for built-in exercises; off by default.
+    var loadDistribution: Bool
 
     init(
         id: Int64 = 0,
@@ -225,7 +228,8 @@ struct ILExercise: Codable, Equatable, Identifiable {
         category: String = "LANGHANTEL",
         isCustom: Bool = false,
         notes: String = "",
-        isArchived: Bool = false
+        isArchived: Bool = false,
+        loadDistribution: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -235,10 +239,11 @@ struct ILExercise: Codable, Equatable, Identifiable {
         self.isCustom = isCustom
         self.notes = notes
         self.isArchived = isArchived
+        self.loadDistribution = loadDistribution
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, primaryMuscleGroup, secondaryMuscleGroups, category, isCustom, notes, isArchived
+        case id, name, primaryMuscleGroup, secondaryMuscleGroups, category, isCustom, notes, isArchived, loadDistribution
     }
 
     init(from decoder: Decoder) throws {
@@ -251,6 +256,7 @@ struct ILExercise: Codable, Equatable, Identifiable {
         isCustom = try c.decode(Bool.self, forKey: .isCustom)
         notes = try c.decodeOrDefault(String.self, forKey: .notes, default: "")
         isArchived = try c.decodeOrDefault(Bool.self, forKey: .isArchived, default: false)
+        loadDistribution = try c.decodeOrDefault(Bool.self, forKey: .loadDistribution, default: false)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -263,6 +269,8 @@ struct ILExercise: Codable, Equatable, Identifiable {
         try c.encode(isCustom, forKey: .isCustom)
         try c.encode(notes, forKey: .notes)
         try c.encode(isArchived, forKey: .isArchived)
+        // Like Kotlin's @EncodeDefault(NEVER): the switch only appears once it is on.
+        if loadDistribution { try c.encode(loadDistribution, forKey: .loadDistribution) }
     }
 
     var primaryMuscleGroupDisplayName: String { ILMuscleGroups.displayName(primaryMuscleGroup) }
@@ -371,6 +379,11 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
     var planTargetSnapshotId: Int64?
     /// Schema 11 and earlier compatibility field. New exports leave it nil.
     var isWarmup: Bool?
+    /// Schema 17 load distribution in kg: all three nil (no distribution) or all set,
+    /// >= 0 and adding up to `weightKg`. See `ILLoadParts` and `IOSLoadDistribution`.
+    var loadTopKg: Double?
+    var loadMidKg: Double?
+    var loadBottomKg: Double?
 
     init(
         id: Int64 = 0,
@@ -383,7 +396,10 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         completedAt: Int64 = 0,
         rpe: Double? = nil,
         planTargetSnapshotId: Int64? = nil,
-        isWarmup: Bool? = nil
+        isWarmup: Bool? = nil,
+        loadTopKg: Double? = nil,
+        loadMidKg: Double? = nil,
+        loadBottomKg: Double? = nil
     ) {
         self.id = id
         self.sessionId = sessionId
@@ -396,10 +412,14 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         self.rpe = rpe
         self.planTargetSnapshotId = planTargetSnapshotId
         self.isWarmup = isWarmup
+        self.loadTopKg = loadTopKg
+        self.loadMidKg = loadMidKg
+        self.loadBottomKg = loadBottomKg
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, sessionId, exerciseId, setNumber, reps, weightKg, setType, completedAt, rpe, planTargetSnapshotId, isWarmup
+        case loadTopKg, loadMidKg, loadBottomKg
     }
 
     init(from decoder: Decoder) throws {
@@ -415,6 +435,9 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         rpe = try c.decodeIfPresent(Double.self, forKey: .rpe)
         planTargetSnapshotId = try c.decodeIfPresent(Int64.self, forKey: .planTargetSnapshotId)
         isWarmup = try c.decodeIfPresent(Bool.self, forKey: .isWarmup)
+        loadTopKg = try c.decodeIfPresent(Double.self, forKey: .loadTopKg)
+        loadMidKg = try c.decodeIfPresent(Double.self, forKey: .loadMidKg)
+        loadBottomKg = try c.decodeIfPresent(Double.self, forKey: .loadBottomKg)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -431,6 +454,9 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         try c.encode(planTargetSnapshotId, forKey: .planTargetSnapshotId)
         // Kotlin's @EncodeDefault(NEVER) omits the nil legacy value.
         if let isWarmup { try c.encode(isWarmup, forKey: .isWarmup) }
+        if let loadTopKg { try c.encode(loadTopKg, forKey: .loadTopKg) }
+        if let loadMidKg { try c.encode(loadMidKg, forKey: .loadMidKg) }
+        if let loadBottomKg { try c.encode(loadBottomKg, forKey: .loadBottomKg) }
     }
 
     var completedDate: Date { ilDate(fromEpochMillis: completedAt) }

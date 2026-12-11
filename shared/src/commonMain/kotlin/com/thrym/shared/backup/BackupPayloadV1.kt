@@ -20,12 +20,19 @@ import kotlinx.serialization.Serializable
  * feature constant such as [PLAN_REST_BACKUP_SCHEMA_VERSION] names the version
  * that first allowed its fields, so the validator can reject them in older
  * payloads.
+ *
+ * Schema 17 adds the optional load distribution: the per-exercise switch
+ * [BackupExercise.loadDistribution] and the three per-set parts
+ * [BackupWorkoutSet.loadTopKg], [BackupWorkoutSet.loadMidKg] and
+ * [BackupWorkoutSet.loadBottomKg]. All of them are omitted from the JSON
+ * while unset, so data without a distribution exports exactly as before.
  */
-const val CURRENT_BACKUP_SCHEMA_VERSION = 16
+const val CURRENT_BACKUP_SCHEMA_VERSION = 17
 const val SET_TYPE_BACKUP_SCHEMA_VERSION = 12
 const val READINESS_BACKUP_SCHEMA_VERSION = 13
 const val SESSION_DELOAD_BACKUP_SCHEMA_VERSION = 13
 const val PLAN_REST_BACKUP_SCHEMA_VERSION = 16
+const val LOAD_DISTRIBUTION_BACKUP_SCHEMA_VERSION = 17
 
 const val NORMAL_SET_TYPE = "NORMAL"
 const val WARMUP_SET_TYPE = "WARMUP"
@@ -76,7 +83,15 @@ data class BackupExercise(
     val category: String,
     val isCustom: Boolean,
     val notes: String = "",
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    /**
+     * Schema 17+: the set input asks for three weights (top, mid, bottom) instead of
+     * one, for plate-loaded machines with several lever arms. `false` is omitted from the JSON.
+     * A display setting of the exercise, not part of its identity: the built-in catalog upgrade
+     * ignores it (see [com.thrym.shared.catalog.BuiltInCatalogUpgrades]).
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val loadDistribution: Boolean = false
 )
 
 @Serializable
@@ -124,8 +139,35 @@ data class BackupWorkoutSet(
      * exports leave it null so the canonical [setType] value is authoritative.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val isWarmup: Boolean? = null
+    val isWarmup: Boolean? = null,
+    /**
+     * Schema 17+: the optional load distribution of the set, in kg like [weightKg]. Either all
+     * three are null (no distribution: older sets, exercises without the switch) or all three
+     * are set and add up to [weightKg], which stays the total every statistic uses. See
+     * [com.thrym.shared.workout.LoadDistribution]. Null values are omitted from the JSON.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val loadTopKg: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val loadMidKg: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val loadBottomKg: Double? = null
 ) {
+    /** True when any of the three load parts is stored. */
+    val hasLoadParts: Boolean
+        get() = loadTopKg != null || loadMidKg != null || loadBottomKg != null
+
+    /** The stored load distribution, or null without one. */
+    fun loadParts(): com.thrym.shared.workout.LoadParts? =
+        com.thrym.shared.workout.LoadDistribution.partsOrNull(loadTopKg, loadMidKg, loadBottomKg)
+
+    /** This set with [parts] as its distribution (null clears it); [weightKg] is left as it is. */
+    fun withLoadParts(parts: com.thrym.shared.workout.LoadParts?): BackupWorkoutSet = copy(
+        loadTopKg = parts?.topKg,
+        loadMidKg = parts?.midKg,
+        loadBottomKg = parts?.bottomKg,
+    )
+
     /** Resolve a legacy warmup flag without flattening any current set type. */
     fun resolvedSetType(): String =
         if (setType == null && isWarmup == true) {

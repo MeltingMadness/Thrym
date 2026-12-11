@@ -104,6 +104,9 @@ enum class ImportWarningReason {
     /** A line the parser does not understand. */
     UNKNOWN_LINE,
 
+    /** A field the parser does not understand; the rest of its line is kept. */
+    UNKNOWN_VALUE,
+
     /** A workout without a single readable set; it is left out. */
     EMPTY_WORKOUT,
 }

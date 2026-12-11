@@ -106,10 +106,16 @@ struct IOSWorkoutExerciseCard: View {
             }
 
             if let previousWeight = row.previousWorkWeightKg {
-                Label("Letztes passendes Training: \(iosSetLoadText(weightKg: previousWeight, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad))", systemImage: "clock.arrow.circlepath")
+                // With a stored distribution the last load reads "50 kg (20 · 20 · 10)".
+                let previousSet = row.previousWorkSet
+                let previousText = previousSet.map { iosSetLoadText(set: $0, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad) }
+                    ?? iosSetLoadText(weightKg: previousWeight, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad)
+                let previousSpoken = previousSet.map { iosSetLoadAccessibilityText(set: $0, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad) }
+                    ?? previousText
+                Label("Letztes passendes Training: \(previousText)", systemImage: "clock.arrow.circlepath")
                     .font(.geist(.caption))
                     .foregroundStyle(palette.information)
-                    .accessibilityLabel("Letztes passendes Gewicht \(iosSetLoadText(weightKg: previousWeight, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad))")
+                    .accessibilityLabel("Letztes passendes Gewicht \(previousSpoken)")
             }
 
             if let recommendation = row.nextSetRecommendation {
@@ -117,7 +123,8 @@ struct IOSWorkoutExerciseCard: View {
                     recommendation: recommendation,
                     unitSystem: unitSystem,
                     onApplyWeight: onApplyCoachWeight,
-                    onApplyBackoff: onApplyCoachWeight
+                    onApplyBackoff: onApplyCoachWeight,
+                    canApply: !row.usesLoadDistribution
                 )
             }
 
@@ -155,7 +162,7 @@ struct IOSWorkoutExerciseCard: View {
                 // superset jump can scroll to it.
                 VStack(spacing: 0) {
                     IOSWorkoutInlineSetEntry(row: row, sessionID: sessionID, unitSystem: unitSystem, onSave: onSaveSet)
-                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)")
+                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)")
                 }
                 .id(IOSWorkoutCardScrollRequest.entryID(row.id))
             } else {
@@ -269,7 +276,7 @@ private struct IOSWorkoutSetRow: View {
                 .frame(width: 58, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(iosSetValueText(weightKg: set.weightKg, reps: set.reps, unitSystem: unitSystem, addedLoad: addedLoad))
+                Text(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))
                     .font(.geist(.body, weight: .medium))
                 if let intensity = iosWorkoutFormatIntensity(storedRPE: set.rpe, intensitySystem: intensitySystem) {
                     Text("\(intensitySystem.uppercased()) \(intensity)")
@@ -300,7 +307,7 @@ private struct IOSWorkoutSetRow: View {
         .accessibilityLabel("Satz \(set.setNumber), \(resolvedIOSWorkoutSetType(set).displayName)")
         .accessibilityValue(
             [
-                String(localized: "\(set.reps) Wiederholungen, \(iosSetLoadText(weightKg: set.weightKg, unitSystem: unitSystem, addedLoad: addedLoad))"),
+                String(localized: "\(set.reps) Wiederholungen, \(iosSetLoadAccessibilityText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))"),
                 badge.map(IOSWorkoutRecordMarker.accessibilityText)
             ]
                 .compactMap { $0 }
@@ -331,6 +338,11 @@ private struct IOSWorkoutInlineSetEntry: View {
     let unitSystem: String
     let onSave: (ILWorkoutSet, ILSetIntention) async -> Bool
     @State private var weight: String
+    /// The three weights while the exercise uses the load distribution; `weight` is unused then.
+    @State private var loadInput: IOSLoadPartsInput
+    /// The prefill and its text: a field left as prefilled saves the exact kg, not the rounded lb.
+    private let prefilledLoadParts: ILLoadParts
+    private let prefilledLoadInput: IOSLoadPartsInput
     @State private var reps: String
     @State private var intensity = ""
     @State private var intention: ILSetIntention = .unknown
@@ -341,10 +353,19 @@ private struct IOSWorkoutInlineSetEntry: View {
     init(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String, onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool) {
         self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.onSave = onSave
         _weight = State(initialValue: IOSNumber.format(IOSWeight.display(kg: row.defaultWeightKg, unit: unitSystem)))
+        prefilledLoadParts = row.usesLoadDistribution ? row.defaultLoadParts : .zero
+        prefilledLoadInput = row.usesLoadDistribution
+            ? IOSLoadPartsInput(parts: prefilledLoadParts, unitSystem: unitSystem)
+            : IOSLoadPartsInput()
+        _loadInput = State(initialValue: prefilledLoadInput)
         _reps = State(initialValue: row.targetReps > 0 ? String(row.targetReps) : "")
         _kind = State(initialValue: IOSWorkoutSetType(rawValue: row.nextPlannedSet?.kind ?? "NORMAL") ?? .normal)
     }
     private var source: String {
+        // The three weights follow the previous workout first (see `defaultLoadParts`).
+        if row.usesLoadDistribution, row.previousWorkSet != nil {
+            return String(localized: "Gewicht aus dem letzten Training · editierbar")
+        }
         if row.target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
         if row.sets.contains(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return String(localized: "Werte aus dem letzten Satz übernommen · editierbar") }
         if row.target == nil, row.previousWorkWeightKg != nil, row.previousWorkReps != nil { return String(localized: "Werte aus dem letzten Training · editierbar") }
@@ -384,18 +405,8 @@ private struct IOSWorkoutInlineSetEntry: View {
                 Spacer()
                 Text(source).font(.geist(.caption)).thrymSecondaryText().lineLimit(1)
             }
-            HStack(spacing: 10) {
-                let stepText = IOSNumber.format(weightStep)
-                IOSWorkoutGlassStepper(
-                    label: row.exercise.tracksAddedLoad ? String(localized: "Zusatzgewicht") : String(localized: "Gewicht"),
-                    text: $weight,
-                    unit: IOSWeight.label(unitSystem),
-                    keyboard: .decimalPad,
-                    decreaseLabel: String(localized: "Gewicht um \(stepText) \(IOSWeight.label(unitSystem)) verringern"),
-                    increaseLabel: String(localized: "Gewicht um \(stepText) \(IOSWeight.label(unitSystem)) erhöhen"),
-                    onDecrease: { adjustWeight(-weightStep) },
-                    onIncrease: { adjustWeight(weightStep) }
-                )
+            if row.usesLoadDistribution {
+                IOSLoadPartsFields(input: $loadInput, unitSystem: unitSystem, style: .glass)
                 IOSWorkoutGlassStepper(
                     label: String(localized: "Wiederholungen"),
                     text: $reps,
@@ -406,6 +417,30 @@ private struct IOSWorkoutInlineSetEntry: View {
                     onDecrease: { adjustReps(-1) },
                     onIncrease: { adjustReps(1) }
                 )
+            } else {
+                HStack(spacing: 10) {
+                    let stepText = IOSNumber.format(weightStep)
+                    IOSWorkoutGlassStepper(
+                        label: row.exercise.tracksAddedLoad ? String(localized: "Zusatzgewicht") : String(localized: "Gewicht"),
+                        text: $weight,
+                        unit: IOSWeight.label(unitSystem),
+                        keyboard: .decimalPad,
+                        decreaseLabel: String(localized: "Gewicht um \(stepText) \(IOSWeight.label(unitSystem)) verringern"),
+                        increaseLabel: String(localized: "Gewicht um \(stepText) \(IOSWeight.label(unitSystem)) erhöhen"),
+                        onDecrease: { adjustWeight(-weightStep) },
+                        onIncrease: { adjustWeight(weightStep) }
+                    )
+                    IOSWorkoutGlassStepper(
+                        label: String(localized: "Wiederholungen"),
+                        text: $reps,
+                        unit: nil,
+                        keyboard: .numberPad,
+                        decreaseLabel: String(localized: "Wiederholungen verringern"),
+                        increaseLabel: String(localized: "Wiederholungen erhöhen"),
+                        onDecrease: { adjustReps(-1) },
+                        onIncrease: { adjustReps(1) }
+                    )
+                }
             }
             if intensityScale != "OFF" {
                 VStack(alignment: .leading, spacing: 8) {
@@ -431,7 +466,8 @@ private struct IOSWorkoutInlineSetEntry: View {
                         Text("Geplant bis zum Versagen").tag(ILSetIntention.plannedFailure)
                         Text("Ziel unerwartet verfehlt").tag(ILSetIntention.unexpectedTargetMiss)
                     }
-                    if settings.state.plateCalculatorEnabled, let value = IOSNumber.parse(weight) {
+                    // No plate calculator for a load spread over several lever arms.
+                    if settings.state.plateCalculatorEnabled, !row.usesLoadDistribution, let value = IOSNumber.parse(weight) {
                         IOSWorkoutPlateVisualizer(targetWeightKg: IOSWeight.kilograms(value: value, unit: unitSystem), barbellWeightKg: settings.state.barbellWeightKg, availablePlates: settings.state.availablePlates, unitSystem: unitSystem)
                     }
                 }.padding(.top, 8)
@@ -453,11 +489,16 @@ private struct IOSWorkoutInlineSetEntry: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Satz \(row.nextSetNumber)").font(.geist(.headline))
             Text(source).font(.geist(.caption)).thrymAccentText()
-            HStack(spacing: 12) {
-                field(row.exercise.tracksAddedLoad
-                      ? String(localized: "Zusatz (\(IOSWeight.label(unitSystem)))")
-                      : String(localized: "Gewicht (\(IOSWeight.label(unitSystem)))"), text: $weight, keyboard: .decimalPad)
+            if row.usesLoadDistribution {
+                IOSLoadPartsFields(input: $loadInput, unitSystem: unitSystem, style: .ember)
                 field(String(localized: "Wiederholungen"), text: $reps, keyboard: .numberPad)
+            } else {
+                HStack(spacing: 12) {
+                    field(row.exercise.tracksAddedLoad
+                          ? String(localized: "Zusatz (\(IOSWeight.label(unitSystem)))")
+                          : String(localized: "Gewicht (\(IOSWeight.label(unitSystem)))"), text: $weight, keyboard: .decimalPad)
+                    field(String(localized: "Wiederholungen"), text: $reps, keyboard: .numberPad)
+                }
             }
             DisclosureGroup("RPE / RIR · Satztyp · Absicht") {
                 VStack(alignment: .leading, spacing: 12) {
@@ -471,7 +512,8 @@ private struct IOSWorkoutInlineSetEntry: View {
                         Text("Geplant bis zum Versagen").tag(ILSetIntention.plannedFailure)
                         Text("Ziel unerwartet verfehlt").tag(ILSetIntention.unexpectedTargetMiss)
                     }
-                    if settings.state.plateCalculatorEnabled, let value = IOSNumber.parse(weight) {
+                    // No plate calculator for a load spread over several lever arms.
+                    if settings.state.plateCalculatorEnabled, !row.usesLoadDistribution, let value = IOSNumber.parse(weight) {
                         IOSWorkoutPlateVisualizer(targetWeightKg: IOSWeight.kilograms(value: value, unit: unitSystem), barbellWeightKg: settings.state.barbellWeightKg, availablePlates: settings.state.availablePlates, unitSystem: unitSystem)
                     }
                 }.padding(.top, 8)
@@ -497,9 +539,13 @@ private struct IOSWorkoutInlineSetEntry: View {
         }
     }
     private func save() async {
+        let loadParts = row.usesLoadDistribution
+            ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: prefilledLoadInput, original: prefilledLoadParts)
+            : nil
+        let enteredWeight = row.usesLoadDistribution ? loadParts?.totalKg : IOSNumber.parse(weight)
         guard !busy, let count = IOSNumber.parseInt(reps), count > 0,
-              let value = IOSNumber.parse(weight), value >= 0 else { error = String(localized: "Bitte Gewicht und Wiederholungen prüfen."); return }
-        let kg = IOSWeight.kilograms(value: value, unit: unitSystem)
+              let value = enteredWeight, value >= 0 else { error = String(localized: "Bitte Gewicht und Wiederholungen prüfen."); return }
+        let kg = loadParts?.totalKg ?? IOSWeight.kilograms(value: value, unit: unitSystem)
         guard kg.isFinite else { error = String(localized: "Gewicht ist ungültig."); return }
         let rpe: Double?
         do {
@@ -509,6 +555,7 @@ private struct IOSWorkoutInlineSetEntry: View {
         defer { busy = false }
         let set = ILWorkoutSet(sessionId: sessionID, exerciseId: row.exercise.id, setNumber: row.nextSetNumber, reps: count, weightKg: kg,
             setType: kind.rawValue, completedAt: Int64(Date().timeIntervalSince1970 * 1000), rpe: rpe, planTargetSnapshotId: row.targetID)
+            .withLoadParts(loadParts)
         if !(await onSave(set, intention)) { error = String(localized: "Satz konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten.") }
     }
 }

@@ -24,7 +24,10 @@ import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataValidator
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.readinessdata.SetIntentionRecord
+import com.thrym.shared.workout.LoadDistribution
+import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SessionRecords
+import com.thrym.shared.workout.withConsistentLoadDistributions
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,7 +75,7 @@ private object SharedBackupPayloadCodec {
             json.decodeFromString<BackupPayloadV1>(serialized)
         }.getOrElse { error ->
             throw IllegalArgumentException("Malformed workout state", error)
-        }
+        }.withConsistentLoadDistributions()
         validateOrThrow(decoded)
         // Older iOS builds stored a single rep's e1RM by plain Epley. The repair is idempotent, so
         // the local state is repaired and written once on the next launch, an IronLog backup when
@@ -367,6 +370,22 @@ class SharedStateStore(
             .sortedBy { it.id }
         persistAndPublish(current.copy(exercises = exercises))
         id
+    }
+
+    /**
+     * Switches the load distribution of one exercise, custom or built-in, without touching
+     * anything else of it. Stored distributions of earlier sets stay either way.
+     */
+    suspend fun setExerciseLoadDistribution(exerciseId: Long, enabled: Boolean) = mutex.withLock {
+        val current = snapshot()
+        val stored = current.exercises.firstOrNull { it.id == exerciseId }
+            ?: throw IllegalArgumentException("Exercise $exerciseId does not exist")
+        if (stored.loadDistribution == enabled) return@withLock current
+        persistAndPublish(
+            current.copy(
+                exercises = current.exercises.map { if (it.id == exerciseId) it.copy(loadDistribution = enabled) else it },
+            ),
+        )
     }
 
     suspend fun deleteExercise(exerciseId: Long) = mutex.withLock {
@@ -853,6 +872,10 @@ class SharedStateStore(
      * [intention] is tri-state: `null` leaves the stored intention untouched (the default, used
      * by callers that only edit reps/weight), otherwise the record is set - or removed for
      * [SetIntention.UNKNOWN].
+     *
+     * The load distribution follows [LoadDistribution.reconcileEdit]: a set sent without parts
+     * keeps the stored ones while they still add up to its weight, so a client that edits only
+     * reps or RPE (or does not know the distribution) loses nothing; a changed total drops them.
      */
     suspend fun updateSet(
         set: BackupWorkoutSet,
@@ -864,7 +887,7 @@ class SharedStateStore(
             ?: throw IllegalArgumentException("Workout set ${set.id} does not exist")
         val owner = current.workoutSessions.firstOrNull { it.id == stored.sessionId }
             ?: throw IllegalArgumentException("Workout session ${stored.sessionId} does not exist")
-        validateSetValues(set)
+        validateSetValues(set.withLoadParts(null))
         require(
             set.sessionId == stored.sessionId &&
                 set.exerciseId == stored.exerciseId &&
@@ -874,12 +897,19 @@ class SharedStateStore(
                 set.planTargetSnapshotId == stored.planTargetSnapshotId,
         ) { "Workout set identity fields cannot be changed" }
         validateTargetLink(current, set)
+        val reconciledSet = when (
+            val load = LoadDistribution.reconcileEdit(stored.loadParts(), set.weightKg, set.loadParts())
+        ) {
+            is LoadEditResult.Accepted -> set.withLoadParts(load.parts)
+            is LoadEditResult.Rejected -> throw IllegalArgumentException(load.reason)
+        }
+        validateSetValues(reconciledSet)
         val updated = current.copy(
-            workoutSets = current.workoutSets.map { if (it.id == set.id) set else it },
+            workoutSets = current.workoutSets.map { if (it.id == set.id) reconciledSet else it },
             readinessData = intention?.let { current.readinessData.withIntention(set.id, it, "") }
                 ?: current.readinessData,
         )
-        val changed = set != stored
+        val changed = reconciledSet != stored
         val reconciled = if (owner.endTime != null && changed) {
             markPendingProgressionSuggestionsStale(updated, owner.id)
         } else {
@@ -1184,6 +1214,9 @@ class SharedStateStore(
             "Workout set type must be one of ${SUPPORTED_BACKUP_SET_TYPES.sorted()}"
         }
         require(set.isWarmup == null) { "Legacy warmup flag is not accepted for local state" }
+        require(LoadDistribution.isConsistent(set)) {
+            "Workout set load parts must all be set, non-negative and add up to the weight"
+        }
         if (set.setType == WARMUP_SET_TYPE) {
             require(set.reps >= 0) { "Warmup reps must be non-negative" }
         }

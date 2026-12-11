@@ -66,6 +66,18 @@ final class LocalizationTests: XCTestCase {
         )
     }
 
+    func testPlanImportTextsPluralizeInBothLanguages() throws {
+        XCTAssertEqual(try text("\(1) Tagespläne und \(1) Meta-Pläne angelegt", "en"), "1 day plan and 1 meta plan created")
+        XCTAssertEqual(try text("\(4) Tagespläne und \(2) Meta-Pläne angelegt", "de"), "4 Tagespläne und 2 Meta-Pläne angelegt")
+        XCTAssertEqual(try text("\(1) Tagespläne und \(0) Meta-Pläne angelegt", "de"), "1 Tagesplan und 0 Meta-Pläne angelegt")
+        XCTAssertEqual(try text("\(1) Wochen", "de"), "1 Woche")
+        XCTAssertEqual(try text("\(25) Wochen", "en"), "25 weeks")
+        XCTAssertEqual(try text("Dropsets nicht übernommen bei \(1) Übungen", "en"), "Drop sets not imported for 1 exercise")
+        XCTAssertEqual(try text("Planimport", "en"), "Plan import")
+        XCTAssertEqual(try text("Zuordnung: \("Kniebeugen")", "de"), "Zuordnung: Kniebeugen")
+        XCTAssertEqual(try text("Wähle mindestens einen Plan.", "en"), "Select at least one plan.")
+    }
+
     func testRecordKeysCountRecordsAndSets() throws {
         XCTAssertEqual(try text("\(1) neue Rekorde", "en"), "1 new PR")
         XCTAssertEqual(try text("\(4) neue Rekorde", "en"), "4 new PRs")

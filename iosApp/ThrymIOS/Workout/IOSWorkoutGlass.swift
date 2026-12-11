@@ -30,11 +30,14 @@ struct IOSWorkoutGlassHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            // Two lines: imported day plans are called "<plan> · Tag n: <day>", and the day
+            // must stay visible next to the exercise position.
             Text(label.uppercased())
                 .font(.geist(.caption, weight: .bold))
                 .tracking(0.8)
                 .thrymSecondaryText()
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
                 TimelineView(.periodic(from: startDate, by: 1)) { context in
@@ -80,11 +83,35 @@ struct IOSWorkoutGlassRail: View {
     let onSelect: (IOSWorkoutRailItem) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var currentID: String? {
+        items.first { $0.status == .current }?.id
+    }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            rail
+                // The current chip follows the current exercise, e.g. one just added at the
+                // end of the rail. Centred, so a chip at either end keeps the rail's padding.
+                .onAppear { scrollToCurrent(proxy, animated: false) }
+                .onChange(of: currentID) { scrollToCurrent(proxy, animated: !reduceMotion) }
+        }
+    }
+
+    private func scrollToCurrent(_ proxy: ScrollViewProxy, animated: Bool) {
+        guard let currentID else { return }
+        if animated {
+            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(currentID, anchor: .center) }
+        } else {
+            proxy.scrollTo(currentID, anchor: .center)
+        }
+    }
+
+    private var rail: some View {
         let dark = colorScheme == .dark
         let ink = dark ? Color.white : glassInk
-        ScrollView(.horizontal, showsIndicators: false) {
+        return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(items) { item in
                     Button { onSelect(item) } label: {
@@ -161,11 +188,14 @@ struct IOSWorkoutGlassStepper: View {
     var body: some View {
         let ink = colorScheme == .dark ? Color.white : glassInk
         VStack(spacing: 8) {
+            // Two lines: imported day plans are called "<plan> · Tag n: <day>", and the day
+            // must stay visible next to the exercise position.
             Text(label.uppercased())
                 .font(.geist(.caption, weight: .bold))
                 .tracking(0.8)
                 .thrymSecondaryText()
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .lastTextBaseline, spacing: 4) {
                 TextField("–", text: $text)
                     .keyboardType(keyboard)

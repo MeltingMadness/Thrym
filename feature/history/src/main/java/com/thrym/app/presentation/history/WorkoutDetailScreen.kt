@@ -3,7 +3,11 @@ package com.thrym.app.presentation.history
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.accentText
 import com.thrym.feature.history.R as UxR
-import com.thrym.app.presentation.common.setLoadText
+import com.thrym.app.presentation.common.setLoadContentDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.thrym.app.presentation.common.setLoadTextWithDistribution
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.ThrymTopBar
 import androidx.compose.foundation.clickable
@@ -107,6 +111,7 @@ fun WorkoutDetailScreen(
             HistorySetEditDialog(
                 set = set,
                 addedLoad = detail.exercise.tracksAddedLoad,
+                loadDistribution = detail.exercise.loadDistribution || set.loadParts != null,
                 intention = state.setIntentions[set.id],
                 intentionsLoaded = state.intentionsLoaded,
                 unitSystem = preferences.unitSystem,
@@ -114,7 +119,14 @@ fun WorkoutDetailScreen(
                 isSaving = state.editSaving,
                 saveError = state.editError,
                 onSave = { input, intention ->
-                    viewModel.updateSet(set.id, input.reps, input.weightKg, input.rpe, intention) {
+                    viewModel.updateSet(
+                        setId = set.id,
+                        reps = input.reps,
+                        weightKg = input.weightKg,
+                        rpe = input.rpe,
+                        intention = intention,
+                        loadParts = input.loadParts
+                    ) {
                         editSetId = null
                     }
                 },
@@ -349,14 +361,31 @@ fun WorkoutDetailScreen(
                                         }
                                     }
 
+                                    // "50 kg (20 · 20 · 10) × 10"; TalkBack hears the three
+                                    // positions spelled out.
+                                    val loadDescription = setLoadContentDescription(set, preferences.unitSystem, exerciseDetail.exercise.tracksAddedLoad)
+                                    val setValueDescription = loadDescription?.let {
+                                        stringResource(id = R.string.workout_detail_set_value, it, set.reps) + intensityString
+                                    }
                                     Text(
                                         text = stringResource(
                                             id = R.string.workout_detail_set_value,
-                                            setLoadText(set.weightKg, preferences.unitSystem, exerciseDetail.exercise.tracksAddedLoad),
+                                            setLoadTextWithDistribution(set, preferences.unitSystem, exerciseDetail.exercise.tracksAddedLoad),
                                             set.reps
                                         ) + intensityString,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier
+                                            .weight(1f, fill = false)
+                                            .padding(start = dims.spacingSm)
+                                            .then(
+                                                if (setValueDescription != null) {
+                                                    Modifier.semantics { contentDescription = setValueDescription }
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
                                     )
                                 }
                                 if (state.intentionsLoaded && intention != SetIntention.UNKNOWN) {

@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.history
 
+import com.thrym.shared.workout.LoadParts
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.feature.history.R as UxR
 import androidx.lifecycle.SavedStateHandle
@@ -89,6 +90,11 @@ class WorkoutDetailViewModel(
     /**
      * Corrects a logged set of this finished session. The repository rebuilds records and
      * marks this session's pending progression suggestions as stale.
+     *
+     * With [loadParts] (the three load fields of an exercise with load distribution, or of a set
+     * that has one) the set gets these parts and their sum as its weight; [weightKg] is ignored.
+     * Without, a stored distribution stays while the total is unchanged and is dropped when
+     * [weightKg] differs (shared rule `LoadDistribution.reconcileEdit`).
      */
     fun updateSet(
         setId: Long,
@@ -96,16 +102,16 @@ class WorkoutDetailViewModel(
         weightKg: Double,
         rpe: Double?,
         intention: SetIntention?,
+        loadParts: LoadParts? = null,
         onSaved: () -> Unit = {}
     ) {
         val set = _uiState.value.exercises.asSequence()
             .flatMap { it.sets.asSequence() }
             .firstOrNull { it.id == setId } ?: return
+        val edited = set.copy(reps = reps, weightKg = loadParts?.totalKg ?: weightKg, rpe = rpe)
+            .let { if (loadParts != null) it.withLoadParts(loadParts) else it }
         runEdit(strings.get(UxR.string.history_set_save_failed), onSaved) {
-            workoutRepository.updateCompletedSet(
-                set.copy(reps = reps, weightKg = weightKg, rpe = rpe),
-                intention
-            )
+            workoutRepository.updateCompletedSet(edited, intention)
         }
     }
 

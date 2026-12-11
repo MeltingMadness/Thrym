@@ -1,5 +1,7 @@
 package com.thrym.app.data.repository
 
+import com.thrym.shared.workout.LoadDistribution
+import com.thrym.shared.workout.LoadEditResult
 import com.thrym.app.domain.model.CompletedSessionStart
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -203,11 +205,13 @@ class WorkoutRepositoryImpl(
 
     override suspend fun updateSet(set: WorkoutSet, intention: SetIntention?) {
         transactionRunner.runInTransaction {
-            WorkoutNumericValidation.requireValidWorkoutSet(set)
+            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null))
             val stored = setDao.getSetById(set.id)
                 ?: throw IllegalStateException("Workout set ${set.id} does not exist")
+            val reconciled = reconcileLoadParts(stored, set)
+            WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
             requireActiveSession(stored.sessionId)
-            val updated = WorkoutSetEntity.fromDomain(set)
+            val updated = WorkoutSetEntity.fromDomain(reconciled)
             check(
                 updated.sessionId == stored.sessionId &&
                     updated.exerciseId == stored.exerciseId &&
@@ -226,11 +230,13 @@ class WorkoutRepositoryImpl(
 
     override suspend fun updateCompletedSet(set: WorkoutSet, intention: SetIntention?) {
         transactionRunner.runInTransaction {
-            WorkoutNumericValidation.requireValidWorkoutSet(set)
+            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null))
             val stored = setDao.getSetById(set.id)
                 ?: throw IllegalStateException("Workout set ${set.id} does not exist")
+            val reconciled = reconcileLoadParts(stored, set)
+            WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
             requireCompletedSession(stored.sessionId)
-            val updated = WorkoutSetEntity.fromDomain(set)
+            val updated = WorkoutSetEntity.fromDomain(reconciled)
             check(
                 updated.sessionId == stored.sessionId &&
                     updated.exerciseId == stored.exerciseId &&
@@ -267,6 +273,17 @@ class WorkoutRepositoryImpl(
             if (session.notes != trimmed) sessionDao.update(session.copy(notes = trimmed))
         }
     }
+
+    /**
+     * The load distribution of an edited set, by the shared rule [LoadDistribution.reconcileEdit]
+     * (same as the iOS store): parts that add up are taken; without parts the stored ones stay
+     * while they still add up to the new total; stale parts with a changed total are dropped.
+     */
+    private fun reconcileLoadParts(stored: WorkoutSetEntity, set: WorkoutSet): WorkoutSet =
+        when (val result = LoadDistribution.reconcileEdit(stored.toDomain().loadParts, set.weightKg, set.loadParts)) {
+            is LoadEditResult.Accepted -> set.withLoadParts(result.parts)
+            is LoadEditResult.Rejected -> throw IllegalArgumentException(result.reason)
+        }
 
     private suspend fun requireCompletedSession(sessionId: Long): WorkoutSessionEntity {
         val session = sessionDao.getSessionById(sessionId)

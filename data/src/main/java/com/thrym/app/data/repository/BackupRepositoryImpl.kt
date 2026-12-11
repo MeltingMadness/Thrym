@@ -55,6 +55,7 @@ import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
+import com.thrym.shared.workout.withConsistentLoadDistributions
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataCodec
@@ -183,6 +184,9 @@ class BackupRepositoryImpl(
                 metaTrainingPlanDao.deleteAllMetaPlans()
                 trainingPlanDao.deleteAllPlans()
                 exerciseDao.deleteAllCustomExercises()
+                // As on iOS, whose reset seeds the catalog afresh, the load distribution of the
+                // remaining built-ins is off again.
+                exerciseDao.clearAllLoadDistribution()
                 // The built-in rows stay. A newer built-in that the catalog upgrade skipped
                 // because a custom exercise had its name comes back now that the custom one is
                 // gone, as on iOS, whose reset seeds the whole current catalog.
@@ -311,7 +315,10 @@ class BackupRepositoryImpl(
             if (probe != null && probe.schemaVersion > SCHEMA_VERSION) {
                 throw BackupSchemaTooNewException(probe.schemaVersion, SCHEMA_VERSION)
             }
-            json.decodeFromString(BackupPayloadV1.serializer(), text)
+            // An inconsistent load distribution (parts that do not add up to the set weight)
+            // is dropped here, before preview and validation, so it never aborts an import;
+            // the set and its total stay.
+            json.decodeFromString(BackupPayloadV1.serializer(), text).withConsistentLoadDistributions()
         }
 
     private fun validateOrThrow(payload: BackupPayloadV1) {
@@ -435,7 +442,8 @@ class BackupRepositoryImpl(
         category = category,
         isCustom = isCustom,
         notes = notes,
-        isArchived = isArchived
+        isArchived = isArchived,
+        loadDistribution = loadDistribution
     )
 
     private fun WorkoutSessionEntity.toBackup(): BackupWorkoutSession = BackupWorkoutSession(
@@ -570,7 +578,8 @@ class BackupRepositoryImpl(
         category = category,
         isCustom = isCustom,
         notes = notes,
-        isArchived = isArchived
+        isArchived = isArchived,
+        loadDistribution = loadDistribution
     )
 
     private fun BackupWorkoutSession.toEntity(): WorkoutSessionEntity = WorkoutSessionEntity(
@@ -717,7 +726,7 @@ class BackupRepositoryImpl(
 
     private companion object {
         // This is the serialized backup payload version. It is independent of
-        // the Room database schema version (currently 12 as well by
+        // the Room database schema version (currently 17 as well by
         // coincidence, but the two evolve separately).
         const val SCHEMA_VERSION = CURRENT_BACKUP_SCHEMA_VERSION
         val REASON_ARGUMENTS_SERIALIZER = MapSerializer(String.serializer(), Double.serializer())
@@ -739,7 +748,10 @@ internal fun WorkoutSetEntity.toBackupWorkoutSet(): BackupWorkoutSet {
         setType = setType,
         completedAt = completedAt,
         rpe = rpe,
-        planTargetSnapshotId = planTargetSnapshotId
+        planTargetSnapshotId = planTargetSnapshotId,
+        loadTopKg = loadTopKg,
+        loadMidKg = loadMidKg,
+        loadBottomKg = loadBottomKg
     )
 }
 
@@ -761,6 +773,9 @@ internal fun BackupWorkoutSet.toWorkoutSetEntity(): WorkoutSetEntity {
         setType = resolvedType,
         completedAt = completedAt,
         rpe = rpe,
-        planTargetSnapshotId = planTargetSnapshotId
+        planTargetSnapshotId = planTargetSnapshotId,
+        loadTopKg = loadTopKg,
+        loadMidKg = loadMidKg,
+        loadBottomKg = loadBottomKg
     )
 }

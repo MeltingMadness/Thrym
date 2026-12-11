@@ -926,6 +926,10 @@ private class NavigationSmokeExerciseRepository : ExerciseRepository {
     override suspend fun deleteCustomExercise(id: Long) {
         exercises.value = exercises.value.filterNot { it.id == id }
     }
+
+    override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {
+        exercises.value = exercises.value.map { if (it.id == id) it.copy(loadDistribution = enabled) else it }
+    }
 }
 
 private class NavigationSmokeProgressionRepository : ProgressionRepository {
