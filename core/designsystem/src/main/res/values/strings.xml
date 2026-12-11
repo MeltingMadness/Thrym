@@ -474,6 +474,8 @@
     <string name="settings_rest_per_exercise_hint">You can set a rest time per exercise in the training plan. It always counts down.</string>
     <string name="settings_lock_screen_rest_timer_title">Rest timer on lock screen</string>
     <string name="settings_lock_screen_rest_timer_subtitle">Shows the running rest as a notification on the lock screen, with −15 s, +30 s and Skip. Sounds when the rest is over.</string>
+    <string name="settings_exact_rest_alarm_hint">“Alarms &amp; reminders” is off for this app: the signal at the end of a rest can come a few minutes late or be left out.</string>
+    <string name="settings_exact_rest_alarm_allow">Allow</string>
 
     <string name="progression_review_title">Review progression</string>
     <string name="progression_review_close_cd">Close progression review</string>

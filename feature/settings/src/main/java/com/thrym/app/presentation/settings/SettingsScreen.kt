@@ -689,6 +689,9 @@ fun SettingsScreen(
                         checked = state.preferences.lockScreenRestTimerEnabled,
                         onCheckedChange = viewModel::updateLockScreenRestTimerEnabled
                     )
+                    if (state.preferences.lockScreenRestTimerEnabled) {
+                        ExactRestAlarmHint()
+                    }
                 }
             }
 

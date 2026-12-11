@@ -447,6 +447,8 @@
     <string name="settings_rest_per_exercise_hint">Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter.</string>
     <string name="settings_lock_screen_rest_timer_title">Pausentimer auf dem Sperrbildschirm</string>
     <string name="settings_lock_screen_rest_timer_subtitle">Zeigt die laufende Pause als Benachrichtigung auf dem Sperrbildschirm, mit −15 s, +30 s und Überspringen. Am Ende der Pause ertönt ein Signal.</string>
+    <string name="settings_exact_rest_alarm_hint">„Wecker &amp; Erinnerungen“ ist für diese App aus: Das Signal am Ende der Pause kann einige Minuten zu spät kommen oder ausbleiben.</string>
+    <string name="settings_exact_rest_alarm_allow">Erlauben</string>
 
     <string name="progression_review_title">Progression prüfen</string>
     <string name="progression_review_close_cd">Progressionsprüfung schließen</string>
