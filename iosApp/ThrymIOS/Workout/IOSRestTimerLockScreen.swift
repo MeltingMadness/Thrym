@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import os
 import Shared
 import UserNotifications
 
@@ -17,19 +18,30 @@ protocol RestTimerActivityControlling: AnyObject {
     var activitiesEnabled: Bool { get }
     /// Live Activities of this type that are still running, also from before an app restart.
     func runningActivities() -> [RestTimerRunningActivity]
+    /// Whether the activity still shows: `false` once the user swiped it away or the system ended it.
+    func isActive(id: String) -> Bool
     func start(sessionID: Int64, state: RestTimerActivityAttributes.ContentState, staleDate: Date?) throws -> String
     func update(id: String, state: RestTimerActivityAttributes.ContentState, staleDate: Date?)
     /// Ends the activity: with `finalState` and `dismissAt` it stays until then, otherwise it goes now.
     func end(id: String, finalState: RestTimerActivityAttributes.ContentState?, dismissAt: Date?)
 }
 
-/// The local notification that sounds at the end of a rest while the app is in the background.
+/// The end of one running countdown, as a local notification.
+struct RestTimerEndSignal: Equatable {
+    let key: String
+    let date: Date
+    let title: String
+    let body: String
+}
+
+/// The local notifications that sound at the end of a rest while the workout screen is not visible.
 @MainActor
 protocol RestTimerEndNotifying: AnyObject {
     /// Asks for permission once, at the first rest timer, not at app start.
     func requestAuthorizationIfNeeded()
-    func schedule(at date: Date, title: String, body: String)
-    func cancel()
+    /// Afterwards exactly these end signals are pending, one per running countdown. Every other
+    /// end signal of the app is removed, also one scheduled before an app restart.
+    func replacePending(with signals: [RestTimerEndSignal])
 }
 
 /// Keeps the rest timer on the lock screen and in the Dynamic Island in step with the workout.
@@ -42,7 +54,17 @@ final class IOSRestTimerLockScreen {
         notifications: SystemRestTimerEndNotifications()
     )
 
-    nonisolated static let endNotificationIdentifier = "thrym.restTimer.end"
+    /// Identifiers of the end notifications: this prefix, a dot and the timer's key.
+    nonisolated static let endNotificationPrefix = "thrym.restTimer.end"
+
+    nonisolated static func endNotificationIdentifier(key: String) -> String {
+        "\(endNotificationPrefix).\(key)"
+    }
+
+    /// Also matches the single identifier of earlier builds, so their notification is removed too.
+    nonisolated static func isEndNotification(_ identifier: String) -> Bool {
+        identifier == endNotificationPrefix || identifier.hasPrefix(endNotificationPrefix + ".")
+    }
 
     private let activities: RestTimerActivityControlling
     private let notifications: RestTimerEndNotifying
@@ -52,8 +74,11 @@ final class IOSRestTimerLockScreen {
     private var activityID: String?
     private var sessionID: Int64?
     private var shown: LockScreenRestTimerState?
-    /// Key and end of the scheduled end notification.
-    private var scheduledEnd: (key: String, end: Date)?
+    /// The end signals asked for last; `nil` until the first request in this process, so the
+    /// first one always clears what an earlier process left behind.
+    private var pendingSignals: [RestTimerEndSignal]?
+    /// The rest whose Live Activity the user swiped away: it does not come back, the next one does.
+    private var dismissedRest: (key: String, startEpochMillis: Int64)?
     private var askedForNotifications = false
     /// The last input, so the shown rest can end on time without another change in the app.
     private var lastInput: (sessionID: Int64, candidates: [LockScreenRestTimerCandidate], enabled: Bool)?
@@ -84,9 +109,16 @@ final class IOSRestTimerLockScreen {
             notifications.requestAuthorizationIfNeeded()
         }
 
+        forgetDismissedActivity()
+        let shownCandidates = candidates.filter { candidate in
+            guard let dismissedRest else { return true }
+            return candidate.key != dismissedRest.key || candidate.startEpochMillis != dismissedRest.startEpochMillis
+        }
+        if shownCandidates.count == candidates.count { dismissedRest = nil }
+
         let action = LockScreenRestTimerRules.shared.next(
             shown: shown,
-            candidates: candidates,
+            candidates: shownCandidates,
             nowMillis: nowMillis,
             enabled: enabled && activities.activitiesEnabled
         )
@@ -98,9 +130,8 @@ final class IOSRestTimerLockScreen {
             endActivity(finished: end.finished)
         }
 
-        // The end signal follows the setting, also when Live Activities are switched off.
-        let target = enabled ? LockScreenRestTimerRules.shared.select(candidates: candidates, nowMillis: nowMillis) : nil
-        scheduleEndNotification(for: target, now: date)
+        // The end signals follow the setting, also when Live Activities are switched off.
+        scheduleEndNotifications(for: enabled ? candidates : [], now: date)
 
         lastInput = (sessionID, candidates, enabled)
         scheduleRecheck(now: date)
@@ -129,12 +160,22 @@ final class IOSRestTimerLockScreen {
             lastInput = nil
             recheck?.cancel()
             recheck = nil
-            scheduleEndNotification(for: nil, now: now())
+            dismissedRest = nil
+            scheduleEndNotifications(for: [], now: now())
             return
         }
     }
 
     // MARK: - Activity
+
+    /// A Live Activity the user swiped away or the system ended no longer counts as shown, so a
+    /// later rest starts a new one instead of updating one that is gone.
+    private func forgetDismissedActivity() {
+        guard let activityID, !activities.isActive(id: activityID) else { return }
+        if let shown { dismissedRest = (shown.key, shown.startEpochMillis) }
+        self.activityID = nil
+        shown = nil
+    }
 
     private func startOrUpdate(_ state: LockScreenRestTimerState, sessionID: Int64) {
         let content = Self.content(for: state, finished: false)
@@ -200,21 +241,23 @@ final class IOSRestTimerLockScreen {
 
     // MARK: - End notification
 
-    private func scheduleEndNotification(for state: LockScreenRestTimerState?, now date: Date) {
-        guard let state, let end = Self.endDate(of: state), end > date else {
-            if scheduledEnd != nil {
-                notifications.cancel()
-                scheduledEnd = nil
-            }
-            return
+    /// One end signal per countdown that still runs: in a superset every rest sounds at its end,
+    /// not only the one that ends first.
+    private func scheduleEndNotifications(for candidates: [LockScreenRestTimerCandidate], now date: Date) {
+        let signals = candidates.compactMap { candidate -> RestTimerEndSignal? in
+            guard let endMillis = candidate.endEpochMillis?.int64Value else { return nil }
+            let end = Self.date(endMillis)
+            guard end > date else { return nil }
+            return RestTimerEndSignal(
+                key: candidate.key,
+                date: end,
+                title: String(localized: "Pause vorbei"),
+                body: Self.nextSetText(exerciseName: candidate.exerciseName, nextSetNumber: Int(candidate.nextSetNumber))
+            )
         }
-        if let scheduledEnd, scheduledEnd.key == state.key, scheduledEnd.end == end { return }
-        notifications.schedule(
-            at: end,
-            title: String(localized: "Pause vorbei"),
-            body: Self.nextSetText(state)
-        )
-        scheduledEnd = (state.key, end)
+        guard signals != pendingSignals else { return }
+        notifications.replacePending(with: signals)
+        pendingSignals = signals
     }
 
     // MARK: - Content
@@ -234,7 +277,11 @@ final class IOSRestTimerLockScreen {
     }
 
     private static func nextSetText(_ state: LockScreenRestTimerState) -> String {
-        String(localized: "Als Nächstes: \(state.exerciseName) · Satz \(Int(state.nextSetNumber))")
+        nextSetText(exerciseName: state.exerciseName, nextSetNumber: Int(state.nextSetNumber))
+    }
+
+    private static func nextSetText(exerciseName: String, nextSetNumber: Int) -> String {
+        String(localized: "Als Nächstes: \(exerciseName) · Satz \(nextSetNumber)")
     }
 
     private static func endDate(of state: LockScreenRestTimerState) -> Date? {
@@ -278,8 +325,17 @@ final class SystemRestTimerActivities: RestTimerActivityControlling {
 
     func runningActivities() -> [RestTimerRunningActivity] {
         Activity<RestTimerActivityAttributes>.activities
-            .filter { $0.activityState == .active || $0.activityState == .stale }
+            .filter { Self.shows($0.activityState) }
             .map { RestTimerRunningActivity(id: $0.id, sessionID: $0.attributes.sessionID, state: $0.content.state) }
+    }
+
+    func isActive(id: String) -> Bool {
+        guard let activity = Self.activity(id) else { return false }
+        return Self.shows(activity.activityState)
+    }
+
+    nonisolated private static func shows(_ state: ActivityState) -> Bool {
+        state == .active || state == .stale
     }
 
     func start(sessionID: Int64, state: RestTimerActivityAttributes.ContentState, staleDate: Date?) throws -> String {
@@ -321,63 +377,83 @@ final class SystemRestTimerActivities: RestTimerActivityControlling {
     }
 }
 
-/// `UNUserNotificationCenter`: one pending end notification at a time.
+/// `UNUserNotificationCenter`: one pending end notification per running countdown. Requests run
+/// one after another, in the order they were asked for.
 @MainActor
 final class SystemRestTimerEndNotifications: RestTimerEndNotifying {
     private let center = UNUserNotificationCenter.current()
-    /// The signal asked for last. The first rest schedules it before the user has answered the
-    /// permission question, which iOS drops; it is added again once permission is granted.
-    private var pending: (date: Date, title: String, body: String)?
+    /// The signals asked for last. The first rest schedules them before the user has answered the
+    /// permission question, which iOS drops; they are added again once permission is granted.
+    private var wanted: [RestTimerEndSignal] = []
+    private var queue: Task<Void, Never>?
 
     func requestAuthorizationIfNeeded() {
         Task {
             guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
             let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-            if granted, let pending, pending.date > Date() {
-                add(at: pending.date, title: pending.title, body: pending.body)
+            if granted { replacePending(with: wanted) }
+        }
+    }
+
+    func replacePending(with signals: [RestTimerEndSignal]) {
+        wanted = signals
+        let previous = queue
+        queue = Task {
+            await previous?.value
+            // Compared with what is really pending, not with what this process remembers: after a
+            // restart a signal of a skipped rest or an ended workout would sound otherwise.
+            let stale = await center.pendingNotificationRequests()
+                .map(\.identifier)
+                .filter(IOSRestTimerLockScreen.isEndNotification)
+            center.removePendingNotificationRequests(withIdentifiers: stale)
+            for signal in signals where signal.date > Date() {
+                try? await center.add(Self.request(for: signal))
             }
         }
     }
 
-    func schedule(at date: Date, title: String, body: String) {
-        pending = (date, title, body)
-        add(at: date, title: title, body: body)
-    }
-
-    private func add(at date: Date, title: String, body: String) {
+    private static func request(for signal: RestTimerEndSignal) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
+        content.title = signal.title
+        content.body = signal.body
         content.sound = .default
-        let interval = max(1, date.timeIntervalSinceNow)
-        let request = UNNotificationRequest(
-            identifier: IOSRestTimerLockScreen.endNotificationIdentifier,
+        return UNNotificationRequest(
+            identifier: IOSRestTimerLockScreen.endNotificationIdentifier(key: signal.key),
             content: content,
-            trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, signal.date.timeIntervalSinceNow), repeats: false)
         )
-        center.add(request)
-    }
-
-    func cancel() {
-        pending = nil
-        center.removePendingNotificationRequests(withIdentifiers: [IOSRestTimerLockScreen.endNotificationIdentifier])
     }
 }
 
-/// In the app the workout screen gives its own end-of-rest feedback, so the end notification
-/// shows only while the app is in the background.
+/// The workout screen gives its own end-of-rest feedback, so an end notification stays silent
+/// while it is visible. Elsewhere in the app (other tab, settings) it shows like in the background.
 final class RestTimerNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = RestTimerNotificationDelegate()
+
+    private let workoutScreenVisible = OSAllocatedUnfairLock(initialState: false)
+
+    /// Set by the workout screen when it appears and disappears.
+    func setWorkoutScreenVisible(_ visible: Bool) {
+        workoutScreenVisible.withLock { $0 = visible }
+    }
+
+    static func presentationOptions(identifier: String, workoutScreenVisible: Bool) -> UNNotificationPresentationOptions {
+        if IOSRestTimerLockScreen.isEndNotification(identifier), workoutScreenVisible {
+            return []
+        }
+        return [.banner, .list, .sound]
+    }
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        if notification.request.identifier == IOSRestTimerLockScreen.endNotificationIdentifier {
-            completionHandler([])
-        } else {
-            completionHandler([.banner, .sound])
-        }
+        completionHandler(
+            Self.presentationOptions(
+                identifier: notification.request.identifier,
+                workoutScreenVisible: workoutScreenVisible.withLock { $0 }
+            )
+        )
     }
 }

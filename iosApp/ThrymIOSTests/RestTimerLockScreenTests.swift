@@ -55,7 +55,8 @@ final class RestTimerLockScreenTests: XCTestCase {
         XCTAssertFalse(started.state.isFinished)
         XCTAssertEqual(started.staleDate, start.addingTimeInterval(90))
         XCTAssertEqual(notifications.authorizationRequests, 1)
-        XCTAssertEqual(notifications.scheduled.map(\.date), [start.addingTimeInterval(90)])
+        XCTAssertEqual(notifications.pending.map(\.date), [start.addingTimeInterval(90)])
+        XCTAssertEqual(notifications.pending.map(\.key), ["planned-1"])
     }
 
     func testAdjustingTheRestUpdatesInsteadOfStartingAgain() {
@@ -64,7 +65,7 @@ final class RestTimerLockScreenTests: XCTestCase {
 
         XCTAssertEqual(activities.started.count, 1)
         XCTAssertEqual(activities.updates.last?.state.endDate, start.addingTimeInterval(120))
-        XCTAssertEqual(notifications.scheduled.map(\.date).last, start.addingTimeInterval(120))
+        XCTAssertEqual(notifications.pending.map(\.date), [start.addingTimeInterval(120)])
         XCTAssertEqual(notifications.authorizationRequests, 1)
     }
 
@@ -72,7 +73,58 @@ final class RestTimerLockScreenTests: XCTestCase {
         lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: true)
         lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: true)
 
-        XCTAssertEqual(notifications.scheduled.count, 1)
+        XCTAssertEqual(notifications.replacements.count, 1)
+    }
+
+    func testEveryCountdownOfASupersetGetsItsOwnEndSignal() {
+        let first = countdown("planned-1", seconds: 60)
+        let second = countdown("planned-2", name: "Rudern", seconds: 90)
+        lockScreen.sync(sessionID: 7, candidates: [first, second, countUp("adhoc-3")], enabled: true)
+
+        XCTAssertEqual(notifications.pending.map(\.key), ["planned-1", "planned-2"])
+        XCTAssertEqual(notifications.pending.map(\.date), [start.addingTimeInterval(60), start.addingTimeInterval(90)])
+
+        // The first one ran out and was removed: the second still sounds at its end.
+        now = start.addingTimeInterval(61)
+        lockScreen.sync(sessionID: 7, candidates: [second], enabled: true)
+        XCTAssertEqual(notifications.pending.map(\.key), ["planned-2"])
+        XCTAssertEqual(activities.updates.last?.state.key, "planned-2")
+    }
+
+    func testFirstRequestAfterAnAppStartClearsWhatAnEarlierProcessLeft() {
+        // A new process: nothing scheduled in memory, maybe a notification from before.
+        lockScreen.reconcile(activeSessionID: nil)
+        XCTAssertEqual(notifications.replacements.count, 1)
+        XCTAssertEqual(notifications.pending.count, 0)
+
+        let restarted = IOSRestTimerLockScreen(activities: activities, notifications: notifications) { [unowned self] in now }
+        restarted.sync(sessionID: 7, candidates: [], enabled: false)
+        XCTAssertEqual(notifications.replacements.count, 2)
+    }
+
+    func testActivitySwipedAwayDoesNotComeBackButTheNextRestStartsANewOne() {
+        lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 90)], enabled: true)
+        activities.dismiss("activity-1")
+
+        // Same rest, extended: stays away.
+        lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 120)], enabled: true)
+        XCTAssertEqual(activities.started.count, 1)
+        XCTAssertTrue(activities.updates.isEmpty)
+        XCTAssertEqual(notifications.pending.map(\.date), [start.addingTimeInterval(120)])
+
+        // The next set's rest: a new activity.
+        now = start.addingTimeInterval(200)
+        lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 90, startedAt: now)], enabled: true)
+        XCTAssertEqual(activities.started.count, 2)
+    }
+
+    func testEndNotificationIsSilentOnlyWhileTheWorkoutScreenIsVisible() {
+        let end = IOSRestTimerLockScreen.endNotificationIdentifier(key: "planned-1")
+        XCTAssertEqual(RestTimerNotificationDelegate.presentationOptions(identifier: end, workoutScreenVisible: true), [])
+        XCTAssertFalse(RestTimerNotificationDelegate.presentationOptions(identifier: end, workoutScreenVisible: false).isEmpty)
+        XCTAssertFalse(RestTimerNotificationDelegate.presentationOptions(identifier: "reminder", workoutScreenVisible: true).isEmpty)
+        XCTAssertTrue(IOSRestTimerLockScreen.isEndNotification("thrym.restTimer.end"))
+        XCTAssertFalse(IOSRestTimerLockScreen.isEndNotification("thrym.restTimer.endless"))
     }
 
     func testSkippingEndsTheActivityImmediatelyAndCancelsTheSignal() {
@@ -83,7 +135,7 @@ final class RestTimerLockScreenTests: XCTestCase {
         XCTAssertEqual(activities.ended.count, 1)
         XCTAssertNil(activities.ended[0].finalState)
         XCTAssertNil(activities.ended[0].dismissAt)
-        XCTAssertEqual(notifications.cancelCount, 1)
+        XCTAssertTrue(notifications.pending.isEmpty)
     }
 
     func testRunOutRestShowsRestOverBriefly() {
@@ -112,7 +164,7 @@ final class RestTimerLockScreenTests: XCTestCase {
         XCTAssertEqual(activities.started.count, 1)
         XCTAssertNil(activities.started[0].state.endDate)
         XCTAssertNil(activities.started[0].staleDate)
-        XCTAssertTrue(notifications.scheduled.isEmpty)
+        XCTAssertTrue(notifications.pending.isEmpty)
     }
 
     func testRunningCountdownWinsOverCountUp() {
@@ -124,14 +176,14 @@ final class RestTimerLockScreenTests: XCTestCase {
     func testSwitchedOffSettingShowsNothingAndRemovesTheActivity() {
         lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: false)
         XCTAssertTrue(activities.started.isEmpty)
-        XCTAssertTrue(notifications.scheduled.isEmpty)
+        XCTAssertTrue(notifications.pending.isEmpty)
         XCTAssertEqual(notifications.authorizationRequests, 0)
 
         lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: true)
         lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: false)
         XCTAssertEqual(activities.ended.count, 1)
         XCTAssertNil(activities.ended[0].finalState)
-        XCTAssertEqual(notifications.cancelCount, 1)
+        XCTAssertTrue(notifications.pending.isEmpty)
     }
 
     func testLiveActivitiesSwitchedOffStillGiveTheEndSignal() {
@@ -139,7 +191,7 @@ final class RestTimerLockScreenTests: XCTestCase {
         lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: true)
 
         XCTAssertTrue(activities.started.isEmpty)
-        XCTAssertEqual(notifications.scheduled.count, 1)
+        XCTAssertEqual(notifications.pending.count, 1)
     }
 
     func testFailedStartTriesAgainAtTheNextChange() {
@@ -158,7 +210,7 @@ final class RestTimerLockScreenTests: XCTestCase {
 
         XCTAssertEqual(activities.ended.count, 1)
         XCTAssertNil(activities.ended[0].finalState)
-        XCTAssertEqual(notifications.cancelCount, 1)
+        XCTAssertTrue(notifications.pending.isEmpty)
     }
 
     func testReconcileKeepsTheRestOfTheRunningWorkout() {
@@ -166,7 +218,7 @@ final class RestTimerLockScreenTests: XCTestCase {
         lockScreen.reconcile(activeSessionID: 7)
 
         XCTAssertTrue(activities.ended.isEmpty)
-        XCTAssertEqual(notifications.cancelCount, 0)
+        XCTAssertEqual(notifications.pending.count, 1)
     }
 
     func testActivityFromBeforeARestartIsUpdatedNotDoubled() {
@@ -255,7 +307,14 @@ private final class FakeActivities: RestTimerActivityControlling {
     private(set) var updates: [Updated] = []
     private(set) var ended: [Ended] = []
 
+    private var dismissed: Set<String> = []
+
     func runningActivities() -> [RestTimerRunningActivity] { running }
+
+    func isActive(id: String) -> Bool { !dismissed.contains(id) }
+
+    /// The user swipes the activity away.
+    func dismiss(_ id: String) { dismissed.insert(id) }
 
     func start(sessionID: Int64, state: RestTimerActivityAttributes.ContentState, staleDate: Date?) throws -> String {
         if failStart { throw StartFailed() }
@@ -275,14 +334,11 @@ private final class FakeActivities: RestTimerActivityControlling {
 @MainActor
 private final class FakeNotifications: RestTimerEndNotifying {
     private(set) var authorizationRequests = 0
-    private(set) var scheduled: [(date: Date, title: String, body: String)] = []
-    private(set) var cancelCount = 0
+    private(set) var replacements: [[RestTimerEndSignal]] = []
+    /// What is pending after the last request.
+    var pending: [RestTimerEndSignal] { replacements.last ?? [] }
 
     func requestAuthorizationIfNeeded() { authorizationRequests += 1 }
 
-    func schedule(at date: Date, title: String, body: String) {
-        scheduled.append((date, title, body))
-    }
-
-    func cancel() { cancelCount += 1 }
+    func replacePending(with signals: [RestTimerEndSignal]) { replacements.append(signals) }
 }

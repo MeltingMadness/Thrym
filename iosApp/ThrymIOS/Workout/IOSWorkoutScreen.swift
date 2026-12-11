@@ -241,6 +241,10 @@ struct IOSWorkoutScreen: View {
                 await restorePresentationState()
             }
             .onChange(of: settings.state.deloadMode) { _, _ in reconcileRestTimerAfterTargetChange() }
+            // Its rest watchers give the end-of-rest feedback only while this screen is there;
+            // on other tabs the end notification shows instead.
+            .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true) }
+            .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false) }
             .onChange(of: activeSession?.id) { _, _ in
                 deletedSet = nil
                 undoToken = nil
