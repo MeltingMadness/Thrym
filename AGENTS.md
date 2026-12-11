@@ -11,7 +11,7 @@ Gebaut wird mit Gradle 9.8.1 (Wrapper), AGP 9.4.1, Kotlin 2.4.21 und **JDK 17**,
 
 ## Sprache im Repository
 
-- `README.md`, `CONTRIBUTING.md` und die übrigen Community-Dateien sind **Englisch**.
+- `README.md`, `CONTRIBUTING.md` und die übrigen Community-Dateien sind **Englisch**. `README.de.md` ist die deutsche Fassung der README; jede Änderung an `README.md` kommt im selben PR auch dorthin.
 - Interne Doku ist **Deutsch**: diese Datei, `docs/`, `iosApp/README.md`, `iosApp/TESTFLIGHT.md` und `CHANGELOG.md`. Sie zitiert UI-Texte in der deutschen Fassung.
 - Manche Testnamen sind deutsch (z. B. `logSet erstellt Satz korrekt`). Das ist gewollt.
 
@@ -77,10 +77,11 @@ Die App gibt es auf Englisch (Standard und Fallback), Deutsch, Französisch, Spa
 - **Die CI schaltet Animationen ab** (`disable-animations: true`) und ist langsamer als ein lokaler Emulator. UI-Tests, die lokal grün sind, können dort scheitern. Zum Nachstellen die drei `*_animation_scale`-Einstellungen per `adb shell settings put global … 0` abschalten. UI-Tests sollten vor Klicks auf den aktivierten Zustand warten (`isEnabled()`), Snackbars abwarten und das Ergebnis einer Aktion prüfen, statt blind weiterzuklicken.
 - **HTTP 429 von Maven Central** hinter dem Cloud-Proxy: Der Spiegel aus dem Session-Hook fängt das ab. Sonst hilft `--max-workers=2`.
 - Logging nur über `AppLogger` (siehe [`docs/logging-guideline.md`](docs/logging-guideline.md)).
+- Neue Bibliothek, Schrift oder anderes Asset, das in der App ausgeliefert wird: in `OpenSourceLicenses` (`shared/src/commonMain/kotlin/com/thrym/shared/licenses/`) eintragen, sonst fehlt es auf der Seite „Open-Source-Lizenzen“. Neue Lizenzart: Text als Datei unter `docs/licenses/`, als Konstante dort und in `OpenSourceLicensesTextTest` (`data`).
 - Keine persönlichen Dateien, Signierschlüssel oder absoluten Pfade ins Repository. `keystore.properties`, `release-keystore/`, `iosApp/Local.xcconfig` und `local.properties` sind git-ignoriert.
 
 ## Dokumentation pflegen
 
-- `README.md`, `docs/architektur.md`, `docs/design-system.md` und `docs/features/*.md` beschreiben den **aktuellen** Stand. Wer Verhalten ändert, passt die betroffene Datei im selben PR an. Für Nutzer sichtbare Änderungen kommen in den Abschnitt „Unveröffentlicht“ von `CHANGELOG.md`.
+- `README.md` (mit `README.de.md`), `docs/architektur.md`, `docs/design-system.md` und `docs/features/*.md` beschreiben den **aktuellen** Stand. Wer Verhalten ändert, passt die betroffene Datei im selben PR an. Für Nutzer sichtbare Änderungen kommen in den Abschnitt „Unveröffentlicht“ von `CHANGELOG.md`.
 - Pläne für laufende Arbeit dürfen in `docs/plans/` liegen. Nach dem Merge wird das Ergebnis in die Doku übernommen und der Plan gelöscht.
 - `docs/validation/`, `docs/design/` und `docs/research/` sind datierte Protokolle aus der IronLog-Zeit. Sie bleiben, wie sie sind, und werden nicht nachträglich umbenannt.

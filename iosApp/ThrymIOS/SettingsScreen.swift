@@ -353,6 +353,12 @@ struct SettingsScreen: View {
                         LabeledContent("Shared-Status", value: SharedBootstrap.statusLine)
                         LabeledContent("Version", value: "\(viewModel.state.versionName) (\(viewModel.state.versionCode))")
                     }
+
+                    Section("Über die App") {
+                        NavigationLink("Open-Source-Lizenzen") {
+                            IOSOpenSourceLicensesScreen()
+                        }
+                    }
                 }
                 .thrymListRows()
             }

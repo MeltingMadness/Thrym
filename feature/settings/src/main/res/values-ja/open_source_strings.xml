@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_about">このアプリについて</string>
+    <string name="open_source_entry">オープンソースライセンス</string>
+    <string name="open_source_title">オープンソースライセンス</string>
+    <string name="open_source_intro">%1$s はオープンソースです。ソースコードは %2$s で公開されています。このアプリでは下記のオープンソースコンポーネントも使用しています。開発に携わるすべての方に感謝します。</string>
+    <string name="open_source_source_code">GitHub のソースコード</string>
+    <string name="open_source_components">コンポーネント</string>
+    <string name="open_source_licenses_section">ライセンス文</string>
+    <string name="open_source_show_text">ライセンス文を表示</string>
+    <string name="open_source_hide_text">ライセンス文を隠す</string>
+</resources>
