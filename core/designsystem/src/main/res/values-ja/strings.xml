@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_language_tag">ja</string>
-    <string name="nav_back">背中</string>
+    <string name="nav_back">戻る</string>
     <string name="nav_home">ホーム</string>
     <string name="nav_plans">プラン</string>
     <string name="nav_history">履歴</string>

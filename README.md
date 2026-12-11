@@ -11,13 +11,13 @@
 [![iOS CI](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml/badge.svg?branch=main)](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Thrym is a strength training log for Android and iPhone that works completely offline. You plan your training, log sets quickly at the gym, and a progression coach suggests your next targets. You decide whether to accept them. Your data stays on your device: there is no account, no server, no ads and no tracking. The app is available in English and German. Both apps are native: Android uses Kotlin and Jetpack Compose, iOS uses SwiftUI, and the training logic shared between them lives in a common Kotlin Multiplatform core.
+Thrym is a strength training log for Android and iPhone that works completely offline. You plan your training, log sets quickly at the gym, and a progression coach suggests your next targets. You decide whether to accept them. Your data stays on your device: there is no account, no server, no ads and no tracking. The app is available in eight languages. Both apps are native: Android uses Kotlin and Jetpack Compose, iOS uses SwiftUI, and the training logic shared between them lives in a common Kotlin Multiplatform core.
 
 | | |
 |---|---|
 | **Android** | Android 8.0 or later (API 26), target API 35 |
 | **iOS** | iPhone with iOS 17 or later |
-| **Languages** | English (default) and German, with more languages on the way. The app follows the device language. On Android 13 or later you can also set the language for Thrym alone in the system settings. |
+| **Languages** | English (default), German, French, Spanish, Portuguese (Brazil), Russian, Simplified Chinese and Japanese. The French, Spanish, Portuguese, Russian, Chinese and Japanese texts are machine-translated and not yet reviewed by native speakers; corrections are welcome. The app follows the device language. On Android 13 or later you can also set the language for Thrym alone in the system settings. |
 | **Status** | Beta. Thrym is being tested by a group of beta testers on Android and iOS (iOS through TestFlight). There are no public downloads yet, so for now you build the app from source. Distribution through GitHub Releases, F-Droid and the App Store is planned. |
 | **License** | [Apache License 2.0](LICENSE) for the source code. The name, logo and icon are not covered, see [License](#license). |
 
@@ -116,6 +116,7 @@ The internal design and engineering documents in `docs/` are written in **German
 | [`iosApp/README.md`](iosApp/README.md) | Generating the iOS project, native checks |
 | [`docs/quality-gates.md`](docs/quality-gates.md) | Pull request gates and service levels |
 | [`docs/release-envelope.md`](docs/release-envelope.md) | Release chain, signing, distribution |
+| [`docs/uebersetzungen.md`](docs/uebersetzungen.md) | Translations: rules, language codes, plural forms, glossary, adding a language |
 | [`docs/logging-guideline.md`](docs/logging-guideline.md) | Logging rules |
 | [`CHANGELOG.md`](CHANGELOG.md) | Changes per version |
 
@@ -123,7 +124,7 @@ The internal design and engineering documents in `docs/` are written in **German
 
 ## Contributing
 
-Bug reports, translations and pull requests are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first; it also explains [how to add a language](CONTRIBUTING.md#ui-text-and-translations). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [`SECURITY.md`](SECURITY.md), not in a public issue. If you work with an AI coding agent, [`AGENTS.md`](AGENTS.md) has notes for it.
+Bug reports, translations and pull requests are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first; it also explains [how translations work](CONTRIBUTING.md#ui-text-and-translations). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [`SECURITY.md`](SECURITY.md), not in a public issue. If you work with an AI coding agent, [`AGENTS.md`](AGENTS.md) has notes for it.
 
 ## License
 

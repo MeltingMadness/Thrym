@@ -23,7 +23,7 @@
     <string name="workout_glass_pause_close">К тренировке</string>
     <string name="workout_glass_pause_minus_cd">Сократить отдых на 15 секунд</string>
     <string name="workout_glass_pause_plus_cd">Продлить отдых на 30 секунд</string>
-    <string name="workout_glass_pause_next">На сегодня</string>
+    <string name="workout_glass_pause_next">Далее</string>
     <string name="workout_glass_pause_next_set">%1$s · Подход %2$d</string>
     <string name="workout_glass_pause_of_total">из %1$s</string>
     <string name="workout_glass_pause_skip">Пропустить отдых</string>

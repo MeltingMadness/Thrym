@@ -40,7 +40,7 @@ Toolchain versions: Kotlin 2.4.21, AGP 9.4.1, minSdk 26, targetSdk 35, compileSd
 ./gradlew installDebug                       # build and install on a connected device or emulator
 ./gradlew test :shared:testAndroidHostTest   # all unit tests
 ./gradlew lintDebug                          # lint → <module>/build/reports/lint-results-debug.html
-python3 .github/scripts/check-translations.py   # every text exists in English and German
+python3 .github/scripts/check-translations.py   # every text exists in all eight languages
 ./gradlew :app:connectedDebugAndroidTest     # instrumentation tests (needs an emulator or device)
 ```
 
@@ -89,7 +89,7 @@ Every pull request has to pass these checks before it can be merged:
 
 1. Unit tests: `./gradlew test :shared:testAndroidHostTest`
 2. Lint: `./gradlew lintDebug` with no errors. This includes `MissingTranslation`, which fails when a string is missing in one of the languages.
-3. Translation completeness: `python3 .github/scripts/check-translations.py` checks that every text exists in English and German with matching placeholders. The Android job runs it with `--platform android`, the iOS job with `--platform ios`; without an option it checks both platforms. On iOS it can only check keys that are already in the string catalogs, so it does not notice a new text that is missing from the catalog (see the iOS rules below).
+3. Translation completeness: `python3 .github/scripts/check-translations.py` checks that every text exists in all eight languages, with matching placeholders and the plural forms each language needs. The Android job runs it with `--platform android`, the iOS job with `--platform ios`; without an option it checks both platforms. On iOS it can only check keys that are already in the string catalogs, so it does not notice a new text that is missing from the catalog (see the iOS rules below).
 4. Debug build: `./gradlew assembleDebug`
 5. Instrumentation smoke tests: `./gradlew :app:connectedDebugAndroidTest` on an API 35 emulator with animations disabled. A guard script (`.github/scripts/guard-zero-tests.py`) fails the job if no test report exists, no test ran, or one of the expected smoke test classes (`EXPECTED_TEST_CLASSES` in the script) did not run. If you rename or remove one of those classes, update the list.
 
@@ -110,39 +110,38 @@ More on the gates in [`docs/quality-gates.md`](docs/quality-gates.md) (German). 
 
 ### UI text and translations
 
-Thrym ships in English (default and fallback) and German. All visible text must come from resources, in both languages.
+Thrym ships in English (default and fallback), German, French, Spanish, Portuguese (Brazil), Russian, Simplified Chinese and Japanese. All visible text must come from resources, in every language. English and German are the source texts; the other six may be machine-translated but must follow the glossary. The rules, language codes, plural forms and glossary are in [`docs/uebersetzungen.md`](docs/uebersetzungen.md) (German).
+
+If you can only write English (or English and German), fill the other languages with the English text for now and say so in the pull request. The translations are added before the merge.
 
 **Android**
 
 - Never hard-code UI text in Kotlin. Shared strings go in `core/designsystem/src/main/res/values/strings.xml`, feature strings in the feature module's `src/main/res/values/*_strings.xml`.
-- Every string exists in **both** `values/` (English) **and** `values-de/` (German), with the same name. Lint's `MissingTranslation` check enforces this.
+- Every string exists in `values/` (English) and in every translation folder with the same name: `values-de/`, `values-fr/`, `values-es/`, `values-pt/`, `values-ru/`, `values-b+zh+Hans/` (Simplified Chinese) and `values-ja/`. Lint's `MissingTranslation` check enforces this.
 - Language-neutral strings, such as symbols or pure format patterns, are marked `translatable="false"` and live in `values/` only.
-- For counts, use `<plurals>`, not "1 set(s)".
+- For counts, use `<plurals>`, not "1 set(s)", with the plural categories each language needs (see [`docs/uebersetzungen.md`](docs/uebersetzungen.md#pluralformen)).
 
 **iOS**
 
-- UI text lives in the string catalog `iosApp/ThrymIOS/Localizable.xcstrings`. The names of the built-in exercises live in a second catalog, `iosApp/ThrymIOS/Exercises.xcstrings`. The keys are the German texts (source language `de`). Every entry needs a `de` **and** an `en` localization. The project's development region is `en`, so English is the fallback.
+- UI text lives in the string catalog `iosApp/ThrymIOS/Localizable.xcstrings`. The names of the built-in exercises live in a second catalog, `iosApp/ThrymIOS/Exercises.xcstrings`. The keys are the German texts (source language `de`). Every entry needs a localization in all eight languages (`de`, `en`, `fr`, `es`, `pt`, `ru`, `zh-Hans`, `ja`). The project's development region is `en`, so English is the fallback.
 - SwiftUI text literals are looked up in the catalog at runtime. For strings built in code, use `String(localized:)`. For counts, use plural variants in the catalog.
-- **Add new keys to the catalog by hand.** The generated Xcode project does not extract strings (`SWIFT_EMIT_LOC_STRINGS` is not set), so building does not add a new `Text("…")` to `Localizable.xcstrings`. Add every new or changed text yourself, with `de` and `en`, and remove keys that are no longer used. `check-translations.py` and the XCTests only check keys that are already in the catalog. If you forget one, CI stays green and the English UI shows the German text.
-- Some error messages from the shared Kotlin core are fixed German texts: those thrown by `SharedStateStore` and by the iOS bridges `IosTrainingFeature` and `IosSettingsFeature` (`shared/src/iosMain`). The iOS app translates them with `ilSharedMessage` (`iosApp/ThrymIOS/SharedBootstrap.swift`), which looks up the German text as a key in `Localizable.xcstrings` (entries with `extractionState` `manual`). If you add or reword such a message in Kotlin, add the matching manual catalog entry with `de` and `en` in the same pull request and remove the old key. Otherwise the English UI shows the German message, and no check fails.
+- **Add new keys to the catalog by hand.** The generated Xcode project does not extract strings (`SWIFT_EMIT_LOC_STRINGS` is not set), so building does not add a new `Text("…")` to `Localizable.xcstrings`. Add every new or changed text yourself, in all languages, and remove keys that are no longer used. `check-translations.py` and the XCTests only check keys that are already in the catalog. If you forget one, CI stays green and the English UI shows the German text.
+- Some error messages from the shared Kotlin core are fixed German texts: those thrown by `SharedStateStore` and by the iOS bridges `IosTrainingFeature` and `IosSettingsFeature` (`shared/src/iosMain`). The iOS app translates them with `ilSharedMessage` (`iosApp/ThrymIOS/SharedBootstrap.swift`), which looks up the German text as a key in `Localizable.xcstrings` (entries with `extractionState` `manual`). If you add or reword such a message in Kotlin, add the matching manual catalog entry in all languages in the same pull request and remove the old key. Otherwise the English UI shows the German message, and no check fails.
 
 **Both platforms**
 
-- Every text change comes in **both languages in the same pull request**.
+- Every text change comes in **all eight languages in the same pull request**.
 - **Never translate or rename enum constants** such as `BRUST`, `LANGHANTEL`, `WARMUP` or `PLANNED_FAILURE`. They are storage keys in Room, in the iOS store and in backups. Only their display is translated.
 - Built-in exercises are stored under their German canonical names in the database and in backups. Both platforms translate them for display only: Android through `BuiltInExerciseNames` and the `exercise_names.xml` resources, iOS through `ilExerciseDisplayName` and `Exercises.xcstrings`. Never change the stored name of an existing one. Exercises that users create are not translated. If you add a built-in exercise, add it in all of these places:
   - Android seed data: `core/database/src/main/java/com/thrym/app/data/seed/ExerciseSeedData.kt`, appended at the end
   - iOS seed data: `DefaultExerciseCatalog` in `shared/src/commonMain/kotlin/com/thrym/shared/store/DefaultExerciseCatalog.kt`, appended at the end with the next id (a fresh install takes its ids from this order, and they must match on both platforms)
   - shared name table: `BuiltInExerciseNameTable` in `shared/src/commonMain/kotlin/com/thrym/shared/catalog/`, with the German and the English name
   - a step with the next catalog version in `BuiltInCatalogUpgrades.steps` (same folder), so that existing installations and imported backups get the exercise too
-  - Android lookup table: `core/designsystem/src/main/java/com/thrym/app/presentation/common/BuiltInExerciseNames.kt`, plus the name in `core/designsystem/src/main/res/values/exercise_names.xml` (English) and `values-de/exercise_names.xml` (German, identical to the canonical name)
-  - iOS lookup table: `iosApp/ThrymIOS/Exercises.xcstrings`, with `de` and `en`
+  - Android lookup table: `core/designsystem/src/main/java/com/thrym/app/presentation/common/BuiltInExerciseNames.kt`, plus the name in `exercise_names.xml` in every `values*/` folder of `core/designsystem/src/main/res/` (`values/` is English, `values-de/` German and identical to the canonical name)
+  - iOS lookup table: `iosApp/ThrymIOS/Exercises.xcstrings`, in all languages
   - the expected count of built-in exercises (currently 81) in `BuiltInExerciseNamesTest` (Android) and `StringCatalogTests` (iOS)
 - Format numbers, weights and dates with locale-aware APIs. Don't hard-code decimal separators or date patterns.
-- To add a language, please open an issue first. Every place that lists the supported languages needs the new one:
-  - Android: a `values-xx/` folder with all strings in every module that has UI text (including `exercise_names.xml`), `app/src/main/res/xml/locales_config.xml` (per-app language setting) and `androidResources.localeFilters` in `app/build.gradle.kts`. Without the `localeFilters` entry the build strips the new resources from the APK.
-  - iOS: the new localization in `Localizable.xcstrings` and `Exercises.xcstrings`, `KNOWN_REGIONS` in `iosApp/generate_project.py` (then run the generator and commit the project), and `CFBundleLocalizations` in `iosApp/ThrymIOS/Info.plist` and `iosApp/project.yml`.
-  - Translation check: extend `.github/scripts/check-translations.py`. It only checks the languages it names (`DE_VALUES_DIR` for Android, `CATALOG_LANGUAGES` for iOS).
+- To add a language, please open an issue first. The steps are listed in [`docs/uebersetzungen.md`](docs/uebersetzungen.md#eine-sprache-hinzufügen) (German): resource folders, `locales_config.xml`, `localeFilters`, the iOS catalogs and project generator, `check-translations.py` and the store texts.
 
 ### Logging
 
@@ -181,7 +180,7 @@ Weights are always stored in kilograms. Pounds are converted for display only.
 ## Pull requests
 
 - Branch off `main` and keep each pull request to one topic.
-- Describe what changes and why, and link the issue if there is one. For UI changes, add screenshots. If you changed text, include both languages.
+- Describe what changes and why, and link the issue if there is one. For UI changes, add screenshots. If you changed text, include English and German.
 - Fill in the checklist in the pull request template. If a point doesn't apply, say so.
 - Never include real training data, backup files or incident reports in issues, pull requests, test fixtures or screenshots. Use made-up test data.
 

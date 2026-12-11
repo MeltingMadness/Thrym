@@ -11,7 +11,7 @@
 [![iOS CI](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml/badge.svg?branch=main)](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml)
 [![Lizenz: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Thrym ist ein Trainingstagebuch für Krafttraining auf Android und iPhone, das komplett offline funktioniert. Du planst dein Training, loggst Sätze im Studio mit wenigen Tipps, und ein Progressions-Coach schlägt dir die nächsten Ziele vor. Ob du sie übernimmst, entscheidest du. Deine Daten bleiben auf deinem Gerät: kein Konto, kein Server, keine Werbung, kein Tracking. Beide Apps sind nativ: Android nutzt Kotlin und Jetpack Compose, iOS nutzt SwiftUI, und die gemeinsame Trainingslogik liegt in einem Kern aus Kotlin Multiplatform.
+Thrym ist ein Trainingstagebuch für Krafttraining auf Android und iPhone, das komplett offline funktioniert. Du planst dein Training, loggst Sätze im Studio mit wenigen Tipps, und ein Progressions-Coach schlägt dir die nächsten Ziele vor. Ob du sie übernimmst, entscheidest du. Deine Daten bleiben auf deinem Gerät: kein Konto, kein Server, keine Werbung, kein Tracking. Die App gibt es in acht Sprachen. Beide Apps sind nativ: Android nutzt Kotlin und Jetpack Compose, iOS nutzt SwiftUI, und die gemeinsame Trainingslogik liegt in einem Kern aus Kotlin Multiplatform.
 
 > Die englische [README.md](README.md) ist die Referenz. Bei Abweichungen gilt sie.
 
@@ -19,7 +19,7 @@ Thrym ist ein Trainingstagebuch für Krafttraining auf Android und iPhone, das k
 |---|---|
 | **Android** | Android 8.0 oder neuer (API 26), Target-API 35 |
 | **iOS** | iPhone mit iOS 17 oder neuer |
-| **Sprachen** | Englisch (Standard) und Deutsch, weitere Sprachen sind in Arbeit. Die App folgt der Gerätesprache. Ab Android 13 lässt sich die Sprache für Thrym auch einzeln in den Systemeinstellungen festlegen. |
+| **Sprachen** | Englisch (Standard), Deutsch, Französisch, Spanisch, Portugiesisch (Brasilien), Russisch, vereinfachtes Chinesisch und Japanisch. Die Texte auf Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch und Japanisch sind maschinell übersetzt und noch nicht von Muttersprachlern geprüft; Korrekturen sind willkommen. Die App folgt der Gerätesprache. Ab Android 13 lässt sich die Sprache für Thrym auch einzeln in den Systemeinstellungen festlegen. |
 | **Status** | Beta. Thrym wird von einer Gruppe Beta-Tester auf Android und iOS getestet (iOS über TestFlight). Öffentliche Downloads gibt es noch nicht, du baust die App also vorerst selbst aus dem Quellcode. Die Verteilung über GitHub Releases, F-Droid und den App Store ist geplant. |
 | **Lizenz** | [Apache License 2.0](LICENSE) für den Quellcode. Name, Logo und Icon sind davon ausgenommen, siehe [Lizenz](#lizenz). |
 
@@ -118,6 +118,7 @@ Die internen Design- und Technikdokumente in `docs/` sind auf **Deutsch**.
 | [`iosApp/README.md`](iosApp/README.md) | iOS-Projekt erzeugen, native Prüfungen |
 | [`docs/quality-gates.md`](docs/quality-gates.md) | Prüfungen für Pull Requests und Service-Level |
 | [`docs/release-envelope.md`](docs/release-envelope.md) | Release-Kette, Signierung, Verteilung |
+| [`docs/uebersetzungen.md`](docs/uebersetzungen.md) | Übersetzungen: Regeln, Sprachcodes, Pluralformen, Glossar, neue Sprache hinzufügen |
 | [`docs/logging-guideline.md`](docs/logging-guideline.md) | Regeln fürs Logging |
 | [`CHANGELOG.md`](CHANGELOG.md) | Änderungen pro Version |
 
@@ -125,7 +126,7 @@ Die internen Design- und Technikdokumente in `docs/` sind auf **Deutsch**.
 
 ## Mitmachen
 
-Fehlerberichte, Übersetzungen und Pull Requests sind willkommen. Lies bitte zuerst [`CONTRIBUTING.md`](CONTRIBUTING.md) (auf Englisch); dort steht auch, [wie eine neue Sprache dazukommt](CONTRIBUTING.md#ui-text-and-translations). Halte dich bitte an den [Verhaltenskodex](CODE_OF_CONDUCT.md) und melde Sicherheitslücken vertraulich wie in [`SECURITY.md`](SECURITY.md) beschrieben, nicht in einem öffentlichen Issue. Issues und Pull Requests bitte auf Englisch; in Diskussionen ist Deutsch willkommen. Wer mit einem KI-Coding-Agenten arbeitet, findet in [`AGENTS.md`](AGENTS.md) Hinweise für ihn.
+Fehlerberichte, Übersetzungen und Pull Requests sind willkommen. Lies bitte zuerst [`CONTRIBUTING.md`](CONTRIBUTING.md) (auf Englisch); dort steht auch, [wie Übersetzungen funktionieren](CONTRIBUTING.md#ui-text-and-translations). Halte dich bitte an den [Verhaltenskodex](CODE_OF_CONDUCT.md) und melde Sicherheitslücken vertraulich wie in [`SECURITY.md`](SECURITY.md) beschrieben, nicht in einem öffentlichen Issue. Issues und Pull Requests bitte auf Englisch; in Diskussionen ist Deutsch willkommen. Wer mit einem KI-Coding-Agenten arbeitet, findet in [`AGENTS.md`](AGENTS.md) Hinweise für ihn.
 
 ## Lizenz
 

@@ -8,7 +8,7 @@
 
 ## Screenshots
 
-<!-- For UI changes: before/after. If you changed text, show both English and German. Use test data only. -->
+<!-- For UI changes: before/after. If you changed text, show English and German. Use test data only. -->
 
 ## Checklist
 
@@ -32,7 +32,7 @@
 
 **Text and translations**
 
-- [ ] No hard-coded UI text. Android strings exist in `values/` (English) **and** `values-de/` (German). iOS strings in the string catalogs (`*.xcstrings`) have `en` **and** `de`, and new iOS texts were added to the catalog by hand.
+- [ ] No hard-coded UI text. Android strings exist in `values/` (English) and every translation folder (`values-de/`, `-fr/`, `-es/`, `-pt/`, `-ru/`, `-b+zh+Hans/`, `-ja/`). iOS strings in the string catalogs (`*.xcstrings`) have all eight languages, and new iOS texts were added to the catalog by hand. If I could not translate, I filled in the English text and said so above.
 - [ ] `python3 .github/scripts/check-translations.py` passes.
 - [ ] Enum constants and stored canonical exercise names are unchanged (only their display is translated).
 

@@ -2,7 +2,7 @@
 <resources>
     <string name="onboarding_skip">Passer</string>
     <string name="onboarding_next">Continuer</string>
-    <string name="onboarding_back">Dos</string>
+    <string name="onboarding_back">Retour</string>
     <string name="onboarding_progress">Étape %1$d sur %2$d</string>
     <string name="onboarding_welcome_title">Bienvenue dans %1$s</string>
     <string name="onboarding_welcome_subtitle">Ton carnet de musculation.</string>
