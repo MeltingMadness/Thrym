@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Rest timer on the lock screen: exact end-of-rest signal where the user allows it
+         (Android 12/13 grant it at install), and Android 16 Live Updates. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+    <application>
+        <receiver
+            android:name="com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenReceiver"
+            android:exported="false" />
+    </application>
+
+</manifest>

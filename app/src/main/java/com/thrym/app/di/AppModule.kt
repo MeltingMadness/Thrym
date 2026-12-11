@@ -63,6 +63,9 @@ import com.thrym.app.presentation.settings.ForeignImportViewModel
 import com.thrym.app.presentation.settings.SettingsViewModel
 import com.thrym.app.presentation.statistics.ExerciseStatsViewModel
 import com.thrym.app.presentation.workout.ActiveWorkoutViewModel
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenPort
+import com.thrym.app.presentation.workout.lockscreen.createRestTimerLockScreen
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import kotlinx.coroutines.flow.first
 import org.koin.android.ext.koin.androidContext
@@ -150,6 +153,8 @@ val appModule = module {
         }
     }
     single<ReminderScheduler> { ReminderSchedulerImpl(androidContext()) }
+    single { createRestTimerLockScreen(androidContext(), get()) }
+    single<RestTimerLockScreenPort> { get<RestTimerLockScreen>() }
     single<IncidentReportRepository> { IncidentReportRepositoryImpl(androidContext(), get()) }
     single<BackupRepository> {
         BackupRepositoryImpl(

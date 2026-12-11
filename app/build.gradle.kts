@@ -26,7 +26,7 @@ android {
         versionCode = 12
         versionName = "1.5.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.thrym.app.ThrymTestRunner"
     }
 
     signingConfigs {

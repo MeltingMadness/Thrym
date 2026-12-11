@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rest timer on the lock screen: notification channels, texts and buttons. -->
+    <string name="rest_lock_channel_name">Rest timer</string>
+    <string name="rest_lock_channel_description">Shows the running rest on the lock screen.</string>
+    <string name="rest_lock_end_channel_name">Rest over</string>
+    <string name="rest_lock_end_channel_description">Sound and vibration when a rest is over.</string>
+    <string name="rest_lock_title_countdown">Rest</string>
+    <string name="rest_lock_title_count_up">Rest running</string>
+    <string name="rest_lock_title_finished">Rest over</string>
+    <string name="rest_lock_next_set">Up next: %1$s · Set %2$d</string>
+</resources>

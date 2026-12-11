@@ -46,6 +46,11 @@ import com.thrym.shared.workout.SessionOrderMove
 import com.thrym.shared.workout.SessionRecords
 import com.thrym.shared.workout.SessionSetBadge
 import com.thrym.shared.workout.SessionSetBadges
+import com.thrym.shared.workout.LockScreenRestTimerCandidate
+import com.thrym.app.presentation.workout.lockscreen.LockScreenRestSnapshot
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenCommand
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenPort
+import com.thrym.app.presentation.workout.lockscreen.workoutExerciseKeyOf
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -79,7 +84,8 @@ class ActiveWorkoutViewModel(
     private val progressionRepository: ProgressionRepository,
     private val appPreferencesRepository: AppPreferencesRepository,
     private val gamificationRepository: GamificationRepository,
-    private val strings: UiStrings
+    private val strings: UiStrings,
+    private val lockScreen: RestTimerLockScreenPort = RestTimerLockScreenPort.None
 ) : ViewModel() {
 
     private val sessionId: Long = savedStateHandle["sessionId"] ?: -1L
@@ -91,6 +97,7 @@ class ActiveWorkoutViewModel(
     private val addedExercises = MutableStateFlow<List<Exercise>>(emptyList())
     private val _error = MutableStateFlow<WorkoutErrorUi?>(null)
     private val restTimers = WorkoutRestTimerStore(sessionId, workoutRepository, appPreferencesRepository)
+    private val restTimersRestored = MutableStateFlow(false)
     private val exerciseOrder = WorkoutExerciseOrderStore(sessionId, workoutRepository, appPreferencesRepository)
     private val operationState = MutableStateFlow(OperationUiState())
     private var errorSequence = 0L
@@ -432,10 +439,84 @@ class ActiveWorkoutViewModel(
     init {
         restoreAddedExercises()
         persistAddedExerciseIds()
-        viewModelScope.launch { restTimers.restore() }
+        viewModelScope.launch {
+            restTimers.restore()
+            restTimersRestored.value = true
+        }
         viewModelScope.launch { exerciseOrder.restore(::restoreOrderedAdHocExercises) }
         observeExerciseReconciliation()
         recoverCompletedSession()
+        observeLockScreenRest()
+    }
+
+    /**
+     * Mirrors the rest timers onto the lock screen (`RestTimerLockScreen`) and applies its
+     * buttons like the pause screen's. Starts only after the stored timers are restored, so a
+     * restart of the screen does not end and restart a rest that is still showing.
+     */
+    private fun observeLockScreenRest() {
+        if (sessionId <= 0L) return
+        lockScreen.attach(sessionId)
+        viewModelScope.launch {
+            combine(
+                restTimersRestored,
+                restTimers.timers,
+                exercisesWithSets,
+                appPreferencesRepository.preferences.map { it.lockScreenRestTimerEnabled }.distinctUntilChanged()
+            ) { restored, timers, rows, enabled ->
+                if (!restored) null else lockScreenRestSnapshot(timers, rows, enabled)
+            }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect { snapshot ->
+                    runCatching { lockScreen.publish(snapshot) }.onFailure { e ->
+                        if (e is CancellationException) throw e
+                        AppLogger.w("ActiveWorkoutVM", "Pausentimer auf dem Sperrbildschirm: ${e.message}", e)
+                    }
+                }
+        }
+        viewModelScope.launch {
+            lockScreen.commands.collect { command ->
+                if (command.sessionId != sessionId) return@collect
+                val key = workoutExerciseKeyOf(command.key) ?: return@collect
+                when (command) {
+                    is RestTimerLockScreenCommand.Adjust -> adjustRestTimer(key, command.deltaSeconds)
+                    is RestTimerLockScreenCommand.Skip -> dismissRestTimer(key)
+                }
+            }
+        }
+    }
+
+    /** `null` while the exercises of running timers are still loading. */
+    private fun lockScreenRestSnapshot(
+        timers: Map<WorkoutExerciseKey, RestTimerUi>,
+        rows: List<ExerciseWithSets>,
+        enabled: Boolean
+    ): LockScreenRestSnapshot? {
+        if (timers.isNotEmpty() && rows.isEmpty()) return null
+        val rowsByKey = rows.associateBy { it.key }
+        return LockScreenRestSnapshot(
+            sessionId = sessionId,
+            planId = planId,
+            metaPlanId = metaPlanId,
+            enabled = enabled,
+            candidates = timers.map { (key, timer) ->
+                val row = rowsByKey[key]
+                LockScreenRestTimerCandidate(
+                    key = key.stableListKey(),
+                    exerciseName = row?.let { strings.exerciseName(it.exercise) }
+                        ?: strings.get(UxR.string.workout_glass_pause),
+                    nextSetNumber = (row?.sets?.count { it.reps > 0 } ?: 0) + 1,
+                    startEpochMillis = timer.startTime.toEpochMilli(),
+                    durationSeconds = timer.durationSeconds
+                )
+            }.sortedBy { it.key }
+        )
+    }
+
+    override fun onCleared() {
+        if (sessionId > 0L) lockScreen.detach(sessionId)
+        super.onCleared()
     }
 
     /**
