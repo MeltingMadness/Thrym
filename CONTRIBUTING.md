@@ -106,7 +106,7 @@ More on the gates in [`docs/quality-gates.md`](docs/quality-gates.md) (German). 
 
 ### Keep the documentation current
 
-[`README.md`](README.md), [`docs/architektur.md`](docs/architektur.md), [`docs/design-system.md`](docs/design-system.md) and `docs/features/*.md` describe the **current** state. If your change alters behavior, update the affected file **in the same pull request**. Add changes that users will notice to the "Unveröffentlicht" (unreleased) section of [`CHANGELOG.md`](CHANGELOG.md). Plans for ongoing work may live in `docs/plans/` while the work is in progress. After the merge, move the result into the documentation and delete the plan. `docs/validation/`, `docs/design/` and `docs/research/` are historical records and stay as they are.
+[`README.md`](README.md), [`docs/architektur.md`](docs/architektur.md), [`docs/design-system.md`](docs/design-system.md) and `docs/features/*.md` describe the **current** state. If your change alters behavior, update the affected file **in the same pull request**. [`README.de.md`](README.de.md) is the German version of the README: when you change `README.md`, change it as well. If you don't write German, say so in the pull request and the maintainer will take care of it. Add changes that users will notice to the "Unveröffentlicht" (unreleased) section of [`CHANGELOG.md`](CHANGELOG.md). Plans for ongoing work may live in `docs/plans/` while the work is in progress. After the merge, move the result into the documentation and delete the plan. `docs/validation/`, `docs/design/` and `docs/research/` are historical records and stay as they are.
 
 ### UI text and translations
 
@@ -191,7 +191,7 @@ Weights are always stored in kilograms. Pounds are converted for display only.
 
 ## Licensing of contributions
 
-Thrym is licensed under the [Apache License 2.0](LICENSE). Under section 5 of that license, any contribution you intentionally submit for inclusion is licensed under the same terms (inbound = outbound). There is **no CLA**. Only submit work you have the right to license this way. If you add third-party code, fonts or other assets, they must be under a compatible license. Name them in the pull request, so that `NOTICE` and `docs/licenses/` can be updated.
+Thrym is licensed under the [Apache License 2.0](LICENSE). Under section 5 of that license, any contribution you intentionally submit for inclusion is licensed under the same terms (inbound = outbound). There is **no CLA**. Only submit work you have the right to license this way. If you add third-party code, fonts or other assets, they must be under a compatible license. Name them in the pull request, so that `NOTICE` and `docs/licenses/` can be updated. Anything that ships in the app (not test-only or build-only dependencies) also goes into `OpenSourceLicenses` in `shared/src/commonMain/kotlin/com/thrym/shared/licenses/`, which feeds the "Open-source licenses" screen on both platforms.
 
 ## Forks
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_about">About</string>
+    <string name="open_source_entry">Open-source licenses</string>
+    <string name="open_source_title">Open-source licenses</string>
+    <string name="open_source_intro">%1$s is open source. Its source code is licensed under the %2$s. The app also uses the open-source components below. Thank you to everyone who builds them.</string>
+    <string name="open_source_source_code">Source code on GitHub</string>
+    <string name="open_source_components">Components</string>
+    <string name="open_source_licenses_section">License texts</string>
+    <string name="open_source_show_text">Show license text</string>
+    <string name="open_source_hide_text">Hide license text</string>
+    <string name="open_source_copyright" translatable="false">© %1$s</string>
+</resources>

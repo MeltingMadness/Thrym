@@ -36,5 +36,3 @@ Thrym ist ein Trainingstagebuch für Krafttraining, das komplett offline funktio
 • Backups als lokale Datei exportieren und importieren, mit optionaler Backup-Erinnerung; vor jedem Import legt die App ein internes Sicherheitsbackup an
 
 Thrym gibt es auf Deutsch und Englisch. Eine native iOS-Version entsteht aus demselben Quellcode. Der Quellcode steht unter der Apache License 2.0.
-
-Thrym hieß früher IronLog. Um deine Daten mitzunehmen, exportiere in IronLog ein Backup und importiere es in Thrym.

@@ -156,6 +156,22 @@
         }
       }
     },
+    "%@ ist Open Source. Der Quellcode steht unter der %@. Außerdem nutzt die App die Open-Source-Komponenten unten. Danke an alle, die sie entwickeln.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist Open Source. Der Quellcode steht unter der %@. Außerdem nutzt die App die Open-Source-Komponenten unten. Danke an alle, die sie entwickeln."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is open source. Its source code is licensed under the %@. The app also uses the open-source components below. Thank you to everyone who builds them."
+          }
+        }
+      }
+    },
     "%@ kg": {
       "localizations": {
         "de": {
@@ -11349,6 +11365,22 @@
         }
       }
     },
+    "Komponenten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponenten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Components"
+          }
+        }
+      }
+    },
     "Kurzbeschreibung": {
       "localizations": {
         "de": {
@@ -11743,6 +11775,22 @@
         }
       },
       "shouldTranslate": false
+    },
+    "Lizenztexte": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenztexte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License texts"
+          }
+        }
+      }
     },
     "Lokale Trainingsdaten wurden zurückgesetzt.": {
       "localizations": {
@@ -14045,6 +14093,22 @@
         }
       }
     },
+    "Open-Source-Lizenzen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open-Source-Lizenzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open-source licenses"
+          }
+        }
+      }
+    },
     "Optional. Beschreibt, warum der Satz so endete, und bleibt ohne Auswahl nicht angegeben.": {
       "localizations": {
         "de": {
@@ -14955,6 +15019,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quads"
+          }
+        }
+      }
+    },
+    "Quellcode auf GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellcode auf GitHub"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code on GitHub"
           }
         }
       }
@@ -21490,6 +21570,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Above MRV"
+          }
+        }
+      }
+    },
+    "Über die App": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über die App"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
           }
         }
       }
