@@ -3,7 +3,15 @@ package com.thrym.app
 import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
 import com.thrym.app.data.reminder.TrainingReminderNotifier
 import com.thrym.app.di.appModule
+import com.thrym.app.domain.repository.AppPreferencesRepository
+import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
+import com.thrym.app.presentation.workout.lockscreen.RestTimerNotificationChannels
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,13 +34,37 @@ class ThrymApplication : android.app.Application() {
         }
 
         TrainingReminderNotifier.ensureChannel(this)
+        RestTimerNotificationChannels.ensure(this)
         upgradeBuiltInCatalog()
+        reconcileLockScreenRest()
+    }
+
+    /**
+     * The rest on the lock screen belongs to the running workout: after a cold start, and
+     * whenever the workout ends or is discarded anywhere in the app, a rest of another or no
+     * workout is removed. The rest of the running workout is shown anew at start (notification
+     * and alarm may be gone after a restart) and follows the switch, also while no workout
+     * screen is open.
+     */
+    private fun reconcileLockScreenRest() {
+        val lockScreen = get<RestTimerLockScreen>()
+        val workouts = get<WorkoutRepository>()
+        val preferences = get<AppPreferencesRepository>()
+        applicationScope.launch {
+            combine(
+                workouts.observeActiveSession().map { it?.id }.distinctUntilChanged(),
+                preferences.preferences.map { it.lockScreenRestTimerEnabled }.distinctUntilChanged()
+            ) { activeSessionId, _ -> activeSessionId }
+                .catch { error -> AppLogger.w(TAG, "Aktives Training nicht lesbar: ${error.message}", error) }
+                .collect { activeSessionId -> lockScreen.reconcile(activeSessionId) }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         // Keeps the channel name in the system settings in the current app language.
         TrainingReminderNotifier.ensureChannel(this)
+        RestTimerNotificationChannels.ensure(this)
     }
 
     /**

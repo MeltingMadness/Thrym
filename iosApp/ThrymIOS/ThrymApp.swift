@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct ThrymApp: App {
@@ -9,6 +10,8 @@ struct ThrymApp: App {
             UINavigationBar.appearance().largeTitleTextAttributes = [.font: largeTitleFont]
             UINavigationBar.appearance().titleTextAttributes = [.font: titleFont]
         }
+        // The end-of-rest notification sounds only while the app is in the background.
+        UNUserNotificationCenter.current().delegate = RestTimerNotificationDelegate.shared
     }
 
     var body: some Scene {

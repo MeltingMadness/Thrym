@@ -241,6 +241,10 @@ struct IOSWorkoutScreen: View {
                 await restorePresentationState()
             }
             .onChange(of: settings.state.deloadMode) { _, _ in reconcileRestTimerAfterTargetChange() }
+            // Its rest watchers give the end-of-rest feedback only while this screen is there;
+            // on other tabs the end notification shows instead.
+            .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true, part: .screen) }
+            .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false, part: .screen) }
             .onChange(of: activeSession?.id) { _, _ in
                 deletedSet = nil
                 undoToken = nil
@@ -572,12 +576,20 @@ struct IOSWorkoutScreen: View {
                 EmptyView()
             }
             .background { restCompletionWatchers }
+            // The cover hides the screen beneath, which reports itself gone: the cover counts
+            // as the workout screen, so its end of rest gives no banner on top of the haptics.
+            .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true, part: .pauseCover) }
+            .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false, part: .pauseCover) }
         }
         .onChange(of: Set(restTimers.keys)) { _, keys in
             // The shown rest ended: close instead of moving on to another exercise.
             if let pauseRowKey, !keys.contains(pauseRowKey) {
                 self.pauseRowKey = nil
             }
+        }
+        // The rest on the lock screen and in the Dynamic Island follows every timer change.
+        .onChange(of: lockScreenSignature(rows: rows), initial: true) { _, _ in
+            syncLockScreen(sessionID: session.id, rows: rows)
         }
     }
 
@@ -1208,6 +1220,7 @@ struct IOSWorkoutScreen: View {
                 store.errorMessage = nil
                 restTimers = [:]
                 IOSWorkoutRestTimerPersistence.clear(sessionID: session.id)
+                IOSRestTimerLockScreen.shared.reconcile(activeSessionID: nil)
                 adHocExerciseIDs = []
                 UserDefaults.standard.removeObject(forKey: adHocKey(for: session.id))
             } else {
@@ -1224,6 +1237,7 @@ struct IOSWorkoutScreen: View {
                 store.errorMessage = nil
                 restTimers = [:]
                 IOSWorkoutRestTimerPersistence.clear(sessionID: session.id)
+                IOSRestTimerLockScreen.shared.reconcile(activeSessionID: nil)
                 exerciseOrder = nil
                 IOSWorkoutExerciseOrderPersistence.clear()
                 adHocExerciseIDs = []
@@ -1340,6 +1354,29 @@ struct IOSWorkoutScreen: View {
     }
 
     /// Lengthens or shortens a running countdown (Liquid Glass pause: "−15 s" / "+30 s").
+    /// Changes whenever the lock-screen rest could change: timers, their exercise and next set,
+    /// and the setting.
+    private func lockScreenSignature(rows: [IOSWorkoutExerciseRow]) -> String {
+        let timers = restTimers.values.sorted { $0.rowKey < $1.rowKey }.map { timer in
+            let row = rows.first { $0.id == timer.rowKey }
+            return "\(timer.rowKey)|\(timer.startedAtEpochMillis)|\(timer.durationSeconds)|\(row?.exercise.displayName ?? "")|\(row?.nextSetNumber ?? 0)"
+        }
+        return "\(settings.state.lockScreenRestTimerEnabled);" + timers.joined(separator: ";")
+    }
+
+    private func syncLockScreen(sessionID: Int64, rows: [IOSWorkoutExerciseRow]) {
+        let candidates = IOSRestTimerLockScreen.candidates(
+            timers: Array(restTimers.values),
+            exerciseName: { key in rows.first { $0.id == key }?.exercise.displayName },
+            nextSetNumber: { key in rows.first { $0.id == key }?.nextSetNumber ?? 1 }
+        )
+        IOSRestTimerLockScreen.shared.sync(
+            sessionID: sessionID,
+            candidates: candidates,
+            enabled: settings.state.lockScreenRestTimerEnabled
+        )
+    }
+
     private func adjustRestTimer(rowKey: String, by deltaSeconds: Int) {
         guard let timer = restTimers[rowKey] else { return }
         let adjusted = timer.adjusted(by: deltaSeconds)

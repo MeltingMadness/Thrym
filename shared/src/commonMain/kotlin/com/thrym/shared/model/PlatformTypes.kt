@@ -94,6 +94,8 @@ data class AppPreferences(
     val defaultWarmupFlag: Boolean = false,
     /** Keeps the display awake while a workout runs (new key, so it is on for everyone at first). */
     val keepScreenOnDuringWorkout: Boolean = true,
+    /** Shows the running rest on the lock screen (iOS Live Activity, Android notification). */
+    val lockScreenRestTimerEnabled: Boolean = true,
     val betaDiagnosticsOptIn: Boolean = false,
     val reminderConfig: ReminderConfig = ReminderConfig(),
     val intensitySystem: IntensitySystem = IntensitySystem.RPE,

@@ -110,6 +110,7 @@ The internal design and engineering documents in `docs/` are written in **German
 | [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Importing workouts from Liftin, Alpha Progression and Boostcamp and training plans from Alpha Progression: parsers, exercise matching, preview and merge |
 | [`docs/features/rollierendes-volumen.md`](docs/features/rollierendes-volumen.md) | Rolling training volume in statistics: periods, display modes, plan filter, comparison |
 | [`docs/features/lastverteilung.md`](docs/features/lastverteilung.md) | Load distribution for machines with several lever arms: data model, rules, display |
+| [`docs/features/pausentimer-sperrbildschirm.md`](docs/features/pausentimer-sperrbildschirm.md) | Rest timer on the lock screen: Android notification, iOS Live Activity, shared rules |
 | [`docs/readiness-data-integration.md`](docs/readiness-data-integration.md) | Daily check-in and set intention: data model and integration |
 | [`docs/ios-feature-parity.md`](docs/ios-feature-parity.md) | Feature status and acceptance of the iOS app |
 | [`iosApp/README.md`](iosApp/README.md) | Generating the iOS project, native checks |

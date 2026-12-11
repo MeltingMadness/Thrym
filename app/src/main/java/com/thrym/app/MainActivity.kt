@@ -1,6 +1,13 @@
 ﻿package com.thrym.app
 
+import android.content.Intent
 import android.content.res.Configuration
+import androidx.navigation.NavHostController
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenIntents
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -57,9 +64,35 @@ class MainActivity : ComponentActivity() {
     // activity (activity 1.13 re-applies edge-to-edge then), so it has to follow the current theme.
     private var systemBarsDark = true
 
+    /** Set by the rest timer notification's tap; handled once the navigation graph exists. */
+    private val openWorkoutRequest = mutableStateOf<OpenWorkoutRequest?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openWorkoutRequest.value = OpenWorkoutRequest.from(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back in the app, maybe from the system settings or the permission question: the rest on
+        // the lock screen shows anew with the current permissions, switch and exact alarms.
+        lifecycleScope.launch {
+            val active = runCatching { lockScreenWorkouts.getActiveSession() }
+                .onFailure { e -> if (e is CancellationException) throw e }
+                .getOrElse { return@launch }
+            lockScreenRest.reconcile(active?.id)
+        }
+    }
+
+    private val lockScreenRest: RestTimerLockScreen by inject()
+    private val lockScreenWorkouts: WorkoutRepository by inject()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { splashKeepOnScreen.value }
         super.onCreate(savedInstanceState)
+        // Not again after a configuration change: the workout is already open then.
+        if (savedInstanceState == null) openWorkoutRequest.value = OpenWorkoutRequest.from(intent)
 
         val systemInDarkMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
@@ -172,6 +205,16 @@ class MainActivity : ComponentActivity() {
                                 .consumeWindowInsets(innerPadding)
                         ) {
                             ThrymNavHost(navController, startDestination = resolvedStartDestination)
+                            // A tap on the rest timer notification opens its running workout.
+                            val openRequest = openWorkoutRequest.value
+                            LaunchedEffect(openRequest) {
+                                if (openRequest == null) return@LaunchedEffect
+                                openWorkoutRequest.value = null
+                                val active = runCatching { workoutRepository.getActiveSession() }.getOrNull()
+                                if (active?.id == openRequest.sessionId) {
+                                    navController.openRunningWorkout(openRequest)
+                                }
+                            }
                         }
                     }
                 }
@@ -201,5 +244,33 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+/** The running workout the rest timer notification asks to open. */
+private data class OpenWorkoutRequest(val sessionId: Long, val planId: Long, val metaPlanId: Long) {
+    companion object {
+        fun from(intent: Intent?): OpenWorkoutRequest? {
+            val sessionId = intent?.getLongExtra(RestTimerLockScreenIntents.EXTRA_OPEN_SESSION_ID, 0L) ?: 0L
+            if (sessionId <= 0L) return null
+            return OpenWorkoutRequest(
+                sessionId = sessionId,
+                planId = intent?.getLongExtra(RestTimerLockScreenIntents.EXTRA_OPEN_PLAN_ID, 0L) ?: 0L,
+                metaPlanId = intent?.getLongExtra(RestTimerLockScreenIntents.EXTRA_OPEN_META_PLAN_ID, 0L) ?: 0L
+            )
+        }
+    }
+}
+
+/** Shows the workout of [request]: back to it if it is on the back stack, otherwise opens it. */
+private fun NavHostController.openRunningWorkout(request: OpenWorkoutRequest) {
+    fun showsRequest() = currentBackStackEntry?.let { entry ->
+        entry.destination.route == Screen.ActiveWorkout.route &&
+            entry.arguments?.getLong("sessionId") == request.sessionId
+    } == true
+    if (showsRequest()) return
+    if (popBackStack(Screen.ActiveWorkout.route, inclusive = false) && showsRequest()) return
+    navigate(Screen.ActiveWorkout.createRoute(request.sessionId, request.planId, request.metaPlanId)) {
+        launchSingleTop = true
     }
 }

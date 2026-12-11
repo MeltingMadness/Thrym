@@ -21,6 +21,13 @@ PROJECT_NAME = "ThrymIOS"
 TESTS_NAME = f"{PROJECT_NAME}Tests"
 APP_PRODUCT_NAME = f"{PROJECT_NAME}.app"
 TESTS_PRODUCT_NAME = f"{TESTS_NAME}.xctest"
+# Widget extension with the rest timer Live Activity. It is embedded in the app
+# and signed with its own bundle ID below the app's (`<app id>.widgets`).
+WIDGETS_NAME = "ThrymWidgets"
+WIDGETS_PRODUCT_NAME = f"{WIDGETS_NAME}.appex"
+WIDGETS_BUNDLE_SUFFIX = "widgets"
+# Swift sources compiled into both the app and the widget extension.
+SHARED_SOURCES_NAME = "ThrymShared"
 # Signing lives in a tracked xcconfig so contributors can set their own team
 # and bundle ID in the git-ignored ``Local.xcconfig`` it includes. The targets
 # therefore must not set DEVELOPMENT_TEAM themselves: target settings would
@@ -65,8 +72,8 @@ class InventoryFile:
 class ProjectInventory:
     file_references: dict[str, InventoryFile] = field(default_factory=dict)
     build_files: dict[str, tuple[str, str]] = field(default_factory=dict)
-    source_build_ids: dict[str, list[str]] = field(default_factory=lambda: {"app": [], "tests": []})
-    resource_build_ids: dict[str, list[str]] = field(default_factory=lambda: {"app": [], "tests": []})
+    source_build_ids: dict[str, list[str]] = field(default_factory=lambda: {"app": [], "tests": [], "widgets": []})
+    resource_build_ids: dict[str, list[str]] = field(default_factory=lambda: {"app": [], "tests": [], "widgets": []})
     groups: dict[str, dict[str, object]] = field(default_factory=dict)
 
 
@@ -269,6 +276,32 @@ def collect_inventory(project_root: Path) -> tuple[ProjectInventory, dict[str, s
         group_key="tests",
         group_name=TESTS_NAME,
     )
+    widgets_group_id = collect_group(
+        inventory,
+        root=project_root,
+        directory=project_root / WIDGETS_NAME,
+        target="widgets",
+        group_key="widgets",
+        group_name=WIDGETS_NAME,
+        include_info_plist=True,
+    )
+    # One file reference per shared source, built by the app (collect_group)
+    # and by the extension (the extra build file below).
+    shared_sources_group_id = collect_group(
+        inventory,
+        root=project_root,
+        directory=project_root / SHARED_SOURCES_NAME,
+        target="app",
+        group_key="shared-sources",
+        group_name=SHARED_SOURCES_NAME,
+    )
+    for reference_id, _ in inventory.groups[shared_sources_group_id]["children"]:
+        file = inventory.file_references.get(reference_id)
+        if file is None or file.file_type != "sourcecode.swift":
+            raise SystemExit(f"{SHARED_SOURCES_NAME} may only contain Swift files")
+        build_file_id = stable_id("build", f"Sources:widgets:{file.relative_path}")
+        inventory.build_files[build_file_id] = (reference_id, Path(file.relative_path).name)
+        inventory.source_build_ids["widgets"].append(build_file_id)
 
     # The signing xcconfig is a build input only: it gets a file reference for
     # baseConfigurationReference but no build phase.
@@ -313,6 +346,14 @@ def collect_inventory(project_root: Path) -> tuple[ProjectInventory, dict[str, s
 
     app_product_reference_id = stable_id("file", f"product:{APP_PRODUCT_NAME}")
     tests_product_reference_id = stable_id("file", f"product:{TESTS_PRODUCT_NAME}")
+    widgets_product_reference_id = stable_id("file", f"product:{WIDGETS_PRODUCT_NAME}")
+    inventory.file_references[widgets_product_reference_id] = InventoryFile(
+        target="product",
+        relative_path=WIDGETS_PRODUCT_NAME,
+        reference_id=widgets_product_reference_id,
+        build_file_id=None,
+        file_type='"wrapper.app-extension"',
+    )
     inventory.file_references[app_product_reference_id] = InventoryFile(
         target="product",
         relative_path=APP_PRODUCT_NAME,
@@ -330,6 +371,7 @@ def collect_inventory(project_root: Path) -> tuple[ProjectInventory, dict[str, s
     inventory.groups[products_group_id]["children"] = [
         (app_product_reference_id, APP_PRODUCT_NAME),
         (tests_product_reference_id, TESTS_PRODUCT_NAME),
+        (widgets_product_reference_id, WIDGETS_PRODUCT_NAME),
     ]
 
     project_group_id = stable_id("group", "project")
@@ -339,6 +381,8 @@ def collect_inventory(project_root: Path) -> tuple[ProjectInventory, dict[str, s
         "children": [
             (app_group_id, PROJECT_NAME),
             (tests_group_id, TESTS_NAME),
+            (widgets_group_id, WIDGETS_NAME),
+            (shared_sources_group_id, SHARED_SOURCES_NAME),
             (config_group_id, signing_path.parent.name),
             (products_group_id, "Products"),
             (frameworks_group_id, "Frameworks"),
@@ -354,6 +398,7 @@ def collect_inventory(project_root: Path) -> tuple[ProjectInventory, dict[str, s
         "shared_reference": shared_reference_id,
         "app_product": app_product_reference_id,
         "tests_product": tests_product_reference_id,
+        "widgets_product": widgets_product_reference_id,
         "signing_xcconfig": signing_reference.reference_id,
     }
 
@@ -371,6 +416,7 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
     project_id = stable_id("project", PROJECT_NAME)
     app_target_id = stable_id("target", "app")
     tests_target_id = stable_id("target", "tests")
+    widgets_target_id = stable_id("target", "widgets")
 
     phase_ids = {
         "app_sources": stable_id("phase", "app:Sources"),
@@ -380,25 +426,38 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
         "tests_sources": stable_id("phase", "tests:Sources"),
         "tests_resources": stable_id("phase", "tests:Resources"),
         "tests_frameworks": stable_id("phase", "tests:Frameworks"),
+        "app_embed_extensions": stable_id("phase", "app:EmbedFoundationExtensions"),
+        "widgets_sources": stable_id("phase", "widgets:Sources"),
+        "widgets_resources": stable_id("phase", "widgets:Resources"),
+        "widgets_frameworks": stable_id("phase", "widgets:Frameworks"),
     }
     shared_build_file_id = stable_id("build", "app:Frameworks:framework:Shared.framework")
     inventory.build_files[shared_build_file_id] = (
         groups["shared_reference"],
         "Shared.framework",
     )
+    widgets_embed_build_file_id = stable_id("build", "app:EmbedFoundationExtensions:" + WIDGETS_PRODUCT_NAME)
+    inventory.build_files[widgets_embed_build_file_id] = (groups["widgets_product"], WIDGETS_PRODUCT_NAME)
 
     config_ids = {
         "project": {name: stable_id("config", f"project:{name}") for name in ("Debug", "Release")},
         "app": {name: stable_id("config", f"app:{name}") for name in ("Debug", "Release")},
         "tests": {name: stable_id("config", f"tests:{name}") for name in ("Debug", "Release")},
+        "widgets": {name: stable_id("config", f"widgets:{name}") for name in ("Debug", "Release")},
     }
     config_lists = {
         "project": stable_id("config-list", "project"),
         "app": stable_id("config-list", "app"),
         "tests": stable_id("config-list", "tests"),
+        "widgets": stable_id("config-list", "widgets"),
     }
     proxy_id = stable_id("proxy", "tests:app")
     dependency_id = stable_id("dependency", "tests:app")
+    widgets_proxy_id = stable_id("proxy", "app:widgets")
+    widgets_dependency_id = stable_id("dependency", "app:widgets")
+    resource_build_ids = {
+        build_id for ids in inventory.resource_build_ids.values() for build_id in ids
+    }
 
     lines: list[str] = [
         "// !$*UTF8*$!",
@@ -414,17 +473,41 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
 
     for build_id in sorted(inventory.build_files):
         reference_id, comment = inventory.build_files[build_id]
+        settings = ""
         if build_id == shared_build_file_id:
             suffix = " in Frameworks"
-        elif build_id in inventory.resource_build_ids["app"] or build_id in inventory.resource_build_ids["tests"]:
+        elif build_id == widgets_embed_build_file_id:
+            suffix = " in Embed Foundation Extensions"
+            settings = " settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };"
+        elif build_id in resource_build_ids:
             suffix = " in Resources"
         else:
             suffix = " in Sources"
         lines.append(
             f"\t\t{build_id} /* {pbx_comment(comment)}{suffix} */ = {{isa = PBXBuildFile; "
-            f"fileRef = {reference_id} /* {pbx_comment(comment)} */; }};"
+            f"fileRef = {reference_id} /* {pbx_comment(comment)} */;{settings} }};"
         )
-    lines.extend(["/* End PBXBuildFile section */", "", "/* Begin PBXFileReference section */"])
+    lines.extend(
+        [
+            "/* End PBXBuildFile section */",
+            "",
+            "/* Begin PBXCopyFilesBuildPhase section */",
+            f"\t\t{phase_ids['app_embed_extensions']} /* Embed Foundation Extensions */ = {{",
+            "\t\t\tisa = PBXCopyFilesBuildPhase;",
+            "\t\t\tbuildActionMask = 2147483647;",
+            '\t\t\tdstPath = "";',
+            "\t\t\tdstSubfolderSpec = 13;",
+            "\t\t\tfiles = (",
+            f"\t\t\t\t{widgets_embed_build_file_id} /* {WIDGETS_PRODUCT_NAME} in Embed Foundation Extensions */,",
+            "\t\t\t);",
+            '\t\t\tname = "Embed Foundation Extensions";',
+            "\t\t\trunOnlyForDeploymentPostprocessing = 0;",
+            "\t\t};",
+            "/* End PBXCopyFilesBuildPhase section */",
+            "",
+            "/* Begin PBXFileReference section */",
+        ]
+    )
 
     for reference_id in sorted(inventory.file_references):
         file = inventory.file_references[reference_id]
@@ -467,6 +550,13 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             "\t\t\t);",
             "\t\t\trunOnlyForDeploymentPostprocessing = 0;",
             "\t\t};",
+            f"\t\t{phase_ids['widgets_frameworks']} /* Frameworks */ = {{",
+            "\t\t\tisa = PBXFrameworksBuildPhase;",
+            "\t\t\tbuildActionMask = 2147483647;",
+            "\t\t\tfiles = (",
+            "\t\t\t);",
+            "\t\t\trunOnlyForDeploymentPostprocessing = 0;",
+            "\t\t};",
             "/* End PBXFrameworksBuildPhase section */",
             "",
             "/* Begin PBXGroup section */",
@@ -498,10 +588,12 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             f"\t\t\t\t{phase_ids['app_sources']} /* Sources */,",
             f"\t\t\t\t{phase_ids['app_frameworks']} /* Frameworks */,",
             f"\t\t\t\t{phase_ids['app_resources']} /* Resources */,",
+            f"\t\t\t\t{phase_ids['app_embed_extensions']} /* Embed Foundation Extensions */,",
             "\t\t\t);",
             "\t\t\tbuildRules = (",
             "\t\t\t);",
             "\t\t\tdependencies = (",
+            f"\t\t\t\t{widgets_dependency_id} /* PBXTargetDependency */,",
             "\t\t\t);",
             f"\t\t\tname = {PROJECT_NAME};",
             f"\t\t\tproductName = {PROJECT_NAME};",
@@ -526,6 +618,23 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             f"\t\t\tproductReference = {groups['tests_product']} /* {TESTS_PRODUCT_NAME} */;",
             "\t\t\tproductType = \"com.apple.product-type.bundle.unit-test\";",
             "\t\t};",
+            f"\t\t{widgets_target_id} /* {WIDGETS_NAME} */ = {{",
+            "\t\t\tisa = PBXNativeTarget;",
+            f"\t\t\tbuildConfigurationList = {config_lists['widgets']} /* Build configuration list for PBXNativeTarget \"{WIDGETS_NAME}\" */;",
+            "\t\t\tbuildPhases = (",
+            f"\t\t\t\t{phase_ids['widgets_sources']} /* Sources */,",
+            f"\t\t\t\t{phase_ids['widgets_frameworks']} /* Frameworks */,",
+            f"\t\t\t\t{phase_ids['widgets_resources']} /* Resources */,",
+            "\t\t\t);",
+            "\t\t\tbuildRules = (",
+            "\t\t\t);",
+            "\t\t\tdependencies = (",
+            "\t\t\t);",
+            f"\t\t\tname = {WIDGETS_NAME};",
+            f"\t\t\tproductName = {WIDGETS_NAME};",
+            f"\t\t\tproductReference = {groups['widgets_product']} /* {WIDGETS_PRODUCT_NAME} */;",
+            "\t\t\tproductType = \"com.apple.product-type.app-extension\";",
+            "\t\t};",
             "/* End PBXNativeTarget section */",
             "",
             "/* Begin PBXProject section */",
@@ -536,6 +645,7 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             "\t\t\t\tTargetAttributes = {",
             f"\t\t\t\t\t{app_target_id} = {{ CreatedOnToolsVersion = {XCODE_UPGRADE_VERSION}; }};",
             f"\t\t\t\t\t{tests_target_id} = {{ CreatedOnToolsVersion = {XCODE_UPGRADE_VERSION}; TestTargetID = {app_target_id}; }};",
+            f"\t\t\t\t\t{widgets_target_id} = {{ CreatedOnToolsVersion = {XCODE_UPGRADE_VERSION}; }};",
             "\t\t\t\t};",
             "\t\t\t};",
             f"\t\t\tbuildConfigurationList = {config_lists['project']} /* Build configuration list for PBXProject \"{PROJECT_NAME}\" */;",
@@ -552,6 +662,7 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             "\t\t\ttargets = (",
             f"\t\t\t\t{app_target_id} /* {PROJECT_NAME} */,",
             f"\t\t\t\t{tests_target_id} /* {TESTS_NAME} */,",
+            f"\t\t\t\t{widgets_target_id} /* {WIDGETS_NAME} */,",
             "\t\t\t);",
             "\t\t};",
             "/* End PBXProject section */",
@@ -560,11 +671,11 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
         ]
     )
 
-    for phase_id, comment in (
-        (phase_ids["app_resources"], "Resources"),
-        (phase_ids["tests_resources"], "Resources"),
+    for phase_id, target, comment in (
+        (phase_ids["app_resources"], "app", "Resources"),
+        (phase_ids["tests_resources"], "tests", "Resources"),
+        (phase_ids["widgets_resources"], "widgets", "Resources"),
     ):
-        target = "app" if phase_id == phase_ids["app_resources"] else "tests"
         lines.extend(
             [
                 f"\t\t{phase_id} /* {comment} */ = {{",
@@ -615,6 +726,7 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
     for phase_id, target, comment in (
         (phase_ids["app_sources"], "app", "Sources"),
         (phase_ids["tests_sources"], "tests", "Sources"),
+        (phase_ids["widgets_sources"], "widgets", "Sources"),
     ):
         lines.extend(
             [
@@ -643,6 +755,11 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             f"\t\t\ttarget = {app_target_id} /* {PROJECT_NAME} */;",
             f"\t\t\ttargetProxy = {proxy_id} /* PBXContainerItemProxy */;",
             "\t\t};",
+            f"\t\t{widgets_dependency_id} /* PBXTargetDependency */ = {{",
+            "\t\t\tisa = PBXTargetDependency;",
+            f"\t\t\ttarget = {widgets_target_id} /* {WIDGETS_NAME} */;",
+            f"\t\t\ttargetProxy = {widgets_proxy_id} /* PBXContainerItemProxy */;",
+            "\t\t};",
             "/* End PBXTargetDependency section */",
             "",
             "/* Begin PBXContainerItemProxy section */",
@@ -652,6 +769,13 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             "\t\t\tproxyType = 1;",
             f"\t\t\tremoteGlobalIDString = {app_target_id};",
             f"\t\t\tremoteInfo = {PROJECT_NAME};",
+            "\t\t};",
+            f"\t\t{widgets_proxy_id} /* PBXContainerItemProxy */ = {{",
+            "\t\t\tisa = PBXContainerItemProxy;",
+            f"\t\t\tcontainerPortal = {project_id} /* Project object */;",
+            "\t\t\tproxyType = 1;",
+            f"\t\t\tremoteGlobalIDString = {widgets_target_id};",
+            f"\t\t\tremoteInfo = {WIDGETS_NAME};",
             "\t\t};",
             "/* End PBXContainerItemProxy section */",
             "",
@@ -690,6 +814,18 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
         "PRODUCT_NAME": TESTS_NAME,
         "TARGETED_DEVICE_FAMILY": "1",
         "TEST_HOST": f"$(BUILT_PRODUCTS_DIR)/{APP_PRODUCT_NAME}/{PROJECT_NAME}",
+    }
+    widgets_common = {
+        "APP_DISPLAY_NAME": read_app_display_name(),
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_STYLE": "Automatic",
+        "GENERATE_INFOPLIST_FILE": "NO",
+        "INFOPLIST_FILE": f"{WIDGETS_NAME}/Info.plist",
+        "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
+        "PRODUCT_BUNDLE_IDENTIFIER": f"$({BUNDLE_ID_SETTING}).{WIDGETS_BUNDLE_SUFFIX}",
+        "PRODUCT_NAME": WIDGETS_NAME,
+        "SKIP_INSTALL": "YES",
+        "TARGETED_DEVICE_FAMILY": "1",
     }
 
     def render_config(
@@ -743,11 +879,23 @@ def render_pbxproj(project_root: Path) -> tuple[str, dict[str, str]]:
             },
             base_configuration=groups["signing_xcconfig"],
         )
+    for name in ("Debug", "Release"):
+        render_config(
+            config_ids["widgets"][name],
+            name,
+            {
+                **widgets_common,
+                "SWIFT_OPTIMIZATION_LEVEL": "-Onone" if name == "Debug" else "-O",
+                **project_common,
+            },
+            base_configuration=groups["signing_xcconfig"],
+        )
     lines.extend(["/* End XCBuildConfiguration section */", "", "/* Begin XCConfigurationList section */"])
-    for owner in ("project", "app", "tests"):
+    list_names = {"project": PROJECT_NAME, "app": PROJECT_NAME, "tests": TESTS_NAME, "widgets": WIDGETS_NAME}
+    for owner in ("project", "app", "tests", "widgets"):
         lines.extend(
             [
-                f"\t\t{config_lists[owner]} /* Build configuration list for {('PBXProject' if owner == 'project' else 'PBXNativeTarget')} \"{PROJECT_NAME if owner != 'tests' else TESTS_NAME}\" */ = {{",
+                f"\t\t{config_lists[owner]} /* Build configuration list for {('PBXProject' if owner == 'project' else 'PBXNativeTarget')} \"{list_names[owner]}\" */ = {{",
                 "\t\t\tisa = XCConfigurationList;",
                 "\t\t\tbuildConfigurations = (",
                 f"\t\t\t\t{config_ids[owner]['Debug']} /* Debug */,",
@@ -832,8 +980,12 @@ def main() -> None:
     ios_root = script_path.parent
     app_root = ios_root / PROJECT_NAME
     tests_root = ios_root / TESTS_NAME
-    if not app_root.is_dir() or not tests_root.is_dir():
-        raise SystemExit(f"{PROJECT_NAME} and {TESTS_NAME} source directories are required")
+    widgets_root = ios_root / WIDGETS_NAME
+    shared_sources_root = ios_root / SHARED_SOURCES_NAME
+    if not all(path.is_dir() for path in (app_root, tests_root, widgets_root, shared_sources_root)):
+        raise SystemExit(
+            f"{PROJECT_NAME}, {TESTS_NAME}, {WIDGETS_NAME} and {SHARED_SOURCES_NAME} source directories are required"
+        )
     if not (ios_root / SIGNING_XCCONFIG).is_file():
         raise SystemExit(f"{SIGNING_XCCONFIG} is required")
 
@@ -848,6 +1000,8 @@ def main() -> None:
     swift_files = sorted(
         [path.relative_to(ios_root).as_posix() for path in app_root.rglob("*.swift")]
         + [path.relative_to(ios_root).as_posix() for path in tests_root.rglob("*.swift")]
+        + [path.relative_to(ios_root).as_posix() for path in widgets_root.rglob("*.swift")]
+        + [path.relative_to(ios_root).as_posix() for path in shared_sources_root.rglob("*.swift")]
     )
     print(f"Generated {project_dir.relative_to(ios_root)}")
     print(f"Inventoried {len(swift_files)} Swift source files")

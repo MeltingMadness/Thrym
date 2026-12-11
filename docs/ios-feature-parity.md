@@ -34,6 +34,7 @@ Die Backup-Bestätigung hält die tatsächlich geprüften Bytes und den lokalen 
 
 ## Implementiert, noch gezielt abzunehmen
 
+- Pausentimer auf dem Sperrbildschirm als Live Activity (Widget-Extension `ThrymWidgets`, Details in [`features/pausentimer-sperrbildschirm.md`](features/pausentimer-sperrbildschirm.md)): Sperrbildschirm und Dynamic Island, Endsignal als lokale Mitteilung, Schalter in den Einstellungen. `RestTimerLockScreenTests` prüfen Start, Änderung, Ende, Übernahme nach Neustart und das Endsignal. Offen: Test auf einem physischen iPhone, Signal bei gesperrtem Gerät.
 - Verlauf mit Plan-/Datumsfilter; Editieren/Löschen und daraus folgende Bestleistungen sind bereits im Simulator bestätigt.
 - Sammelannahme sicherer Progressionsvorschläge, bearbeitete Annahme, Ablehnung und veraltete Vorschläge.
 - Eigene Übungen erstellen, ändern und archivieren; Editor bietet die wählbaren Muskelgruppen aus `MuscleGroupOrder` (Quadrizeps und Beinbizeps statt Beine) und bis zu drei sekundäre Muskelgruppen; einen Altwert „Beine“ einer bestehenden Übung behält er. Plan-/Meta-Plan-Reihenfolge, Supersets, Rotation und Überspringen sind bereits im Simulator bestätigt.

@@ -6,7 +6,7 @@ Stand der Verteilung: Seit 2026-12-07 gibt es in App Store Connect den App-Eintr
 
 Voraussetzung: In Xcode → Settings → Apple Accounts ist das Konto des bezahlten Teams angemeldet, und `iosApp/Local.xcconfig` setzt nur `DEVELOPMENT_TEAM` (kein `THRYM_BUNDLE_ID`).
 
-1. `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist` erhöhen. Jeder Upload braucht eine höhere Build-Nummer.
+1. `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist` **und** `iosApp/ThrymWidgets/Info.plist` erhöhen, auf denselben Wert. Jeder Upload braucht eine höhere Build-Nummer; App Store Connect lehnt einen Build ab, dessen Extension eine andere Version hat als die App (`RestTimerLockScreenTests` prüft das).
 2. Archivieren, mit `JAVA_HOME` auf JDK 17:
    `xcodebuild archive -project iosApp/ThrymIOS.xcodeproj -scheme ThrymIOS -configuration Release -destination 'generic/platform=iOS' -archivePath <pfad>/Thrym.xcarchive -allowProvisioningUpdates`
 3. Hochladen mit einer `ExportOptions.plist` mit `method` `app-store-connect`, `destination` `upload`, `teamID` und `signingStyle` `automatic`:
@@ -17,7 +17,8 @@ Voraussetzung: In Xcode → Settings → Apple Accounts ist das Konto des bezahl
 
 - Bundle-ID: `com.thrym.ios` (aus `iosApp/Config/Signing.xcconfig`, `THRYM_BUNDLE_ID`). In App Store Connect ist dafür ein **neuer App-Eintrag** nötig. Verfügbarkeit und Zuordnung zum späteren Team sind noch nicht bestätigt.
 - Mindestversion: iOS 17; native SwiftUI-App mit gemeinsamem Kotlin-Kern.
-- Version und Build: `CFBundleShortVersionString` und `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist`. Jeder Upload braucht eine höhere Build-Nummer als der vorige.
+- Version und Build: `CFBundleShortVersionString` und `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist` und gleichlautend in `iosApp/ThrymWidgets/Info.plist`. Jeder Upload braucht eine höhere Build-Nummer als der vorige.
+- Widget-Extension `ThrymWidgets` (Bundle-ID `com.thrym.ios.widgets`, aus `$(THRYM_BUNDLE_ID).widgets`) für den Pausentimer auf dem Sperrbildschirm. Mit automatischer Signierung und `-allowProvisioningUpdates` legt Xcode die App-ID und das Profil beim Archivieren selbst an.
 - Sprachen: Englisch und Deutsch.
 - Export-Compliance: `ITSAppUsesNonExemptEncryption` ist in `Info.plist` auf `false` gesetzt. Thrym nutzt keine eigene Verschlüsselung, nur die von iOS; App Store Connect fragt deshalb nicht bei jedem Build nach.
 - Privacy-Manifest (`iosApp/ThrymIOS/PrivacyInfo.xcprivacy`) beschreibt app-eigene UserDefaults für Einstellungen und Timer mit `CA92.1`.

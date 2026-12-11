@@ -119,6 +119,10 @@ final class IOSSettingsViewModel: ObservableObject {
         feature.updateKeepScreenOnDuringWorkout(enabled: enabled)
     }
 
+    func updateLockScreenRestTimerEnabled(_ enabled: Bool) {
+        feature.updateLockScreenRestTimerEnabled(enabled: enabled)
+    }
+
     func updateShareWeightHistoryAcrossContexts(_ enabled: Bool) {
         feature.updateShareWeightHistoryAcrossContexts(enabled: enabled)
     }
@@ -526,6 +530,7 @@ struct SettingsFormState {
     var reducedMotion: Bool
     var defaultWarmupFlag: Bool
     var keepScreenOnDuringWorkout: Bool
+    var lockScreenRestTimerEnabled: Bool
     var betaDiagnosticsOptIn: Bool
     var shareWeightHistoryAcrossContexts: Bool
     var autoRestTimerEnabled: Bool
@@ -561,6 +566,7 @@ struct SettingsFormState {
         reducedMotion: Bool,
         defaultWarmupFlag: Bool,
         keepScreenOnDuringWorkout: Bool,
+        lockScreenRestTimerEnabled: Bool,
         betaDiagnosticsOptIn: Bool,
         shareWeightHistoryAcrossContexts: Bool,
         autoRestTimerEnabled: Bool,
@@ -593,6 +599,7 @@ struct SettingsFormState {
         self.reducedMotion = reducedMotion
         self.defaultWarmupFlag = defaultWarmupFlag
         self.keepScreenOnDuringWorkout = keepScreenOnDuringWorkout
+        self.lockScreenRestTimerEnabled = lockScreenRestTimerEnabled
         self.betaDiagnosticsOptIn = betaDiagnosticsOptIn
         self.shareWeightHistoryAcrossContexts = shareWeightHistoryAcrossContexts
         self.autoRestTimerEnabled = autoRestTimerEnabled
@@ -626,6 +633,7 @@ struct SettingsFormState {
         reducedMotion: false,
         defaultWarmupFlag: false,
         keepScreenOnDuringWorkout: true,
+        lockScreenRestTimerEnabled: true,
         betaDiagnosticsOptIn: false,
         shareWeightHistoryAcrossContexts: false,
         autoRestTimerEnabled: false,
@@ -656,6 +664,7 @@ struct SettingsFormState {
         reducedMotion = sharedState.reducedMotion
         defaultWarmupFlag = sharedState.defaultWarmupFlag
         keepScreenOnDuringWorkout = sharedState.keepScreenOnDuringWorkout
+        lockScreenRestTimerEnabled = sharedState.lockScreenRestTimerEnabled
         betaDiagnosticsOptIn = sharedState.betaDiagnosticsOptIn
         shareWeightHistoryAcrossContexts = sharedState.shareWeightHistoryAcrossContexts
         autoRestTimerEnabled = sharedState.autoRestTimerEnabled
