@@ -60,7 +60,10 @@ struct RootView: View {
         // No rest stays on the lock screen without its workout, also after an app restart.
         .onChange(of: training.data.map { $0.activeSession?.id ?? 0 }, initial: true) { _, id in
             guard let id else { return }
-            IOSRestTimerLockScreen.shared.reconcile(activeSessionID: id == 0 ? nil : id)
+            IOSRestTimerLockScreen.shared.reconcile(
+                activeSessionID: id == 0 ? nil : id,
+                enabled: settings.state.lockScreenRestTimerEnabled
+            )
         }
         .onChange(of: settings.state.lockScreenRestTimerEnabled) { _, enabled in
             if !enabled, let id = training.data?.activeSession?.id {

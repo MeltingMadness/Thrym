@@ -243,8 +243,8 @@ struct IOSWorkoutScreen: View {
             .onChange(of: settings.state.deloadMode) { _, _ in reconcileRestTimerAfterTargetChange() }
             // Its rest watchers give the end-of-rest feedback only while this screen is there;
             // on other tabs the end notification shows instead.
-            .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true) }
-            .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false) }
+            .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true, part: .screen) }
+            .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false, part: .screen) }
             .onChange(of: activeSession?.id) { _, _ in
                 deletedSet = nil
                 undoToken = nil
@@ -576,6 +576,10 @@ struct IOSWorkoutScreen: View {
                 EmptyView()
             }
             .background { restCompletionWatchers }
+            // The cover hides the screen beneath, which reports itself gone: the cover counts
+            // as the workout screen, so its end of rest gives no banner on top of the haptics.
+            .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true, part: .pauseCover) }
+            .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false, part: .pauseCover) }
         }
         .onChange(of: Set(restTimers.keys)) { _, keys in
             // The shown rest ended: close instead of moving on to another exercise.

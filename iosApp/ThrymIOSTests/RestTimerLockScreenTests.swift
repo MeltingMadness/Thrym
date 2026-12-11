@@ -91,15 +91,46 @@ final class RestTimerLockScreenTests: XCTestCase {
         XCTAssertEqual(activities.updates.last?.state.key, "planned-2")
     }
 
-    func testFirstRequestAfterAnAppStartClearsWhatAnEarlierProcessLeft() {
-        // A new process: nothing scheduled in memory, maybe a notification from before.
-        lockScreen.reconcile(activeSessionID: nil)
-        XCTAssertEqual(notifications.replacements.count, 1)
-        XCTAssertEqual(notifications.pending.count, 0)
+    func testFirstSyncAfterAnAppStartReplacesWhatAnEarlierProcessLeft() {
+        notifications.pending = [leftOver(session: 7, key: "planned-1")]
 
+        // The rest was skipped before the restart: the first sync clears its signal.
+        lockScreen.sync(sessionID: 7, candidates: [], enabled: true)
+        XCTAssertEqual(notifications.replacements.count, 1)
+        XCTAssertTrue(notifications.pending.isEmpty)
+    }
+
+    /// Cold start without a Live Activity to adopt (switched off, swiped away, failed to start):
+    /// the app opens on another tab and the workout does not sync, yet the rest must sound.
+    func testColdStartWithoutActivityKeepsTheEndSignalOfTheRunningWorkout() {
+        activities.activitiesEnabled = false
+        notifications.pending = [leftOver(session: 7, key: "planned-1"), leftOver(session: 3, key: "planned-2")]
+
+        lockScreen.reconcile(activeSessionID: 7)
+
+        XCTAssertEqual(notifications.pending.map(\.sessionID), [7])
+        XCTAssertTrue(notifications.replacements.isEmpty)
+    }
+
+    func testColdStartRemovesTheEndSignalsWhenTheWorkoutEndedOrTheSettingIsOff() {
+        notifications.pending = [leftOver(session: 7, key: "planned-1")]
+        lockScreen.reconcile(activeSessionID: 7, enabled: false)
+        XCTAssertTrue(notifications.pending.isEmpty)
+
+        notifications.pending = [leftOver(session: 7, key: "planned-1")]
         let restarted = IOSRestTimerLockScreen(activities: activities, notifications: notifications) { [unowned self] in now }
-        restarted.sync(sessionID: 7, candidates: [], enabled: false)
-        XCTAssertEqual(notifications.replacements.count, 2)
+        restarted.reconcile(activeSessionID: nil)
+        XCTAssertTrue(notifications.pending.isEmpty)
+    }
+
+    func testEndSignalsOfAnEndedWorkoutGoWhenTheNextOneIsKnown() {
+        lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: true)
+        lockScreen.reconcile(activeSessionID: 9)
+
+        XCTAssertTrue(notifications.pending.isEmpty)
+        // The next sync schedules from scratch again.
+        lockScreen.sync(sessionID: 9, candidates: [countdown()], enabled: true)
+        XCTAssertEqual(notifications.pending.map(\.sessionID), [9])
     }
 
     func testActivitySwipedAwayDoesNotComeBackButTheNextRestStartsANewOne() {
@@ -119,12 +150,39 @@ final class RestTimerLockScreenTests: XCTestCase {
     }
 
     func testEndNotificationIsSilentOnlyWhileTheWorkoutScreenIsVisible() {
-        let end = IOSRestTimerLockScreen.endNotificationIdentifier(key: "planned-1")
+        let end = IOSRestTimerLockScreen.endNotificationIdentifier(sessionID: 7, key: "planned-1")
+        XCTAssertTrue(IOSRestTimerLockScreen.isEndNotification(end))
+        XCTAssertTrue(IOSRestTimerLockScreen.isEndNotification(end, ofSession: 7))
+        XCTAssertFalse(IOSRestTimerLockScreen.isEndNotification(end, ofSession: 71))
         XCTAssertEqual(RestTimerNotificationDelegate.presentationOptions(identifier: end, workoutScreenVisible: true), [])
         XCTAssertFalse(RestTimerNotificationDelegate.presentationOptions(identifier: end, workoutScreenVisible: false).isEmpty)
         XCTAssertFalse(RestTimerNotificationDelegate.presentationOptions(identifier: "reminder", workoutScreenVisible: true).isEmpty)
         XCTAssertTrue(IOSRestTimerLockScreen.isEndNotification("thrym.restTimer.end"))
         XCTAssertFalse(IOSRestTimerLockScreen.isEndNotification("thrym.restTimer.endless"))
+    }
+
+    /// Presenting the full-screen pause makes the workout screen beneath report `onDisappear`;
+    /// the cover counts as the workout screen, so no banner on top of the haptics.
+    func testFullScreenPauseCountsAsTheVisibleWorkoutScreen() {
+        let delegate = RestTimerNotificationDelegate()
+        delegate.setWorkoutScreenVisible(true, part: .screen)
+        XCTAssertTrue(delegate.isWorkoutScreenVisible)
+
+        // The cover appears, the screen beneath disappears (in either order).
+        delegate.setWorkoutScreenVisible(true, part: .pauseCover)
+        delegate.setWorkoutScreenVisible(false, part: .screen)
+        XCTAssertTrue(delegate.isWorkoutScreenVisible)
+
+        // Back from the cover, then to another tab.
+        delegate.setWorkoutScreenVisible(true, part: .screen)
+        delegate.setWorkoutScreenVisible(false, part: .pauseCover)
+        XCTAssertTrue(delegate.isWorkoutScreenVisible)
+        delegate.setWorkoutScreenVisible(false, part: .screen)
+        XCTAssertFalse(delegate.isWorkoutScreenVisible)
+    }
+
+    private func leftOver(session: Int64, key: String) -> RestTimerEndSignal {
+        RestTimerEndSignal(sessionID: session, key: key, date: start.addingTimeInterval(90), title: "Pause vorbei", body: "")
     }
 
     func testSkippingEndsTheActivityImmediatelyAndCancelsTheSignal() {
@@ -335,10 +393,17 @@ private final class FakeActivities: RestTimerActivityControlling {
 private final class FakeNotifications: RestTimerEndNotifying {
     private(set) var authorizationRequests = 0
     private(set) var replacements: [[RestTimerEndSignal]] = []
-    /// What is pending after the last request.
-    var pending: [RestTimerEndSignal] { replacements.last ?? [] }
+    /// What is pending in the notification center, also from an earlier process.
+    var pending: [RestTimerEndSignal] = []
 
     func requestAuthorizationIfNeeded() { authorizationRequests += 1 }
 
-    func replacePending(with signals: [RestTimerEndSignal]) { replacements.append(signals) }
+    func replacePending(with signals: [RestTimerEndSignal]) {
+        replacements.append(signals)
+        pending = signals
+    }
+
+    func removePending(keepingSession sessionID: Int64?) {
+        pending = pending.filter { $0.sessionID == sessionID }
+    }
 }
