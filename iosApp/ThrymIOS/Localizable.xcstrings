@@ -42471,37 +42471,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Métrica"
+            "value": "Métrico"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mesure"
+            "value": "Métrique"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "指標"
+            "value": "メートル法"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Métrica"
+            "value": "Métrico"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Метрика"
+            "value": "Метрическая"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "指标"
+            "value": "公制"
           }
         }
       }
@@ -47009,37 +47009,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avisos"
+            "value": "Notas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remarques"
+            "value": "Notes"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "注意事項"
+            "value": "メモ"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avisos"
+            "value": "Notas"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Примечания"
+            "value": "Заметки"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "提示"
+            "value": "备注"
           }
         }
       }
@@ -62949,7 +62949,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ignorer"
+            "value": "Abandonner"
           }
         },
         "ja": {
@@ -62967,7 +62967,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отклонить"
+            "value": "Отменить"
           }
         },
         "zh-Hans": {
@@ -67235,25 +67235,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hora"
+            "value": "Duración"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heure"
+            "value": "Durée"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "時刻"
+            "value": "時間"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Horário"
+            "value": "Duração"
           }
         },
         "ru": {
@@ -69555,37 +69555,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Espalda"
+            "value": "Atrás"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dos"
+            "value": "Retour"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "背中"
+            "value": "戻る"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Costas"
+            "value": "Voltar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спина"
+            "value": "Назад"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "背"
+            "value": "返回"
           }
         }
       }
@@ -69631,13 +69631,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Краткое описание"
+            "value": "Сводка"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "简述"
+            "value": "汇总"
           }
         }
       }

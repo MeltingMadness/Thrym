@@ -23,7 +23,7 @@
     <string name="workout_glass_pause_close">Retour à la séance</string>
     <string name="workout_glass_pause_minus_cd">Raccourcir le repos de 15 secondes</string>
     <string name="workout_glass_pause_plus_cd">Prolonger le repos de 30 secondes</string>
-    <string name="workout_glass_pause_next">Au programme</string>
+    <string name="workout_glass_pause_next">Ensuite</string>
     <string name="workout_glass_pause_next_set">%1$s · Série %2$d</string>
     <string name="workout_glass_pause_of_total">sur %1$s</string>
     <string name="workout_glass_pause_skip">Passer le repos</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_language_tag">es</string>
-    <string name="nav_back">Espalda</string>
+    <string name="nav_back">Atrás</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_plans">Planes</string>
     <string name="nav_history">Historial</string>

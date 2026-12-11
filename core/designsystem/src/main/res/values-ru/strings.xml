@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_language_tag">ru</string>
-    <string name="nav_back">Спина</string>
+    <string name="nav_back">Назад</string>
     <string name="nav_home">Главная</string>
     <string name="nav_plans">Планы</string>
     <string name="nav_history">История</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_language_tag">pt</string>
-    <string name="nav_back">Costas</string>
+    <string name="nav_back">Voltar</string>
     <string name="nav_home">Início</string>
     <string name="nav_plans">Planos</string>
     <string name="nav_history">Histórico</string>

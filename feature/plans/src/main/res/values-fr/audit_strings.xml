@@ -5,11 +5,11 @@
     <string name="plan_editor_target_weight_error">Saisis une charge valide (0 ou plus).</string>
     <string name="plan_editor_discard_title">Abandonner les modifications ?</string>
     <string name="plan_editor_discard_text">Tes modifications seront perdues si tu quittes l\'éditeur.</string>
-    <string name="plan_editor_discard_confirm">Ignorer</string>
+    <string name="plan_editor_discard_confirm">Abandonner</string>
     <string name="plan_editor_discard_cancel">Continuer à modifier</string>
     <string name="meta_plan_editor_discard_title">Abandonner les modifications ?</string>
     <string name="meta_plan_editor_discard_text">Tes modifications seront perdues si tu quittes l\'éditeur.</string>
-    <string name="meta_plan_editor_discard_confirm">Ignorer</string>
+    <string name="meta_plan_editor_discard_confirm">Abandonner</string>
     <string name="meta_plan_editor_discard_cancel">Continuer à modifier</string>
     <string name="meta_plans_last_done_today">Dernière fois : aujourd\'hui</string>
     <string name="meta_plans_last_done_yesterday">Dernière fois : hier</string>

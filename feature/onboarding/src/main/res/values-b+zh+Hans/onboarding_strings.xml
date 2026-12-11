@@ -2,7 +2,7 @@
 <resources>
     <string name="onboarding_skip">跳过</string>
     <string name="onboarding_next">继续</string>
-    <string name="onboarding_back">背</string>
+    <string name="onboarding_back">返回</string>
     <string name="onboarding_progress">第 %1$d 步，共 %2$d 步</string>
     <string name="onboarding_welcome_title">欢迎使用 %1$s</string>
     <string name="onboarding_welcome_subtitle">你的力量训练日志。</string>

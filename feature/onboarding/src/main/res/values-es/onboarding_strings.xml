@@ -2,7 +2,7 @@
 <resources>
     <string name="onboarding_skip">Omitir</string>
     <string name="onboarding_next">Continuar</string>
-    <string name="onboarding_back">Espalda</string>
+    <string name="onboarding_back">Atrás</string>
     <string name="onboarding_progress">Paso %1$d de %2$d</string>
     <string name="onboarding_welcome_title">Te damos la bienvenida a %1$s</string>
     <string name="onboarding_welcome_subtitle">Tu registro de entrenamiento de fuerza.</string>

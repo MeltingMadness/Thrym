@@ -23,7 +23,7 @@
     <string name="workout_glass_pause_close">トレーニングに戻る</string>
     <string name="workout_glass_pause_minus_cd">休憩を 15 秒短くする</string>
     <string name="workout_glass_pause_plus_cd">休憩を 30 秒延ばす</string>
-    <string name="workout_glass_pause_next">今日の予定</string>
+    <string name="workout_glass_pause_next">次</string>
     <string name="workout_glass_pause_next_set">%1$s · セット %2$d</string>
     <string name="workout_glass_pause_of_total">/ %1$s</string>
     <string name="workout_glass_pause_skip">休憩をスキップ</string>
