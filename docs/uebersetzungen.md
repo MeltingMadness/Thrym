@@ -14,18 +14,18 @@ Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch und Japanisch sind m
 
 ## Sprachcodes
 
-| Sprache | Android `res/` | iOS-Katalog | Android `localeConfig` | F-Droid/Play |
-|---|---|---|---|---|
-| Englisch | `values/` | `en` | `en` | `en-US` |
-| Deutsch | `values-de/` | `de` | `de` | `de-DE` |
-| Französisch | `values-fr/` | `fr` | `fr` | `fr-FR` |
-| Spanisch | `values-es/` | `es` | `es` | `es-ES` |
-| Portugiesisch (Brasilien) | `values-pt/` | `pt` | `pt` | `pt-BR` |
-| Russisch | `values-ru/` | `ru` | `ru` | `ru-RU` |
-| Chinesisch (vereinfacht) | `values-b+zh+Hans/` | `zh-Hans` | `zh-Hans` | `zh-CN` |
-| Japanisch | `values-ja/` | `ja` | `ja` | `ja-JP` |
+| Sprache | Android `res/` | iOS-Katalog | Android `localeConfig` | F-Droid/Play | App Store |
+|---|---|---|---|---|---|
+| Englisch | `values/` | `en` | `en` | `en-US` | `en-US` |
+| Deutsch | `values-de/` | `de` | `de` | `de-DE` | `de-DE` |
+| Französisch | `values-fr/` | `fr` | `fr` | `fr-FR` | `fr-FR` |
+| Spanisch | `values-es/` | `es` | `es` | `es-ES` | `es-ES` |
+| Portugiesisch (Brasilien) | `values-pt/` | `pt` | `pt` | `pt-BR` | `pt-BR` |
+| Russisch | `values-ru/` | `ru` | `ru` | `ru-RU` | `ru` |
+| Chinesisch (vereinfacht) | `values-b+zh+Hans/` | `zh-Hans` | `zh-Hans` | `zh-CN` | `zh-Hans` |
+| Japanisch | `values-ja/` | `ja` | `ja` | `ja-JP` | `ja` |
 
-Portugiesisch steht ohne Region in `values-pt/` bzw. `pt`, damit auch Geräte in Portugal die Übersetzung bekommen; der Text ist brasilianisches Portugiesisch. Traditionelles Chinesisch (Taiwan, Hongkong) fällt auf Englisch zurück. `ui_language_tag` in `core/designsystem/src/main/res/values*/strings.xml` ist in jeder Sprache deren Code (`fr`, `es`, `pt`, `ru`, `zh`, `ja`); daraus bildet Android das Locale für Datumsnamen.
+Die Spalten F-Droid/Play und App Store sind die Ordnernamen unter `fastlane/metadata/android/` bzw. `fastlane/metadata/ios/`; App Store Connect nennt Russisch, Chinesisch und Japanisch ohne Region. Portugiesisch steht ohne Region in `values-pt/` bzw. `pt`, damit auch Geräte in Portugal die Übersetzung bekommen; der Text ist brasilianisches Portugiesisch. Traditionelles Chinesisch (Taiwan, Hongkong) fällt auf Englisch zurück. `ui_language_tag` in `core/designsystem/src/main/res/values*/strings.xml` ist in jeder Sprache deren Code (`fr`, `es`, `pt`, `ru`, `zh`, `ja`); daraus bildet Android das Locale für Datumsnamen.
 
 ## Pluralformen
 
@@ -84,5 +84,5 @@ Eigennamen bleiben, wie sie sind, oder folgen der üblichen Schreibung: Thrym (r
 2. `app/src/main/res/xml/locales_config.xml`, `localeFilters` in `app/build.gradle.kts` und `BuiltInExerciseNames.shippedLanguages` um die Sprache ergänzen; `BuiltInExerciseNamesTest` prüft, dass Liste und `locales_config.xml` übereinstimmen.
 3. iOS: Lokalisierung in `Localizable.xcstrings` und `Exercises.xcstrings`, Sprache in `CFBundleLocalizations` (`iosApp/ThrymIOS/Info.plist` und `iosApp/project.yml`) und `KNOWN_REGIONS` in `iosApp/generate_project.py`, danach den Generator laufen lassen. `LocalizationTests` und `StringCatalogTests` listen die Sprachen.
 4. `TRANSLATIONS` in `.github/scripts/check-translations.py` mit Ordner und Pluralkategorien ergänzen.
-5. Store-Texte unter `fastlane/metadata/android/<code>/`, diese Seite (Sprachcodes, Glossar) und den CHANGELOG nachziehen.
+5. Store-Texte unter `fastlane/metadata/android/<code>/` und `fastlane/metadata/ios/<code>/`, die Bildtexte in `tools/store-screenshots/captions.json`, die Website (`site/i18n/<lang>.json`, Sprachliste in `site/build.py`), diese Seite (Sprachcodes, Glossar) und den CHANGELOG nachziehen. Die Codes der Store-Ordner stehen in [`store/README.md`](store/README.md#dateien).
 6. Die Namen der eingebauten Übungen müssen innerhalb der Sprache eindeutig sein; `StringCatalogTests` prüft das für iOS.

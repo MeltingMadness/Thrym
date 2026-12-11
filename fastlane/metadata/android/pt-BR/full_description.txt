@@ -1,38 +1,39 @@
-Thrym é um registro de treino de força que funciona totalmente offline. Planeje seu treino, registre suas séries rapidamente na academia e acompanhe sua evolução ao longo do tempo. Seus dados ficam no seu aparelho: sem conta, sem anúncios, sem rastreamento, e o app não pede acesso à internet.
+O Thrym é um diário de treino de força para quem levanta peso. Planeje seus treinos, registre suas séries em segundos e veja sua força crescer. Tudo funciona offline, direto no seu celular.
 
-<b>Treinos</b>
-• Inicie um treino a partir de um plano, de um metaplano ou como treino livre
-• As séries vêm preenchidas com peso e repetições: você só confirma ou ajusta
-• Detalhes opcionais por série: RPE ou RIR, tipo de série (aquecimento, drop, falha), intenção e calculadora de anilhas
-• Timer de descanso, supersets e adicionar vários exercícios de uma vez
-• Novos recordes pessoais são detectados enquanto você treina
-• Encerre antes com séries em aberto e receba um resumo do que você realmente fez
+<b>Grátis, open source, seu</b>
+• Grátis, e vai continuar grátis para sempre. Sem assinatura, sem compras no app.
+• Open source sob a Licença Apache 2.0. O código é público no GitHub.
+• Seus dados pertencem só a você. Eles ficam no seu aparelho: sem conta, sem servidor.
+• Sem rastreamento, sem anúncios, sem análises. O Thrym nem pede acesso à internet.
 
-<b>Planos e metaplanos</b>
-• Planos com séries, repetições e peso alvo, ou uma meta para cada série
-• Metaplanos alternam vários planos (por exemplo Push, Pull, Legs) e sugerem o próximo; você pode pular uma sugestão
-• Um esquema de progressão por exercício: linear, dupla progressão, total de repetições ou RPE/RIR
+<b>Registre em segundos</b>
+• Comece um treino a partir de um plano, de um metaplano em rodízio ou como treino livre
+• Peso e repetições vêm da última vez; você só confirma
+• Timer de descanso na tela de bloqueio, com −15 s, +30 s e “Pular”
+• Supersets, séries de aquecimento, RPE ou RIR e calculadora de anilhas
+• Novos recordes aparecem enquanto você treina
 
-<b>Coach de progressão</b>
-• Depois do treino, o coach sugere novas metas e mostra o motivo de cada sugestão
-• Seu plano só muda depois que você confirma: aceite, edite ou descarte cada sugestão
-• Uma meta não atingida é repetida; falhas repetidas levam a uma sugestão de back-off
+<b>Treine com um plano</b>
+• Planos com metas por exercício ou por série e descanso por exercício
+• Metaplanos alternam entre dias como Push, Pull, Pernas e sugerem o próximo
+• Um esquema de progressão por exercício: linear, dupla progressão, total de repetições ou RPE
 
-<b>Recuperação e volume</b>
-• Check-in diário opcional de sono, energia, estresse e dor muscular
-• Dicas de prontidão e de deload com base nos seus treinos recentes
-• Modo deload com metade das séries ou 15 % menos peso
-• Volume semanal por grupo muscular com faixas MEV/MAV e tendência de 8 semanas
+<b>Um coach que se explica</b>
+• Depois de cada treino, o coach de progressão sugere novas metas e diz por quê
+• Seu plano só muda quando você confirma, a menos que os aumentos sejam aplicados automaticamente
+• Uma meta não alcançada é repetida; várias falhas levam a um back-off
 
-<b>Histórico e estatísticas</b>
-• Todos os treinos com busca e filtros por período e plano
-• Corrija ou exclua séries depois e adicione uma nota ao treino
-• Biblioteca de exercícios com busca, filtro muscular, exercícios próprios e arquivamento
-• Por exercício: recordes pessoais, 1RM estimado (e1RM) e gráfico de evolução
+<b>Veja sua evolução</b>
+• Meta semanal, tendência de treino e volume por grupo muscular
+• Volume móvel dos últimos 30 dias até o total
+• Por exercício: recordes, 1RM estimado e gráfico de evolução
+• Histórico completo com busca e filtros; corrija séries depois
+• Check-in diário opcional com prontidão e dicas de deload
 
-<b>Ajustes e dados</b>
-• kg ou lb, primeiro dia da semana, vários estilos e paletas de cores, tema claro, escuro ou do sistema e cores dinâmicas
-• Anilhas e peso da barra para a calculadora, timer de descanso e lembretes de treino
-• Exporte e importe backups como arquivo local, com lembrete opcional; um backup interno de segurança é criado antes de cada importação
+<b>Do seu jeito</b>
+• kg ou lb, claro ou escuro, dois estilos visuais e sete esquemas de cores
+• Mais de 80 exercícios prontos, além dos seus
+• Importe treinos do Liftin, Alpha Progression e Boostcamp
+• Exporte e importe backups como arquivo quando quiser
 
-Thrym está disponível em português, inglês, alemão, francês, espanhol, russo, chinês e japonês. Uma versão nativa para iOS é gerada a partir do mesmo código-fonte, publicado sob a licença Apache 2.0.
+O Thrym está disponível em inglês, alemão, francês, espanhol, português, russo, chinês e japonês.

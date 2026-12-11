@@ -1,0 +1,15 @@
+{
+  "operator": "Martin Zimmermann (m4zworks)",
+  "email": "support@m4zworks.de",
+  "imprint_url": "https://m4zworks.de/impressum.html",
+  "supervisory_authority": {
+    "name": "Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (LDI NRW)",
+    "url": "https://www.ldi.nrw.de/"
+  },
+  "stores": {
+    "app_store": "",
+    "google_play": "",
+    "f_droid": "",
+    "testflight": ""
+  }
+}

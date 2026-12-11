@@ -1,0 +1,162 @@
+{
+  "label": "English",
+  "nav": {
+    "privacy": "Privacy",
+    "support": "Support",
+    "source": "Source code"
+  },
+  "home": {
+    "title": "Thrym – strength training log",
+    "description": "Free, open-source strength training log for Android and iOS. Offline, no account, no ads, no tracking.",
+    "tagline": "Your strength training log. Free, open source and offline.",
+    "lead": "Plan your training, log your sets in seconds and watch your strength grow. Thrym runs entirely on your phone, for Android and iOS.",
+    "pillars": [
+      [
+        "Free forever",
+        "No ads, no subscription, no in-app purchases. Thrym is free and will stay free."
+      ],
+      [
+        "Open source",
+        "The code is public on GitHub under the Apache License 2.0. Anyone can check what the app does."
+      ],
+      [
+        "Your data is yours",
+        "Everything stays on your device. There is no account and no server."
+      ],
+      [
+        "No tracking",
+        "No analytics, no ads, no third-party trackers. Thrym works without an internet connection."
+      ]
+    ],
+    "features_title": "What Thrym does",
+    "features": [
+      "Log sets in seconds: weight and reps are prefilled from last time",
+      "Plans and rotating meta-plans such as Push, Pull, Legs",
+      "A progression coach that suggests new targets and explains why",
+      "Rest timer on your lock screen",
+      "Records, estimated one-rep max, volume per muscle group and trends",
+      "Import from Liftin, Alpha Progression and Boostcamp, backups as a file"
+    ],
+    "get_title": "Get Thrym",
+    "get_text": "Thrym is in beta on Android and iOS. Store links will appear here at launch.",
+    "requirements": "Android 8.0 or later · iPhone with iOS 17 or later",
+    "languages": "Available in English, German, French, Spanish, Portuguese, Russian, Chinese and Japanese."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "updated": "Last updated: 11 December 2026",
+    "summary": "Short version: Thrym does not collect any data. Everything you enter stays on your device.",
+    "sections": [
+      [
+        "Controller",
+        [
+          "The controller responsible for data processing under the General Data Protection Regulation (GDPR) is {operator}, reachable by email at {email}. The full postal address is in the {imprint}."
+        ]
+      ],
+      [
+        "Data in the app",
+        [
+          "Thrym stores your workouts, plans, exercises, check-ins and settings only on your device, in the app’s private storage. This data is not sent to us or to anyone else.",
+          "There is no account, no server, no analytics, no advertising and no tracking. Thrym contains no third-party code that collects data."
+        ]
+      ],
+      [
+        "Internet access",
+        [
+          "The Android app has no permission to access the internet. The iOS app does not connect to the internet. Links, such as the one to the source code, open in your browser."
+        ]
+      ],
+      [
+        "Backups and imports",
+        [
+          "You can export a backup as a file and import backups or exports from other apps. You decide where these files go. If you save a file to a cloud service or share it, that service’s privacy policy applies.",
+          "On iOS, the app’s data is part of your regular device backup (iCloud or computer) if you have one turned on, like any other app’s data. On Android, the system backup is turned off for Thrym."
+        ]
+      ],
+      [
+        "Error reports",
+        [
+          "When you ask for it, Thrym creates an error report with the app version, the current screen, the error details, the device model and the system version. It leaves your device only if you share it yourself."
+        ]
+      ],
+      [
+        "Notifications",
+        [
+          "Reminders and the rest timer use local notifications that your device creates itself. No push service is involved."
+        ]
+      ],
+      [
+        "App stores",
+        [
+          "Apple, Google and F-Droid run their stores under their own privacy policies. If you have allowed your device to share diagnostics with app developers, Apple or Google may give us anonymous, aggregated crash statistics. They do not identify you."
+        ]
+      ],
+      [
+        "Deleting your data",
+        [
+          "You can reset your data in the app’s settings or uninstall the app. Because we hold no data about you, there is nothing to request or delete on our side."
+        ]
+      ],
+      [
+        "This website",
+        [
+          "This website is hosted on GitHub Pages, a service of GitHub, Inc. in the USA. When you visit, GitHub processes technical data such as your IP address to deliver and secure the pages and stores it in server logs. This data may be transferred to the USA; see the GitHub Privacy Statement. The legal basis is the legitimate interest in providing the website securely and reliably (Art. 6(1)(f) GDPR). The website itself uses no cookies, no analytics and no external resources."
+        ]
+      ],
+      [
+        "Your rights",
+        [
+          "Under the GDPR you have the right of access, rectification, erasure, restriction of processing, data portability and objection. You can also lodge a complaint with a data protection supervisory authority, for example the authority responsible in North Rhine-Westphalia, Germany: {authority}."
+        ]
+      ],
+      [
+        "Changes",
+        [
+          "If this policy changes, the new version will appear on this page with a new date."
+        ]
+      ]
+    ],
+    "contact_h": "Contact",
+    "contact_email": "Questions about privacy: {email}",
+    "contact_github": "Questions about privacy: please open an issue on GitHub.",
+    "imprint_link": "legal notice"
+  },
+  "support": {
+    "title": "Support",
+    "lead": "Something not working, or an idea for Thrym? Here is how to get help.",
+    "report_h": "Report a problem or suggest an idea",
+    "report": "Describe what you did, what you expected and what happened instead. A screenshot helps.",
+    "report_link": "Open an issue on GitHub",
+    "email": "You can also write to {email}.",
+    "faq_h": "Frequently asked questions",
+    "faq": [
+      [
+        "Is Thrym really free?",
+        "Yes. There are no ads, no subscription and no in-app purchases, and that will stay so. Thrym is open source."
+      ],
+      [
+        "Where is my data stored?",
+        "Only on your device. Thrym has no account and no server."
+      ],
+      [
+        "How do I move to a new phone?",
+        "In Settings, choose “Export backup” and save the file somewhere you can reach from the new phone. Install Thrym there and choose “Import backup”. Settings such as units and theme are not part of the backup."
+      ],
+      [
+        "Can I bring my workouts from another app?",
+        "Yes, from Liftin, Alpha Progression and Boostcamp. Export your data there, then choose “Import from another app” in Thrym’s settings. Thrym shows a preview before anything is saved."
+      ],
+      [
+        "How do I delete all my data?",
+        "Reset your data in Settings, or uninstall the app."
+      ],
+      [
+        "Can I help?",
+        "Yes. Bug reports, translations and code are welcome. See the contributing guide on GitHub."
+      ]
+    ],
+    "security": "Found a security issue? Please report it privately via “Report a vulnerability” in the Security tab on GitHub."
+  },
+  "imprint": "Legal notice",
+  "footer": "Thrym is open source under the Apache License 2.0. The name Thrym and the logo are not covered by the license."
+}

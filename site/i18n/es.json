@@ -1,0 +1,162 @@
+{
+  "label": "Español",
+  "nav": {
+    "privacy": "Privacidad",
+    "support": "Ayuda",
+    "source": "Código fuente"
+  },
+  "home": {
+    "title": "Thrym – diario de entrenamiento de fuerza",
+    "description": "Diario de entrenamiento de fuerza gratis y open source para Android e iOS. Sin conexión, sin cuenta, sin anuncios, sin rastreo.",
+    "tagline": "Tu diario de entrenamiento de fuerza. Gratis, open source y sin conexión.",
+    "lead": "Planifica tus entrenamientos, registra tus series en segundos y mira cómo creces en fuerza. Thrym funciona por completo en tu móvil, en Android e iOS.",
+    "pillars": [
+      [
+        "Gratis para siempre",
+        "Sin anuncios, sin suscripción, sin compras dentro de la app. Thrym es gratis y lo seguirá siendo."
+      ],
+      [
+        "Open source",
+        "El código es público en GitHub con licencia Apache 2.0. Cualquiera puede comprobar qué hace la app."
+      ],
+      [
+        "Tus datos son tuyos",
+        "Todo se queda en tu dispositivo. No hay cuenta ni servidor."
+      ],
+      [
+        "Sin rastreo",
+        "Sin analíticas, sin anuncios, sin rastreadores de terceros. Thrym funciona sin conexión a Internet."
+      ]
+    ],
+    "features_title": "Qué hace Thrym",
+    "features": [
+      "Registra series en segundos: peso y repeticiones vienen de la última vez",
+      "Planes y metaplanes rotativos, como Push, Pull, Piernas",
+      "Un coach de progresión que sugiere nuevos objetivos y explica por qué",
+      "Temporizador de descanso en la pantalla de bloqueo",
+      "Récords, 1RM estimado, volumen por grupo muscular y tendencias",
+      "Importación desde Liftin, Alpha Progression y Boostcamp, copias de seguridad como archivo"
+    ],
+    "get_title": "Consigue Thrym",
+    "get_text": "Thrym está en beta en Android e iOS. Los enlaces a las tiendas aparecerán aquí en el lanzamiento.",
+    "requirements": "Android 8.0 o posterior · iPhone con iOS 17 o posterior",
+    "languages": "Disponible en inglés, alemán, francés, español, portugués, ruso, chino y japonés."
+  },
+  "privacy": {
+    "title": "Política de privacidad",
+    "updated": "Última actualización: 11 de diciembre de 2026",
+    "summary": "En resumen: Thrym no recopila ningún dato. Todo lo que introduces se queda en tu dispositivo.",
+    "sections": [
+      [
+        "Responsable del tratamiento",
+        [
+          "El responsable del tratamiento de datos según el Reglamento General de Protección de Datos (RGPD) es {operator}, con quien puedes contactar por correo electrónico en {email}. La dirección postal completa figura en el {imprint}."
+        ]
+      ],
+      [
+        "Datos en la app",
+        [
+          "Thrym guarda tus entrenamientos, planes, ejercicios, check-ins y ajustes solo en tu dispositivo, en el almacenamiento privado de la app. Estos datos no se envían ni a nosotros ni a nadie más.",
+          "No hay cuenta, ni servidor, ni analíticas, ni publicidad, ni rastreo. Thrym no contiene código de terceros que recopile datos."
+        ]
+      ],
+      [
+        "Acceso a Internet",
+        [
+          "La app de Android no tiene permiso para acceder a Internet. La app de iOS no se conecta a Internet. Los enlaces, por ejemplo al código fuente, se abren en tu navegador."
+        ]
+      ],
+      [
+        "Copias de seguridad e importaciones",
+        [
+          "Puedes exportar una copia de seguridad como archivo e importar copias o exportaciones de otras apps. Tú decides adónde van esos archivos. Si guardas un archivo en un servicio en la nube o lo compartes, se aplica la política de privacidad de ese servicio.",
+          "En iOS, los datos de la app forman parte de tu copia de seguridad habitual del dispositivo (iCloud u ordenador) si la tienes activada, como los de cualquier otra app. En Android, la copia de seguridad del sistema está desactivada para Thrym."
+        ]
+      ],
+      [
+        "Informes de errores",
+        [
+          "Si lo pides, Thrym crea un informe de errores con la versión de la app, la pantalla actual, los detalles del error, el modelo del dispositivo y la versión del sistema. Solo sale de tu dispositivo si lo compartes tú."
+        ]
+      ],
+      [
+        "Notificaciones",
+        [
+          "Los recordatorios y el temporizador de descanso son notificaciones locales que crea tu propio dispositivo. No interviene ningún servicio push."
+        ]
+      ],
+      [
+        "Tiendas de apps",
+        [
+          "Apple, Google y F-Droid gestionan sus tiendas según sus propias políticas de privacidad. Si has permitido que tu dispositivo comparta diagnósticos con los desarrolladores, Apple o Google pueden darnos estadísticas de fallos anónimas y agregadas. No permiten identificarte."
+        ]
+      ],
+      [
+        "Borrar tus datos",
+        [
+          "Puedes restablecer tus datos en los ajustes de la app o desinstalarla. Como no tenemos datos sobre ti, no hay nada que solicitar ni borrar por nuestra parte."
+        ]
+      ],
+      [
+        "Este sitio web",
+        [
+          "Este sitio está alojado en GitHub Pages, un servicio de GitHub, Inc., en Estados Unidos. Cuando lo visitas, GitHub procesa datos técnicos como tu dirección IP para entregar y proteger las páginas, y los guarda en registros del servidor. Estos datos pueden transferirse a Estados Unidos; consulta la GitHub Privacy Statement. La base jurídica es el interés legítimo en ofrecer el sitio de forma segura y fiable (art. 6, apdo. 1, letra f, del RGPD). El sitio en sí no usa cookies, ni analíticas, ni recursos externos."
+        ]
+      ],
+      [
+        "Tus derechos",
+        [
+          "Según el RGPD, tienes derecho de acceso, rectificación, supresión, limitación del tratamiento, portabilidad de los datos y oposición. También puedes presentar una reclamación ante una autoridad de control de protección de datos, por ejemplo la autoridad competente en Renania del Norte-Westfalia (Alemania): {authority}."
+        ]
+      ],
+      [
+        "Cambios",
+        [
+          "Si esta política cambia, la nueva versión aparecerá en esta página con una nueva fecha."
+        ]
+      ]
+    ],
+    "contact_h": "Contacto",
+    "contact_email": "Preguntas sobre privacidad: {email}",
+    "contact_github": "Para preguntas sobre privacidad, abre una issue en GitHub.",
+    "imprint_link": "aviso legal"
+  },
+  "support": {
+    "title": "Ayuda",
+    "lead": "¿Algo no funciona o tienes una idea para Thrym? Así puedes obtener ayuda.",
+    "report_h": "Informar de un problema o proponer una idea",
+    "report": "Describe qué hiciste, qué esperabas y qué pasó en su lugar. Una captura de pantalla ayuda.",
+    "report_link": "Abrir una issue en GitHub",
+    "email": "También puedes escribir a {email}.",
+    "faq_h": "Preguntas frecuentes",
+    "faq": [
+      [
+        "¿Thrym es realmente gratis?",
+        "Sí. No hay anuncios, ni suscripción, ni compras dentro de la app, y seguirá así. Thrym es open source."
+      ],
+      [
+        "¿Dónde se guardan mis datos?",
+        "Solo en tu dispositivo. Thrym no tiene cuenta ni servidor."
+      ],
+      [
+        "¿Cómo me paso a un móvil nuevo?",
+        "En los ajustes, elige «Exportar copia de seguridad» y guarda el archivo donde puedas abrirlo desde el móvil nuevo. Instala Thrym allí y elige «Importar copia de seguridad». Los ajustes como unidades y tema no forman parte de la copia."
+      ],
+      [
+        "¿Puedo traer mis entrenamientos de otra app?",
+        "Sí, desde Liftin, Alpha Progression y Boostcamp. Exporta tus datos allí y elige «Importar desde otra app» en los ajustes de Thrym. Thrym muestra una vista previa antes de guardar nada."
+      ],
+      [
+        "¿Cómo borro todos mis datos?",
+        "Restablece tus datos en los ajustes o desinstala la app."
+      ],
+      [
+        "¿Puedo ayudar?",
+        "Sí. Los informes de errores, las traducciones y el código son bienvenidos. Consulta la guía para colaborar en GitHub."
+      ]
+    ],
+    "security": "¿Has encontrado un problema de seguridad? Infórmalo en privado mediante «Report a vulnerability» en la pestaña Security de GitHub."
+  },
+  "imprint": "Aviso legal",
+  "footer": "Thrym es open source con licencia Apache 2.0. El nombre Thrym y el logotipo no están cubiertos por la licencia."
+}

@@ -1,0 +1,162 @@
+{
+  "label": "Deutsch",
+  "nav": {
+    "privacy": "Datenschutz",
+    "support": "Hilfe",
+    "source": "Quellcode"
+  },
+  "home": {
+    "title": "Thrym – Trainingstagebuch fürs Krafttraining",
+    "description": "Kostenloses Open-Source-Trainingstagebuch für Android und iOS. Offline, ohne Konto, ohne Werbung, ohne Tracking.",
+    "tagline": "Dein Trainingstagebuch fürs Krafttraining. Kostenlos, Open Source und offline.",
+    "lead": "Plane dein Training, logge deine Sätze in Sekunden und sieh, wie du stärker wirst. Thrym läuft komplett auf deinem Handy, für Android und iOS.",
+    "pillars": [
+      [
+        "Für immer kostenlos",
+        "Keine Werbung, kein Abo, keine In-App-Käufe. Thrym ist kostenlos und bleibt es."
+      ],
+      [
+        "Open Source",
+        "Der Code ist öffentlich auf GitHub, unter der Apache License 2.0. Jeder kann nachsehen, was die App tut."
+      ],
+      [
+        "Deine Daten gehören dir",
+        "Alles bleibt auf deinem Gerät. Es gibt kein Konto und keinen Server."
+      ],
+      [
+        "Kein Tracking",
+        "Keine Analyse, keine Werbung, keine Tracker von Dritten. Thrym funktioniert ohne Internetverbindung."
+      ]
+    ],
+    "features_title": "Was Thrym kann",
+    "features": [
+      "Sätze in Sekunden loggen: Gewicht und Wiederholungen sind vom letzten Mal vorbelegt",
+      "Pläne und Meta-Pläne im Wechsel, etwa Push, Pull, Beine",
+      "Ein Progressions-Coach, der neue Ziele vorschlägt und sagt, warum",
+      "Pausentimer auf dem Sperrbildschirm",
+      "Rekorde, geschätztes 1RM, Volumen je Muskelgruppe und Verläufe",
+      "Import aus Liftin, Alpha Progression und Boostcamp, Backups als Datei"
+    ],
+    "get_title": "Thrym bekommen",
+    "get_text": "Thrym ist auf Android und iOS in der Beta. Zum Start stehen hier die Links zu den Stores.",
+    "requirements": "Android 8.0 oder neuer · iPhone mit iOS 17 oder neuer",
+    "languages": "Auf Deutsch, Englisch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch und Japanisch."
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "updated": "Stand: 11. Dezember 2026",
+    "summary": "Kurz gesagt: Thrym erhebt keine Daten. Alles, was du eingibst, bleibt auf deinem Gerät.",
+    "sections": [
+      [
+        "Verantwortlicher",
+        [
+          "Verantwortlich für die Datenverarbeitung im Sinne der Datenschutz-Grundverordnung (DSGVO) ist {operator}, erreichbar per E-Mail unter {email}. Die vollständige Anschrift steht im {imprint}."
+        ]
+      ],
+      [
+        "Daten in der App",
+        [
+          "Thrym speichert deine Trainings, Pläne, Übungen, Check-ins und Einstellungen nur auf deinem Gerät, im privaten Speicher der App. Diese Daten werden weder an uns noch an andere übertragen.",
+          "Es gibt kein Konto, keinen Server, keine Analyse, keine Werbung und kein Tracking. Thrym enthält keinen Code von Dritten, der Daten sammelt."
+        ]
+      ],
+      [
+        "Internetzugriff",
+        [
+          "Die Android-App hat keine Berechtigung für den Internetzugriff. Die iOS-App baut keine Verbindung ins Internet auf. Links, etwa zum Quellcode, öffnen sich in deinem Browser."
+        ]
+      ],
+      [
+        "Backups und Importe",
+        [
+          "Du kannst ein Backup als Datei exportieren und Backups oder Exporte aus anderen Apps importieren. Wohin diese Dateien gehen, entscheidest du. Speicherst du eine Datei in einem Cloud-Dienst oder teilst sie, gilt dessen Datenschutzerklärung.",
+          "Auf iOS sind die Daten der App wie bei jeder anderen App in deiner normalen Gerätesicherung (iCloud oder Computer) enthalten, wenn du sie eingeschaltet hast. Auf Android ist die Systemsicherung für Thrym abgeschaltet."
+        ]
+      ],
+      [
+        "Fehlerberichte",
+        [
+          "Auf deinen Wunsch erstellt Thrym einen Fehlerbericht mit App-Version, aktuellem Bildschirm, Fehlerdetails, Gerätemodell und Systemversion. Er verlässt dein Gerät nur, wenn du ihn selbst teilst."
+        ]
+      ],
+      [
+        "Mitteilungen",
+        [
+          "Erinnerungen und der Pausentimer sind lokale Mitteilungen, die dein Gerät selbst erzeugt. Ein Push-Dienst ist nicht beteiligt."
+        ]
+      ],
+      [
+        "App-Stores",
+        [
+          "Apple, Google und F-Droid betreiben ihre Stores nach eigenen Datenschutzbestimmungen. Hast du auf deinem Gerät erlaubt, Diagnosedaten mit App-Entwicklern zu teilen, können Apple oder Google uns anonyme, zusammengefasste Absturzstatistiken geben. Sie lassen keinen Rückschluss auf dich zu."
+        ]
+      ],
+      [
+        "Daten löschen",
+        [
+          "Du kannst deine Daten in den Einstellungen der App zurücksetzen oder die App deinstallieren. Da wir keine Daten über dich haben, gibt es bei uns nichts anzufragen oder zu löschen."
+        ]
+      ],
+      [
+        "Diese Website",
+        [
+          "Diese Website liegt auf GitHub Pages, einem Dienst der GitHub, Inc. in den USA. Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse, um die Seiten auszuliefern und abzusichern, und speichert sie in Server-Protokollen. Dabei können Daten in die USA übertragen werden; siehe das GitHub Privacy Statement. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung der Website (Art. 6 Abs. 1 lit. f DSGVO). Die Website selbst nutzt keine Cookies, keine Analyse und lädt nichts von fremden Servern."
+        ]
+      ],
+      [
+        "Deine Rechte",
+        [
+          "Nach der DSGVO hast du das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der zuständigen Behörde in Nordrhein-Westfalen: {authority}."
+        ]
+      ],
+      [
+        "Änderungen",
+        [
+          "Ändert sich diese Erklärung, steht die neue Fassung mit neuem Datum auf dieser Seite."
+        ]
+      ]
+    ],
+    "contact_h": "Kontakt",
+    "contact_email": "Fragen zum Datenschutz: {email}",
+    "contact_github": "Fragen zum Datenschutz bitte als Issue auf GitHub.",
+    "imprint_link": "Impressum"
+  },
+  "support": {
+    "title": "Hilfe",
+    "lead": "Funktioniert etwas nicht, oder hast du eine Idee für Thrym? So bekommst du Hilfe.",
+    "report_h": "Problem melden oder Idee vorschlagen",
+    "report": "Beschreibe, was du getan hast, was du erwartet hast und was stattdessen passiert ist. Ein Screenshot hilft.",
+    "report_link": "Issue auf GitHub öffnen",
+    "email": "Du kannst auch an {email} schreiben.",
+    "faq_h": "Häufige Fragen",
+    "faq": [
+      [
+        "Ist Thrym wirklich kostenlos?",
+        "Ja. Es gibt keine Werbung, kein Abo und keine In-App-Käufe, und dabei bleibt es. Thrym ist Open Source."
+      ],
+      [
+        "Wo liegen meine Daten?",
+        "Nur auf deinem Gerät. Thrym hat kein Konto und keinen Server."
+      ],
+      [
+        "Wie ziehe ich auf ein neues Handy um?",
+        "Wähle in den Einstellungen „Backup exportieren“ und speichere die Datei dort, wo du sie vom neuen Handy aus erreichst. Installiere Thrym dort und wähle „Backup importieren“. Einstellungen wie Einheiten und Design sind nicht im Backup."
+      ],
+      [
+        "Kann ich meine Trainings aus einer anderen App mitnehmen?",
+        "Ja, aus Liftin, Alpha Progression und Boostcamp. Exportiere deine Daten dort und wähle in den Einstellungen von Thrym „Aus anderer App importieren“. Thrym zeigt dir vor dem Speichern eine Vorschau."
+      ],
+      [
+        "Wie lösche ich alle meine Daten?",
+        "Setze deine Daten in den Einstellungen zurück oder deinstalliere die App."
+      ],
+      [
+        "Kann ich mithelfen?",
+        "Ja. Fehlerberichte, Übersetzungen und Code sind willkommen. Wie das geht, steht im Leitfaden für Mitwirkende auf GitHub."
+      ]
+    ],
+    "security": "Sicherheitslücke gefunden? Bitte melde sie vertraulich über „Report a vulnerability“ im Security-Tab auf GitHub."
+  },
+  "imprint": "Impressum",
+  "footer": "Thrym ist Open Source unter der Apache License 2.0. Der Name Thrym und das Logo sind nicht Teil der Lizenz."
+}

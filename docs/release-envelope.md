@@ -15,7 +15,7 @@ Thrym hat eigene IDs: `com.thrym.app` (Android) und `com.thrym.ios` (iOS). Für 
 ## Release-Kette (Android)
 
 1. **Gates grün.** Alle sieben PR-Gates aus [`quality-gates.md`](quality-gates.md) müssen auf dem Release-Kandidaten bestanden sein, einschließlich `connectedDebugAndroidTest` mit Zero-Tests-Guard und der iOS-CI.
-2. **Versionierung prüfen.** `versionCode` in `app/build.gradle.kts` muss monoton steigen und darf in keiner veröffentlichten Variante zurückgehen. `versionName` muss dem Tag (`v<versionName>`) und dem Eintrag in `CHANGELOG.md` entsprechen. Für F-Droid gehört je Sprache ein kurzer Änderungstext nach `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` und `fastlane/metadata/android/de-DE/changelogs/<versionCode>.txt`.
+2. **Versionierung prüfen.** `versionCode` in `app/build.gradle.kts` muss monoton steigen und darf in keiner veröffentlichten Variante zurückgehen. `versionName` muss dem Tag (`v<versionName>`) und dem Eintrag in `CHANGELOG.md` entsprechen. Für F-Droid gehört je Sprache ein kurzer Änderungstext nach `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` (alle acht Sprachen; Vorlage ist `changelogs/default.txt`, den Google Play nutzt). Für den App Store kommt derselbe Text nach `fastlane/metadata/ios/<locale>/release_notes.txt`.
 3. **Release-Evidence aus CI ziehen.** APK, AAB, R8-Mapping, gemergtes Manifest und `SHA256SUMS.txt` aus dem `release-build`-Lauf herunterladen und die Hashes gegen die Manifestdatei prüfen.
 4. **Lokal signiert bauen.** Die Signierung läuft außerhalb von CI:
    - `keystore.properties` aus [`keystore.properties.example`](../keystore.properties.example) anlegen und auf den Release-Keystore zeigen lassen. `keystore.properties` und der Keystore sind git-ignoriert.
@@ -25,9 +25,9 @@ Thrym hat eigene IDs: `com.thrym.app` (Android) und `com.thrym.ios` (iOS). Für 
 
 ## Distribution
 
-Geplant sind drei Kanäle:
+Geplant sind drei Kanäle. Texte, Bilder, Website und die Schritte in den Store-Konsolen stehen in [`store/README.md`](store/README.md).
 
-- **F-Droid:** Titel, Beschreibungen, Änderungstexte und Icon liegen im Repository unter `fastlane/metadata/android/` (`en-US`, `de-DE`). F-Droid baut die App selbst aus dem Quellcode. **Offen** ist, wie signiert wird:
+- **F-Droid:** Titel, Beschreibungen, Änderungstexte, Icon, Feature-Grafik und Screenshots liegen im Repository unter `fastlane/metadata/android/` (acht Sprachen). F-Droid baut die App selbst aus dem Quellcode. **Offen** ist, wie signiert wird:
   - F-Droid signiert mit eigenem Schlüssel. Einfach, aber F-Droid-Installationen und APKs aus GitHub Releases haben dann verschiedene Signaturen und lassen sich nicht gegenseitig aktualisieren.
   - Reproduzierbarer Build mit eigener Signatur: F-Droid prüft, dass sein Build bitgleich zur selbst signierten APK ist, und verteilt dann diese. Alle Kanäle haben dieselbe Signatur, dafür muss der Build reproduzierbar sein.
 
@@ -35,7 +35,7 @@ Geplant sind drei Kanäle:
 - **GitHub Releases:** Die signierte APK aus Schritt 4 mit SHA-256 am Tag `v<versionName>`.
 - **iOS:** TestFlight und danach App Store über App Store Connect. Dafür braucht es eine Mitgliedschaft im Apple Developer Program und einen neuen App-Eintrag für `com.thrym.ios`. Ablauf: [`iosApp/TESTFLIGHT.md`](../iosApp/TESTFLIGHT.md).
 
-Google Play ist derzeit nicht vorgesehen. Käme es dazu, wären Developer-Konto, Data-Safety-Formular und Play App Signing (getrennter Upload- und App-Signing-Key) zu klären.
+Google Play ist noch nicht entschieden. Die Texte unter `fastlane/metadata/android/` passen auch für Play; Konto, Datensicherheitsformular, Play App Signing und der Pflicht-Test mit 12 Testern stehen als Checkliste in [`store/README.md`](store/README.md#checkliste-google-play).
 
 ## Keystore, Signatur und Recovery
 
@@ -47,7 +47,7 @@ Google Play ist derzeit nicht vorgesehen. Käme es dazu, wären Developer-Konto,
 
 ## Datenschutzangaben
 
-Die App hält alle Trainingsdaten lokal auf dem Gerät. Es gibt keinen Server, kein Konto, keine Analyse und kein Tracking. Das App-Manifest (`app/src/main/AndroidManifest.xml`) deklariert selbst nur `POST_NOTIFICATIONS`. Im gemergten Manifest ergänzt WorkManager (Erinnerungen) `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` und `FOREGROUND_SERVICE`, AndroidX Core die app-interne Signatur-Berechtigung `com.thrym.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Eine Internet-Berechtigung (`android.permission.INTERNET`) gibt es nicht; vor jedem Release ist das im gemergten Manifest aus der CI-Evidence zu prüfen. Daraus folgen:
+Die öffentliche Datenschutzerklärung liegt auf der Website (`site/`, alle acht Sprachen, siehe [`store/README.md`](store/README.md#website-datenschutz-support)) und muss zu diesem Abschnitt passen. Die App hält alle Trainingsdaten lokal auf dem Gerät. Es gibt keinen Server, kein Konto, keine Analyse und kein Tracking. Das App-Manifest (`app/src/main/AndroidManifest.xml`) deklariert selbst nur `POST_NOTIFICATIONS`. Im gemergten Manifest ergänzt WorkManager (Erinnerungen) `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` und `FOREGROUND_SERVICE`, AndroidX Core die app-interne Signatur-Berechtigung `com.thrym.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Eine Internet-Berechtigung (`android.permission.INTERNET`) gibt es nicht; vor jedem Release ist das im gemergten Manifest aus der CI-Evidence zu prüfen. Daraus folgen:
 
 - App Store: Datenschutzangabe „Keine Daten erfasst“. Der Incident-Report verlässt das Gerät nur, wenn Nutzer ihn selbst teilen. Das Privacy-Manifest (`iosApp/ThrymIOS/PrivacyInfo.xcprivacy`) deklariert nur app-eigene `UserDefaults` mit Grund `CA92.1`.
 - F-Droid: keine Anti-Features wegen Tracking oder Netzwerkdiensten. Zu klären ist, ob F-Droid das nicht frei lizenzierte App-Icon samt Logo (`docs/brand/`) als Anti-Feature `NonFreeAssets` einstuft.

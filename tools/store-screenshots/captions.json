@@ -1,0 +1,267 @@
+{
+  "_comment": "Headline (title) and line below (sub) for each store screenshot. Keys 1-6 match raw/<platform>/<lang>/<key>.png; 6 is a text panel without a screenshot. A line break (\\n) in a title forces a new line, useful for Chinese and Japanese.",
+  "en": {
+    "1": {
+      "title": "Log sets in seconds",
+      "sub": "Weight and reps are ready from last time."
+    },
+    "2": {
+      "title": "Your next workout, ready",
+      "sub": "Plans and meta-plans that rotate for you."
+    },
+    "3": {
+      "title": "A coach that explains",
+      "sub": "New targets after every workout, with the reason."
+    },
+    "4": {
+      "title": "See your strength grow",
+      "sub": "Records, estimated 1RM and volume per muscle."
+    },
+    "5": {
+      "title": "Rest timer, always in view",
+      "sub": "Right on your lock screen."
+    },
+    "6": {
+      "title": "Free. Open source. Yours.",
+      "sub": "",
+      "points": [
+        "Free forever",
+        "No account",
+        "No ads",
+        "No tracking",
+        "Works offline"
+      ]
+    }
+  },
+  "de": {
+    "1": {
+      "title": "Sätze in Sekunden geloggt",
+      "sub": "Gewicht und Wiederholungen vom letzten Mal."
+    },
+    "2": {
+      "title": "Dein nächstes Training",
+      "sub": "Pläne und Meta-Pläne, die für dich wechseln."
+    },
+    "3": {
+      "title": "Ein Coach, der sich erklärt",
+      "sub": "Neue Ziele nach jedem Training, mit Grund."
+    },
+    "4": {
+      "title": "Sieh, wie du stärker wirst",
+      "sub": "Rekorde, geschätztes 1RM und Volumen je Muskel."
+    },
+    "5": {
+      "title": "Pause immer im Blick",
+      "sub": "Direkt auf dem Sperrbildschirm."
+    },
+    "6": {
+      "title": "Kostenlos. Open Source. Deins.",
+      "sub": "",
+      "points": [
+        "Für immer kostenlos",
+        "Kein Konto",
+        "Keine Werbung",
+        "Kein Tracking",
+        "Funktioniert offline"
+      ]
+    }
+  },
+  "fr": {
+    "1": {
+      "title": "Tes séries en quelques secondes",
+      "sub": "Poids et répétitions repris de la dernière fois."
+    },
+    "2": {
+      "title": "Ta prochaine séance, prête",
+      "sub": "Des plans et méta-plans qui alternent pour toi."
+    },
+    "3": {
+      "title": "Un coach qui s’explique",
+      "sub": "De nouveaux objectifs après chaque séance, avec la raison."
+    },
+    "4": {
+      "title": "Regarde ta force progresser",
+      "sub": "Records, 1RM estimé et volume par muscle."
+    },
+    "5": {
+      "title": "Le repos toujours en vue",
+      "sub": "Directement sur l’écran de verrouillage."
+    },
+    "6": {
+      "title": "Gratuit. Open source. À toi.",
+      "sub": "",
+      "points": [
+        "Gratuit pour toujours",
+        "Pas de compte",
+        "Pas de pub",
+        "Pas de pistage",
+        "Fonctionne hors ligne"
+      ]
+    }
+  },
+  "es": {
+    "1": {
+      "title": "Registra series en segundos",
+      "sub": "Peso y repeticiones de la última vez."
+    },
+    "2": {
+      "title": "Tu próximo entrenamiento",
+      "sub": "Planes y metaplanes que rotan por ti."
+    },
+    "3": {
+      "title": "Un coach que se explica",
+      "sub": "Nuevos objetivos tras cada entrenamiento, con el motivo."
+    },
+    "4": {
+      "title": "Mira cómo creces en fuerza",
+      "sub": "Récords, 1RM estimado y volumen por músculo."
+    },
+    "5": {
+      "title": "El descanso, siempre a la vista",
+      "sub": "En la pantalla de bloqueo."
+    },
+    "6": {
+      "title": "Gratis. Open source. Tuyo.",
+      "sub": "",
+      "points": [
+        "Gratis para siempre",
+        "Sin cuenta",
+        "Sin anuncios",
+        "Sin rastreo",
+        "Funciona sin conexión"
+      ]
+    }
+  },
+  "pt": {
+    "1": {
+      "title": "Registre séries em segundos",
+      "sub": "Peso e repetições da última vez."
+    },
+    "2": {
+      "title": "Seu próximo treino, pronto",
+      "sub": "Planos e metaplanos que alternam para você."
+    },
+    "3": {
+      "title": "Um coach que se explica",
+      "sub": "Novas metas após cada treino, com o motivo."
+    },
+    "4": {
+      "title": "Veja sua força crescer",
+      "sub": "Recordes, 1RM estimado e volume por músculo."
+    },
+    "5": {
+      "title": "O descanso sempre à vista",
+      "sub": "Direto na tela de bloqueio."
+    },
+    "6": {
+      "title": "Grátis. Open source. Seu.",
+      "sub": "",
+      "points": [
+        "Grátis para sempre",
+        "Sem conta",
+        "Sem anúncios",
+        "Sem rastreamento",
+        "Funciona offline"
+      ]
+    }
+  },
+  "ru": {
+    "1": {
+      "title": "Подходы за секунды",
+      "sub": "Вес и повторения из прошлого раза."
+    },
+    "2": {
+      "title": "Следующая тренировка готова",
+      "sub": "Планы и метапланы чередуются сами."
+    },
+    "3": {
+      "title": "Тренер, который объясняет",
+      "sub": "Новые цели после каждой тренировки и причина."
+    },
+    "4": {
+      "title": "Смотри, как растёт сила",
+      "sub": "Рекорды, расчётный 1ПМ и объём по мышцам."
+    },
+    "5": {
+      "title": "Отдых всегда перед глазами",
+      "sub": "Прямо на экране блокировки."
+    },
+    "6": {
+      "title": "Бесплатно. Открыто. Твоё.",
+      "sub": "",
+      "points": [
+        "Бесплатно навсегда",
+        "Без аккаунта",
+        "Без рекламы",
+        "Без слежки",
+        "Работает офлайн"
+      ]
+    }
+  },
+  "zh": {
+    "1": {
+      "title": "几秒记录一组",
+      "sub": "重量和次数自动沿用上次。"
+    },
+    "2": {
+      "title": "下一次训练，已就绪",
+      "sub": "计划和元计划自动轮换。"
+    },
+    "3": {
+      "title": "会解释的教练",
+      "sub": "每次训练后给出新目标，并说明原因。"
+    },
+    "4": {
+      "title": "看见自己变强",
+      "sub": "纪录、估算 1RM 和各肌群训练量。"
+    },
+    "5": {
+      "title": "休息时间，一目了然",
+      "sub": "直接显示在锁屏上。"
+    },
+    "6": {
+      "title": "免费。开源。\n属于你。",
+      "sub": "",
+      "points": [
+        "永久免费",
+        "无需账号",
+        "没有广告",
+        "没有追踪",
+        "离线可用"
+      ]
+    }
+  },
+  "ja": {
+    "1": {
+      "title": "セットを数秒で記録",
+      "sub": "重量と回数は前回の値を入力済み。"
+    },
+    "2": {
+      "title": "次のトレーニングを準備済み",
+      "sub": "プランとメタプランが自動でローテーション。"
+    },
+    "3": {
+      "title": "理由を説明するコーチ",
+      "sub": "毎回のトレーニング後に新しい目標と理由を提示。"
+    },
+    "4": {
+      "title": "強くなる自分が見える",
+      "sub": "自己ベスト、推定 1RM、筋肉ごとのボリューム。"
+    },
+    "5": {
+      "title": "休憩タイマーをいつでも確認",
+      "sub": "ロック画面にそのまま表示。"
+    },
+    "6": {
+      "title": "無料。オープンソース。\nあなたのもの。",
+      "sub": "",
+      "points": [
+        "ずっと無料",
+        "アカウント不要",
+        "広告なし",
+        "追跡なし",
+        "オフラインで使える"
+      ]
+    }
+  }
+}

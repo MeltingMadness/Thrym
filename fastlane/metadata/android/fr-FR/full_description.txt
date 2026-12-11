@@ -1,38 +1,39 @@
-Thrym est un journal de musculation qui fonctionne entièrement hors ligne. Planifie ton entraînement, enregistre tes séries rapidement à la salle et suis tes progrès dans le temps. Tes données restent sur ton appareil : pas de compte, pas de publicité, pas de pistage, et l’app ne demande pas d’accès à Internet.
+Thrym est un carnet d’entraînement pour la musculation. Planifie tes séances, note tes séries en quelques secondes et regarde ta force progresser. Tout fonctionne hors ligne, directement sur ton téléphone.
 
-<b>Séances</b>
-• Lance une séance depuis un plan, un méta-plan ou en séance libre
-• Les séries sont préremplies avec le poids et les répétitions : tu confirmes ou tu ajustes
-• Détails facultatifs par série : RPE ou RIR, type de série (échauffement, drop, échec), intention et calculateur de disques
-• Minuteur de repos, supersets et ajout de plusieurs exercices à la fois
-• Les nouveaux records personnels sont détectés pendant l’entraînement
-• Termine plus tôt avec des séries ouvertes et obtiens un résumé de ce que tu as vraiment fait
+<b>Gratuit, open source, à toi</b>
+• Gratuit, et ça le restera pour toujours. Pas d’abonnement, pas d’achats intégrés.
+• Open source sous licence Apache 2.0. Le code est public sur GitHub.
+• Tes données n’appartiennent qu’à toi. Elles restent sur ton appareil : pas de compte, pas de serveur.
+• Pas de pistage, pas de pub, pas d’analyse. Thrym ne demande même pas l’accès à Internet.
 
-<b>Plans et méta-plans</b>
-• Plans avec séries, répétitions et poids cibles, ou un objectif pour chaque série
-• Les méta-plans font tourner plusieurs plans (par exemple Push, Pull, Legs) et proposent le suivant ; tu peux sauter une suggestion
-• Un schéma de progression par exercice : linéaire, double progression, total de répétitions ou RPE/RIR
+<b>Noter en quelques secondes</b>
+• Démarre une séance depuis un plan, un méta-plan en rotation ou en séance libre
+• Poids et répétitions sont repris de la dernière fois, tu n’as qu’à confirmer
+• Minuteur de repos sur l’écran de verrouillage, avec −15 s, +30 s et « Passer »
+• Supersets, séries d’échauffement, RPE ou RIR et calculateur de disques
+• Les nouveaux records sont détectés pendant la séance
 
-<b>Coach de progression</b>
-• Après une séance, le coach propose de nouveaux objectifs et explique chaque suggestion
-• Ton plan ne change qu’après confirmation : accepte, modifie ou ignore chaque suggestion
-• Un objectif manqué est répété ; des échecs répétés mènent à une suggestion de back-off
+<b>S’entraîner avec un plan</b>
+• Plans avec objectifs par exercice ou par série et temps de repos par exercice
+• Les méta-plans alternent entre des jours comme Push, Pull, Jambes et proposent le suivant
+• Un schéma de progression par exercice : linéaire, double progression, total de répétitions ou RPE
 
-<b>Récupération et volume</b>
-• Check-in quotidien facultatif pour le sommeil, l’énergie, le stress et les courbatures
-• Indications de forme et de décharge selon tes dernières séances
-• Mode décharge avec moitié moins de séries ou 15 % de charge en moins
-• Volume hebdomadaire par groupe musculaire avec zones MEV/MAV et tendance sur 8 semaines
+<b>Un coach qui s’explique</b>
+• Après chaque séance, le coach de progression propose de nouveaux objectifs et dit pourquoi
+• Ton plan ne change que si tu confirmes, sauf si tu laisses les hausses s’appliquer automatiquement
+• Un objectif manqué est répété ; plusieurs échecs mènent à un back-off
 
-<b>Historique et statistiques</b>
-• Toutes les séances, avec recherche et filtres par période et par plan
-• Corrige ou supprime des séries après coup et ajoute une note de séance
-• Bibliothèque d’exercices avec recherche, filtre musculaire, exercices personnalisés et archivage
-• Par exercice : records personnels, 1RM estimé (e1RM) et graphique d’évolution
+<b>Voir tes progrès</b>
+• Objectif hebdomadaire, tendance d’entraînement et volume par groupe musculaire
+• Volume glissant des 30 derniers jours jusqu’au début
+• Par exercice : records, 1RM estimé et courbe de progression
+• Historique complet avec recherche et filtres ; corrige tes séries après coup
+• Check-in quotidien facultatif avec niveau de forme et conseils de décharge
 
-<b>Réglages et données</b>
-• kg ou lb, premier jour de la semaine, plusieurs styles et palettes de couleurs, thème clair, sombre ou système et couleurs dynamiques
-• Disques et poids de barre pour le calculateur, minuteur de repos et rappels d’entraînement
-• Export et import de sauvegardes en fichier local, avec rappel facultatif ; une sauvegarde de sécurité interne est créée avant chaque import
+<b>À ton goût</b>
+• kg ou lb, clair ou sombre, deux styles visuels et sept palettes de couleurs
+• Plus de 80 exercices intégrés, plus les tiens
+• Importe tes séances depuis Liftin, Alpha Progression et Boostcamp
+• Exporte et importe des sauvegardes sous forme de fichier quand tu veux
 
-Thrym est disponible en français, anglais, allemand, espagnol, portugais, russe, chinois et japonais. Une version iOS native est construite à partir du même code source, publié sous licence Apache 2.0.
+Thrym est disponible en anglais, allemand, français, espagnol, portugais, russe, chinois et japonais.

@@ -1,0 +1,115 @@
+# Store-Auftritte
+
+Hier steht, woraus die Einträge von Thrym im App Store, bei Google Play und bei F-Droid bestehen, wo die Dateien liegen und was Martin in den Konsolen von Hand erledigen muss. Signierung und Release-Kette stehen in [`release-envelope.md`](../release-envelope.md), TestFlight in [`iosApp/TESTFLIGHT.md`](../../iosApp/TESTFLIGHT.md).
+
+## Kernaussagen
+
+Jeder Store-Text, jedes Bild und die Website tragen dieselben fünf Aussagen, in dieser Reihenfolge der Wichtigkeit:
+
+1. **Für immer kostenlos.** Kein Abo, keine In-App-Käufe.
+2. **Open Source** unter der Apache License 2.0.
+3. **Deine Daten gehören dir.** Alles bleibt auf dem Gerät, kein Konto, kein Server.
+4. **Kein Tracking.**
+5. **Keine Werbung.**
+
+Danach kommen die Funktionen: schnelles Loggen, Pläne und Meta-Pläne, Progressions-Coach, Statistik, Pausentimer auf dem Sperrbildschirm, Import aus anderen Apps. Spielelemente (Level, XP, Heldenreise) sind ab Werk aus und werden nicht beworben, ebenso der Begleiter. Ton: sachlich, per Du, keine Ausrufezeichen, keine Superlative („die beste App …“).
+
+## Dateien
+
+| Was | Wo | Für |
+|---|---|---|
+| Android-Texte | `fastlane/metadata/android/<locale>/` (`title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/`) | F-Droid und Google Play (fastlane `supply`) |
+| Android-Bilder | `fastlane/metadata/android/<locale>/images/` (`icon.png` nur `en-US`, `featureGraphic.jpg`, `phoneScreenshots/`) | F-Droid und Google Play |
+| iOS-Texte | `fastlane/metadata/ios/<locale>/` (`name.txt`, `subtitle.txt`, `promotional_text.txt`, `description.txt`, `keywords.txt`, `release_notes.txt`, URLs) | App Store Connect (fastlane `deliver` oder von Hand) |
+| iOS-Screenshots | `fastlane/screenshots/<locale>/` | App Store Connect |
+| Screenshot-Rahmen | `tools/store-screenshots/` (`captions.json`, `render.mjs`, `raw/`) | erzeugt die Bilder oben |
+| Website | `site/` (`i18n/<lang>.json`, `config.json`, `build.py`), Workflow `.github/workflows/pages.yml` | Datenschutzerklärung, Support-URL, Marketing-URL |
+
+Sprachordner: Android `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, `zh-CN`, `ja-JP`; iOS `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru`, `zh-Hans`, `ja`; Website und Bildtexte `en`, `de`, `fr`, `es`, `pt`, `ru`, `zh`, `ja`.
+
+### Regeln für die Texte
+
+- Jede Änderung kommt in **allen acht Sprachen**. Englisch und Deutsch werden sorgfältig formuliert, die übrigen folgen dem Glossar in [`uebersetzungen.md`](../uebersetzungen.md) und nutzen für Menüpunkte die Bezeichnungen der App.
+- Plattformunterschiede: Nur die Android-Texte sagen „fordert nicht einmal Internetzugriff an“ (iOS kennt keine solche Berechtigung, dort „funktioniert ohne Internetverbindung“). Der Pausentimer heißt auf Android „auf dem Sperrbildschirm, mit −15 s, +30 s und Überspringen“, auf iOS „auf dem Sperrbildschirm und in der Dynamic Island“. Sonst sind die Beschreibungen gleich; Android setzt Zwischentitel in `<b>`, iOS als einfache Zeile.
+- Längen (Zeichen): Name/Titel 30, Untertitel 30, Play-Kurzbeschreibung 80, Werbetext 170, Keywords 100 (durch Kommas, ohne Leerzeichen, ohne Wörter aus Name und Untertitel), Beschreibung 4000, Play-Änderungstext 500.
+- Keine Funktion nennen, die es nicht auf beiden Plattformen gibt, und keine, die standardmäßig aus und nicht für alle gedacht ist.
+- `changelogs/default.txt` ist der Änderungstext für Google Play. F-Droid liest `changelogs/<versionCode>.txt`; vor einem Release den Text als `<versionCode>.txt` anlegen (siehe [`release-envelope.md`](../release-envelope.md)).
+
+## Website (Datenschutz, Support)
+
+`python3 site/build.py` (Python 3.9 oder neuer, also auch das `python3` von macOS) baut 24 Seiten nach `site/_build/` (git-ignoriert): je Sprache Startseite, Datenschutzerklärung und Hilfe. Englisch liegt an der Wurzel, die anderen Sprachen unter `/<lang>/`. Der Workflow „Website“ baut bei jedem PR, der `site/` ändert, und veröffentlicht nach dem Merge auf `main`.
+
+Einmalig von Hand: **Settings → Pages → Build and deployment → Source: „GitHub Actions“**. Danach gelten diese Adressen (sie stehen schon in `fastlane/metadata/ios/*/…_url.txt`):
+
+- Startseite (Marketing-URL): `https://meltingmadness.github.io/Thrym/` bzw. `…/Thrym/de/`
+- Datenschutz: `https://meltingmadness.github.io/Thrym/privacy/` bzw. `…/Thrym/de/privacy/`
+- Support: `https://meltingmadness.github.io/Thrym/support/` bzw. `…/Thrym/de/support/`
+
+In `site/config.json` stehen der Betreiber (`operator`, „Martin Zimmermann (m4zworks)“), die öffentliche Kontaktadresse (`email`, derzeit `support@m4zworks.de`; leer = nur GitHub-Issues), der Link zum Impressum (`imprint_url`, das Impressum von m4zworks), die Aufsichtsbehörde für das Beschwerderecht (`supervisory_authority`, LDI NRW) und die Store-Links (leer = nicht angezeigt; nach dem Start eintragen). Anschrift und Telefonnummer stehen bewusst nicht im Repository, sondern nur im Impressum. Die Datenschutzerklärung nennt den Betreiber als Verantwortlichen und verlinkt Impressum und Aufsichtsbehörde; jede Seite hat im Fuß einen Link zum Impressum. Platzhalter in den Texten (`{operator}`, `{email}`, `{imprint}`, `{authority}`) setzt `build.py` ein; ein unbekannter Platzhalter oder ein Schlüssel, der in einer Sprache fehlt, bricht den Build ab.
+
+Die Datenschutzerklärung beschreibt, was die App **tatsächlich** tut. Bekommt Thrym je eine Netzwerkfunktion, ein Konto, Analyse oder ein SDK eines Dritten, müssen vor dem Merge die Website (alle Sprachen), die Datenschutzangaben in App Store Connect und das Datensicherheitsformular von Google Play angepasst werden.
+
+## Screenshots
+
+Sechs Motive je Plattform. 1 bis 5 sind echte Bildschirme im Rahmen, 6 ist eine Texttafel ohne Screenshot.
+
+| Nr. | Überschrift (EN) | Bildschirm | Zustand |
+|---|---|---|---|
+| 1 | Log sets in seconds | Laufendes Training, Satzeingabe offen | Plan „Push“, Bankdrücken 3 von 4 Sätzen geloggt, Werte vorbelegt, kein Pausen-Dock |
+| 2 | Your next workout, ready | Startseite | Meta-Plan „Push Pull Legs“, Hauptkarte mit „Pull“ und drei Übungen, Wochenleiste mit 2 von 3 |
+| 3 | A coach that explains | „Progression prüfen“ | Eine Karte „100 kg → 102,5 kg“ mit Begründung, darunter weitere |
+| 4 | See your strength grow | Übungsstatistik | Kniebeuge mit Verlaufskurve über einige Monate, Rekord-Kacheln |
+| 5 | Rest timer, always in view | Sperrbildschirm | iOS: Live Activity mit Countdown; Android: Benachrichtigung mit −15 s / +30 s |
+| 6 | Free. Open source. Yours. | – | Texttafel mit Icon und fünf Punkten |
+
+So aufnehmen:
+
+- Darstellung **Liquid Glass**, Farbschema **Amber**, **dunkel**. Spielelemente aus.
+- App-Sprache **Englisch**. Die Rahmen-Texte gibt es in allen acht Sprachen; die Bildschirme selbst dürfen englisch bleiben. Wer mag, legt deutsche Aufnahmen unter `raw/<plattform>/de/` dazu; jede Sprache ohne eigene Aufnahme nimmt die englische.
+- Glaubwürdige Daten: ein paar Monate Verlauf, runde, realistische Gewichte, keine Testnamen wie „asdf“.
+- Saubere Statusleiste: iOS-Simulator `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; Android im Demo-Modus (Entwickleroptionen → „System UI-Demo-Modus“).
+- iOS: iPhone 17 Pro Max (Simulator oder Gerät), ergibt 1320 × 2868. Android: ein Gerät mit 1080 px Breite.
+- Rohbilder als PNG nach `tools/store-screenshots/raw/ios/en/1.png` … `5.png` und `raw/android/en/1.png` … `5.png`.
+
+Dann aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1320 × 2868 (6,9 Zoll; App Store Connect verkleinert für kleinere iPhones selbst), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch.
+
+Stil: dunkler Grund `#0C0806` mit Amber-Glut oben und schwachem Türkis und Violett wie der Liquid-Glass-Hintergrund der App, Überschrift in Geist ExtraBold, Gerät als schlichter dunkler Rahmen ohne Hersteller-Hardware, unten angeschnitten. Keine Emojis, keine Badges wie „Nr. 1“.
+
+## Checkliste App Store Connect
+
+Der App-Eintrag „Thrym“ (`com.thrym.ios`, Primärsprache Deutsch) existiert seit TestFlight.
+
+1. **App-Informationen:** Name und Untertitel je Sprache aus `fastlane/metadata/ios/<locale>/`. Für jede der acht Sprachen eine Lokalisierung anlegen. Kategorie: primär „Gesundheit und Fitness“, sekundär „Sport“. Inhaltsrechte: keine Inhalte Dritter.
+2. **Altersfreigabe:** Fragebogen überall „Nein“ bzw. „Keine“ → 4+.
+3. **App-Datenschutz:** Datenschutz-URL eintragen, dann „Erfasst ihr Daten von dieser App?“ → **Nein, wir erfassen keine Daten**. Apples eigene Absturzberichte und Analysen, denen Nutzer in iOS zustimmen, zählen nicht dazu.
+4. **Preise und Verfügbarkeit:** kostenlos. Länder: alle außer China (Festland). Dort verlangt Apple eine ICP-Registrierung; die chinesischen Texte gelten trotzdem in Singapur, Malaysia, Taiwan u. a.
+5. **EU-Händlerstatus (DSA):** unter Business angeben, ob du als Händler auftrittst. Als Händler zeigt der App Store in der EU Adresse, Telefon und E-Mail öffentlich an; als Nicht-Händler nicht. Für eine kostenlose Hobby-App ohne Einnahmen ist „kein Händler“ naheliegend, die Entscheidung liegt bei dir.
+6. **Version 1.5.0 vorbereiten:** Screenshots (6,9 Zoll reicht), Werbetext, Beschreibung, Keywords, Support-URL, Marketing-URL aus den Dateien; Copyright „2026 Martin …“. „Neue Funktionen“ gibt es erst ab der zweiten Version.
+7. **App-Review-Informationen:** keine Anmeldung nötig; Kontakt (Name, Telefon, E-Mail) ist nur für Apple sichtbar. Notiz an die Prüfer, Vorschlag: „Thrym works fully offline and needs no account. To see a workout, open the Training tab, choose Free workout and add an exercise.“
+8. **Build** aus TestFlight auswählen, Exportkonformität ist schon beantwortet (`ITSAppUsesNonExemptEncryption` = `false`). Veröffentlichung: manuell nach Freigabe, phasenweise Veröffentlichung optional.
+
+Mit fastlane statt von Hand (Texte und Bilder, ohne Binary):
+`fastlane deliver --metadata_path fastlane/metadata/ios --screenshots_path fastlane/screenshots --skip_binary_upload --app_identifier com.thrym.ios`
+Den Pfad immer angeben: Der Standardpfad `fastlane/metadata` enthält auch den Android-Ordner.
+
+## Checkliste Google Play
+
+Nur nötig, wenn Thrym auch bei Google Play erscheint.
+
+1. **Konto:** Play-Console-Konto (einmalig 25 US-$), Identitätsprüfung. Neue private Konten müssen vor der Produktion einen **geschlossenen Test mit mindestens 12 Testern über 14 Tage am Stück** fahren. Die Android-Beta-Tester dafür als Testgruppe einladen.
+2. **App anlegen:** Name „Thrym: Gym Workout Log“, Standardsprache Englisch (USA), App, kostenlos.
+3. **Signierung:** Play App Signing mit eigenem Upload-Schlüssel. Google signiert dann mit einem eigenen Schlüssel; Play-Installationen und APKs von F-Droid oder GitHub lassen sich nicht gegenseitig aktualisieren (siehe [`release-envelope.md`](../release-envelope.md)).
+4. **Store-Eintrag:** Texte und Bilder aus `fastlane/metadata/android/` (je Sprache eine Übersetzung anlegen). Kategorie „Gesundheit & Fitness“. Kontakt: E-Mail `support@m4zworks.de` (Pflicht, öffentlich), Website, Datenschutz-URL.
+5. **App-Inhalte:** Datenschutzerklärung (URL); Werbung: nein; App-Zugriff: alles ohne Anmeldung; Einstufung (IARC-Fragebogen): Kategorie „Alle anderen App-Typen“, überall „Nein“; Zielgruppe: ab 18 (keine Kinder, sonst gilt die Familienrichtlinie); Gesundheits-Apps-Erklärung: Fitness-Tracking, keine medizinischen Funktionen, kein Health Connect; Behörden-, Finanz-, Nachrichten-Funktionen: nein.
+6. **Datensicherheit:** „Erfasst oder teilt deine App erforderliche Nutzerdatentypen?“ → **Nein**. Kontolöschung: entfällt, es gibt keine Konten.
+7. **Geschlossener Test** mit dem AAB aus dem signierten Build, nach 14 Tagen Zugang zur Produktion beantragen.
+
+Mit fastlane: `fastlane supply --metadata_path fastlane/metadata/android --package_name com.thrym.app --skip_upload_apk --skip_upload_aab` lädt Texte und Bilder hoch.
+
+## Checkliste F-Droid
+
+1. **Signierung entscheiden** (F-Droid-Schlüssel oder reproduzierbarer Build mit eigener Signatur), siehe [`release-envelope.md`](../release-envelope.md).
+2. **Release-Tag** `v<versionName>` und `changelogs/<versionCode>.txt` in allen Sprachen.
+3. **Merge Request an `fdroiddata`** mit `metadata/com.thrym.app.yml`: Kategorie „Sports & Health“, Lizenz `Apache-2.0`, `SourceCode`, `IssueTracker`, `Changelog` auf GitHub, `AutoUpdateMode: Version`, `UpdateCheckMode: Tags`, Build-Eintrag mit `subdir: app` und `gradle: [yes]`. Texte, Icon, Feature-Grafik und Screenshots holt F-Droid selbst aus `fastlane/metadata/android/`.
+4. Klären, ob F-Droid das nicht frei lizenzierte Logo als Anti-Feature `NonFreeAssets` markiert, und ob der Linux-Build ohne Kotlin/Native-Downloads auskommt (beides in [`release-envelope.md`](../release-envelope.md)).
+5. Google führt 2026/2027 schrittweise eine Pflicht-Registrierung für Android-Entwickler ein, auch für Apps außerhalb von Play. Vor dem F-Droid-Start den aktuellen Stand prüfen.

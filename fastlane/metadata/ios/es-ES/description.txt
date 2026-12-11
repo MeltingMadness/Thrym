@@ -1,0 +1,39 @@
+Thrym es un diario de entrenamiento de fuerza para quienes levantan pesas. Planifica tus entrenamientos, registra tus series en segundos y mira cómo creces en fuerza. Todo funciona sin conexión, directamente en tu móvil.
+
+Gratis, open source, tuyo
+• Gratis, y lo seguirá siendo para siempre. Sin suscripción ni compras dentro de la app.
+• Open source con licencia Apache 2.0. El código es público en GitHub.
+• Tus datos son solo tuyos. Se quedan en tu dispositivo: sin cuenta, sin servidor.
+• Sin rastreo, sin anuncios, sin analíticas. Thrym funciona sin conexión a Internet.
+
+Registra en segundos
+• Empieza un entrenamiento desde un plan, un metaplan rotativo o como sesión libre
+• Peso y repeticiones vienen de la última vez; solo tienes que confirmar
+• Temporizador de descanso en la pantalla de bloqueo y en la Dynamic Island
+• Superseries, series de calentamiento, RPE o RIR y calculadora de discos
+• Los nuevos récords aparecen mientras entrenas
+
+Entrena con un plan
+• Planes con objetivos por ejercicio o por serie y descanso por ejercicio
+• Los metaplanes rotan entre días como Push, Pull, Piernas y sugieren el siguiente
+• Un esquema de progresión por ejercicio: lineal, doble progresión, repeticiones totales o RPE
+
+Un coach que se explica
+• Tras cada entrenamiento, el coach de progresión sugiere nuevos objetivos y te dice por qué
+• Tu plan solo cambia cuando confirmas, salvo que dejes que los aumentos se apliquen solos
+• Un objetivo fallido se repite; varios fallos llevan a un back-off
+
+Mira tu progreso
+• Objetivo semanal, tendencia de entrenamiento y volumen por grupo muscular
+• Volumen móvil desde los últimos 30 días hasta el total
+• Por ejercicio: récords, 1RM estimado y gráfico de progreso
+• Historial completo con búsqueda y filtros; corrige series después
+• Check-in diario opcional con preparación y avisos de descarga
+
+A tu manera
+• kg o lb, claro u oscuro, dos estilos visuales y siete esquemas de color
+• Más de 80 ejercicios integrados, además de los tuyos
+• Importa entrenamientos de Liftin, Alpha Progression y Boostcamp
+• Exporta e importa copias de seguridad como archivo cuando quieras
+
+Thrym está disponible en inglés, alemán, francés, español, portugués, ruso, chino y japonés.

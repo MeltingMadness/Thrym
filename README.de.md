@@ -41,6 +41,8 @@ Die Tabelle beschreibt die Android-App, die funktionale Referenz ist. Die iOS-Ap
 
 ## Datenschutz
 
+Die vollständige Datenschutzerklärung für die Store-Einträge steht auf der Website: [meltingmadness.github.io/Thrym/de/privacy](https://meltingmadness.github.io/Thrym/de/privacy/). Kurz gesagt:
+
 - **Die Daten bleiben auf dem Gerät.** Trainings und Pläne werden lokal gespeichert: auf Android in einer Room/SQLite-Datenbank, auf iOS im Ordner „Application Support“ der App. Auch die Einstellungen bleiben auf dem Gerät. Thrym hat keinen Server und keine Cloud-Synchronisation und enthält keine SDKs für Analyse, Werbung oder Absturzberichte.
 - **Keine Internet-Berechtigung auf Android.** Die App fordert `android.permission.INTERNET` nicht an. Das zusammengeführte Manifest enthält `ACCESS_NETWORK_STATE`, das WorkManager (für Erinnerungen) hinzufügt. Diese Berechtigung lässt die App nur prüfen, ob eine Verbindung besteht. Daten senden oder empfangen kann sie damit nicht.
 - **Keine automatische Cloud-Sicherung auf Android.** Die Systemsicherung von Android und die Übertragung von Gerät zu Gerät sind für die Daten von Thrym abgeschaltet. Auf iOS sind die Daten der App wie bei jeder anderen App in deiner normalen Gerätesicherung (iCloud oder Computer) enthalten, wenn du sie eingeschaltet hast.
