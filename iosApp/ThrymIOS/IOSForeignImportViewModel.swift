@@ -17,6 +17,8 @@ enum IOSForeignImportTexts {
             String(localized: "Das Dateiformat wurde nicht erkannt. Unterstützte Exporte: \(supportedApps.joined(separator: ", ")).")
         case "NO_WORKOUTS":
             String(localized: "Das Format wurde erkannt, aber kein Training war lesbar.")
+        case "NO_PLANS":
+            String(localized: "Der Planexport wurde erkannt, aber kein Plan mit Übungen war lesbar.")
         case "STORE_UNAVAILABLE":
             String(localized: "Trainingsdaten konnten nicht geladen werden.")
         default:
@@ -37,6 +39,64 @@ enum IOSForeignImportTexts {
         case "EMPTY_WORKOUT": String(localized: "\(count) Trainings ohne übernehmbare Sätze")
         default: String(localized: "\(count) unlesbare Zeilen")
         }
+    }
+
+    /// One hint of the plan review; [reason] is a `ForeignPlanImportNoteReason` name.
+    static func planNote(reason: String, count: Int) -> String {
+        switch reason {
+        case "ZERO_SET_EXERCISES": String(localized: "\(count) Übungen mit 0 Sätzen ausgelassen")
+        case "DROP_SETS_NOT_IMPORTED": String(localized: "Dropsets nicht übernommen bei \(count) Übungen")
+        case "TIME_GOALS_NOT_IMPORTED": String(localized: "Zeitziel nicht übernommen bei \(count) Übungen (stattdessen 10 Wdh.)")
+        case "MISSING_GOAL": String(localized: "\(count) Übungen ohne Wiederholungsziel (10 Wdh.)")
+        case "EMPTY_DAYS": String(localized: "\(count) Tage ohne Übungen ausgelassen")
+        case "EMPTY_PLANS": String(localized: "\(count) Pläne ohne Übungen ausgelassen")
+        default: String(localized: "\(count) unlesbare Zeilen")
+        }
+    }
+
+    /// The details of one plan in the selection list: start, duration, days and exercises.
+    static func planDetails(_ plan: IosForeignImportPlan) -> String {
+        var parts: [String] = []
+        if plan.startEpochMillis != 0 {
+            let start = Date(timeIntervalSince1970: TimeInterval(plan.startEpochMillis) / 1000)
+            parts.append(String(localized: "Start \(start.formatted(date: .abbreviated, time: .omitted))"))
+        }
+        if plan.durationWeeks >= 0 {
+            parts.append(String(localized: "\(Int(plan.durationWeeks)) Wochen"))
+        }
+        parts.append(String(localized: "\(Int(plan.dayCount)) Tage"))
+        parts.append(String(localized: "\(Int(plan.exerciseCount)) Übungen"))
+        return parts.joined(separator: " · ")
+    }
+
+    /// The word for a training day in names of imported plans, e.g. "Push Pull · Tag 1: A".
+    static var planDayLabel: String {
+        String(localized: "Tag", comment: "Word for a training day in names of imported plans, e.g. “Push Pull · Day 1: A”.")
+    }
+
+    /// What VoiceOver reads for one plan of the selection list; the selection itself is a trait.
+    static func planAccessibilityLabel(_ plan: IosForeignImportPlan) -> String {
+        "\(plan.name), \(planDetails(plan))"
+    }
+
+    /// What VoiceOver reads for one exercise row: source, sets, target and its marker, without
+    /// the arrow the row shows. [target] is the target's display name.
+    static func rowAccessibilityLabel(_ row: IosForeignImportRow, target: String) -> String {
+        var parts = [row.sourceName, String(localized: "\(Int(row.setCount)) Sätze"), String(localized: "Zuordnung: \(target)")]
+        if row.createsExercise {
+            parts.append(String(localized: "Neu"))
+        } else if row.needsCheck {
+            parts.append(String(localized: "Bitte prüfen"))
+        }
+        if row.isAssisted {
+            parts.append(String(localized: "Unterstützt: wird mit 0 kg gespeichert, die Unterstützung steht in der Trainingsnotiz."))
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    /// The message after a plan import.
+    static func plansImportDone(_ summary: IosForeignPlanImportSummary) -> String {
+        String(localized: "\(Int(summary.trainingPlanCount)) Tagespläne und \(Int(summary.metaPlanCount)) Meta-Pläne angelegt")
     }
 
     /// Why a new exercise name cannot be used; [problem] is a `NewExerciseNameProblem` name.
@@ -81,12 +141,43 @@ enum IOSForeignImportTexts {
 /// Import from other apps (Liftin, Alpha Progression, Boostcamp): reads the picked file, shows
 /// what it would add and where each foreign exercise goes, and merges it into the existing data
 /// after saving a recovery point. Matching, duplicates and merging live in the shared core.
+///
+/// Alpha Progression's plan export opens a plan review instead ([planReview],
+/// [isShowingPlanReview]): [togglePlan(index:)] picks the plans, the exercise actions
+/// ([chooseExisting], [confirmSuggestion], [draft(for:)], [apply(_:to:)]) work on whichever review
+/// is open, and [confirmPlanImport()] creates the plans.
 @MainActor
 final class IOSForeignImportViewModel: ObservableObject {
     @Published var isPickingFile = false
     @Published var isShowingReview = false
     @Published private(set) var review: IosForeignImportReview?
+    /// The review of a plan export; at most one of [review] and [planReview] is set.
+    @Published var isShowingPlanReview = false
+    @Published private(set) var planReview: IosForeignPlanImportReview?
     @Published private(set) var isBusy = false
+
+    /// Whether either review sheet is open; setting it to false closes both, e.g. by swiping.
+    var isShowingAnyReview: Bool {
+        get { isShowingReview || isShowingPlanReview }
+        set {
+            guard !newValue else { return }
+            isShowingReview = false
+            isShowingPlanReview = false
+        }
+    }
+
+    /// Whether "Importieren" can run: a workout review with something new, or a plan review
+    /// with at least one selected plan that yields a plan.
+    var canConfirm: Bool {
+        if isBusy { return false }
+        if let planReview { return planReview.selectedPlanCount > 0 && planReview.trainingPlanCount > 0 }
+        return (review?.workoutCount ?? 0) > 0
+    }
+
+    /// Runs the import of whichever review is open.
+    func confirm() {
+        if planReview != nil { confirmPlanImport() } else { confirmImport() }
+    }
     /// Shown above the settings, while no review sheet is open.
     @Published var alert: SettingsAlert?
     /// Shown inside the review sheet.
@@ -123,13 +214,17 @@ final class IOSForeignImportViewModel: ObservableObject {
     func inspect(base64Data: String) {
         isBusy = true
         review = nil
-        feature.inspect(base64Data: base64Data, assistedNameSuffix: String(localized: "assistiert")) { [weak self] review, failure in
+        planReview = nil
+        feature.inspect(base64Data: base64Data, assistedNameSuffix: String(localized: "assistiert")) { [weak self] review, planReview, failure in
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false
                 if let review {
                     self.review = review
                     self.isShowingReview = true
+                } else if let planReview {
+                    self.planReview = planReview
+                    self.isShowingPlanReview = true
                 } else {
                     self.alert = SettingsAlert(
                         title: String(localized: "Import abgebrochen"),
@@ -143,16 +238,31 @@ final class IOSForeignImportViewModel: ObservableObject {
         }
     }
 
+    /// Selects or deselects the plan [index] of the plan review.
+    func togglePlan(index: Int) {
+        guard planReview != nil, !isBusy else { return }
+        planReview = feature.togglePlan(index: Int32(index))
+    }
+
     func chooseExisting(key: String, exerciseId: Int64) {
-        review = feature.chooseExisting(key: key, exerciseId: exerciseId)
+        if planReview != nil {
+            planReview = feature.planChooseExisting(key: key, exerciseId: exerciseId)
+        } else {
+            review = feature.chooseExisting(key: key, exerciseId: exerciseId)
+        }
     }
 
     func confirmSuggestion(key: String) {
-        review = feature.confirmSuggestion(key: key)
+        if planReview != nil {
+            planReview = feature.planConfirmSuggestion(key: key)
+        } else {
+            review = feature.confirmSuggestion(key: key)
+        }
     }
 
     func draft(for key: String) -> IOSExerciseDraft? {
-        guard let draft = feature.draftForNewExercise(key: key) else { return nil }
+        let proposal = planReview != nil ? feature.planDraftForNewExercise(key: key) : feature.draftForNewExercise(key: key)
+        guard let draft = proposal else { return nil }
         return IOSExerciseDraft(
             name: draft.name,
             primaryMuscleGroup: draft.primaryMuscleGroup,
@@ -164,6 +274,20 @@ final class IOSForeignImportViewModel: ObservableObject {
 
     /// Returns the message to show in the editor, or nil when the new exercise was taken over.
     func apply(_ draft: IOSExerciseDraft, to key: String) -> String? {
+        if planReview != nil {
+            if let problem = feature.planSetNewExercise(
+                key: key,
+                name: draft.name,
+                primaryMuscleGroup: draft.primaryMuscleGroup,
+                category: draft.category,
+                secondaryMuscleGroups: draft.secondaryMuscleGroups,
+                notes: draft.notes
+            ) {
+                return IOSForeignImportTexts.nameProblem(problem)
+            }
+            planReview = feature.currentPlanReview()
+            return nil
+        }
         if let problem = feature.setNewExercise(
             key: key,
             name: draft.name,
@@ -213,16 +337,48 @@ final class IOSForeignImportViewModel: ObservableObject {
         }
     }
 
+    /// Creates the selected plans of the plan review with their meta-plans, all or nothing.
+    func confirmPlanImport() {
+        guard let planReview, planReview.selectedPlanCount > 0, !isBusy else { return }
+        isBusy = true
+        feature.importPlans(dayLabel: IOSForeignImportTexts.planDayLabel) { [weak self] summary, error in
+            Task { @MainActor in
+                guard let self else { return }
+                self.isBusy = false
+                if let summary {
+                    self.isShowingPlanReview = false
+                    self.planReview = nil
+                    self.onImported?()
+                    self.alertAfterReview = SettingsAlert(
+                        title: String(localized: "Import fertig"),
+                        message: IOSForeignImportTexts.plansImportDone(summary)
+                    )
+                } else {
+                    if error == "DATA_CHANGED" {
+                        // The plan review was built again on the current data.
+                        self.planReview = self.feature.currentPlanReview()
+                    }
+                    self.reviewAlert = SettingsAlert(
+                        title: String(localized: "Import fehlgeschlagen"),
+                        message: IOSForeignImportTexts.importFailed(error)
+                    )
+                }
+            }
+        }
+    }
+
     func cancel() {
         guard !isBusy else { return }
         isShowingReview = false
+        isShowingPlanReview = false
     }
 
-    /// The review sheet closed, by a button or by swiping it down.
+    /// The review sheet closed, by a button or by swiping it down. Also for the plan review.
     func reviewDismissed() {
-        if review != nil, !isBusy {
+        if review != nil || planReview != nil, !isBusy {
             feature.cancel()
             review = nil
+            planReview = nil
         }
         if let pending = alertAfterReview {
             alertAfterReview = nil

@@ -136,7 +136,9 @@ object ForeignExerciseAliases {
     /** The aliases that apply to an export of [format]: the app's own names first. */
     fun forFormat(format: ForeignImportFormat): List<ForeignExerciseAlias> = when (format) {
         ForeignImportFormat.LIFTIN_CSV -> liftin + commonEnglish
-        ForeignImportFormat.ALPHA_PROGRESSION_CSV -> commonEnglish + liftin
+        ForeignImportFormat.ALPHA_PROGRESSION_CSV,
+        ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV,
+        -> commonEnglish + liftin
         ForeignImportFormat.BOOSTCAMP_JSON -> commonEnglish
     }
 

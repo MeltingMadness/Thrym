@@ -58,6 +58,11 @@ class ExerciseMatcherTest {
     @Test
     fun similarNamesBecomeSuggestions() {
         assertMatches("Schrägbankdrücken Kurzhantel eng", "Schrägbankdrücken (Kurzhantel)", ExerciseMatchConfidence.SUGGESTION)
+        // Alpha Progression plan export: an incline variant of a machine is only a suggestion.
+        val alpha = ExerciseMatcher(catalog, ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV)
+        val incline = alpha.match("Schräge Brustpresse", equipment = "Maschine")
+        assertEquals(ExerciseMatchConfidence.SUGGESTION, incline.confidence)
+        assertEquals(ExerciseImportTarget.Existing(idOf("Brustpresse (Maschine)")), incline.target)
     }
 
     @Test

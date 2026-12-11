@@ -29,19 +29,25 @@ import java.util.Locale
 /**
  * The open exercise dialog: [id] is null for a new exercise. A failed save stays in
  * [errorMessage] so the dialog can show it; a snackbar would sit behind the modal.
+ *
+ * [isBuiltIn]: the dialog edits a built-in exercise. Name, muscle groups, category and notes of a
+ * built-in stay read-only on Android; only [ExerciseForm.loadDistribution] is saved (through
+ * `ExerciseRepository.setLoadDistribution`).
  */
 data class ExerciseEditorState(
     val id: Long? = null,
     val form: ExerciseForm = ExerciseForm(),
     val errorMessage: String? = null,
-    val isSaving: Boolean = false
+    val isSaving: Boolean = false,
+    val isBuiltIn: Boolean = false
 ) {
     val isEditMode: Boolean get() = id != null
 
     companion object {
         fun fromExercise(exercise: Exercise): ExerciseEditorState = ExerciseEditorState(
             id = exercise.id,
-            form = ExerciseForm.fromExercise(exercise)
+            form = ExerciseForm.fromExercise(exercise),
+            isBuiltIn = !exercise.isCustom
         )
     }
 }
@@ -140,9 +146,17 @@ class ExerciseLibraryViewModel(
         editor.value = ExerciseEditorState(form = ExerciseForm.new(name))
     }
 
+    /**
+     * Opens the dialog for [exercise]. A custom exercise is fully editable; a built-in opens with
+     * [ExerciseEditorState.isBuiltIn] and only its load distribution switch can be saved.
+     */
     fun onShowEditDialog(exercise: Exercise) {
-        if (!exercise.isCustom) return
         editor.value = ExerciseEditorState.fromExercise(exercise)
+    }
+
+    /** Switch "Load distribution" in the open dialog. */
+    fun onLoadDistributionChange(enabled: Boolean) {
+        editor.update { current -> current?.copy(form = current.form.copy(loadDistribution = enabled)) }
     }
 
     fun onEditorFormChange(form: ExerciseForm) {
@@ -163,14 +177,34 @@ class ExerciseLibraryViewModel(
         val current = editor.value ?: return
         if (current.isSaving || !current.form.canSave) return
         val form = current.form
+        if (current.isBuiltIn) {
+            saveBuiltInLoadDistribution(requireNotNull(current.id), form.loadDistribution)
+            return
+        }
         saveCustomExercise(
             id = current.id,
             name = form.name.trim(),
             primaryMuscleGroup = form.primaryMuscleGroup,
             secondaryMuscleGroups = form.secondaryMuscleGroups.filter { it != form.primaryMuscleGroup },
             category = form.category,
-            notes = form.notes.trim()
+            notes = form.notes.trim(),
+            loadDistribution = form.loadDistribution
         )
+    }
+
+    private fun saveBuiltInLoadDistribution(id: Long, enabled: Boolean) {
+        if (editor.value?.isSaving == true) return
+        editor.update { it?.copy(isSaving = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                exerciseRepository.setLoadDistribution(id, enabled)
+                editor.value = null
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                val message = strings.get(UxR.string.exercises_save_failed, e.toUserDetail(strings))
+                editor.update { it?.copy(isSaving = false, errorMessage = message) }
+            }
+        }
     }
 
     fun saveCustomExercise(
@@ -179,7 +213,8 @@ class ExerciseLibraryViewModel(
         primaryMuscleGroup: MuscleGroup,
         secondaryMuscleGroups: List<MuscleGroup>,
         category: ExerciseCategory,
-        notes: String
+        notes: String,
+        loadDistribution: Boolean = false
     ) {
         // The name check runs in the repository, so a second tap while the first insert is
         // still running could create the same exercise twice.
@@ -194,7 +229,8 @@ class ExerciseLibraryViewModel(
                     secondaryMuscleGroups = secondaryMuscleGroups,
                     category = category,
                     isCustom = true,
-                    notes = notes
+                    notes = notes,
+                    loadDistribution = loadDistribution
                 )
                 if (id == null) {
                     exerciseRepository.addCustomExercise(payload)

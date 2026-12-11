@@ -10,6 +10,7 @@ import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.LoadParts
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDateTime
@@ -37,6 +38,13 @@ data class ExerciseWithSets(
 ) {
     val supersetGroupId: Int?
         get() = planTarget?.supersetGroupId
+
+    /**
+     * The set input shows three fields (top, mid, bottom) instead of one weight field,
+     * and the plate calculator is hidden. Logged sets show a stored distribution regardless.
+     */
+    val usesLoadDistribution: Boolean
+        get() = exercise.loadDistribution
 }
 
 sealed interface ActiveWorkoutSessionPhase {
@@ -108,7 +116,8 @@ sealed interface WorkoutRetryDescriptor {
         val setType: SetType,
         val intensity: String,
         val submissionId: Long,
-        val intention: SetIntention
+        val intention: SetIntention,
+        val loadParts: LoadParts? = null
     ) : WorkoutRetryDescriptor
 
     data class UpdateSet(
@@ -116,7 +125,8 @@ sealed interface WorkoutRetryDescriptor {
         val reps: Int,
         val weightKg: Double,
         val intensity: String,
-        val intention: SetIntention?
+        val intention: SetIntention?,
+        val loadParts: LoadParts? = null
     ) : WorkoutRetryDescriptor
 
     data class DeleteSet(val setId: Long) : WorkoutRetryDescriptor
@@ -192,6 +202,19 @@ sealed class WorkoutEvent {
 
     /** A set was deleted; the UI offers to undo it. */
     data class SetDeleted(val setNumber: Int) : WorkoutEvent()
+
+    /**
+     * Exercises were added from the picker: [key] (the first of them) becomes the active
+     * exercise. The list scrolls to its set entry, opens its card and closes the others, so the
+     * next set is not logged on the previous exercise by mistake. [added] is false when the
+     * exercise was already in the workout; it is not added twice, but focused all the same.
+     * [exerciseName] is the display name for the screen reader.
+     */
+    data class ExerciseFocus(
+        val key: WorkoutExerciseKey,
+        val exerciseName: String,
+        val added: Boolean
+    ) : WorkoutEvent()
 }
 
 /**

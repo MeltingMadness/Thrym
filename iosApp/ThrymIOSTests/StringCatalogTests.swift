@@ -216,4 +216,26 @@ final class StringCatalogTests: XCTestCase {
             "Bench Press (Barbell)"
         )
     }
+
+    /// Load distribution ("Lastverteilung"): the three positions keep their order and wording.
+    func testLoadDistributionTextsInEachLanguage() throws {
+        let english = try languageBundle("en")
+        let german = try languageBundle("de")
+        let expected: [(String, String)] = [
+            ("Lastverteilung", "Load distribution"),
+            ("Ladung oben", "Top load"),
+            ("Ladung Mitte", "Middle load"),
+            ("Ladung unten", "Bottom load"),
+            ("Summe %@", "Total %@"),
+            ("Vorschlag: %@", "Suggestion: %@")
+        ]
+        for (key, value) in expected {
+            XCTAssertEqual(english.localizedString(forKey: key, value: "<missing>", table: nil), value, key)
+            XCTAssertEqual(german.localizedString(forKey: key, value: "<missing>", table: nil), key, key)
+        }
+        XCTAssertEqual(
+            english.localizedString(forKey: "%@: Ladung oben %@, Ladung Mitte %@, Ladung unten %@", value: "<missing>", table: nil),
+            "%@: top load %@, middle load %@, bottom load %@"
+        )
+    }
 }

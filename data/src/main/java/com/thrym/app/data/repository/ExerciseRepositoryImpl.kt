@@ -72,6 +72,12 @@ class ExerciseRepositoryImpl(
         }
     }
 
+    override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {
+        if (exerciseDao.setLoadDistribution(id, enabled) == 0) {
+            fail(Reason.NOT_FOUND, "Exercise $id not found")
+        }
+    }
+
     private suspend fun validateUniqueName(name: String, excludeId: Long?, previousName: String? = null) {
         // SQLite lower()/NOCASE fold only ASCII, so umlaut variants like
         // "BANKDRÜCKEN" vs "Bankdrücken" are compared unicode-aware in Kotlin.

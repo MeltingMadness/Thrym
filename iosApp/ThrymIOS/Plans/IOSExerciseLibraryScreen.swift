@@ -165,7 +165,8 @@ struct IOSExerciseLibraryScreen: View {
             category: exercise.category,
             isCustom: exercise.isCustom,
             notes: exercise.notes,
-            isArchived: !exercise.isArchived
+            isArchived: !exercise.isArchived,
+            loadDistribution: exercise.loadDistribution
         )
         _ = await store.saveExercise(updated)
     }
@@ -204,7 +205,14 @@ private struct IOSExerciseListRow: View {
                                 .background(.secondary.opacity(0.16), in: Capsule())
                         }
                     }
-                    Text("\(exercise.primaryMuscleGroupDisplayName) · \(exercise.categoryDisplayName)")
+                    // Like Android, the row names the load distribution when it is on.
+                    Group {
+                        if exercise.loadDistribution {
+                            Text("\(exercise.primaryMuscleGroupDisplayName) · \(exercise.categoryDisplayName) · \(String(localized: "Lastverteilung"))")
+                        } else {
+                            Text("\(exercise.primaryMuscleGroupDisplayName) · \(exercise.categoryDisplayName)")
+                        }
+                    }
                         .font(.geist(.caption))
                         .thrymSecondaryText()
                 }

@@ -1,5 +1,7 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.LoadPrefillSource
 import androidx.lifecycle.SavedStateHandle
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
@@ -533,6 +535,66 @@ class ActiveWorkoutViewModelTest {
 
         val after = workoutRepo.getSetsForSessionList(sessionId).sortedBy { it.setNumber }
         assertEquals(listOf(2, 3), after.map { it.setNumber })
+    }
+
+    // --- Load distribution ---
+
+    @Test
+    fun `logSet mit Lastverteilung speichert die drei Teile und ihre Summe`() = runTest {
+        val vm = createViewModel()
+
+        vm.logSet(exerciseId = 1L, reps = 10, weightKg = 0.0, loadParts = LoadParts(20.0, 20.0, 10.0))
+
+        val set = workoutRepo.getSetsForSessionList(sessionId).single()
+        assertEquals(50.0, set.weightKg, 0.0)
+        assertEquals(LoadParts(20.0, 20.0, 10.0), set.loadParts)
+    }
+
+    @Test
+    fun `logSet weist negative Teile der Lastverteilung zurueck`() = runTest {
+        val vm = createViewModel()
+
+        vm.logSet(exerciseId = 1L, reps = 10, weightKg = 0.0, loadParts = LoadParts(20.0, -5.0, 10.0))
+
+        assertTrue(workoutRepo.getSetsForSessionList(sessionId).isEmpty())
+    }
+
+    @Test
+    fun `updateSet aendert Teile oder verwirft sie bei neuer Summe ohne Teile`() = runTest {
+        val vm = createViewModel()
+        vm.logSet(exerciseId = 1L, reps = 10, weightKg = 0.0, loadParts = LoadParts(20.0, 20.0, 10.0))
+        val logged = workoutRepo.getSetsForSessionList(sessionId).single()
+
+        // Other reps, same total: the distribution stays.
+        vm.updateSet(setId = logged.id, reps = 8, weightKg = 50.0)
+        assertEquals(LoadParts(20.0, 20.0, 10.0), workoutRepo.getSetsForSessionList(sessionId).single().loadParts)
+
+        vm.updateSet(setId = logged.id, reps = 8, weightKg = 0.0, loadParts = LoadParts(25.0, 20.0, 10.0))
+        val corrected = workoutRepo.getSetsForSessionList(sessionId).single()
+        assertEquals(55.0, corrected.weightKg, 0.0)
+        assertEquals(LoadParts(25.0, 20.0, 10.0), corrected.loadParts)
+
+        // A new total without parts drops the stale distribution.
+        vm.updateSet(setId = logged.id, reps = 8, weightKg = 60.0)
+        val plain = workoutRepo.getSetsForSessionList(sessionId).single()
+        assertEquals(60.0, plain.weightKg, 0.0)
+        assertNull(plain.loadParts)
+    }
+
+    @Test
+    fun `loadDistributionPrefill nimmt den gleichen Satz des letzten Trainings`() {
+        val previous = listOf(
+            exerciseSet(id = 1, sessionId = 9, reps = 10, weightKg = 50.0)
+                .withLoadPartsAndTotal(LoadParts(20.0, 20.0, 10.0)),
+            exerciseSet(id = 2, sessionId = 9, reps = 10, weightKg = 40.0).copy(setNumber = 2)
+        )
+
+        val first = loadDistributionPrefill(currentSets = emptyList(), previousSets = previous, fallbackTotalKg = 0.0)
+        assertEquals(LoadParts(20.0, 20.0, 10.0), first.parts)
+        assertEquals(LoadPrefillSource.PREVIOUS_SAME_SET, first.source)
+
+        val second = loadDistributionPrefill(currentSets = previous.take(1), previousSets = previous, fallbackTotalKg = 0.0)
+        assertEquals(LoadParts(0.0, 40.0, 0.0), second.parts)
     }
 
     // --- Update Set ---
@@ -3473,6 +3535,65 @@ class ActiveWorkoutViewModelTest {
         vm.addExercise(secondExtra)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(listOf("adhoc-5", "planned-41", "planned-42", "adhoc-6"), vm.displayedKeys())
+        collector.cancel()
+    }
+
+    @Test
+    fun `hinzugefuegte Uebungen werden angehaengt und die erste wird fokussiert`() = runTest {
+        progressionTargets.value = plannedTargets(null, null)
+        val first = orderExercise(5L)
+        val second = orderExercise(6L)
+        val vm = createSnapshotViewModel(progressionRepo)
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        val emitted = mutableListOf<WorkoutEvent>()
+        val eventCollector = backgroundScope.launch(testDispatcher) { vm.events.collect { emitted += it } }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.addExercises(listOf(first, second))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("planned-41", "planned-42", "adhoc-5", "adhoc-6"), vm.displayedKeys())
+        assertEquals(
+            listOf(
+                WorkoutEvent.ExerciseFocus(
+                    key = WorkoutExerciseKey.AdHoc(5L),
+                    exerciseName = first.name,
+                    added = true
+                )
+            ),
+            emitted
+        )
+        // The new exercise is in the list once the event arrives, so the screen can scroll to it.
+        assertTrue(vm.uiState.value.exercisesWithSets.any { it.key == WorkoutExerciseKey.AdHoc(5L) })
+        eventCollector.cancel()
+        collector.cancel()
+    }
+
+    @Test
+    fun `eine schon vorhandene Uebung wird nicht doppelt angelegt aber fokussiert`() = runTest {
+        progressionTargets.value = plannedTargets(null, null)
+        val extra = orderExercise(5L)
+        val other = orderExercise(6L)
+        val vm = createSnapshotViewModel(progressionRepo)
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.addExercises(listOf(extra, other))
+        vm.moveExercise(WorkoutExerciseKey.AdHoc(5L), SessionOrderMove.UP)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf("planned-41", "adhoc-5", "planned-42", "adhoc-6"), vm.displayedKeys())
+
+        val emitted = mutableListOf<WorkoutEvent>()
+        val eventCollector = backgroundScope.launch(testDispatcher) { vm.events.collect { emitted += it } }
+        vm.addExercise(extra)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Same place, no second card; the focus goes to the existing one.
+        assertEquals(listOf("planned-41", "adhoc-5", "planned-42", "adhoc-6"), vm.displayedKeys())
+        assertEquals(
+            listOf(WorkoutExerciseKey.AdHoc(5L) to false),
+            emitted.filterIsInstance<WorkoutEvent.ExerciseFocus>().map { it.key to it.added }
+        )
+        eventCollector.cancel()
         collector.cancel()
     }
 

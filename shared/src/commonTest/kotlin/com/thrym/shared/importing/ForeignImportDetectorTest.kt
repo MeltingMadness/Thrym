@@ -97,4 +97,39 @@ class ForeignImportDetectorTest {
         assertEquals(LocalDateTime(2024, 1, 8, 18, 30), liftinInBerlin.import.workouts.first().startLocal)
         assertEquals(liftinInBerlin.import, liftinInTokyo.import)
     }
+
+    @Test
+    fun recognisesAlphaProgressionPlanExportsApartFromWorkoutExports() {
+        assertEquals(ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV, formatOf(ForeignPlanImportFixtures.GERMAN_CSV))
+        assertEquals(ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV, formatOf(ForeignPlanImportFixtures.ENGLISH_CSV))
+        // The workout exports stay what they were.
+        assertEquals(ForeignImportFormat.ALPHA_PROGRESSION_CSV, formatOf(ForeignImportFixtures.ALPHA_PROGRESSION_EN_CSV))
+        assertEquals(ForeignImportFormat.ALPHA_PROGRESSION_CSV, formatOf(ForeignImportFixtures.ALPHA_PROGRESSION_DE_CSV))
+        assertEquals(ForeignImportFormat.LIFTIN_CSV, formatOf(ForeignImportFixtures.LIFTIN_CSV))
+        // A plan line alone, without planned exercises, is no plan export.
+        assertEquals(ForeignImportFailureReason.UNSUPPORTED_FORMAT, rejectionOf("\"Block · 4 Wochen\";2026-01-05\n\"Tag 1 · A\"").reason)
+    }
+
+    @Test
+    fun parseReturnsThePlansOfAPlanExport() {
+        val result = assertIs<ForeignImportResult.PlansSuccess>(ForeignImport.parse(ForeignPlanImportFixtures.GERMAN_CSV.encodeToByteArray()))
+
+        assertEquals(ImportTextEncoding.UTF_8, result.encoding)
+        assertEquals(3, result.import.plans.size)
+        assertEquals(listOf("Liftin", "Alpha Progression", "Boostcamp"), ForeignImportFormat.supportedAppNames)
+    }
+
+    @Test
+    fun aPlanExportWithoutAnyPlannedSetFailsWithNoPlans() {
+        val csv = """
+            "Block · 4 Wochen";2026-01-05
+            "Tag 1 · A"
+            "1. Kniebeugen · Langhantel";"0 Sätze";"8 Wdh"
+        """.trimIndent()
+
+        val failure = assertIs<ForeignImportResult.Failure>(ForeignImport.parse(csv.encodeToByteArray())).failure
+
+        assertEquals(ForeignImportFailureReason.NO_PLANS, failure.reason)
+        assertEquals(ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV, failure.format)
+    }
 }

@@ -44,7 +44,7 @@ import com.thrym.app.data.seed.ExerciseSeedData
         ProgressionSuggestionEntity::class,
         ReadinessDataEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class ThrymDatabase : RoomDatabase() {
@@ -443,6 +443,25 @@ abstract class ThrymDatabase : RoomDatabase() {
         @VisibleForTesting
         fun migration15To16ForTests(): Migration = MIGRATION_15_16
 
+        /**
+         * Migration 16 -> 17.
+         *
+         * Load distribution: the switch per exercise (`exercises.loadDistribution`, default off)
+         * and the three optional parts per set. The parts are nullable without a default, so every
+         * existing set keeps "no distribution" and its total.
+         */
+        private val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `exercises` ADD COLUMN `loadDistribution` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `loadTopKg` REAL")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `loadMidKg` REAL")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `loadBottomKg` REAL")
+            }
+        }
+
+        @VisibleForTesting
+        fun migration16To17ForTests(): Migration = MIGRATION_16_17
+
         private val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `workout_sessions` ADD COLUMN `isDeload` INTEGER")
@@ -654,7 +673,8 @@ abstract class ThrymDatabase : RoomDatabase() {
                     MIGRATION_12_13,
                     MIGRATION_13_14,
                     MIGRATION_14_15,
-                    MIGRATION_15_16
+                    MIGRATION_15_16,
+                    MIGRATION_16_17
                 )
                 .addCallback(SeedCallback())
                 .build()

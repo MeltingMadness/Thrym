@@ -8,6 +8,9 @@ import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.workout.LoadDistribution
+import com.thrym.shared.workout.LoadPrefill
+import com.thrym.shared.workout.LoadSample
 import kotlinx.coroutines.flow.map
 
 private val submissionIdSequence = java.util.concurrent.atomic.AtomicLong(0L)
@@ -70,6 +73,28 @@ internal fun previousWorkoutWorkSetWeightKg(previousSets: List<WorkoutSet>): Dou
 
 internal fun previousWorkoutWorkSetReps(previousSets: List<WorkoutSet>): Int? =
     previousWorkoutWorkSet(previousSets)?.reps
+
+/**
+ * Prefill of the three load inputs of an exercise with load distribution, by the shared rule
+ * [LoadDistribution.prefill]: the same work set of the previous workout ([previousSets]), else
+ * its last work set, else the last work set of this workout ([currentSets]); a model set without
+ * distribution puts its total into "mid". [fallbackTotalKg] (what the single weight field would
+ * be prefilled with, e.g. the plan target) goes into "mid" when there is no model set. The plan
+ * target is never redistributed; show it as a hint as before.
+ */
+fun loadDistributionPrefill(
+    currentSets: List<WorkoutSet>,
+    previousSets: List<WorkoutSet>,
+    fallbackTotalKg: Double
+): LoadPrefill = LoadDistribution.prefill(
+    currentSets = currentSets.sortedWith(loggingOrder).map { it.toLoadSample() },
+    previousSets = previousSets.sortedWith(loggingOrder).map { it.toLoadSample() },
+    fallbackTotalKg = fallbackTotalKg
+)
+
+private val loggingOrder = compareBy<WorkoutSet>({ it.setNumber }, { it.completedAt }, { it.id })
+
+private fun WorkoutSet.toLoadSample() = LoadSample(setType = setType.name, weightKg = weightKg, parts = loadParts)
 
 /**
  * Passt ein Planziel an den aktiven Deload-Modus an (nur Anzeigeebene — die

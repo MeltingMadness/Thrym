@@ -344,7 +344,7 @@ private struct IOSDashboardCommandCenter: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Label("Training starten", systemImage: "arrow.triangle.2.circlepath")
                                 .font(.geist(.headline))
-                            Text("\(suggestion.metaPlanName) · \(suggestion.nextTrainingPlanName)")
+                            Text("\(suggestion.metaPlanName) · \(MetaPlanNames.shared.subPlanTitle(planName: suggestion.nextTrainingPlanName, metaPlanName: suggestion.metaPlanName))")
                                 .font(.geist(.subheadline))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

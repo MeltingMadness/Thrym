@@ -93,6 +93,8 @@ fun ExercisePickerSheet(
     allowCreateCustomExercise: Boolean = false,
     onCreationError: ((String) -> Unit)? = null,
     singleSelection: Boolean = false,
+    // The button of the multi-selection hands over all picked exercises at once.
+    onExercisesSelected: (List<Exercise>) -> Unit = { it.forEach(onExerciseSelected) },
     exerciseRepository: ExerciseRepository = koinInject(),
     workoutRepository: WorkoutRepository = koinInject()
 ) {
@@ -256,7 +258,7 @@ fun ExercisePickerSheet(
             }
             if (!singleSelection) {
                 androidx.compose.material3.Button(
-                    onClick = { selectedExercises.forEach(onExerciseSelected); onDismiss() },
+                    onClick = { onExercisesSelected(selectedExercises); onDismiss() },
                     enabled = selectedExercises.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd)
                 ) { Text(pluralStringResource(UxR.plurals.workout_picker_add_selected, selectedExercises.size, selectedExercises.size)) }

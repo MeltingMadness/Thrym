@@ -253,7 +253,7 @@ struct SettingsScreen: View {
                             }
                             .disabled(viewModel.isBusy || foreignImport.isBusy)
                             .accessibilityIdentifier("foreignImportEntry")
-                            Text("Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings und ersetzt nichts.")
+                            Text("Liftin, Alpha Progression oder Boostcamp. Ergänzt deine Daten um die Trainings oder Pläne und ersetzt nichts.")
                                 .font(.geist(.footnote))
                                 .thrymSecondaryText()
                         }
@@ -350,7 +350,7 @@ struct SettingsScreen: View {
             .thrymScreenBackground()
             .navigationTitle("Einstellungen")
             .overlay {
-                if viewModel.isBusy || (foreignImport.isBusy && !foreignImport.isShowingReview) {
+                if viewModel.isBusy || (foreignImport.isBusy && !foreignImport.isShowingAnyReview) {
                     ProgressView("Bitte warten …")
                         .padding(20)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -387,7 +387,7 @@ struct SettingsScreen: View {
         // (scroll position, open dialog, picker) whenever it presented something itself.
         .background {
             Color.clear
-                .sheet(isPresented: $foreignImport.isShowingReview, onDismiss: foreignImport.reviewDismissed) {
+                .sheet(isPresented: $foreignImport.isShowingAnyReview, onDismiss: foreignImport.reviewDismissed) {
                     IOSForeignImportReviewScreen(viewModel: foreignImport)
                 }
         }

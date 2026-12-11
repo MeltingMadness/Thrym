@@ -527,18 +527,32 @@ private struct IOSExerciseRecentSetsCard: View {
     let unitSystem: String
     var addedLoad = false
 
+    @Environment(IOSTrainingStore.self) private var store
+
     var body: some View {
+        // The statistics carry the total only; a stored load distribution comes from the set itself.
+        let shownIDs = Set(sets.prefix(12).map(\.id))
+        let distributed = Dictionary(
+            (store.data?.workoutSets ?? []).filter { shownIDs.contains($0.id) && $0.loadParts != nil }.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         ThrymCard(title: String(localized: "Letzte Sätze"), tone: .muted) {
             ForEach(sets.prefix(12)) { set in
+                let stored = distributed[set.id]
+                let shown: String = "\(setTypeText(set.setType)) · " + (stored.map { iosSetValueText(set: $0, unitSystem: unitSystem, addedLoad: addedLoad) }
+                    ?? iosSetValueText(weightKg: set.weightKg, reps: set.reps, unitSystem: unitSystem, addedLoad: addedLoad))
+                let spoken: String = stored.map { "\(setTypeText(set.setType)), " + iosSetValueAccessibilityText(set: $0, unitSystem: unitSystem, addedLoad: addedLoad) }
+                    ?? shown
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(ilAnalyticsDateTimeText(epochMillis: set.completedAtEpochMillis))
                         .font(.geist(.caption))
                         .thrymSecondaryText()
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Text("\(setTypeText(set.setType)) · \(iosSetValueText(weightKg: set.weightKg, reps: set.reps, unitSystem: unitSystem, addedLoad: addedLoad))")
+                    Text(shown)
                         .font(.geist(.body, weight: .medium))
                         .multilineTextAlignment(.trailing)
+                        .accessibilityLabel(spoken)
                 }
                 .padding(.vertical, 3)
             }

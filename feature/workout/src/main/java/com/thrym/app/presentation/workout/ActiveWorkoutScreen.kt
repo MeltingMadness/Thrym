@@ -182,6 +182,12 @@ fun ActiveWorkoutScreen(
     val supersetJumpRestTimers = remember { arrayOfNulls<Any>(1) }
     val currentExercises by rememberUpdatedState(state.exercisesWithSets)
     val supersetPauseSkip = remember { arrayOfNulls<WorkoutExerciseKey>(1) }
+    // An exercise added from the picker becomes the active one, see WorkoutEvent.ExerciseFocus.
+    // The token repeats a focus on the same exercise.
+    var addFocusRequest by remember { mutableStateOf<Pair<WorkoutEvent.ExerciseFocus, Int>?>(null) }
+    // Its card key marks it as current in the head and rail until the plan's focus moves on.
+    var addedFocusKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var expansionOverrides by rememberSaveable { mutableStateOf(mapOf<String, Boolean>()) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -194,6 +200,9 @@ fun ActiveWorkoutScreen(
                     if (event.records.isEmpty()) return@collect
                     haptic.confirm()
                     view.announce(liveRecordTitle(uiStrings, event))
+                }
+                is WorkoutEvent.ExerciseFocus -> {
+                    addFocusRequest = event to ((addFocusRequest?.second ?: 0) + 1)
                 }
                 is WorkoutEvent.SetDeleted -> {
                     launch {
@@ -309,16 +318,20 @@ fun ActiveWorkoutScreen(
                 // Focus: the first exercise (and its superset group) with open plan sets is
                 // expanded; finished and upcoming planned exercises are collapsed. Ad-hoc
                 // exercises have no known end and stay expanded. A tap on the card header
-                // overrides the default for that exercise.
+                // overrides the default for that exercise, and so does adding an exercise
+                // (expansionForAddedFocus).
                 val focusGroupIndex = exerciseGroups.indexOfFirst { group ->
                     group.exercises.any { it.planTarget != null && it.openSlotCount() > 0 }
                 }
                 val focusGroupKey = exerciseGroups.getOrNull(focusGroupIndex)?.key
-                var expansionOverrides by rememberSaveable { mutableStateOf(mapOf<String, Boolean>()) }
+                // Head and rail mark the exercise just added, else the plan's focus.
+                val currentGroupIndex = exerciseGroups.currentGroupIndex(focusGroupIndex, addedFocusKey)
                 val isExpanded: (ExerciseWithSets, Int) -> Boolean = { exerciseWithSets, groupIndex ->
                     expansionOverrides[exerciseWithSets.key.stableListKey()]
                         ?: (exerciseWithSets.planTarget == null || groupIndex == focusGroupIndex)
                 }
+                val currentIsExpanded by rememberUpdatedState(isExpanded)
+                val currentGroups by rememberUpdatedState(exerciseGroups)
                 val listState = rememberLazyListState()
                 // The list holds its first visible block in place when the data changes. A block
                 // moved past that one would jump away from the finger, and a quick second tap
@@ -331,6 +344,34 @@ fun ActiveWorkoutScreen(
                     } else if (index != anchor.fromIndex) {
                         moveAnchor[0] = anchor.copy(fromIndex = index)
                         listState.requestScrollToItem(index, -anchor.offset)
+                    }
+                }
+                // How far the list has to move so the set entry of [target] ends just above the
+                // dock (Liquid Glass; its measured height includes its own padding) or the list's
+                // bottom edge. Null while the entry or the list is not laid out.
+                fun entryDistance(target: String): Float? {
+                    val list = listCoordinates[0]?.takeIf { it.isAttached } ?: return null
+                    val entry = entryCoordinates[target]?.takeIf { it.isAttached } ?: return null
+                    val bounds = list.localBoundingBoxOf(entry, clipBounds = false)
+                    val padding = with(density) { dims.spacingMd.toPx() }
+                    val bottomInset = if (liquidGlass && currentRestTimers.isNotEmpty()) {
+                        with(density) { dockHeight.toPx() }
+                    } else {
+                        padding
+                    }
+                    return supersetEntryScrollDistance(
+                        entryTop = bounds.top,
+                        entryBottom = bounds.bottom,
+                        viewportTop = padding,
+                        viewportBottom = list.size.height - bottomInset
+                    )
+                }
+                suspend fun glide(distance: Float, millis: Int) {
+                    if (abs(distance) < 1f) return
+                    if (reducedMotion) {
+                        listState.scrollBy(distance)
+                    } else {
+                        listState.animateScrollBy(distance, tween(millis, easing = FastOutSlowInEasing))
                     }
                 }
                 LaunchedEffect(supersetJump) {
@@ -354,35 +395,7 @@ fun ActiveWorkoutScreen(
                         if (frame > 0 && dockHeight == settledDock) break
                         settledDock = dockHeight
                     }
-                    // How far the list has to move so the entry ends just above the dock (Liquid
-                    // Glass; its measured height includes its own padding) or the list's bottom
-                    // edge. Null while the entry or the list is not laid out.
-                    fun entryDistance(): Float? {
-                        val list = listCoordinates[0]?.takeIf { it.isAttached } ?: return null
-                        val entry = entryCoordinates[target]?.takeIf { it.isAttached } ?: return null
-                        val bounds = list.localBoundingBoxOf(entry, clipBounds = false)
-                        val padding = with(density) { dims.spacingMd.toPx() }
-                        val bottomInset = if (liquidGlass && currentRestTimers.isNotEmpty()) {
-                            with(density) { dockHeight.toPx() }
-                        } else {
-                            padding
-                        }
-                        return supersetEntryScrollDistance(
-                            entryTop = bounds.top,
-                            entryBottom = bounds.bottom,
-                            viewportTop = padding,
-                            viewportBottom = list.size.height - bottomInset
-                        )
-                    }
-                    suspend fun glide(distance: Float, millis: Int) {
-                        if (abs(distance) < 1f) return
-                        if (reducedMotion) {
-                            listState.scrollBy(distance)
-                        } else {
-                            listState.animateScrollBy(distance, tween(millis, easing = FastOutSlowInEasing))
-                        }
-                    }
-                    val distance = entryDistance()
+                    val distance = entryDistance(target)
                     if (distance == null) {
                         cardRequesters[target]?.bringIntoView()
                         return@LaunchedEffect
@@ -391,7 +404,42 @@ fun ActiveWorkoutScreen(
                     // A row above that changed during the glide shifts the entry; settle it once.
                     withFrameNanos { }
                     withFrameNanos { }
-                    entryDistance()?.let { glide(it, SUPERSET_CORRECTION_MILLIS) }
+                    entryDistance(target)?.let { glide(it, SUPERSET_CORRECTION_MILLIS) }
+                }
+                LaunchedEffect(addFocusRequest) {
+                    val event = addFocusRequest?.first ?: return@LaunchedEffect
+                    val target = event.key.stableListKey()
+                    // The new card arrives with the next list; then it becomes the active one.
+                    withTimeoutOrNull(2_000) {
+                        snapshotFlow { currentGroups.indexOfExercise(target) }.first { it >= 0 }
+                    } ?: return@LaunchedEffect
+                    addedFocusKey = target
+                    expansionOverrides = currentGroups.expansionForAddedFocus(target, expansionOverrides, currentIsExpanded)
+                    // Let the closed cards and the opened set entry lay out first.
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    val index = currentGroups.indexOfExercise(target)
+                    if (index < 0) return@LaunchedEffect
+                    // A card outside the composed items has no entry yet: bring it in first.
+                    if (listState.layoutInfo.visibleItemsInfo.none { it.index == index } ||
+                        entryCoordinates[target]?.isAttached != true
+                    ) {
+                        if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+                        withFrameNanos { }
+                        withFrameNanos { }
+                    }
+                    entryDistance(target)?.let { glide(it, SUPERSET_SCROLL_MILLIS) }
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    entryDistance(target)?.let { glide(it, SUPERSET_CORRECTION_MILLIS) }
+                    // TalkBack hears once which exercise is now active.
+                    view.announce(
+                        if (event.added) {
+                            context.getString(WorkoutR.string.workout_exercise_added, event.exerciseName)
+                        } else {
+                            event.exerciseName
+                        }
+                    )
                 }
                 val previousFocusGroupKey = remember { arrayOfNulls<String>(1) }
                 // Keyed by the focus block, not its index: moving another block above it shifts
@@ -406,6 +454,8 @@ fun ActiveWorkoutScreen(
                             group.exercises.any { it.planTarget != null && it.openSlotCount() > 0 }
                     }
                     if (previousStillOpen) return@LaunchedEffect
+                    // The plan moved on: the exercise added earlier is no longer the current one.
+                    if (previousKey != null) addedFocusKey = null
                     val index = exerciseGroups.indexOfFirst { it.key == focusGroupKey }
                     if (index > 0) listState.animateScrollToItem(index)
                 }
@@ -478,7 +528,7 @@ fun ActiveWorkoutScreen(
                     if (liquidGlass) {
                         val sessionName = session.name.takeIf { it.isNotBlank() }
                             ?: stringResource(id = R.string.workout_title_default)
-                        val currentIndex = focusGroupIndex.takeIf { it >= 0 }
+                        val currentIndex = currentGroupIndex.takeIf { it >= 0 }
                         GlassWorkoutHeader(
                             label = if (currentIndex != null && exerciseGroups.isNotEmpty()) {
                                 stringResource(
@@ -517,7 +567,7 @@ fun ActiveWorkoutScreen(
                                         key = group.key,
                                         name = group.exercises.map { it.exercise.localizedName() }.joinToString(" + "),
                                         status = when {
-                                            index == focusGroupIndex -> RailStatus.CURRENT
+                                            index == currentGroupIndex -> RailStatus.CURRENT
                                             done -> RailStatus.DONE
                                             else -> RailStatus.UPCOMING
                                         }
@@ -639,7 +689,7 @@ fun ActiveWorkoutScreen(
                                             setBadges = setBadges,
                                             setIntentionsLoaded = state.setIntentionsLoaded,
                                             setIntentionsFailed = state.setIntentionsFailed,
-                                            onLogSet = { reps, weight, setType, intensity, submissionId, intention ->
+                                            onLogSet = { reps, weight, setType, intensity, submissionId, intention, loadParts ->
                                                 armFinishScroll()
                                                 if (setType != SetType.WARMUP) {
                                                     exerciseGroups.nextSupersetMember(exerciseWithSets.key)?.let { next ->
@@ -662,12 +712,13 @@ fun ActiveWorkoutScreen(
                                                     // A brand-new set has no stored answer to preserve:
                                                     // "no deliberate choice" becomes the explicit UNKNOWN,
                                                     // which stores no record.
-                                                    intention = intention ?: SetIntention.UNKNOWN
+                                                    intention = intention ?: SetIntention.UNKNOWN,
+                                                    loadParts = loadParts
                                                 )
                                             },
-                                            onUpdateSet = { setId, reps, weight, intensity, intention ->
+                                            onUpdateSet = { setId, reps, weight, intensity, intention, loadParts ->
                                                 armFinishScroll()
-                                                viewModel.updateSet(setId, reps, weight, intensity, intention)
+                                                viewModel.updateSet(setId, reps, weight, intensity, intention, loadParts)
                                             },
                                             onDeleteSet = viewModel::deleteSet,
                                             haptic = haptic,
@@ -847,6 +898,11 @@ fun ActiveWorkoutScreen(
                 onDismiss = viewModel::dismissExercisePicker,
                 onExerciseSelected = { exercise ->
                     viewModel.addExercise(exercise)
+                    viewModel.dismissExercisePicker()
+                },
+                // All picked exercises in one go, so the first of them becomes the active one.
+                onExercisesSelected = { exercises ->
+                    viewModel.addExercises(exercises)
                     viewModel.dismissExercisePicker()
                 },
                 onCreationError = viewModel::reportPickerError,

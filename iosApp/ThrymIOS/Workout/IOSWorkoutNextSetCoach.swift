@@ -68,6 +68,9 @@ struct IOSWorkoutNextSetRecommendationView: View {
     let unitSystem: String
     let onApplyWeight: (Double) -> Void
     let onApplyBackoff: (Double) -> Void
+    /// A suggestion is a total and is never spread over the three parts of a load distribution,
+    /// so the exercise then shows it as a hint without "Übernehmen" buttons (as on Android).
+    var canApply: Bool = true
 
     @Environment(\.thrymTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -91,14 +94,16 @@ struct IOSWorkoutNextSetRecommendationView: View {
 
                 Spacer(minLength: 4)
 
-                Button("Übernehmen") {
-                    onApplyWeight(recommendation.recommendedWeightKg)
+                if canApply {
+                    Button("Übernehmen") {
+                        onApplyWeight(recommendation.recommendedWeightKg)
+                    }
+                    .font(.geist(.caption, weight: .semibold))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(recommendationColor)
+                    .accessibilityLabel("Coach-Gewicht \(weight) übernehmen")
                 }
-                .font(.geist(.caption, weight: .semibold))
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .tint(recommendationColor)
-                .accessibilityLabel("Coach-Gewicht \(weight) übernehmen")
             }
 
             HStack(spacing: 6) {
@@ -122,14 +127,16 @@ struct IOSWorkoutNextSetRecommendationView: View {
                         text: String(localized: "Backoff-Satz: \(iosWorkoutDisplayWeight(kilograms: backoff, unitSystem: unitSystem))"),
                         color: palette.danger
                     )
-                    Button("Backoff übernehmen") {
-                        onApplyBackoff(backoff)
+                    if canApply {
+                        Button("Backoff übernehmen") {
+                            onApplyBackoff(backoff)
+                        }
+                        .font(.geist(.caption, weight: .semibold))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .tint(palette.danger)
+                        .accessibilityLabel("Backoff-Gewicht \(iosWorkoutDisplayWeight(kilograms: backoff, unitSystem: unitSystem)) übernehmen")
                     }
-                    .font(.geist(.caption, weight: .semibold))
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .tint(palette.danger)
-                    .accessibilityLabel("Backoff-Gewicht \(iosWorkoutDisplayWeight(kilograms: backoff, unitSystem: unitSystem)) übernehmen")
                 }
             }
         }

@@ -94,6 +94,7 @@ import com.thrym.app.presentation.theme.semanticText
 import androidx.compose.ui.unit.sp
 import org.koin.androidx.compose.koinViewModel
 import com.thrym.shared.importing.ForeignImportTexts
+import com.thrym.shared.importing.ForeignPlanImportTexts
 import java.text.DecimalFormatSymbols
 import java.time.DayOfWeek
 import java.time.Instant
@@ -166,6 +167,15 @@ fun SettingsScreen(
                     viewModel.refreshRecoveryBackup()
                     context.getString(SettingsR.string.foreign_import_done, event.workouts, event.sets, event.createdExercises)
                 }
+                is ForeignImportEvent.ImportedPlans -> {
+                    viewModel.refreshRecoveryBackup()
+                    val resources = context.resources
+                    context.getString(
+                        SettingsR.string.foreign_import_plans_done,
+                        resources.getQuantityString(SettingsR.plurals.foreign_import_plans_done_day_plans, event.trainingPlans, event.trainingPlans),
+                        resources.getQuantityString(SettingsR.plurals.foreign_import_plans_done_meta_plans, event.metaPlans, event.metaPlans)
+                    )
+                }
             }
             snackbarHostState.showSnackbar(message)
         }
@@ -216,6 +226,20 @@ fun SettingsScreen(
                         assistanceLabel = context.getString(SettingsR.string.foreign_import_note_assistance),
                         decimalSeparator = DecimalFormatSymbols.getInstance(locale).decimalSeparator.toString()
                     )
+                )
+            }
+        )
+        return
+    }
+
+    if (foreignImportState.planReview != null) {
+        ForeignPlanImportReviewScreen(
+            state = foreignImportState,
+            viewModel = foreignImportViewModel,
+            snackbarHostState = snackbarHostState,
+            onConfirm = {
+                foreignImportViewModel.confirmPlans(
+                    ForeignPlanImportTexts(dayLabel = context.getString(SettingsR.string.foreign_import_plans_day_label))
                 )
             }
         )
@@ -775,7 +799,7 @@ fun SettingsScreen(
                     ) {
                         Text(stringResource(id = SettingsR.string.foreign_import_entry))
                     }
-                    if (foreignImportState.isBusy && foreignImportState.review == null) {
+                    if (foreignImportState.isBusy && foreignImportState.review == null && foreignImportState.planReview == null) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     Text(

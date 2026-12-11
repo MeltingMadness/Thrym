@@ -8,5 +8,11 @@ data class Exercise(
     val category: ExerciseCategory,
     val isCustom: Boolean = false,
     val notes: String = "",
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    /**
+     * The set input asks for three weights (top, mid, bottom) instead of one, for
+     * plate-loaded machines with several lever arms. A setting, not part of the exercise's
+     * identity: it can be switched for built-in exercises too.
+     */
+    val loadDistribution: Boolean = false
 )

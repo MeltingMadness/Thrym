@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.plans.PlanRestTime
 import com.thrym.app.presentation.common.toSharedWeekStart
 import com.thrym.app.presentation.common.toSharedUnit
@@ -513,20 +514,38 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    fun addExercise(exercise: Exercise) {
+    fun addExercise(exercise: Exercise) = addExercises(listOf(exercise))
+
+    /**
+     * Adds [exercises] from the picker in their order. An exercise already in the workout as an
+     * added exercise is not added twice. Afterwards [WorkoutEvent.ExerciseFocus] makes the first
+     * of them the active exercise, also when it was already there.
+     */
+    fun addExercises(exercises: List<Exercise>) {
+        val picked = exercises.distinctBy { it.id }
+        val first = picked.firstOrNull() ?: return
+        val alreadyAdded = addedExercises.value.any { it.id == first.id }
         addedExercises.update { current ->
-            if (current.any { it.id == exercise.id }) current else current + exercise
+            val currentIds = current.map { it.id }.toSet()
+            current + picked.filterNot { it.id in currentIds }
         }
-        val key = WorkoutExerciseKey.AdHoc(exercise.id).stableListKey()
+        val keys = picked.map { WorkoutExerciseKey.AdHoc(it.id).stableListKey() }
         viewModelScope.launch {
             awaitPlanTargets()
             // Stored with the order, so the exercise survives a cold start even without sets.
             exerciseOrder.update { storedKeys ->
-                if (key in storedKeys) return@update null
+                if (keys.all { it in storedKeys }) return@update null
                 val arranged = SessionExerciseOrder.arrange(currentOrderRows(), storedKeys)
                     .flatMap { it.memberKeys }
-                if (key in arranged) arranged else arranged + key
+                arranged + keys.filterNot { it in arranged }
             }
+            _events.emit(
+                WorkoutEvent.ExerciseFocus(
+                    key = WorkoutExerciseKey.AdHoc(first.id),
+                    exerciseName = strings.exerciseName(first),
+                    added = !alreadyAdded
+                )
+            )
         }
     }
 
@@ -585,6 +604,11 @@ class ActiveWorkoutViewModel(
         showFinishDialog.value = false
     }
 
+    /**
+     * Logs a set. With [loadParts] (an exercise with load distribution, see
+     * [com.thrym.app.domain.model.Exercise.loadDistribution]) the set stores the three parts and
+     * their sum as its weight; [weightKg] is then ignored. Without, the set has a total only.
+     */
     fun logSet(
         exerciseId: Long,
         reps: Int,
@@ -593,8 +617,10 @@ class ActiveWorkoutViewModel(
         intensity: String = "",
         submissionId: Long = nextSubmissionId(),
         key: WorkoutExerciseKey = WorkoutExerciseKey.AdHoc(exerciseId),
-        intention: SetIntention = SetIntention.UNKNOWN
+        intention: SetIntention = SetIntention.UNKNOWN,
+        loadParts: LoadParts? = null
     ) {
+        val weightKg = loadParts?.totalKg ?: weightKg
         viewModelScope.launch {
             if ((operationState.value.logInFlightByExercise[key] ?: 0) > 0) return@launch
             operationState.update {
@@ -604,7 +630,7 @@ class ActiveWorkoutViewModel(
             try {
                 mutationMutex.withLock {
                     if (!sessionIsMutable()) return@withLock
-                    requireValidSetInput(reps, weightKg)
+                    requireValidSetInput(reps, weightKg, loadParts)
                     require(key !is WorkoutExerciseKey.AdHoc || key.exerciseId == exerciseId) {
                         "Ad-hoc exercise key does not match exercise"
                     }
@@ -639,7 +665,7 @@ class ActiveWorkoutViewModel(
                         ),
                         rpe = parsedRpe,
                         planTargetSnapshotId = (key as? WorkoutExerciseKey.Planned)?.snapshotId
-                    )
+                    ).withLoadParts(loadParts)
                     // The repository owns record recalculation and does it inside the same
                     // transaction as the insert. The ViewModel only compares the sets before and
                     // after and must stay inside mutationMutex until that comparison is done, so
@@ -699,7 +725,8 @@ class ActiveWorkoutViewModel(
                         setType = setType,
                         intensity = intensity,
                         submissionId = submissionId,
-                        intention = intention
+                        intention = intention,
+                        loadParts = loadParts
                     )
                 )
             } finally {
@@ -766,11 +793,11 @@ class ActiveWorkoutViewModel(
         return WorkoutNumericValidation.storedRpe(rawVal, intensitySystem)
     }
 
-    private fun requireValidSetInput(reps: Int, weightKg: Double) {
+    private fun requireValidSetInput(reps: Int, weightKg: Double, loadParts: LoadParts? = null) {
         if (!WorkoutNumericValidation.isValidReps(reps)) {
             throw UserMessageException(strings.get(UxR.string.workout_reps_invalid))
         }
-        if (!WorkoutNumericValidation.isValidWeightKg(weightKg)) {
+        if (!WorkoutNumericValidation.isValidWeightKg(weightKg) || loadParts?.isValid == false) {
             throw UserMessageException(strings.get(UxR.string.workout_weight_invalid))
         }
     }
@@ -915,13 +942,21 @@ class ActiveWorkoutViewModel(
         }
     }
 
+    /**
+     * Corrects a set of the running workout. With [loadParts] the set gets these parts and their
+     * sum as its weight ([weightKg] is ignored). Without, a stored distribution stays while the
+     * total is unchanged and is dropped when [weightKg] differs (shared rule
+     * `LoadDistribution.reconcileEdit`, applied by the repository).
+     */
     fun updateSet(
         setId: Long,
         reps: Int,
         weightKg: Double,
         intensity: String = "",
-        intention: SetIntention? = null
+        intention: SetIntention? = null,
+        loadParts: LoadParts? = null
     ) {
+        val weightKg = loadParts?.totalKg ?: weightKg
         viewModelScope.launch {
             operationState.update {
                 it.copy(updateInFlightBySet = incrementCounter(it.updateInFlightBySet, setId))
@@ -932,7 +967,7 @@ class ActiveWorkoutViewModel(
                     // Failed validation must leave the edit row open so the user's values can be
                     // corrected in place. The retry descriptor below also keeps the submitted
                     // values available when the repository is temporarily unavailable.
-                    requireValidSetInput(reps, weightKg)
+                    requireValidSetInput(reps, weightKg, loadParts)
 
                     val sets = workoutRepository.getSetsForSessionList(sessionId)
                     val set = sets.find { it.id == setId } ?: return@withLock
@@ -957,7 +992,7 @@ class ActiveWorkoutViewModel(
                         reps = reps,
                         weightKg = weightKg,
                         rpe = newRpe
-                    )
+                    ).let { edited -> if (loadParts != null) edited.withLoadParts(loadParts) else edited }
                     val setsBefore = snapshotRecordSets(updatedSet.exerciseId)
                     workoutRepository.updateSet(updatedSet, intention)
                     if (setsBefore != null) {
@@ -980,7 +1015,8 @@ class ActiveWorkoutViewModel(
                         reps = reps,
                         weightKg = weightKg,
                         intensity = intensity,
-                        intention = intention
+                        intention = intention,
+                        loadParts = loadParts
                     )
                 )
             } finally {
@@ -1192,14 +1228,16 @@ class ActiveWorkoutViewModel(
                 setType = retry.setType,
                 intensity = retry.intensity,
                 submissionId = retry.submissionId,
-                intention = retry.intention
+                intention = retry.intention,
+                loadParts = retry.loadParts
             )
             is WorkoutRetryDescriptor.UpdateSet -> updateSet(
                 setId = retry.setId,
                 reps = retry.reps,
                 weightKg = retry.weightKg,
                 intensity = retry.intensity,
-                intention = retry.intention
+                intention = retry.intention,
+                loadParts = retry.loadParts
             )
             is WorkoutRetryDescriptor.DeleteSet -> deleteSet(retry.setId)
             is WorkoutRetryDescriptor.FinishWorkout -> finishWorkout()

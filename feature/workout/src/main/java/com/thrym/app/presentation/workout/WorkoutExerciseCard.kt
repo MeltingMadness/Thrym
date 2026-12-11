@@ -62,6 +62,11 @@ import com.thrym.app.presentation.common.setLoadText
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.LoadPrefillSource
+import com.thrym.app.presentation.common.loadDistributionContentDescription
+import com.thrym.app.presentation.common.loadDistributionText
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Surface
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -101,8 +106,8 @@ internal fun ExerciseCard(
     setIntentionsFailed: Boolean,
     /** Record markers of this workout's sets by set id, see `SessionSetBadges`. */
     setBadges: Map<Long, SessionSetBadge> = emptyMap(),
-    onLogSet: (Int, Double, SetType, String, Long, SetIntention?) -> Unit,
-    onUpdateSet: (Long, Int, Double, String, SetIntention?) -> Unit,
+    onLogSet: (Int, Double, SetType, String, Long, SetIntention?, LoadParts?) -> Unit,
+    onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
     onDeleteSet: (Long) -> Unit,
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls? = null,
@@ -122,6 +127,7 @@ internal fun ExerciseCard(
     val showHistoryToggle = previousSession != null
     val previousWeightHint = previousSession?.lastWorkSetWeightKg?.let { formatWeightValue(it, unitSystem) }
     val addedLoad = exerciseWithSets.exercise.tracksAddedLoad
+    val loadDistribution = exerciseWithSets.usesLoadDistribution
     // RPE_RIR plan targets show what to enter into the intensity field; the
     // stored RPE is 10 - RIR when the RIR scale is active, so the hint mirrors
     // the displayed scale. A missing value would otherwise surface as
@@ -138,6 +144,11 @@ internal fun ExerciseCard(
     val completedWorkSets = loggedSets.count { (it.setType == SetType.NORMAL || it.setType == SetType.FAILURE) }
     val slots = planTarget?.loggingSlots().orEmpty()
     val targetSetCount = slots.size
+    // Three fields for the next set: the model set of the previous workout (same set, else its
+    // last), else this workout's last set, else [fallbackKg] in "mid". Plan targets stay totals.
+    val previousSets = previousSession?.sets.orEmpty()
+    fun loadPrefill(fallbackKg: Double) =
+        if (loadDistribution) loadDistributionPrefill(loggedSets, previousSets, fallbackKg) else null
 
     ThrymSurfaceCard(
         modifier = Modifier.fillMaxWidth(),
@@ -296,6 +307,7 @@ internal fun ExerciseCard(
                                 intensitySystem = rowIntensitySystem,
                                 unitSystem = unitSystem,
                                 addedLoad = addedLoad,
+                                loadDistribution = loadDistribution,
                                 plateCalculatorEnabled = plateCalculatorEnabled,
                                 availablePlates = availablePlates,
                                 barbellWeightKg = barbellWeightKg,
@@ -314,6 +326,7 @@ internal fun ExerciseCard(
                                     lastWorkSetWeightKg = loggedSets.lastOrNull { (it.setType == SetType.NORMAL || it.setType == SetType.FAILURE) }?.weightKg,
                                     previousWorkoutWeightKg = previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg)
                                 )
+                                val partsPrefill = loadPrefill(prefill.weightKg)
                                 val coachHint = nextSetRecommendation?.recommendedWeightKg?.let {
                                     stringResource(
                                         WorkoutR.string.workout_audit_coach_suggestion,
@@ -327,10 +340,15 @@ internal fun ExerciseCard(
                                     isEditMode = false,
                                     coachHint = coachHint,
                                     valueSource = stringResource(
-                                        when (prefill.source) {
-                                            PlanSlotWeightSource.LAST_SET -> R.string.workout_value_source_last_set
-                                            PlanSlotWeightSource.LAST_WORKOUT -> R.string.workout_value_source_last_workout
-                                            PlanSlotWeightSource.PLAN -> R.string.workout_value_source_plan
+                                        when (partsPrefill?.source) {
+                                            LoadPrefillSource.PREVIOUS_SAME_SET,
+                                            LoadPrefillSource.PREVIOUS_LAST_SET -> R.string.workout_value_source_last_workout
+                                            LoadPrefillSource.THIS_WORKOUT -> R.string.workout_value_source_last_set
+                                            LoadPrefillSource.FALLBACK, null -> when (prefill.source) {
+                                                PlanSlotWeightSource.LAST_SET -> R.string.workout_value_source_last_set
+                                                PlanSlotWeightSource.LAST_WORKOUT -> R.string.workout_value_source_last_workout
+                                                PlanSlotWeightSource.PLAN -> R.string.workout_value_source_plan
+                                            }
                                         }
                                     ),
                                     coachRecommendation = nextSetRecommendation,
@@ -343,6 +361,8 @@ internal fun ExerciseCard(
                                     intensitySystem = rowIntensitySystem,
                                     unitSystem = unitSystem,
                                     addedLoad = addedLoad,
+                                    loadDistribution = loadDistribution,
+                                    defaultLoadParts = partsPrefill?.parts,
                                     locked = isLogging,
                                     completedSubmissions = logSuccessSubmissions,
                                     plateCalculatorEnabled = plateCalculatorEnabled,
@@ -350,9 +370,7 @@ internal fun ExerciseCard(
                                     barbellWeightKg = barbellWeightKg,
                                     haptic = haptic,
                                     intentionFailed = setIntentionsFailed,
-                                    onLog = { reps, weight, setType, intensity, submissionId, intention ->
-                                        onLogSet(reps, weight, setType, intensity, submissionId, intention)
-                                    },
+                                    onLog = onLogSet,
                                     modifier = nextSetEntryModifier
                                 )
                             } else {
@@ -376,6 +394,7 @@ internal fun ExerciseCard(
                             intensitySystem = rowIntensitySystem,
                             unitSystem = unitSystem,
                             addedLoad = addedLoad,
+                            loadDistribution = loadDistribution,
                             plateCalculatorEnabled = plateCalculatorEnabled,
                             availablePlates = availablePlates,
                             barbellWeightKg = barbellWeightKg,
@@ -407,6 +426,8 @@ internal fun ExerciseCard(
                             intensitySystem = rowIntensitySystem,
                             unitSystem = unitSystem,
                             addedLoad = addedLoad,
+                            loadDistribution = loadDistribution,
+                            defaultLoadParts = loadPrefill(planTarget.target.weightKg)?.parts,
                             locked = isLogging,
                             completedSubmissions = logSuccessSubmissions,
                             plateCalculatorEnabled = plateCalculatorEnabled,
@@ -414,9 +435,7 @@ internal fun ExerciseCard(
                             barbellWeightKg = barbellWeightKg,
                             haptic = haptic,
                             intentionFailed = setIntentionsFailed,
-                            onLog = { reps, weight, setType, intensity, submissionId, intention ->
-                                onLogSet(reps, weight, setType, intensity, submissionId, intention)
-                            },
+                            onLog = onLogSet,
                             onCancelEdit = { showExtraInput = false }
                         )
                     }
@@ -437,6 +456,7 @@ internal fun ExerciseCard(
                             intensitySystem = rowIntensitySystem,
                             unitSystem = unitSystem,
                             addedLoad = addedLoad,
+                            loadDistribution = loadDistribution,
                             plateCalculatorEnabled = plateCalculatorEnabled,
                             availablePlates = availablePlates,
                             barbellWeightKg = barbellWeightKg,
@@ -466,6 +486,8 @@ internal fun ExerciseCard(
                         intensitySystem = rowIntensitySystem,
                         unitSystem = unitSystem,
                         addedLoad = addedLoad,
+                        loadDistribution = loadDistribution,
+                        defaultLoadParts = loadPrefill(0.0)?.parts,
                         locked = isLogging,
                         completedSubmissions = logSuccessSubmissions,
                         plateCalculatorEnabled = plateCalculatorEnabled,
@@ -473,9 +495,7 @@ internal fun ExerciseCard(
                         barbellWeightKg = barbellWeightKg,
                         haptic = haptic,
                         intentionFailed = setIntentionsFailed,
-                        onLog = { reps, weight, setType, intensity, submissionId, intention ->
-                            onLogSet(reps, weight, setType, intensity, submissionId, intention)
-                        }
+                        onLog = onLogSet
                     )
                     if (loggedSets.isEmpty() && previousSession?.sets?.let(::previousWorkoutWorkSet) != null) {
                         Text(stringResource(WorkoutR.string.workout_previous_values_editable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -569,53 +589,67 @@ internal fun PreviousSessionSetRow(
     val tracksIntensity = intensitySystem != IntensitySystem.OFF
     val setLabel = setTypeLabel(set.setNumber, set.setType)
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = dims.spacing2),
-        horizontalArrangement = Arrangement.spacedBy(dims.spacingSm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = setLabel,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.width(20.dp)
-        )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = dims.spacing2),
+            horizontalArrangement = Arrangement.spacedBy(dims.spacingSm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = setLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.width(20.dp)
+            )
 
-        val weightText = formatWeightValue(set.weightKg, unitSystem)
-
-        LoggedSetBox(
-            value = weightText,
-            suffix = WeightFormatting.unitLabel(unitSystem),
-            isWarmup = set.isWarmup,
-            modifier = Modifier.weight(1.2f).alpha(0.7f)
-        )
-
-        LoggedSetBox(
-            value = set.reps.toString(),
-            suffix = stringResource(id = R.string.common_reps_short),
-            isWarmup = set.isWarmup,
-            modifier = Modifier.weight(1f).alpha(0.7f)
-        )
-
-        if (tracksIntensity) {
-            val intensityText = formatIntensity(set.rpe, intensitySystem)
-            val accentColor = rpeColor(set.rpe)
+            val weightText = formatWeightValue(set.weightKg, unitSystem)
 
             LoggedSetBox(
-                value = intensityText,
-                suffix = intensitySystem.label(),
+                value = weightText,
+                suffix = WeightFormatting.unitLabel(unitSystem),
                 isWarmup = set.isWarmup,
-                modifier = Modifier.weight(1f).alpha(0.7f),
-                overrideContainerColor = accentColor?.copy(alpha = 0.15f),
-                overrideContentColor = rpeTextColor(set.rpe)
+                modifier = Modifier.weight(1.2f).alpha(0.7f)
+            )
+
+            LoggedSetBox(
+                value = set.reps.toString(),
+                suffix = stringResource(id = R.string.common_reps_short),
+                isWarmup = set.isWarmup,
+                modifier = Modifier.weight(1f).alpha(0.7f)
+            )
+
+            if (tracksIntensity) {
+                val intensityText = formatIntensity(set.rpe, intensitySystem)
+                val accentColor = rpeColor(set.rpe)
+
+                LoggedSetBox(
+                    value = intensityText,
+                    suffix = intensitySystem.label(),
+                    isWarmup = set.isWarmup,
+                    modifier = Modifier.weight(1f).alpha(0.7f),
+                    overrideContainerColor = accentColor?.copy(alpha = 0.15f),
+                    overrideContentColor = rpeTextColor(set.rpe)
+                )
+            }
+
+            // Placeholder for the delete button to maintain perfect alignment with LoggedSetRow
+            Spacer(modifier = Modifier.size(40.dp))
+        }
+        // The distribution under the row: the boxes above have no room for three numbers.
+        set.loadParts?.let { parts ->
+            val description = loadDistributionContentDescription(parts, unitSystem)
+            Text(
+                text = loadDistributionText(parts, unitSystem),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 20.dp + dims.spacingSm)
+                    .semantics { contentDescription = description }
             )
         }
-
-        // Placeholder for the delete button to maintain perfect alignment with LoggedSetRow
-        Spacer(modifier = Modifier.size(40.dp))
     }
 }
 

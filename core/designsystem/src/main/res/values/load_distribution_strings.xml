@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Load distribution ("Lastverteilung"): three weights per set for plate-loaded machines
+         with several lever arms. Order everywhere: top · middle · bottom load. -->
+    <string name="load_distribution_title">Load distribution</string>
+    <string name="load_distribution_hint">For machines with several lever arms: enter the weight separately as top, middle and bottom load.</string>
+    <string name="load_position_top">Top load</string>
+    <string name="load_position_mid">Middle load</string>
+    <string name="load_position_bottom">Bottom load</string>
+    <!-- Sum under the three inputs, e.g. "Total 50 kg". -->
+    <string name="load_distribution_total">Total %1$s</string>
+    <!-- Spoken text of a set with distribution: total, then the three parts with their unit. -->
+    <string name="load_distribution_content_description">%1$s: top load %2$s, middle load %3$s, bottom load %4$s</string>
+    <!-- Spoken label of one of the three load fields, e.g. "Top load in kg". -->
+    <string name="load_distribution_field_cd">%1$s in %2$s</string>
+</resources>

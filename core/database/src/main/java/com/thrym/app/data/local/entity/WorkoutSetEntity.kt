@@ -45,7 +45,11 @@ data class WorkoutSetEntity(
     val setType: String,
     val completedAt: Long, // epoch millis
     val rpe: Double? = null,
-    val planTargetSnapshotId: Long? = null
+    val planTargetSnapshotId: Long? = null,
+    /** Optional load distribution (Room 17), see [WorkoutSet.loadParts]. */
+    val loadTopKg: Double? = null,
+    val loadMidKg: Double? = null,
+    val loadBottomKg: Double? = null
 ) {
     val isWarmup: Boolean
         get() = setType == SetType.WARMUP.name
@@ -60,7 +64,10 @@ data class WorkoutSetEntity(
         setType = runCatching { SetType.valueOf(setType) }.getOrDefault(SetType.NORMAL),
         completedAt = EpochConverter.toLocalDateTime(completedAt),
         rpe = rpe,
-        planTargetSnapshotId = planTargetSnapshotId
+        planTargetSnapshotId = planTargetSnapshotId,
+        loadTopKg = loadTopKg,
+        loadMidKg = loadMidKg,
+        loadBottomKg = loadBottomKg
     )
 
     companion object {
@@ -74,7 +81,10 @@ data class WorkoutSetEntity(
             setType = set.setType.name,
             completedAt = EpochConverter.toLong(set.completedAt),
             rpe = set.rpe,
-            planTargetSnapshotId = set.planTargetSnapshotId
+            planTargetSnapshotId = set.planTargetSnapshotId,
+            loadTopKg = set.loadTopKg,
+            loadMidKg = set.loadMidKg,
+            loadBottomKg = set.loadBottomKg
         )
     }
 }

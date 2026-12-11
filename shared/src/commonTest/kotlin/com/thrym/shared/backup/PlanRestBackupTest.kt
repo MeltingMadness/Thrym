@@ -20,9 +20,9 @@ class PlanRestBackupTest {
     }
 
     @Test
-    fun currentSchemaIsSixteen() {
-        assertEquals(16, CURRENT_BACKUP_SCHEMA_VERSION)
-        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, PLAN_REST_BACKUP_SCHEMA_VERSION)
+    fun planRestBelongsToSchemaSixteen() {
+        assertEquals(16, PLAN_REST_BACKUP_SCHEMA_VERSION)
+        assertTrue(CURRENT_BACKUP_SCHEMA_VERSION >= PLAN_REST_BACKUP_SCHEMA_VERSION)
     }
 
     @Test

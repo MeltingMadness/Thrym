@@ -2,8 +2,15 @@ package com.thrym.app.presentation.history
 
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.presentation.common.LoadPartsInput
+import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.workout.LoadDistribution
+import com.thrym.shared.workout.LoadParts
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDateTime
+import java.util.Locale
 
 class HistorySetInputTest {
 
@@ -48,5 +55,123 @@ class HistorySetInputTest {
         assertEquals(HistorySetInputResult.InvalidWeight, parse(weight = "abc"))
         assertEquals(HistorySetInputResult.InvalidReps, parse(reps = "8,5"))
         assertEquals(HistorySetInputResult.InvalidIntensity, parse(intensity = "11"))
+    }
+
+    @Test
+    fun `Lastverteilung ergibt das Gesamtgewicht und die Teile in kg`() {
+        val result = parseHistorySetInput(
+            weightText = "999",
+            repsText = "10",
+            intensityText = "",
+            unitSystem = UnitSystem.METRIC,
+            intensitySystem = IntensitySystem.OFF,
+            currentRpe = null,
+            loadPartsInput = LoadPartsInput(top = "20", mid = "22,5", bottom = "")
+        ) as HistorySetInputResult.Valid
+        assertEquals(42.5, result.input.weightKg, 0.0)
+        assertEquals(LoadParts(20.0, 22.5, 0.0), result.input.loadParts)
+    }
+
+    @Test
+    fun `Lastverteilung in Pfund wird pro Teil umgerechnet`() {
+        val result = parseHistorySetInput(
+            weightText = "",
+            repsText = "10",
+            intensityText = "",
+            unitSystem = UnitSystem.IMPERIAL,
+            intensitySystem = IntensitySystem.OFF,
+            currentRpe = null,
+            loadPartsInput = LoadPartsInput(top = "45", mid = "45", bottom = "10")
+        ) as HistorySetInputResult.Valid
+        val parts = result.input.loadParts!!
+        assertEquals(20.41, parts.topKg, 0.01)
+        assertEquals(4.54, parts.bottomKg, 0.01)
+        assertEquals(parts.totalKg, result.input.weightKg, 0.0)
+    }
+
+    @Test
+    fun `ungueltiger Teil der Lastverteilung ist ein ungueltiges Gewicht`() {
+        assertEquals(
+            HistorySetInputResult.InvalidWeight,
+            parseHistorySetInput(
+                weightText = "50",
+                repsText = "10",
+                intensityText = "",
+                unitSystem = UnitSystem.METRIC,
+                intensitySystem = IntensitySystem.OFF,
+                currentRpe = null,
+                loadPartsInput = LoadPartsInput(top = "-5", mid = "20", bottom = "10")
+            )
+        )
+    }
+
+    private fun storedSet(weightKg: Double, parts: LoadParts? = null): WorkoutSet {
+        val set = WorkoutSet(
+            sessionId = 1, exerciseId = 1, setNumber = 1, reps = 8, weightKg = weightKg,
+            completedAt = LocalDateTime.of(2026, 12, 1, 18, 0)
+        )
+        return parts?.let { set.withLoadPartsAndTotal(it) } ?: set
+    }
+
+    /** Parses [set] with the three fields as the dialog prefills them, only the reps changed. */
+    private fun parseRepsOnly(set: WorkoutSet, unit: UnitSystem): HistorySetInputResult.Valid {
+        val prefill = LoadPartsInput.fromParts(LoadDistribution.partsOrMid(set.weightKg, set.loadParts), unit, Locale.GERMANY)
+        return parseHistorySetInput(
+            weightText = "",
+            repsText = "12",
+            intensityText = "",
+            unitSystem = unit,
+            intensitySystem = IntensitySystem.OFF,
+            currentRpe = null,
+            loadPartsInput = prefill,
+            set = set,
+            locale = Locale.GERMANY
+        ) as HistorySetInputResult.Valid
+    }
+
+    @Test
+    fun `alter Satz ohne Verteilung bekommt beim Korrigieren der Wiederholungen keine Verteilung`() {
+        val set = storedSet(weightKg = 100.0)
+        val result = parseRepsOnly(set, UnitSystem.METRIC)
+        assertNull(result.input.loadParts)
+        assertEquals(100.0, result.input.weightKg, 0.0)
+        assertEquals(12, result.input.reps)
+
+        // In lb as well: the total stays exactly as stored.
+        val pounds = parseRepsOnly(storedSet(weightKg = 45.359237), UnitSystem.IMPERIAL)
+        assertNull(pounds.input.loadParts)
+        assertEquals(45.359237, pounds.input.weightKg, 0.0)
+    }
+
+    @Test
+    fun `alter Satz ohne Verteilung bekommt eine, sobald ein Feld geaendert wird`() {
+        val set = storedSet(weightKg = 100.0)
+        val result = parseHistorySetInput(
+            weightText = "",
+            repsText = "8",
+            intensityText = "",
+            unitSystem = UnitSystem.METRIC,
+            intensitySystem = IntensitySystem.OFF,
+            currentRpe = null,
+            loadPartsInput = LoadPartsInput(top = "40", mid = "40", bottom = "20"),
+            set = set,
+            locale = Locale.GERMANY
+        ) as HistorySetInputResult.Valid
+        assertEquals(LoadParts(40.0, 40.0, 20.0), result.input.loadParts)
+        assertEquals(100.0, result.input.weightKg, 0.0)
+    }
+
+    @Test
+    fun `unveraenderte Teile in Pfund behalten ihre exakten Kilogramm`() {
+        val set = storedSet(weightKg = 100.0, parts = LoadParts(40.0, 40.0, 20.0))
+        val result = parseRepsOnly(set, UnitSystem.IMPERIAL)
+        assertEquals(LoadParts(40.0, 40.0, 20.0), result.input.loadParts)
+        assertEquals(100.0, result.input.weightKg, 0.0)
+    }
+
+    @Test
+    fun `ohne Lastverteilung bleibt der Satz ohne Teile`() {
+        val result = parse() as HistorySetInputResult.Valid
+        assertEquals(null, result.input.loadParts)
     }
 }

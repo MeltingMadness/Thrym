@@ -94,6 +94,98 @@ class ExerciseLibraryViewModelTest {
     }
 
     @Test
+    fun `built-in exercise opens the dialog and switches the load distribution on and off`() = runTest {
+        val builtIn = Exercise(
+            id = 20L,
+            name = "Brustpresse (Maschine)",
+            primaryMuscleGroup = MuscleGroup.BRUST,
+            category = ExerciseCategory.MASCHINE,
+            isCustom = false
+        )
+        exerciseRepository.addExercise(builtIn)
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+
+        viewModel.onShowEditDialog(builtIn)
+        advanceUntilIdle()
+        val editor = requireNotNull(viewModel.uiState.value.editor)
+        assertTrue(editor.isBuiltIn)
+        assertFalse(editor.form.loadDistribution)
+
+        viewModel.onLoadDistributionChange(true)
+        viewModel.onConfirmExerciseDialog()
+        advanceUntilIdle()
+
+        val saved = requireNotNull(exerciseRepository.getExerciseById(builtIn.id))
+        assertTrue(saved.loadDistribution)
+        assertFalse(saved.isCustom)
+        assertEquals("Brustpresse (Maschine)", saved.name)
+        assertNull(viewModel.uiState.value.editor)
+
+        // Reopened, the dialog shows the switch on; turning it off saves only the switch again.
+        viewModel.onShowEditDialog(saved)
+        advanceUntilIdle()
+        assertTrue(requireNotNull(viewModel.uiState.value.editor).form.loadDistribution)
+        viewModel.onLoadDistributionChange(false)
+        viewModel.onConfirmExerciseDialog()
+        advanceUntilIdle()
+
+        val switchedOff = requireNotNull(exerciseRepository.getExerciseById(builtIn.id))
+        assertEquals(builtIn, switchedOff)
+        assertNull(viewModel.uiState.value.editor)
+    }
+
+    @Test
+    fun `custom exercise switches the load distribution off in the editor`() = runTest {
+        val custom = Exercise(
+            id = 21L,
+            name = "Prime Row",
+            primaryMuscleGroup = MuscleGroup.RUECKEN,
+            category = ExerciseCategory.MASCHINE,
+            isCustom = true,
+            loadDistribution = true
+        )
+        exerciseRepository.addExercise(custom)
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+
+        viewModel.onShowEditDialog(custom)
+        advanceUntilIdle()
+        val editor = requireNotNull(viewModel.uiState.value.editor)
+        assertFalse(editor.isBuiltIn)
+        assertTrue(editor.form.loadDistribution)
+
+        viewModel.onEditorFormChange(editor.form.copy(loadDistribution = false))
+        viewModel.onConfirmExerciseDialog()
+        advanceUntilIdle()
+
+        val saved = requireNotNull(exerciseRepository.getExerciseById(custom.id))
+        assertFalse(saved.loadDistribution)
+        assertEquals("Prime Row", saved.name)
+        assertNull(viewModel.uiState.value.editor)
+    }
+
+    @Test
+    fun `custom exercise keeps the load distribution switch on save`() = runTest {
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        viewModel.onShowAddDialog()
+
+        viewModel.saveCustomExercise(
+            id = null,
+            name = "Prime Row",
+            primaryMuscleGroup = MuscleGroup.RUECKEN,
+            secondaryMuscleGroups = emptyList(),
+            category = ExerciseCategory.MASCHINE,
+            notes = "",
+            loadDistribution = true
+        )
+        advanceUntilIdle()
+
+        assertTrue(exerciseRepository.searchExercises("Prime Row").first().single().loadDistribution)
+    }
+
+    @Test
     fun `archived exercises are hidden from ui state`() = runTest {
         exerciseRepository.addExercise(
             Exercise(

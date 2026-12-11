@@ -93,6 +93,38 @@ struct IOSWorkoutExerciseLayout {
             .id
     }
 
+    /// The plan's focus: the first block with open planned sets, nil when there is none.
+    var planFocusGroupID: String? {
+        groups.first { group in group.rows.contains { $0.target != nil && !$0.isComplete } }?.id
+    }
+
+    /// The block that head and rail mark as current ("Übung x von n"): the exercise just added
+    /// from the picker (`addedFocusRowID`) while it is in the workout, else the plan's focus.
+    func currentGroupIndex(addedFocusRowID: String?) -> Int? {
+        if let addedFocusRowID,
+           let index = groups.firstIndex(where: { group in group.rows.contains { $0.id == addedFocusRowID } }) {
+            return index
+        }
+        return planFocusGroupID.flatMap { id in groups.firstIndex { $0.id == id } }
+    }
+
+    /// True while the block `groupID` still has open planned sets. The exercise added from the
+    /// picker stays current until the plan's focus block it interrupted is done.
+    func hasOpenPlannedSets(groupID: String) -> Bool {
+        groups.contains { group in
+            group.id == groupID && group.rows.contains { $0.target != nil && !$0.isComplete }
+        }
+    }
+
+    /// Adding `picked` exercises from the picker: the ids to append to the added exercises (each
+    /// only once, none that is already in the workout) and the row that becomes the active
+    /// exercise, the first picked one, also when it was already there.
+    static func adding(_ picked: [Int64], to added: [Int64]) -> (appended: [Int64], focusRowID: String?) {
+        var seen = Set(added)
+        let appended = picked.filter { seen.insert($0).inserted }
+        return (appended, picked.first.map { "adhoc-\($0)" })
+    }
+
     /// Ad-hoc exercises in default order: the ones added in this workout in the order they were
     /// added, then exercises known only from their sets in the order of their first set.
     static func adHocExerciseIDs(added: [Int64], sets: [ILWorkoutSet]) -> [Int64] {

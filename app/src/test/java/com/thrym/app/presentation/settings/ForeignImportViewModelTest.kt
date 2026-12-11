@@ -17,6 +17,9 @@ import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.importing.ExerciseImportTarget
 import com.thrym.shared.importing.ExerciseMatchConfidence
 import com.thrym.shared.importing.ForeignImportTexts
+import com.thrym.shared.importing.ForeignPlanImportNote
+import com.thrym.shared.importing.ForeignPlanImportNoteReason
+import com.thrym.shared.importing.ForeignPlanImportTexts
 import com.thrym.shared.importing.NewExerciseNameProblem
 import com.thrym.shared.store.DefaultExerciseCatalog
 import io.mockk.coVerify
@@ -63,6 +66,23 @@ class ForeignImportViewModelTest {
         2025-03-05 07:30;45m;Lower;Kniebeugen;2;;100 kg;0;5;
     """.trimIndent() + "\n"
 
+    /** Synthetic Alpha Progression plan export: the newest plan has two days, the older one day. */
+    private val plansCsv = "\uFEFF" + listOf(
+        "\"Block B · 8 Wochen\";2026-03-01",
+        "\"Tag 1 · A\"",
+        "\"1. Bankdrücken · Langhantel · Superset 1\";\"3 Sätze\";\"8 Wdh\"",
+        "\"2. Jefferson Curl · Kurzhanteln · Superset 1\";\"3 Sätze\";\"1 Dropset\";\"10 Wdh\"",
+        "\"Tag 2 · Tag 2: Beine\"",
+        "\"1. Kniebeugen · Langhantel\";\"4 Sätze\";\"6-8 Wdh\"",
+        "\"2. Beinpresse · Maschine\";\"0 Sätze\";\"12 Wdh\"",
+        "",
+        "\"Block A · 4 Wochen\";2025-11-01",
+        "\"Tag 1 · Ganzkörper\"",
+        "\"1. Latzug · Kabelzug\";\"3 Sätze\";\"10 Wdh\"",
+        ""
+    ).joinToString("\r\n")
+    private val planTexts = ForeignPlanImportTexts("Tag")
+
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -74,7 +94,8 @@ class ForeignImportViewModelTest {
             appPreferencesRepository = preferences,
             progressionRepository = progression,
             computeDispatcher = dispatcher,
-            timeZone = { TimeZone.of("Europe/Berlin") }
+            timeZone = { TimeZone.of("Europe/Berlin") },
+            clock = { 1_000_000L }
         )
     }
 
@@ -219,6 +240,138 @@ class ForeignImportViewModelTest {
         assertEquals(listOf(R.string.foreign_import_error_failed), messages)
         assertNotNull(viewModel.uiState.value.review)
         assertFalse(viewModel.uiState.value.isBusy)
+    }
+
+    @Test
+    fun `plan export opens a plan review with only the newest plan selected`() = runTest {
+        repository.document = plansCsv.encodeToByteArray()
+
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.review)
+        val review = state.planReview!!
+        assertEquals(listOf("Block B", "Block A"), review.plans.map { it.name })
+        assertEquals(listOf(true, false), review.plans.map { it.isSelected })
+        assertEquals(2, review.preview.trainingPlanCount)
+        assertEquals(1, review.preview.metaPlanCount)
+        assertEquals(
+            listOf(
+                ForeignPlanImportNote(ForeignPlanImportNoteReason.ZERO_SET_EXERCISES, 1),
+                ForeignPlanImportNote(ForeignPlanImportNoteReason.DROP_SETS_NOT_IMPORTED, 1)
+            ),
+            review.preview.notes
+        )
+        assertFalse(review.rows.any { it.sourceName.startsWith("Latzug") })
+        assertTrue(review.rows.single { it.sourceName.startsWith("Jefferson Curl") }.createsExercise)
+    }
+
+    @Test
+    fun `toggling a plan updates rows and confirm creates plans and meta plan`() = runTest {
+        repository.document = plansCsv.encodeToByteArray()
+        val events = collectPlanImports()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+
+        viewModel.togglePlan(1)
+        val review = viewModel.uiState.value.planReview!!
+        assertEquals(listOf(true, true), review.plans.map { it.isSelected })
+        val latzugKey = review.rows.single { it.sourceName.startsWith("Latzug") }.key
+        val latzugEng = DefaultExerciseCatalog.exercises().first { it.name == "Latzug eng" }.id
+        viewModel.chooseExisting(latzugKey, latzugEng)
+        assertEquals("Latzug eng", viewModel.uiState.value.planReview!!.rows.single { it.key == latzugKey }.targetName)
+
+        viewModel.confirmPlans(planTexts)
+        advanceUntilIdle()
+
+        val saved = repository.merged.single()
+        val validation = BackupPayloadValidator.validate(saved, CURRENT_BACKUP_SCHEMA_VERSION)
+        assertTrue(validation.errors.joinToString(), validation.isValid)
+        assertEquals(listOf("Block A", "Block B · Tag 1: A", "Block B · Tag 2: Beine"), saved.trainingPlans.map { it.name })
+        assertEquals(listOf("Block B"), saved.metaTrainingPlans.map { it.name })
+        assertTrue(saved.planExercises.any { it.exerciseId == latzugEng })
+        assertTrue(saved.workoutSessions.isEmpty())
+        assertEquals(listOf(Triple(3, 1, 1)), events)
+        assertNull(viewModel.uiState.value.planReview)
+        // Plans bring no workouts: no XP reset and no progression catch-up.
+        coVerify(exactly = 0) { preferences.writeCelebratedXp(any()) }
+        coVerify(exactly = 0) { progression.generateMissingOutcomes() }
+    }
+
+    @Test
+    fun `new exercise in the plan review uses the editor and its name check`() = runTest {
+        repository.document = plansCsv.encodeToByteArray()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        val curlKey = viewModel.uiState.value.planReview!!.rows.single { it.sourceName.startsWith("Jefferson Curl") }.key
+
+        viewModel.startNewExercise(curlKey)
+        viewModel.updateDraft(viewModel.uiState.value.draft!!.form.copy(name = "Kreuzheben"))
+        viewModel.confirmDraft()
+        assertEquals(NewExerciseNameProblem.TAKEN, viewModel.uiState.value.draft?.nameProblem)
+
+        viewModel.updateDraft(viewModel.uiState.value.draft!!.form.copy(name = "Jefferson Curl (KH)"))
+        viewModel.confirmDraft()
+
+        assertNull(viewModel.uiState.value.draft)
+        assertEquals("Jefferson Curl (KH)", viewModel.uiState.value.planReview!!.rows.single { it.key == curlKey }.targetName)
+    }
+
+    @Test
+    fun `plan import that hits changed data saves nothing and rebuilds the review`() = runTest {
+        repository.document = plansCsv.encodeToByteArray()
+        val messages = collectMessages()
+        val events = collectPlanImports()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        viewModel.togglePlan(1)
+        repository.current = repository.current.copy(
+            trainingPlans = listOf(com.thrym.shared.backup.BackupTrainingPlan(1L, "Block A", 1L))
+        )
+
+        viewModel.confirmPlans(planTexts)
+        advanceUntilIdle()
+
+        assertEquals(listOf(R.string.foreign_import_error_data_changed), messages)
+        assertTrue(repository.merged.isEmpty())
+        assertEquals(listOf(true, true), viewModel.uiState.value.planReview!!.plans.map { it.isSelected })
+
+        viewModel.confirmPlans(planTexts)
+        advanceUntilIdle()
+
+        assertEquals("Block A (2)", repository.merged.single().trainingPlans.last { it.name.startsWith("Block A") }.name)
+        assertEquals(1, events.size)
+    }
+
+    @Test
+    fun `plan export without plans is refused with its own message and cancel clears the plan review`() = runTest {
+        repository.document = "\"Block · 4 Wochen\";2026-01-05\n\"Tag 1 · A\"\n\"1. Kniebeugen · Langhantel\";\"0 Sätze\";\"8 Wdh\"".encodeToByteArray()
+        val messages = collectMessages()
+
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        assertEquals(listOf(R.string.foreign_import_error_no_plans), messages)
+
+        repository.document = plansCsv.encodeToByteArray()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.planReview)
+        viewModel.cancel()
+        assertNull(viewModel.uiState.value.planReview)
+        viewModel.confirmPlans(planTexts)
+        advanceUntilIdle()
+        assertTrue(repository.merged.isEmpty())
+    }
+
+    private fun kotlinx.coroutines.test.TestScope.collectPlanImports(): List<Triple<Int, Int, Int>> {
+        val imported = mutableListOf<Triple<Int, Int, Int>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.events.collect {
+                if (it is ForeignImportEvent.ImportedPlans) imported += Triple(it.trainingPlans, it.metaPlans, it.createdExercises)
+            }
+        }
+        return imported
     }
 
     private fun kotlinx.coroutines.test.TestScope.collectMessages(): List<Int> {

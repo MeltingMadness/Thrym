@@ -41,6 +41,14 @@ interface ExerciseDao {
     @Update
     suspend fun updateExercise(exercise: ExerciseEntity)
 
+    /** Returns the number of changed rows: 0 if the exercise does not exist. */
+    @Query("UPDATE exercises SET loadDistribution = :enabled WHERE id = :id")
+    suspend fun setLoadDistribution(id: Long, enabled: Boolean): Int
+
+    /** Switches the load distribution off for every exercise, as after a fresh install. */
+    @Query("UPDATE exercises SET loadDistribution = 0 WHERE loadDistribution = 1")
+    suspend fun clearAllLoadDistribution()
+
     @Query("UPDATE exercises SET isArchived = 1 WHERE id = :id AND isCustom = 1")
     suspend fun archiveCustomExercise(id: Long)
 

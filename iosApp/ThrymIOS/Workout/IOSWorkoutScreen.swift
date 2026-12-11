@@ -18,8 +18,25 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     /// Reps of the work set `previousWorkWeightKg` comes from; prefills an exercise without a
     /// plan target the same way the weight does.
     var previousWorkReps: Int? = nil
+    /// Sets of the exercise in the previous matching workout: the model for the three weights
+    /// of the load distribution.
+    var previousSets: [ILWorkoutSet] = []
 
     var targetID: Int64? { target?.id }
+
+    /// Switch "Lastverteilung" of the exercise: the set entry asks for three weights.
+    var usesLoadDistribution: Bool { exercise.loadDistribution }
+
+    /// The set `previousWorkWeightKg` comes from.
+    var previousWorkSet: ILWorkoutSet? { IOSWorkoutScreen.lastWorkSet(of: previousSets) }
+
+    /// Prefill of the three weights by the shared rule: the same work set of the previous
+    /// workout, else its last one, else the last one of this workout. A plan target or
+    /// coach weight (`defaultWeightKg`) only fills "Ladung Mitte" when there is no model set; it is
+    /// never spread over the three positions.
+    var defaultLoadParts: ILLoadParts {
+        IOSLoadDistribution.prefill(currentSets: sets, previousSets: previousSets, fallbackTotalKg: defaultWeightKg)
+    }
 
     var loggingSlots: [ILPlannedSet] {
         guard let target else { return [] }
@@ -152,6 +169,10 @@ struct IOSWorkoutScreen: View {
     @State private var finishScrollRequest = 0
     /// The superset member to scroll to after a log; the token repeats a jump to the same card.
     @State private var supersetScrollRequest = IOSWorkoutCardScrollRequest(rowID: "", token: 0)
+    /// The exercise added last from the picker: the list scrolls to its set entry once, and head
+    /// and rail mark it as current until the plan's focus block moves on.
+    @State private var addedFocusRowID: String?
+    @State private var addFocusScrollRequest = IOSWorkoutCardScrollRequest(rowID: "", token: 0)
     /// Record markers of the logged sets by set id (`IOSWorkoutRecords.setBadges`).
     @State private var setBadges: [Int64: SessionSetBadge] = [:]
 
@@ -223,6 +244,7 @@ struct IOSWorkoutScreen: View {
             .onChange(of: activeSession?.id) { _, _ in
                 deletedSet = nil
                 undoToken = nil
+                addedFocusRowID = nil
             }
     }
 
@@ -270,7 +292,8 @@ struct IOSWorkoutScreen: View {
             excludedIDs: Set(adHocExerciseIDs),
             recentIDs: recentExerciseIDs,
             allowCreateCustom: true,
-            onSelect: addAdHocExercise
+            onSelect: { addAdHocExercises([$0]) },
+            onSelectAll: addAdHocExercises
         )
     }
 
@@ -357,13 +380,16 @@ struct IOSWorkoutScreen: View {
     private func activeWorkout(session: ILWorkoutSession, data: ILTrainingData) -> some View {
         let layout = exerciseLayout(session: session, data: data)
         let rows = layout.rows
-        // Read here, in the body, so a new set of markers redraws the lazy list.
+        // Read here, in the body, so a new set of markers redraws the list.
         let badges = setBadges
         let liquidGlass = appearance == .liquidGlass
         let allPlannedSetsDone = rows.allPlannedSetsDone
         ScrollViewReader { proxy in
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
+            // Not lazy: with a ticking rest timer at the top, a LazyVStack re-estimated its
+            // height forever after scrolling to a tall set entry (iPhone SE, 100 % CPU, frozen
+            // UI). A workout has few cards, so laying them all out costs little.
+            VStack(alignment: .leading, spacing: 16) {
                 Group {
                     if liquidGlass {
                         discardConfirmation(glassWorkoutHeader(session: session, layout: layout, proxy: proxy))
@@ -491,6 +517,22 @@ struct IOSWorkoutScreen: View {
                 }
             }
         }
+        .onChange(of: addFocusScrollRequest) { _, request in
+            // The added card first lays out for one turn; then its set entry comes up from
+            // below like the superset jump, with the card's head above it where it fits.
+            Task { @MainActor in
+                await Task.yield()
+                withAnimation(reduceMotion || theme.reducedMotion ? nil : IOSWorkoutCardScrollRequest.supersetAnimation) {
+                    proxy.scrollTo(IOSWorkoutCardScrollRequest.entryID(request.rowID), anchor: .bottom)
+                }
+            }
+        }
+        .onChange(of: layout.planFocusGroupID) { previous, _ in
+            // The plan moved on: the exercise added earlier is no longer the current one. A move
+            // that puts another open block first leaves it, as on Android.
+            guard let previous, !layout.hasOpenPlannedSets(groupID: previous) else { return }
+            addedFocusRowID = nil
+        }
         .onChange(of: finishScrollRequest) { _, _ in
             // The card is the last item of the lazy stack: let it appear for one turn, then
             // scroll it above the dock or bar.
@@ -585,9 +627,7 @@ struct IOSWorkoutScreen: View {
     ) -> some View {
         let rows = layout.rows
         let groups = layout.groups
-        let currentIndex = groups.firstIndex { group in
-            group.rows.contains { $0.target != nil && !$0.isComplete }
-        }
+        let currentIndex = layout.currentGroupIndex(addedFocusRowID: addedFocusRowID)
         let name = session.name.isEmpty ? String(localized: "Freies Training") : session.name
         let planned = rows.reduce(0) { $0 + $1.loggingSlots.count }
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
@@ -767,6 +807,7 @@ struct IOSWorkoutScreen: View {
         var rows: [IOSWorkoutExerciseRow] = []
         for target in targets {
             guard let exercise = exerciseByID[target.exerciseId] else { continue }
+            let previousSets = previousExerciseSets(exerciseID: exercise.id, currentSession: session, data: data)
             let sets = sessionSets
                 .filter { $0.planTargetSnapshotId == target.id }
                 .sorted { lhs, rhs in lhs.setNumber == rhs.setNumber ? lhs.id < rhs.id : lhs.setNumber < rhs.setNumber }
@@ -776,13 +817,14 @@ struct IOSWorkoutScreen: View {
                 target: target,
                 displayTarget: session.endTime == nil ? deloadAdjustedTarget(target.target) : target.target,
                 sets: sets,
-                previousWorkWeightKg: previousWorkSet(exerciseID: exercise.id, currentSession: session, data: data)?.weightKg,
+                previousWorkWeightKg: Self.lastWorkSet(of: previousSets)?.weightKg,
                 nextSetRecommendation: IOSWorkoutNextSetCoach.evaluate(
                     sets: sets,
                     target: target,
                     intensitySystem: settings.state.intensitySystem
                 ),
-                deloadMode: session.endTime == nil ? settings.state.deloadMode : "NONE"
+                deloadMode: session.endTime == nil ? settings.state.deloadMode : "NONE",
+                previousSets: previousSets
             ))
         }
 
@@ -791,7 +833,8 @@ struct IOSWorkoutScreen: View {
             let sets = sessionSets
                 .filter { $0.planTargetSnapshotId == nil && $0.exerciseId == exerciseID }
                 .sorted { lhs, rhs in lhs.setNumber == rhs.setNumber ? lhs.id < rhs.id : lhs.setNumber < rhs.setNumber }
-            let previous = previousWorkSet(exerciseID: exercise.id, currentSession: session, data: data)
+            let previousSets = previousExerciseSets(exerciseID: exercise.id, currentSession: session, data: data)
+            let previous = Self.lastWorkSet(of: previousSets)
             rows.append(IOSWorkoutExerciseRow(
                 id: "adhoc-\(exerciseID)",
                 exercise: exercise,
@@ -805,7 +848,8 @@ struct IOSWorkoutScreen: View {
                     intensitySystem: settings.state.intensitySystem
                 ),
                 deloadMode: session.endTime == nil ? settings.state.deloadMode : "NONE",
-                previousWorkReps: previous?.reps
+                previousWorkReps: previous?.reps,
+                previousSets: previousSets
             ))
         }
         return rows
@@ -837,13 +881,23 @@ struct IOSWorkoutScreen: View {
         )
     }
 
-    /// The latest work set of the exercise in the most recent matching session; its weight and
-    /// reps prefill the next set.
-    private func previousWorkSet(
+    /// The latest work set of `sets`; with the sets of the previous matching session its weight
+    /// and reps prefill the next set.
+    static func lastWorkSet(of sets: [ILWorkoutSet]) -> ILWorkoutSet? {
+        sets
+            .filter { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }
+            .sorted {
+                $0.completedAt == $1.completedAt ? $0.id > $1.id : $0.completedAt > $1.completedAt
+            }
+            .first
+    }
+
+    /// All sets of the exercise in the most recent matching session that contains it.
+    private func previousExerciseSets(
         exerciseID: Int64,
         currentSession: ILWorkoutSession,
         data: ILTrainingData
-    ) -> ILWorkoutSet? {
+    ) -> [ILWorkoutSet] {
         let candidates = data.workoutSessions
             .filter { session in
                 guard session.id != currentSession.id, session.endTime != nil else { return false }
@@ -873,13 +927,8 @@ struct IOSWorkoutScreen: View {
             // an older work-set hint instead of leaking across sessions.
             guard !exerciseSets.isEmpty else { continue }
             return exerciseSets
-                .filter { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }
-                .sorted {
-                    $0.completedAt == $1.completedAt ? $0.id > $1.id : $0.completedAt > $1.completedAt
-                }
-                .first
         }
-        return nil
+        return []
     }
 
     private func startFreeWorkout(name: String) {
@@ -904,16 +953,32 @@ struct IOSWorkoutScreen: View {
         }
     }
 
-    private func addAdHocExercise(_ exercise: ILExercise) {
-        guard let session = activeSession, !adHocExerciseIDs.contains(exercise.id) else { return }
-        adHocExerciseIDs.append(exercise.id)
-        saveAdHocExercises(for: session.id)
-        // Without a stored order the default order already lists ad-hoc exercises as added.
-        if var order = exerciseOrder {
-            order.append("adhoc-\(exercise.id)")
-            exerciseOrder = order
-            IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+    /// Adds the exercises chosen in the picker; the first of them becomes the active exercise:
+    /// the list scrolls to its set entry, head and rail mark it as current and VoiceOver hears
+    /// it. An exercise already in the workout is not added twice, but focused all the same.
+    private func addAdHocExercises(_ exercises: [ILExercise]) {
+        guard let session = activeSession, let first = exercises.first else { return }
+        let alreadyThere = exerciseLayoutRowIDs(session: session).contains("adhoc-\(first.id)")
+        let change = IOSWorkoutExerciseLayout.adding(exercises.map(\.id), to: adHocExerciseIDs)
+        if !change.appended.isEmpty {
+            adHocExerciseIDs.append(contentsOf: change.appended)
+            saveAdHocExercises(for: session.id)
+            // Without a stored order the default order already lists ad-hoc exercises as added.
+            if var order = exerciseOrder {
+                order.append(contentsOf: change.appended.map { "adhoc-\($0)" }.filter { !order.contains($0) })
+                exerciseOrder = order
+                IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+            }
         }
+        guard let rowID = change.focusRowID else { return }
+        addedFocusRowID = rowID
+        addFocusScrollRequest = IOSWorkoutCardScrollRequest(rowID: rowID, token: addFocusScrollRequest.token + 1)
+        announce([alreadyThere ? first.displayName : String(localized: "\(first.displayName) hinzugefügt")])
+    }
+
+    private func exerciseLayoutRowIDs(session: ILWorkoutSession) -> Set<String> {
+        guard let data else { return [] }
+        return Set(exerciseLayout(session: session, data: data).rows.map(\.id))
     }
 
     /// Moves the block that contains `rowID` (a single exercise or a whole superset) one

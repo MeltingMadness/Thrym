@@ -19,7 +19,9 @@ data class ExerciseEntity(
     val category: String,
     val isCustom: Boolean = false,
     val notes: String = "",
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val loadDistribution: Boolean = false
 ) {
     fun toDomain(): Exercise = Exercise(
         id = id,
@@ -34,7 +36,8 @@ data class ExerciseEntity(
         category = ExerciseCategory.safeValueOf(category),
         isCustom = isCustom,
         notes = notes,
-        isArchived = isArchived
+        isArchived = isArchived,
+        loadDistribution = loadDistribution
     )
 
     companion object {
@@ -46,7 +49,8 @@ data class ExerciseEntity(
             category = exercise.category.name,
             isCustom = exercise.isCustom,
             notes = exercise.notes,
-            isArchived = exercise.isArchived
+            isArchived = exercise.isArchived,
+            loadDistribution = exercise.loadDistribution
         )
     }
 }

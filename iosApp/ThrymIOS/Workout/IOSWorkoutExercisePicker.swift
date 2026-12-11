@@ -12,6 +12,9 @@ struct IOSWorkoutExercisePicker: View {
     /// collecting a selection for the add button.
     var singleSelection = false
     let onSelect: (ILExercise) -> Void
+    /// The add button hands over all chosen exercises at once, in the order they were ticked;
+    /// without it each one goes to `onSelect`.
+    var onSelectAll: (([ILExercise]) -> Void)?
     @State private var searchText = ""
     /// Stored code of the filtered primary group; nil shows all.
     @State private var group: String?
@@ -80,7 +83,8 @@ struct IOSWorkoutExercisePicker: View {
             .safeAreaInset(edge: .bottom) {
                 if !selected.isEmpty {
                     Button {
-                        selected.compactMap { id in allExercises.first { $0.id == id } }.forEach(onSelect)
+                        let picked = selected.compactMap { id in allExercises.first { $0.id == id } }
+                        if let onSelectAll { onSelectAll(picked) } else { picked.forEach(onSelect) }
                         dismiss()
                     } label: { Text("\(selected.count) Übungen hinzufügen").frame(maxWidth: .infinity).padding(.vertical, 6) }
                     .buttonStyle(.borderedProminent).thrymButtonText()

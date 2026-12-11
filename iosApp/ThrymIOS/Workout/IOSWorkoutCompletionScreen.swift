@@ -203,7 +203,7 @@ struct IOSWorkoutCompletionScreen: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(row.exercise.displayName).font(.geist(.headline, weight: .heavy))
                         ForEach(row.sets.filter { $0.reps > 0 }) { set in
-                            Text("Satz \(set.setNumber) · \(iosSetValueText(weightKg: set.weightKg, reps: set.reps, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad))")
+                            setLine(set, addedLoad: row.exercise.tracksAddedLoad)
                                 .font(.geist(.subheadline))
                                 .monospacedDigit()
                                 .thrymSecondaryText()
@@ -298,7 +298,7 @@ struct IOSWorkoutCompletionScreen: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(row.exercise.displayName).font(.geist(.headline))
                         ForEach(row.sets.filter { $0.reps > 0 }) { set in
-                            Text("Satz \(set.setNumber) · \(iosSetValueText(weightKg: set.weightKg, reps: set.reps, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad))").font(.geist(.subheadline)).monospacedDigit()
+                            setLine(set, addedLoad: row.exercise.tracksAddedLoad).font(.geist(.subheadline)).monospacedDigit()
                         }
                     }.padding().frame(maxWidth: .infinity, alignment: .leading)
                         .background(theme.palette(for: colorScheme).surface, in: RoundedRectangle(cornerRadius: 14))
@@ -324,6 +324,16 @@ struct IOSWorkoutCompletionScreen: View {
             IOSPlanEditorScreen(planID: session.planId, unitSystem: unitSystem)
         }
     }
+    /// "Satz 1 · 50 kg (20 · 20 · 10) × 10 Wdh"; VoiceOver hears a load distribution with the
+    /// three positions written out instead of the compact brackets.
+    private func setLine(_ set: ILWorkoutSet, addedLoad: Bool) -> some View {
+        let visible = String(localized: "Satz \(set.setNumber) · \(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
+        let spoken = set.loadParts == nil
+            ? visible
+            : String(localized: "Satz \(set.setNumber) · \(iosSetValueAccessibilityText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
+        return Text(verbatim: visible).accessibilityLabel(Text(verbatim: spoken))
+    }
+
     private func metric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.geist(.caption)).thrymSecondaryText()

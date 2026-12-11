@@ -58,6 +58,19 @@ object BackupPayloadValidator {
         ) {
             errors += "Schema ${payload.schemaVersion} backup contains per-exercise rest times"
         }
+        // The load distribution is a schema-17 field. Older payloads must not carry it.
+        if (payload.schemaVersion < LOAD_DISTRIBUTION_BACKUP_SCHEMA_VERSION &&
+            (payload.exercises.any { it.loadDistribution } || payload.workoutSets.any { it.hasLoadParts })
+        ) {
+            errors += "Schema ${payload.schemaVersion} backup contains load distributions"
+        }
+        // Imports drop inconsistent distributions before they get here
+        // (withConsistentLoadDistributions); a remaining one is a programming error.
+        payload.workoutSets.forEach { set ->
+            if (!com.thrym.shared.workout.LoadDistribution.isConsistent(set)) {
+                errors += "Workout set ${set.id} has a load distribution that does not add up to its weight"
+            }
+        }
         payload.planExercises.forEach { planExercise ->
             if (!com.thrym.shared.plans.PlanRestTime.isValidOrDefault(planExercise.restSeconds)) {
                 errors += "Plan exercise ${planExercise.id} has an invalid rest time ${planExercise.restSeconds}"

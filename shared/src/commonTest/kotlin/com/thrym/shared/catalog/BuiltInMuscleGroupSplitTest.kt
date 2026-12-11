@@ -70,6 +70,21 @@ class BuiltInMuscleGroupSplitTest {
     }
 
     @Test
+    fun theLoadDistributionSwitchDoesNotMakeABuiltInChanged() {
+        // The switch is a setting of the exercise, not an edit: a built-in with it switched on is
+        // still the unchanged built-in, gets the new groups and keeps the switch.
+        val switchedOn = setOf("Kniebeuge (Langhantel)", "Hyperextension", "Beinpresse")
+        val data = versionTwo.map { if (it.name in switchedOn) it.copy(loadDistribution = true) else it }
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(data, recordedVersion = 2)
+
+        assertEquals(catalog.map { if (it.name in switchedOn) it.copy(loadDistribution = true) else it }, result.exercises)
+        assertEquals(LEGS_BEFORE_SPLIT.keys, result.updated.map { it.name }.toSet())
+        assertTrue(result.exercises.filter { it.name in switchedOn }.all { it.loadDistribution })
+        assertFalse(BuiltInCatalogUpgrades.upgrade(result.exercises, BuiltInCatalogUpgrades.BASELINE_VERSION).changed)
+    }
+
+    @Test
     fun aSecondRunChangesNothing() {
         val first = BuiltInCatalogUpgrades.upgradeInstalled(versionTwo, recordedVersion = 2)
 

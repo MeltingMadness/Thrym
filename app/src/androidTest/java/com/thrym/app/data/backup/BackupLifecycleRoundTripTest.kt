@@ -107,19 +107,26 @@ class BackupLifecycleRoundTripTest {
             assertTrue("export must contain skip", payload.metaPlanSkips.any { it.id == SKIP_ID })
             assertTrue("export must contain targets", payload.workoutPlanTargets.any { it.id == TARGET_ID })
             assertTrue("export must contain suggestions", payload.progressionSuggestions.any { it.id == SUGGESTION_ID })
-            assertEquals(16, payload.schemaVersion)
+            assertEquals(17, payload.schemaVersion)
             assertEquals(2, payload.planExercises.single().progression.successThreshold)
             assertEquals(150, payload.planExercises.single().restSeconds)
             assertEquals(150, payload.workoutPlanTargets.single().restSeconds)
             assertTrue(payload.workoutSets.any { it.setType == "FAILURE" })
             assertTrue(payload.workoutSets.any { it.setType == "BACKOFF" })
+            // Load distribution (schema 17): the switch and the three parts of the backoff set.
+            assertTrue(payload.exercises.single { it.id == CUSTOM_SQUAT_ID }.loadDistribution)
+            assertEquals(
+                com.thrym.shared.workout.LoadParts(40.0, 30.0, 20.0),
+                payload.workoutSets.single { it.setType == "BACKOFF" }.loadParts()
+            )
+            assertTrue(payload.workoutSets.filter { it.setType != "BACKOFF" }.none { it.hasLoadParts })
 
             // Mutate/empty the database so the imported document must prove itself.
             harness.mutateAwayFromSeededState()
 
             val preview = harness.repository.previewImport(MEMORY_URI)
             assertTrue("preview must validate", preview.isValid)
-            assertEquals(16, preview.schemaVersion)
+            assertEquals(17, preview.schemaVersion)
             assertEquals(sha256Hex(exported), preview.sha256)
             assertPreviewCounts(preview, payload)
 
@@ -292,7 +299,8 @@ class BackupLifecycleRoundTripTest {
     }
 
     private fun openRawConnection(dbName: String): SupportSQLiteOpenHelper {
-        val callback = object : SupportSQLiteOpenHelper.Callback(16) {
+        // Current Room version; an older one makes SQLite refuse to open the file ("downgrade").
+        val callback = object : SupportSQLiteOpenHelper.Callback(17) {
             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
 
             override fun onUpgrade(
@@ -389,7 +397,8 @@ class BackupLifecycleRoundTripTest {
                 category = "LANGHANTEL",
                 isCustom = true,
                 notes = "Tiefe Kniebeuge mit Pause",
-                isArchived = false
+                isArchived = false,
+                loadDistribution = true
             )
             val deadlift = ExerciseEntity(
                 id = CUSTOM_DEADLIFT_ID,
@@ -496,7 +505,8 @@ class BackupLifecycleRoundTripTest {
                 WorkoutSetEntity(
                     id = SET_3_ID + 1, sessionId = SESSION_ID, exerciseId = CUSTOM_SQUAT_ID,
                     setNumber = 4, reps = 10, weightKg = 90.0, setType = "BACKOFF",
-                    completedAt = 3200L, planTargetSnapshotId = TARGET_ID
+                    completedAt = 3200L, planTargetSnapshotId = TARGET_ID,
+                    loadTopKg = 40.0, loadMidKg = 30.0, loadBottomKg = 20.0
                 )
             )
             progressionDao.replaceAllSuggestions(
@@ -684,7 +694,8 @@ private fun ExerciseEntity.toBackup() = BackupExercise(
     category = category,
     isCustom = isCustom,
     notes = notes,
-    isArchived = isArchived
+    isArchived = isArchived,
+    loadDistribution = loadDistribution
 )
 
 private fun WorkoutSessionEntity.toBackup() = BackupWorkoutSession(
@@ -708,7 +719,10 @@ private fun WorkoutSetEntity.toBackup() = BackupWorkoutSet(
     setType = setType,
     completedAt = completedAt,
     rpe = rpe,
-    planTargetSnapshotId = planTargetSnapshotId
+    planTargetSnapshotId = planTargetSnapshotId,
+    loadTopKg = loadTopKg,
+    loadMidKg = loadMidKg,
+    loadBottomKg = loadBottomKg
 )
 
 private fun TrainingPlanEntity.toBackup() = BackupTrainingPlan(

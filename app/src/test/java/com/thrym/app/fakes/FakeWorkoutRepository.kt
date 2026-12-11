@@ -142,7 +142,7 @@ class FakeWorkoutRepository : WorkoutRepository {
         if (failUpdateSet) {
             throw IllegalStateException("Injected updateSet failure")
         }
-        WorkoutNumericValidation.requireValidWorkoutSet(set)
+        val set = reconcileLoadParts(set)
         sets.value = sets.value.map { existing ->
             if (existing.id == set.id) set else existing
         }
@@ -172,7 +172,7 @@ class FakeWorkoutRepository : WorkoutRepository {
         check(sessions.value.any { it.session.id == stored.sessionId && !it.isActive }) {
             "Workout session ${stored.sessionId} is not completed"
         }
-        WorkoutNumericValidation.requireValidWorkoutSet(set)
+        val set = reconcileLoadParts(set)
         sets.value = sets.value.map { if (it.id == set.id) set else it }
         when (intention) {
             null -> Unit
@@ -416,4 +416,18 @@ class FakeWorkoutRepository : WorkoutRepository {
                     )
                 }
         }
+
+    /** Same load distribution rule as the real repository (shared `LoadDistribution.reconcileEdit`). */
+    private fun reconcileLoadParts(set: WorkoutSet): WorkoutSet {
+        WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null))
+        val stored = sets.value.firstOrNull { it.id == set.id }
+        val reconciled = when (
+            val result = com.thrym.shared.workout.LoadDistribution.reconcileEdit(stored?.loadParts, set.weightKg, set.loadParts)
+        ) {
+            is com.thrym.shared.workout.LoadEditResult.Accepted -> set.withLoadParts(result.parts)
+            is com.thrym.shared.workout.LoadEditResult.Rejected -> throw IllegalArgumentException(result.reason)
+        }
+        WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
+        return reconciled
+    }
 }

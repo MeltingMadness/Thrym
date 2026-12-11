@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -57,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thrym.app.domain.model.AppearanceStyle
+import com.thrym.app.presentation.theme.thrymMotion
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.app.presentation.theme.AthleticLabel
 import com.thrym.app.presentation.theme.GlassLevel
@@ -103,11 +107,13 @@ internal fun GlassWorkoutHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
+            // Two lines: imported day plans are called "<plan> · Tag n: <day>", and the day must
+            // stay visible next to the exercise position.
             Text(
                 text = label.uppercase(currentLocale()),
                 style = AthleticLabel,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -171,7 +177,32 @@ internal fun GlassExerciseRail(
 ) {
     val dark = isDarkGlass()
     val ink = if (dark) Color.White else GlassInk
+    val railState = rememberLazyListState()
+    val reducedMotion = thrymMotion.reduced
+    val currentIndex = items.indexOfFirst { it.status == RailStatus.CURRENT }
+    // The current chip follows the current exercise, e.g. one just added at the end of the
+    // rail: scroll only as far as needed to show it whole.
+    LaunchedEffect(railState, currentIndex) {
+        if (currentIndex < 0) return@LaunchedEffect
+        val info = railState.layoutInfo
+        val chip = info.visibleItemsInfo.firstOrNull { it.index == currentIndex }
+        val end = info.viewportEndOffset - info.afterContentPadding
+        val delta = when {
+            chip == null -> null
+            chip.offset < 0 -> chip.offset.toFloat()
+            chip.offset + chip.size > end -> (chip.offset + chip.size - end).toFloat()
+            else -> 0f
+        }
+        when {
+            delta == null && reducedMotion -> railState.scrollToItem(currentIndex)
+            delta == null -> railState.animateScrollToItem(currentIndex)
+            delta == 0f -> Unit
+            reducedMotion -> railState.scrollBy(delta)
+            else -> railState.animateScrollBy(delta)
+        }
+    }
     LazyRow(
+        state = railState,
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier

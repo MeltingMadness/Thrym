@@ -50,6 +50,7 @@ class BuiltInCatalogMaintenance(
         isCustom = isCustom,
         notes = notes,
         isArchived = isArchived,
+        loadDistribution = loadDistribution,
     )
 
     private fun BackupExercise.toEntity() = ExerciseEntity(
@@ -61,6 +62,7 @@ class BuiltInCatalogMaintenance(
         isCustom = isCustom,
         notes = notes,
         isArchived = isArchived,
+        loadDistribution = loadDistribution,
     )
 }
 

@@ -88,4 +88,9 @@ class FakeExerciseRepository : ExerciseRepository {
             if (id in referencedExerciseIds) current.copy(isArchived = true) else null
         }
     }
+
+    override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {
+        require(exercises.value.any { it.id == id }) { "Exercise $id not found" }
+        exercises.value = exercises.value.map { if (it.id == id) it.copy(loadDistribution = enabled) else it }
+    }
 }

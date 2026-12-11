@@ -273,6 +273,13 @@ class IosTrainingFeature {
 
             "exercise.delete" -> activeStore.deleteExercise(command.requiredLong("id"))
 
+            // Load distribution switch of one exercise (custom or built-in); nothing else changes.
+            "exercise.setLoadDistribution" -> activeStore.setExerciseLoadDistribution(
+                exerciseId = command.requiredLong("id"),
+                enabled = command.optionalBool("enabled")
+                    ?: throw IllegalArgumentException("Missing boolean enabled"),
+            )
+
             "plan.applyPerformedSets" -> activeStore.applyPerformedSetTargets(command.requiredLong("sessionId"))
             "plan.save" -> activeStore.saveTrainingPlan(
                 plan = command.requiredObject("plan").decode<BackupTrainingPlan>(),

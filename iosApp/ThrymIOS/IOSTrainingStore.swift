@@ -250,6 +250,13 @@ final class IOSTrainingStore {
         catch { errorMessage = error.localizedDescription; return false }
     }
 
+    /// Switch "Lastverteilung" of any exercise, built-in or custom, without touching its
+    /// other fields. Turning it off keeps the distributions already stored on sets.
+    @discardableResult
+    func setLoadDistribution(exerciseID: Int64, enabled: Bool) async -> Bool {
+        await command("exercise.setLoadDistribution", fields: ["id": exerciseID, "enabled": enabled])
+    }
+
     @discardableResult
     func savePlan(_ plan: ILTrainingPlan, exercises: [ILPlanExercise]) async -> Bool {
         do { return await command("plan.save", fields: ["plan": try encoded(plan), "exercises": try encoded(exercises)]) }

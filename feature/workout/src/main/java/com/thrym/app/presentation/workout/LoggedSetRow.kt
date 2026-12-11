@@ -45,7 +45,12 @@ import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.HapticFeedbackHelper
 import com.thrym.app.presentation.common.label
+import com.thrym.app.presentation.common.setLoadContentDescription
 import com.thrym.app.presentation.common.setLoadText
+import com.thrym.app.presentation.common.setLoadTextWithDistribution
+import com.thrym.shared.workout.LoadDistribution
+import com.thrym.shared.workout.LoadDistributionFormatter
+import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.SessionSetBadge
 import androidx.compose.material3.Surface
@@ -74,12 +79,14 @@ internal fun LoggedSetRow(
     unitSystem: UnitSystem,
     /** Bodyweight exercise: the weight is the added load ("Bodyweight + 10 kg"). */
     addedLoad: Boolean = false,
+    /** The exercise's load distribution switch; the edit card then shows the three fields. */
+    loadDistribution: Boolean = false,
     plateCalculatorEnabled: Boolean,
     availablePlates: List<Double>,
     barbellWeightKg: Double,
     isUpdating: Boolean,
     updateSuccessCount: Int,
-    onUpdateSet: (Long, Int, Double, String, SetIntention?) -> Unit,
+    onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
     onDeleteSet: (Long) -> Unit,
     haptic: com.thrym.app.presentation.common.HapticFeedbackHelper
 ) {
@@ -104,6 +111,7 @@ internal fun LoggedSetRow(
     }
 
     if (isEditing) {
+        val showsLoadFields = loadDistribution || set.loadParts != null
         ActiveSetCockpitCard(
             setNumber = displayNumber,
             setType = set.setType,
@@ -120,13 +128,22 @@ internal fun LoggedSetRow(
             intensitySystem = intensitySystem,
             unitSystem = unitSystem,
             addedLoad = addedLoad,
+            // A stored distribution stays editable after the switch was turned off; a set
+            // without one starts with its total in "mid".
+            loadDistribution = showsLoadFields,
+            defaultLoadParts = LoadDistribution.partsOrMid(set.weightKg, set.loadParts),
+            // Left as prefilled, the fields of a set without distribution save only its total.
+            storedLoadParts = set.loadParts,
             locked = isUpdating,
             plateCalculatorEnabled = plateCalculatorEnabled,
             availablePlates = availablePlates,
             barbellWeightKg = barbellWeightKg,
             haptic = haptic,
-            onLog = { reps, weightKg, _, intensityStr, _, chosenIntention ->
-                onUpdateSet(set.id, reps, weightKg, intensityStr, chosenIntention)
+            onLog = { reps, weightKg, _, intensityStr, _, chosenIntention, loadParts ->
+                // No parts from the three fields: they stayed as prefilled on a set without
+                // distribution, so its total stays exactly as stored.
+                val total = if (showsLoadFields && loadParts == null) set.weightKg else weightKg
+                onUpdateSet(set.id, reps, total, intensityStr, chosenIntention, loadParts)
             },
             onCancelEdit = { isEditing = false },
             onDelete = {
@@ -179,14 +196,36 @@ internal fun LoggedSetRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        val repsUnit = pluralStringResource(R.plurals.common_reps_unit, set.reps)
+                        val loadDescription = setLoadContentDescription(set, unitSystem, addedLoad)
+                        val setValueDescription = loadDescription?.let {
+                            stringResource(UxR.string.workout_bodyweight_set_value, it, set.reps, repsUnit)
+                        }
                         Text(
-                            text = if (set.weightKg == 0.0 || addedLoad) {
-                                stringResource(UxR.string.workout_bodyweight_set_value, setLoadText(set.weightKg, unitSystem, addedLoad), set.reps, pluralStringResource(R.plurals.common_reps_unit, set.reps))
-                            } else {
-                                stringResource(UxR.string.workout_weighted_set_value, weightText, WeightFormatting.unitLabel(unitSystem), set.reps, pluralStringResource(R.plurals.common_reps_unit, set.reps))
+                            text = when {
+                                // "50 kg (20 · 20 · 10) × 10 reps"
+                                LoadDistributionFormatter.shownParts(set.loadParts) != null -> stringResource(
+                                    UxR.string.workout_bodyweight_set_value,
+                                    setLoadTextWithDistribution(set, unitSystem, addedLoad),
+                                    set.reps,
+                                    repsUnit
+                                )
+                                set.weightKg == 0.0 || addedLoad ->
+                                    stringResource(UxR.string.workout_bodyweight_set_value, setLoadText(set.weightKg, unitSystem, addedLoad), set.reps, repsUnit)
+                                else ->
+                                    stringResource(UxR.string.workout_weighted_set_value, weightText, WeightFormatting.unitLabel(unitSystem), set.reps, repsUnit)
                             },
                             style = AthleticNumber,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .then(
+                                    if (setValueDescription != null) {
+                                        Modifier.semantics { contentDescription = setValueDescription }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                         )
                         if (set.isWarmup) {
                             Text(

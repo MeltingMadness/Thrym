@@ -540,6 +540,7 @@ struct IOSHistoryDetailScreen: View {
             IOSHistorySetEditor(
                 set: set,
                 addedLoad: data?.exercises.first(where: { $0.id == set.exerciseId })?.tracksAddedLoad == true,
+                exerciseUsesLoadDistribution: data?.exercises.first(where: { $0.id == set.exerciseId })?.loadDistribution == true,
                 unitSystem: settings.state.unitSystem,
                 isWorking: store.isBusy,
                 intention: store.intention(forSetId: set.id),
@@ -818,8 +819,12 @@ private struct IOSHistorySetRow: View {
                     .font(.geist(.subheadline, weight: .semibold))
                     .frame(width: 58, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(iosSetValueText(weightKg: set.weightKg, reps: set.reps, unitSystem: unitSystem, addedLoad: addedLoad))
+                Text(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))
                     .font(.geist(.body).monospacedDigit())
+                    // The compact "(20 · 20 · 10)" is read with the positions written out.
+                    .accessibilityLabel(set.loadParts == nil
+                        ? iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad)
+                        : iosSetValueAccessibilityText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))
                 HStack(spacing: 8) {
                     Text(set.iosSetTypeDisplayName)
                     if let rpe = set.rpe, rpe.isFinite {
@@ -848,20 +853,32 @@ private struct IOSHistorySetEditor: View {
     let set: ILWorkoutSet
     /// Bodyweight exercise: the weight field holds the added load.
     let addedLoad: Bool
+    /// Three weights instead of one: the exercise's switch is on, or the set already stores a
+    /// distribution (it stays editable after the switch was turned off).
+    let usesLoadDistribution: Bool
     let unitSystem: String
     let isWorking: Bool
     let onSave: (ILWorkoutSet, ILSetIntention) -> Void
     let onCancel: () -> Void
 
     @State private var weightText: String
+    @State private var loadInput: IOSLoadPartsInput
+    /// `loadInput` as prefilled: a field left as it was keeps the exact kg of `initialLoadParts`.
+    private let initialLoadInput: IOSLoadPartsInput
+    private let initialLoadParts: ILLoadParts
     @State private var repsText: String
     @State private var rpeText: String
     @State private var intention: ILSetIntention
     @State private var errorMessage: String?
 
-    init(set: ILWorkoutSet, addedLoad: Bool, unitSystem: String, isWorking: Bool, intention: ILSetIntention, onSave: @escaping (ILWorkoutSet, ILSetIntention) -> Void, onCancel: @escaping () -> Void) {
+    init(set: ILWorkoutSet, addedLoad: Bool, exerciseUsesLoadDistribution: Bool, unitSystem: String, isWorking: Bool, intention: ILSetIntention, onSave: @escaping (ILWorkoutSet, ILSetIntention) -> Void, onCancel: @escaping () -> Void) {
         self.set = set
         self.addedLoad = addedLoad
+        usesLoadDistribution = exerciseUsesLoadDistribution || set.loadParts != nil
+        // A set without distribution shows its total in "Ladung Mitte".
+        initialLoadParts = set.loadParts ?? ILLoadParts(topKg: 0, midKg: set.weightKg, bottomKg: 0)
+        initialLoadInput = IOSLoadPartsInput(parts: initialLoadParts, unitSystem: unitSystem)
+        _loadInput = State(initialValue: initialLoadInput)
         self.unitSystem = unitSystem
         self.isWorking = isWorking
         self.onSave = onSave
@@ -877,16 +894,20 @@ private struct IOSHistorySetEditor: View {
             Form {
                 Group {
                     Section("Satz \(set.setNumber)") {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(addedLoad
-                                 ? String(localized: "Zusatz (\(IOSWeightFormatter.unitLabel(for: unitSystem)))")
-                                 : String(localized: "Gewicht (\(IOSWeightFormatter.unitLabel(for: unitSystem)))"))
-                                .font(.geist(.caption)).thrymSecondaryText()
-                            TextField(addedLoad ? String(localized: "Zusatzgewicht") : String(localized: "Gewicht"), text: $weightText)
-                                .keyboardType(.decimalPad)
-                                .accessibilityLabel(addedLoad
-                                    ? String(localized: "Zusatzgewicht in \(IOSWeightFormatter.unitLabel(for: unitSystem))")
-                                    : String(localized: "Gewicht in \(IOSWeightFormatter.unitLabel(for: unitSystem))"))
+                        if usesLoadDistribution {
+                            IOSLoadPartsFields(input: $loadInput, unitSystem: unitSystem)
+                        } else {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(addedLoad
+                                     ? String(localized: "Zusatz (\(IOSWeightFormatter.unitLabel(for: unitSystem)))")
+                                     : String(localized: "Gewicht (\(IOSWeightFormatter.unitLabel(for: unitSystem)))"))
+                                    .font(.geist(.caption)).thrymSecondaryText()
+                                TextField(addedLoad ? String(localized: "Zusatzgewicht") : String(localized: "Gewicht"), text: $weightText)
+                                    .keyboardType(.decimalPad)
+                                    .accessibilityLabel(addedLoad
+                                        ? String(localized: "Zusatzgewicht in \(IOSWeightFormatter.unitLabel(for: unitSystem))")
+                                        : String(localized: "Gewicht in \(IOSWeightFormatter.unitLabel(for: unitSystem))"))
+                            }
                         }
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Wiederholungen").font(.geist(.caption)).thrymSecondaryText()
@@ -928,7 +949,11 @@ private struct IOSHistorySetEditor: View {
     }
 
     private func save() {
-        guard let displayedWeight = IOSNumber.parse(weightText), displayedWeight >= 0 else {
+        let loadParts = usesLoadDistribution
+            ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: initialLoadInput, original: initialLoadParts)
+            : nil
+        let parsedWeight = usesLoadDistribution ? loadParts.map(\.totalKg) : IOSNumber.parse(weightText)
+        guard let displayedWeight = parsedWeight, displayedWeight >= 0 else {
             errorMessage = String(localized: "Bitte gib ein gültiges Gewicht ein.")
             return
         }
@@ -946,7 +971,14 @@ private struct IOSHistorySetEditor: View {
             return
         }
         var updated = set
-        updated.weightKg = IOSWeightFormatter.kilograms(fromDisplayedValue: displayedWeight, unitSystem: unitSystem)
+        if let loadParts {
+            // A set without distribution keeps its plain total unless a field was changed.
+            let keepsPlainTotal = set.loadParts == nil && loadInput == initialLoadInput
+            updated.weightKg = loadParts.totalKg
+            updated = updated.withLoadParts(keepsPlainTotal ? nil : loadParts)
+        } else {
+            updated.weightKg = IOSWeightFormatter.kilograms(fromDisplayedValue: displayedWeight, unitSystem: unitSystem)
+        }
         updated.reps = reps
         updated.rpe = rpe
         onSave(updated, intention)

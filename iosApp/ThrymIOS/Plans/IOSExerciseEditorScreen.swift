@@ -120,7 +120,8 @@ struct IOSExerciseEditorPresentation: Identifiable {
 }
 
 /// Creates or edits an exercise: name, category, primary and up to three secondary muscle
-/// groups, note and archive flag. Used by the exercise library and the exercise picker.
+/// groups, note, archive flag and the load distribution switch. Used by the exercise library
+/// and the exercise picker.
 struct IOSExerciseEditorScreen: View {
     @Environment(IOSTrainingStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -140,6 +141,7 @@ struct IOSExerciseEditorScreen: View {
     @State private var category = "LANGHANTEL"
     @State private var notes = ""
     @State private var isArchived = false
+    @State private var loadDistribution = false
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var hasLoaded = false
@@ -220,6 +222,16 @@ struct IOSExerciseEditorScreen: View {
                 Section("Notizen") {
                     TextEditor(text: $notes)
                         .frame(minHeight: 90)
+                }
+
+                // For built-in and custom exercises alike. Not in draft mode: the import from
+                // other apps creates its exercises without a distribution.
+                if onDraft == nil {
+                    Section {
+                        Toggle("Lastverteilung", isOn: $loadDistribution)
+                    } footer: {
+                        Text("Für Geräte mit mehreren Hebelarmen: Gewicht getrennt als Ladung oben, Mitte und unten eintragen.")
+                    }
                 }
 
                 // Only for an existing exercise: a new one archived right away would vanish from
@@ -306,6 +318,7 @@ struct IOSExerciseEditorScreen: View {
         category = exercise.category
         notes = exercise.notes
         isArchived = exercise.isArchived
+        loadDistribution = exercise.loadDistribution
     }
 
     private func save() async {
@@ -348,7 +361,9 @@ struct IOSExerciseEditorScreen: View {
             category: category,
             isCustom: exercise?.isCustom ?? true,
             notes: notes,
-            isArchived: isArchived
+            isArchived: isArchived,
+            // Turning it off keeps the distributions already stored on sets.
+            loadDistribution: loadDistribution
         )
         isSaving = true
         defer { isSaving = false }

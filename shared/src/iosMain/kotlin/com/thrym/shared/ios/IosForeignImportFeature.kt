@@ -4,11 +4,16 @@ import com.thrym.shared.importing.ExerciseImportTarget
 import com.thrym.shared.importing.ForeignImport
 import com.thrym.shared.importing.ForeignImportResult
 import com.thrym.shared.importing.ForeignImportReview
+import com.thrym.shared.importing.ForeignImportReviewRow
 import com.thrym.shared.importing.ForeignImportSession
 import com.thrym.shared.importing.ForeignImportTexts
+import com.thrym.shared.importing.ForeignPlanImportReview
+import com.thrym.shared.importing.ForeignPlanImportSession
+import com.thrym.shared.importing.ForeignPlanImportTexts
 import com.thrym.shared.store.ProgressionLifecycle
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -16,19 +21,24 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 
 /**
  * iOS bridge for the import from other apps (Liftin, Alpha Progression, Boostcamp). Holds one
- * open review at a time; the rules for matching, duplicates, checks and merging live in
- * `com.thrym.shared.importing`. Failures come back as reason codes ([IosForeignImportFailure]),
- * never as texts, so SwiftUI words them in the app language.
+ * open review at a time: of workouts ([currentReview]) or, for Alpha Progression's plan export,
+ * of plans ([currentPlanReview], the `plan…` functions). The rules for matching, duplicates,
+ * checks, plan selection and merging live in `com.thrym.shared.importing`. Failures come back as
+ * reason codes ([IosForeignImportFailure]), never as texts, so SwiftUI words them in the app
+ * language.
  */
 class IosForeignImportFeature {
     private val scope: CoroutineScope = MainScope()
     private var review: ForeignImportReview? = null
+    private var planReview: ForeignPlanImportReview? = null
 
     /**
-     * Reads the picked file and opens a review on top of the current training data.
+     * Reads the picked file and opens a review on top of the current training data: a workout
+     * review, or for a plan export a plan review (exactly one of the three results is set).
      * [assistedNameSuffix] marks the assisted variant in the name of a new exercise
      * ("assistiert"), in the app language.
      */
@@ -36,9 +46,10 @@ class IosForeignImportFeature {
     fun inspect(
         base64Data: String,
         assistedNameSuffix: String,
-        onResult: (IosForeignImportReview?, IosForeignImportFailure?) -> Unit,
+        onResult: (IosForeignImportReview?, IosForeignPlanImportReview?, IosForeignImportFailure?) -> Unit,
     ) {
         review = null
+        planReview = null
         scope.launch {
             val outcome = runCatching {
                 val store = IosTrainingStore.current()
@@ -51,15 +62,21 @@ class IosForeignImportFeature {
                             IosForeignImportFailure(parsed.failure.reason.name, parsed.failure.supportedApps)
                         is ForeignImportResult.Success ->
                             ForeignImportReview(ForeignImportSession(current, parsed.import, zone, assistedNameSuffix))
+                        is ForeignImportResult.PlansSuccess ->
+                            ForeignPlanImportReview(ForeignPlanImportSession(current, parsed.import, assistedNameSuffix))
                     }
                 }
             }.getOrElse { IosForeignImportFailure(IosForeignImportFailure.UNREADABLE, emptyList()) }
             when (outcome) {
                 is ForeignImportReview -> {
                     review = outcome
-                    onResult(outcome.toIos(), null)
+                    onResult(outcome.toIos(), null, null)
                 }
-                is IosForeignImportFailure -> onResult(null, outcome)
+                is ForeignPlanImportReview -> {
+                    planReview = outcome
+                    onResult(null, outcome.toIos(), null)
+                }
+                is IosForeignImportFailure -> onResult(null, null, outcome)
             }
         }
     }
@@ -162,8 +179,101 @@ class IosForeignImportFeature {
         return true
     }
 
+    /** The open plan review after the user's changes, or null when none is open. */
+    fun currentPlanReview(): IosForeignPlanImportReview? = planReview?.toIos()
+
+    /** Selects or deselects the plan [index]; the exercise rows follow the selection. */
+    fun togglePlan(index: Int): IosForeignPlanImportReview? {
+        planReview?.togglePlan(index)
+        return currentPlanReview()
+    }
+
+    fun planChooseExisting(key: String, exerciseId: Long): IosForeignPlanImportReview? {
+        planReview?.chooseExisting(key, exerciseId)
+        return currentPlanReview()
+    }
+
+    fun planConfirmSuggestion(key: String): IosForeignPlanImportReview? {
+        planReview?.confirmSuggestion(key)
+        return currentPlanReview()
+    }
+
+    /** Prefill for "create as custom exercise" of [key] in the plan review. */
+    fun planDraftForNewExercise(key: String): IosForeignImportNewExercise? =
+        planReview?.newExerciseDraft(key)?.let {
+            IosForeignImportNewExercise(it.name, it.primaryMuscleGroup, it.category, it.secondaryMuscleGroups, it.notes)
+        }
+
+    /** Null on success; otherwise the reason code of `NewExerciseNameProblem` (EMPTY, TAKEN). */
+    fun planSetNewExercise(
+        key: String,
+        name: String,
+        primaryMuscleGroup: String,
+        category: String,
+        secondaryMuscleGroups: List<String>,
+        notes: String,
+    ): String? {
+        val current = planReview ?: return null
+        return current.setNewExercise(
+            key,
+            ExerciseImportTarget.NewExercise(name, primaryMuscleGroup, category, secondaryMuscleGroups, notes),
+        )?.name
+    }
+
+    /**
+     * Creates the selected plans with their meta-plans and new exercises in one write after a
+     * recovery point, all or nothing. [dayLabel] is the word for a training day in the app
+     * language ("Tag", "Day"), for names like "Push Pull · Tag 1: A". Errors as in
+     * [importReview]: [DATA_CHANGED] (the plan review is then built again,
+     * [currentPlanReview]), a store message or null.
+     */
+    fun importPlans(
+        dayLabel: String,
+        onResult: (IosForeignPlanImportSummary?, String?) -> Unit,
+    ) {
+        val current = planReview ?: return onResult(null, null)
+        if (current.selection.isEmpty()) return onResult(null, null)
+        scope.launch {
+            runCatching {
+                val store = IosTrainingStore.current()
+                    ?: throw IllegalStateException(
+                        IosTrainingStore.currentError() ?: "Trainingsdaten konnten nicht geladen werden."
+                    )
+                val now = Clock.System.now().toEpochMilliseconds()
+                val merged = withContext(Dispatchers.Default) {
+                    current.merge(ForeignPlanImportTexts(dayLabel), now)
+                }
+                store.mergeIfUnchangedWithRecovery(merged.payload, current.session.current) { recovery ->
+                    // Runs under the store's transaction mutex: only persist the snapshot.
+                    IosTrainingStore.saveRecovery(recovery)
+                }
+                IosForeignPlanImportSummary(merged.trainingPlanCount, merged.metaPlanCount, merged.createdExerciseCount)
+            }.onSuccess { summary ->
+                planReview = null
+                onResult(summary, null)
+            }.onFailure { error ->
+                if (rebasePlansIfChanged(current)) onResult(null, DATA_CHANGED) else onResult(null, error.message)
+            }
+        }
+    }
+
+    /** Builds [stale] again on the current data if that changed since; true if it did. */
+    private suspend fun rebasePlansIfChanged(stale: ForeignPlanImportReview): Boolean {
+        if (planReview !== stale) return false
+        val rebased = runCatching {
+            val store = IosTrainingStore.current() ?: return false
+            val now = store.snapshot()
+            if (now == stale.session.current) return false
+            withContext(Dispatchers.Default) { stale.rebasedOn(now) }
+        }.getOrNull() ?: return false
+        if (planReview !== stale) return false
+        planReview = rebased
+        return true
+    }
+
     fun cancel() {
         review = null
+        planReview = null
     }
 
     fun close() {
@@ -226,12 +336,94 @@ class IosForeignImportNewExercise(
     val notes: String,
 )
 
+/**
+ * The review of a plan export. [plans] lists every importable plan of the file in file order;
+ * at first only the newest is selected. The counts are those of the selected plans: Thrym plans
+ * (one per day), meta-plans (one per plan with several days), exercises in those plans and new
+ * custom exercises. [notes] say what is left out or changed ([IosForeignImportSkip.reason] is a
+ * `ForeignPlanImportNoteReason` name). [rows] is the exercise assignment of the selected plans.
+ */
+class IosForeignPlanImportReview(
+    val appName: String,
+    val plans: List<IosForeignImportPlan>,
+    val selectedPlanCount: Int,
+    val trainingPlanCount: Int,
+    val metaPlanCount: Int,
+    val planExerciseCount: Int,
+    val newExerciseCount: Int,
+    val notes: List<IosForeignImportSkip>,
+    val rows: List<IosForeignImportRow>,
+)
+
+/**
+ * One plan of a plan export. [index] identifies it for [IosForeignImportFeature.togglePlan].
+ * [durationWeeks] is -1 when the file names none. [startDate] is the ISO date (`2026-09-10`) or
+ * null; [startEpochMillis] the same day at local midnight, 0 without a date. [dayCount] and
+ * [exerciseCount] count the days and exercises the import would create.
+ */
+class IosForeignImportPlan(
+    val index: Int,
+    val name: String,
+    val durationWeeks: Int,
+    val startDate: String?,
+    val startEpochMillis: Long,
+    val dayCount: Int,
+    val exerciseCount: Int,
+    val isSelected: Boolean,
+)
+
+class IosForeignPlanImportSummary(
+    val trainingPlanCount: Int,
+    val metaPlanCount: Int,
+    val createdExerciseCount: Int,
+)
+
 /** [progressionRecoveryFailed]: imported, but the progression evidence could not catch up yet. */
 class IosForeignImportSummary(
     val workoutCount: Int,
     val setCount: Int,
     val createdExerciseCount: Int,
     val progressionRecoveryFailed: Boolean,
+)
+
+private fun ForeignPlanImportReview.toIos(): IosForeignPlanImportReview {
+    val preview = preview()
+    val zone = TimeZone.currentSystemDefault()
+    return IosForeignPlanImportReview(
+        appName = session.format.appName,
+        plans = plans().map { plan ->
+            IosForeignImportPlan(
+                index = plan.index,
+                name = plan.name,
+                durationWeeks = plan.durationWeeks ?: -1,
+                startDate = plan.startDate?.toString(),
+                startEpochMillis = plan.startDate?.atStartOfDayIn(zone)?.toEpochMilliseconds() ?: 0L,
+                dayCount = plan.dayCount,
+                exerciseCount = plan.exerciseCount,
+                isSelected = plan.isSelected,
+            )
+        },
+        selectedPlanCount = preview.selectedPlanCount,
+        trainingPlanCount = preview.trainingPlanCount,
+        metaPlanCount = preview.metaPlanCount,
+        planExerciseCount = preview.planExerciseCount,
+        newExerciseCount = preview.newExerciseCount,
+        notes = preview.notes.map { IosForeignImportSkip(it.reason.name, it.count) },
+        rows = rows().map { it.toIos() },
+    )
+}
+
+private fun ForeignImportReviewRow.toIos() = IosForeignImportRow(
+    key = key,
+    sourceName = sourceName,
+    setCount = setCount,
+    isAssisted = isAssisted,
+    proposedConfidence = proposedConfidence.name,
+    targetExerciseId = (target as? ExerciseImportTarget.Existing)?.exerciseId ?: -1L,
+    targetName = targetName,
+    targetIsCustom = targetIsCustom,
+    createsExercise = createsExercise,
+    needsCheck = needsCheck,
 )
 
 private fun ForeignImportReview.toIos(): IosForeignImportReview {
@@ -245,19 +437,6 @@ private fun ForeignImportReview.toIos(): IosForeignImportReview {
         duplicateWorkoutCount = preview.duplicateWorkoutCount,
         newExerciseCount = preview.newExerciseCount,
         skipped = preview.skipped.map { IosForeignImportSkip(it.reason.name, it.count) },
-        rows = rows().map { row ->
-            IosForeignImportRow(
-                key = row.key,
-                sourceName = row.sourceName,
-                setCount = row.setCount,
-                isAssisted = row.isAssisted,
-                proposedConfidence = row.proposedConfidence.name,
-                targetExerciseId = (row.target as? ExerciseImportTarget.Existing)?.exerciseId ?: -1L,
-                targetName = row.targetName,
-                targetIsCustom = row.targetIsCustom,
-                createsExercise = row.createsExercise,
-                needsCheck = row.needsCheck,
-            )
-        },
+        rows = rows().map { it.toIos() },
     )
 }

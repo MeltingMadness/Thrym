@@ -23,6 +23,11 @@ import com.thrym.shared.importing.ForeignImportReviewRow
 import com.thrym.shared.importing.ForeignImportResult
 import com.thrym.shared.importing.ForeignImportSession
 import com.thrym.shared.importing.ForeignImportTexts
+import com.thrym.shared.importing.ForeignPlanImportPlanRow
+import com.thrym.shared.importing.ForeignPlanImportPreview
+import com.thrym.shared.importing.ForeignPlanImportReview
+import com.thrym.shared.importing.ForeignPlanImportSession
+import com.thrym.shared.importing.ForeignPlanImportTexts
 import com.thrym.shared.importing.NewExerciseNameProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,6 +51,18 @@ data class ForeignImportReviewUi(
     val rows: List<ForeignImportRow>
 )
 
+/**
+ * The review of a plan export (Alpha Progression's plans): [plans] is every importable plan of
+ * the file in file order with its selection (at first only the newest), [preview] what the
+ * selected plans create and leave out, [rows] the exercise assignment of the selected plans only.
+ */
+data class ForeignPlanImportReviewUi(
+    val format: ForeignImportFormat,
+    val plans: List<ForeignPlanImportPlanRow>,
+    val preview: ForeignPlanImportPreview,
+    val rows: List<ForeignImportRow>
+)
+
 /** The "create as custom exercise" dialog for the row [key]. */
 data class ForeignImportExerciseDraft(
     val key: String,
@@ -53,15 +70,20 @@ data class ForeignImportExerciseDraft(
     val nameProblem: NewExerciseNameProblem? = null
 )
 
+/** At most one of [review] (workouts) and [planReview] (plans) is open. */
 data class ForeignImportUiState(
     val isBusy: Boolean = false,
     val review: ForeignImportReviewUi? = null,
+    val planReview: ForeignPlanImportReviewUi? = null,
     val draft: ForeignImportExerciseDraft? = null
 )
 
 sealed interface ForeignImportEvent {
     data class Message(@StringRes val textRes: Int, val args: List<Any> = emptyList()) : ForeignImportEvent
     data class Imported(val workouts: Int, val sets: Int, val createdExercises: Int) : ForeignImportEvent
+
+    /** Plans were imported: [trainingPlans] plans, [metaPlans] meta-plans, [createdExercises] new exercises. */
+    data class ImportedPlans(val trainingPlans: Int, val metaPlans: Int, val createdExercises: Int) : ForeignImportEvent
 }
 
 /**
@@ -69,14 +91,21 @@ sealed interface ForeignImportEvent {
  * what it would add and which Thrym exercise each foreign exercise goes to, and merges it into
  * the existing data. Recognising the format, matching, duplicates and merging live in :shared
  * ([ForeignImport], [ForeignImportSession], [ForeignImportReview]); this class holds the review and saves via
- * [BackupRepository.importMerged], which first writes a recovery point.
+ * [BackupRepository.importMerged], which first writes a recovery point and then replaces the data
+ * in one Room transaction.
+ *
+ * A plan export (Alpha Progression's plans) opens a plan review instead
+ * ([ForeignImportUiState.planReview], [ForeignPlanImportReview]): [togglePlan] picks the plans,
+ * the exercise actions work on whichever review is open, and [confirmPlans] saves the new plans
+ * and meta-plans the same way, all or nothing.
  */
 class ForeignImportViewModel(
     private val backupRepository: BackupRepository,
     private val appPreferencesRepository: AppPreferencesRepository,
     private val progressionRepository: ProgressionRepository,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() }
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val clock: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ForeignImportUiState())
@@ -86,6 +115,7 @@ class ForeignImportViewModel(
     val events = _events.asSharedFlow()
 
     private var review: ForeignImportReview? = null
+    private var planReview: ForeignPlanImportReview? = null
 
     /**
      * Reads the file at [uri] and opens the review. [assistedNameSuffix] marks the assisted variant
@@ -103,6 +133,7 @@ class ForeignImportViewModel(
                     when (val parsed = ForeignImport.parse(bytes, zone)) {
                         is ForeignImportResult.Failure -> parsed
                         is ForeignImportResult.Success -> ForeignImportSession(current, parsed.import, zone, assistedNameSuffix)
+                        is ForeignImportResult.PlansSuccess -> ForeignPlanImportSession(current, parsed.import, assistedNameSuffix)
                     }
                 }
             }
@@ -111,7 +142,13 @@ class ForeignImportViewModel(
                 .onSuccess { outcome ->
                     when (outcome) {
                         is ForeignImportSession -> {
+                            planReview = null
                             review = ForeignImportReview(outcome)
+                            refresh()
+                        }
+                        is ForeignPlanImportSession -> {
+                            review = null
+                            planReview = ForeignPlanImportReview(outcome)
                             refresh()
                         }
                         is ForeignImportResult.Failure -> _events.emit(failureMessage(outcome.failure.reason, outcome.failure.supportedApps))
@@ -121,20 +158,30 @@ class ForeignImportViewModel(
         }
     }
 
+    /**
+     * Selects or deselects the plan [index] of the open plan review. The exercise rows follow the
+     * selection; choices made for an exercise stay when its plan is deselected and selected again.
+     */
+    fun togglePlan(index: Int) {
+        if (_uiState.value.isBusy) return
+        if (planReview?.togglePlan(index) == true) refresh()
+    }
+
     /** Assigns an existing exercise (from the exercise picker) to the row [key]. */
     fun chooseExisting(key: String, exerciseId: Long) {
-        if (review?.chooseExisting(key, exerciseId) == true) refresh()
+        val changed = review?.chooseExisting(key, exerciseId) ?: planReview?.chooseExisting(key, exerciseId) ?: false
+        if (changed) refresh()
     }
 
     /** Accepts the proposal of the row [key] as it is, which removes its "check" marker. */
     fun confirmSuggestion(key: String) {
-        review?.confirmSuggestion(key) ?: return
+        review?.confirmSuggestion(key) ?: planReview?.confirmSuggestion(key) ?: return
         refresh()
     }
 
     /** Opens the editor for a new custom exercise, prefilled with the current or guessed values. */
     fun startNewExercise(key: String) {
-        val proposal = review?.newExerciseDraft(key) ?: return
+        val proposal = review?.newExerciseDraft(key) ?: planReview?.newExerciseDraft(key) ?: return
         _uiState.update { it.copy(draft = ForeignImportExerciseDraft(key, proposal.toForm())) }
     }
 
@@ -151,9 +198,15 @@ class ForeignImportViewModel(
     }
 
     fun confirmDraft() {
-        val current = review ?: return
         val draft = _uiState.value.draft ?: return
-        val problem = current.setNewExercise(draft.key, draft.form.toTarget())
+        val target = draft.form.toTarget()
+        val workouts = review
+        val plans = planReview
+        val problem = when {
+            workouts != null -> workouts.setNewExercise(draft.key, target)
+            plans != null -> plans.setNewExercise(draft.key, target)
+            else -> return
+        }
         if (problem != null) {
             _uiState.update { it.copy(draft = draft.copy(nameProblem = problem)) }
             return
@@ -164,7 +217,42 @@ class ForeignImportViewModel(
 
     fun cancel() {
         review = null
+        planReview = null
         _uiState.value = ForeignImportUiState()
+    }
+
+    /**
+     * Creates the selected plans of the plan review with their meta-plans and new exercises, all
+     * or nothing, after a recovery point. [texts] are the name texts in the app language
+     * ("Tag", "Day"). Emits [ForeignImportEvent.ImportedPlans]; if the data changed since the
+     * review was built, the review is built again on the current data with the user's choices.
+     */
+    fun confirmPlans(texts: ForeignPlanImportTexts) {
+        val current = planReview ?: return
+        if (_uiState.value.isBusy || current.selection.isEmpty()) return
+        viewModelScope.launch {
+            setBusy(true)
+            val result = runCatching {
+                val now = clock()
+                val merged = withContext(computeDispatcher) { current.merge(texts, now) }
+                backupRepository.importMerged(current.session.current, merged.payload)
+                merged
+            }
+            val rebased = (result.exceptionOrNull() as? BackupConcurrentModificationException)?.let { rebasePlans(current) } ?: false
+            setBusy(false)
+            result
+                .onSuccess { merged ->
+                    cancel()
+                    _events.emit(ForeignImportEvent.ImportedPlans(merged.trainingPlanCount, merged.metaPlanCount, merged.createdExerciseCount))
+                }
+                .onFailure { error ->
+                    if (rebased) {
+                        _events.emit(ForeignImportEvent.Message(R.string.foreign_import_error_data_changed))
+                    } else {
+                        emitError(error)
+                    }
+                }
+        }
     }
 
     /** Merges and saves. [texts] are the note texts in the app language. */
@@ -222,10 +310,39 @@ class ForeignImportViewModel(
         return true
     }
 
+    /** Like [rebase], for the plan review. */
+    private suspend fun rebasePlans(stale: ForeignPlanImportReview): Boolean {
+        if (planReview !== stale) return false
+        val rebased = runCatching {
+            val fresh = backupRepository.currentPayload()
+            withContext(computeDispatcher) { stale.rebasedOn(fresh) }
+        }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            return false
+        }
+        if (planReview !== stale) return false
+        planReview = rebased
+        _uiState.update { it.copy(draft = null) }
+        refresh()
+        return true
+    }
+
     private fun refresh() {
-        val current = review ?: return
-        _uiState.update {
-            it.copy(review = ForeignImportReviewUi(current.session.format, current.preview(), current.rows()))
+        review?.let { current ->
+            _uiState.update {
+                it.copy(
+                    review = ForeignImportReviewUi(current.session.format, current.preview(), current.rows()),
+                    planReview = null
+                )
+            }
+        }
+        planReview?.let { current ->
+            _uiState.update {
+                it.copy(
+                    review = null,
+                    planReview = ForeignPlanImportReviewUi(current.session.format, current.plans(), current.preview(), current.rows())
+                )
+            }
         }
     }
 
@@ -267,6 +384,7 @@ class ForeignImportViewModel(
                 ForeignImportFailureReason.THRYM_BACKUP -> ForeignImportEvent.Message(R.string.foreign_import_error_thrym_backup)
                 ForeignImportFailureReason.UNSUPPORTED_FORMAT -> ForeignImportEvent.Message(R.string.foreign_import_error_unsupported, listOf(apps))
                 ForeignImportFailureReason.NO_WORKOUTS -> ForeignImportEvent.Message(R.string.foreign_import_error_no_workouts)
+                ForeignImportFailureReason.NO_PLANS -> ForeignImportEvent.Message(R.string.foreign_import_error_no_plans)
             }
         }
 

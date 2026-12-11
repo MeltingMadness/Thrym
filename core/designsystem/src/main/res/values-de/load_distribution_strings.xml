@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="load_distribution_title">Lastverteilung</string>
+    <string name="load_distribution_hint">Für Geräte mit mehreren Hebelarmen: Gewicht getrennt als Ladung oben, Mitte und unten eintragen.</string>
+    <string name="load_position_top">Ladung oben</string>
+    <string name="load_position_mid">Ladung Mitte</string>
+    <string name="load_position_bottom">Ladung unten</string>
+    <string name="load_distribution_total">Summe %1$s</string>
+    <string name="load_distribution_content_description">%1$s: Ladung oben %2$s, Ladung Mitte %3$s, Ladung unten %4$s</string>
+    <string name="load_distribution_field_cd">%1$s in %2$s</string>
+</resources>

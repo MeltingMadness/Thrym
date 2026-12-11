@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.AlertDialog
@@ -16,6 +19,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,7 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -57,7 +64,12 @@ data class ExerciseForm(
      * BEINE). The editor keeps listing them for this exercise, so opening and saving it changes
      * nothing unless the user picks another group.
      */
-    val legacyGroups: Set<MuscleGroup> = emptySet()
+    val legacyGroups: Set<MuscleGroup> = emptySet(),
+    /**
+     * Switch "Load distribution": the set input asks for three weights (top, mid,
+     * bottom). Off by default; labels in `load_distribution_title` / `load_distribution_hint`.
+     */
+    val loadDistribution: Boolean = false
 ) {
     val canSave: Boolean get() = name.isNotBlank()
 
@@ -90,7 +102,8 @@ data class ExerciseForm(
         secondaryMuscleGroups = secondaryMuscleGroups.filter { it != primaryMuscleGroup },
         category = category,
         isCustom = true,
-        notes = notes.trim()
+        notes = notes.trim(),
+        loadDistribution = loadDistribution
     )
 
     companion object {
@@ -105,7 +118,8 @@ data class ExerciseForm(
             notes = exercise.notes,
             legacyGroups = (exercise.secondaryMuscleGroups + exercise.primaryMuscleGroup)
                 .filterNot { it.isSelectable }
-                .toSet()
+                .toSet(),
+            loadDistribution = exercise.loadDistribution
         )
     }
 }
@@ -114,6 +128,13 @@ data class ExerciseForm(
  * The one dialog to create or edit a custom exercise: name, primary muscle group, up to
  * [EXERCISE_MAX_SECONDARY_MUSCLE_GROUPS] secondary groups, category and an optional note.
  * Used by the exercise library and the exercise picker (plan editor, running workout).
+ *
+ * [builtInName]: the dialog edits a built-in exercise (its displayed name). Name, muscle groups,
+ * category and note of a built-in are not editable, so the dialog then shows only the name and
+ * the load distribution switch.
+ *
+ * [showLoadDistribution]: false hides the load distribution switch, for callers that do not save
+ * it (the import from other apps creates its exercises without a distribution, as on iOS).
  *
  * The state is hoisted: the caller owns [form] and decides what a confirm does. A failed
  * save belongs in [errorMessage], shown inside the dialog, because anything behind a modal
@@ -128,7 +149,9 @@ fun ExerciseEditorDialog(
     onConfirm: () -> Unit,
     isEditMode: Boolean = false,
     errorMessage: String? = null,
-    isSaving: Boolean = false
+    isSaving: Boolean = false,
+    builtInName: String? = null,
+    showLoadDistribution: Boolean = true
 ) {
     val dims = thrymDimens
     var groupExpanded by remember { mutableStateOf(false) }
@@ -143,7 +166,20 @@ fun ExerciseEditorDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(dims.spacingSm)) {
+            Column(
+                // The switch with its hint makes the dialog taller than small screens.
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(dims.spacingSm)
+            ) {
+                if (builtInName != null) {
+                    Text(text = builtInName, style = MaterialTheme.typography.titleMedium)
+                    errorMessage?.let { message -> EditorError(message) }
+                    LoadDistributionSwitch(
+                        checked = form.loadDistribution,
+                        onCheckedChange = { onFormChange(form.copy(loadDistribution = it)) }
+                    )
+                    return@Column
+                }
                 ThrymTextField(
                     value = form.name,
                     onValueChange = { onFormChange(form.copy(name = it)) },
@@ -151,14 +187,7 @@ fun ExerciseEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                errorMessage?.let { message ->
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
+                errorMessage?.let { message -> EditorError(message) }
 
                 Box {
                     DropdownField(
@@ -240,6 +269,13 @@ fun ExerciseEditorDialog(
                     minLines = 2,
                     maxLines = 4
                 )
+
+                if (showLoadDistribution) {
+                    LoadDistributionSwitch(
+                        checked = form.loadDistribution,
+                        onCheckedChange = { onFormChange(form.copy(loadDistribution = it)) }
+                    )
+                }
             }
         },
         confirmButton = {
@@ -258,6 +294,49 @@ fun ExerciseEditorDialog(
         }
     )
 }
+
+@Composable
+private fun EditorError(message: String) {
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    )
+}
+
+/**
+ * Switch "Load distribution" with its hint. The whole row toggles, and TalkBack reads title,
+ * hint and state as one switch.
+ */
+@Composable
+private fun LoadDistributionSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .testTag(LOAD_DISTRIBUTION_SWITCH_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(thrymDimens.spacingSm)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(id = R.string.load_distribution_title),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = stringResource(id = R.string.load_distribution_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** Test tag of the load distribution switch in [ExerciseEditorDialog]. */
+const val LOAD_DISTRIBUTION_SWITCH_TAG = "exercise_load_distribution_switch"
 
 /**
  * Read-only field that opens a menu. A layer on top takes every tap (the read-only text field

@@ -60,7 +60,9 @@ data class Exercise(
     val category: ExerciseCategory,
     val isCustom: Boolean = false,
     val notes: String = "",
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    /** Set input with three weights (top, mid, bottom); see [com.thrym.shared.workout.LoadDistribution]. */
+    val loadDistribution: Boolean = false
 )
 
 @Serializable
@@ -86,7 +88,11 @@ data class WorkoutSet(
     val isWarmup: Boolean = false,
     val completedAt: LocalDateTime,
     val rpe: Double? = null,
-    val planTargetSnapshotId: Long? = null
+    val planTargetSnapshotId: Long? = null,
+    /** Optional load distribution in kg; all null or all set and adding up to [weightKg]. */
+    val loadTopKg: Double? = null,
+    val loadMidKg: Double? = null,
+    val loadBottomKg: Double? = null
 )
 
 const val CURRENT_PROGRESSION_RULE_REVISION = 1

@@ -64,5 +64,10 @@ object WorkoutNumericValidation {
         require(isValidReps(set.reps)) { "Reps must be greater than 0" }
         require(isValidWeightKg(set.weightKg)) { "Weight must be finite and not negative" }
         require(isValidRpe(set.rpe)) { "RPE must be between $MIN_RPE and $MAX_RPE" }
+        require(
+            com.thrym.shared.workout.LoadDistribution.isConsistent(
+                set.weightKg, set.loadTopKg, set.loadMidKg, set.loadBottomKg
+            )
+        ) { "Load parts must all be set, not negative and add up to the weight" }
     }
 }
