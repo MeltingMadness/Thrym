@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_language_tag">zh</string>
-    <string name="nav_back">背</string>
+    <string name="nav_back">返回</string>
     <string name="nav_home">首页</string>
     <string name="nav_plans">计划</string>
     <string name="nav_history">历史</string>

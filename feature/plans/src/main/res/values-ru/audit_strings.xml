@@ -5,11 +5,11 @@
     <string name="plan_editor_target_weight_error">Введи корректный вес (0 или больше).</string>
     <string name="plan_editor_discard_title">Отменить изменения?</string>
     <string name="plan_editor_discard_text">Изменения будут потеряны, если выйти из редактора.</string>
-    <string name="plan_editor_discard_confirm">Отклонить</string>
+    <string name="plan_editor_discard_confirm">Отменить</string>
     <string name="plan_editor_discard_cancel">Продолжить редактирование</string>
     <string name="meta_plan_editor_discard_title">Отменить изменения?</string>
     <string name="meta_plan_editor_discard_text">Изменения будут потеряны, если выйти из редактора.</string>
-    <string name="meta_plan_editor_discard_confirm">Отклонить</string>
+    <string name="meta_plan_editor_discard_confirm">Отменить</string>
     <string name="meta_plan_editor_discard_cancel">Продолжить редактирование</string>
     <string name="meta_plans_last_done_today">Последний раз: сегодня</string>
     <string name="meta_plans_last_done_yesterday">Последний раз: вчера</string>

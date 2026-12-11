@@ -23,7 +23,7 @@
     <string name="workout_glass_pause_close">Volver al entrenamiento</string>
     <string name="workout_glass_pause_minus_cd">Acortar el descanso 15 segundos</string>
     <string name="workout_glass_pause_plus_cd">Alargar el descanso 30 segundos</string>
-    <string name="workout_glass_pause_next">Toca hoy</string>
+    <string name="workout_glass_pause_next">A continuación</string>
     <string name="workout_glass_pause_next_set">%1$s · Serie %2$d</string>
     <string name="workout_glass_pause_of_total">de %1$s</string>
     <string name="workout_glass_pause_skip">Saltar descanso</string>

@@ -2,7 +2,7 @@
 <resources>
     <string name="onboarding_skip">Пропустить</string>
     <string name="onboarding_next">Далее</string>
-    <string name="onboarding_back">Спина</string>
+    <string name="onboarding_back">Назад</string>
     <string name="onboarding_progress">Шаг %1$d из %2$d</string>
     <string name="onboarding_welcome_title">Добро пожаловать в %1$s</string>
     <string name="onboarding_welcome_subtitle">Твой дневник силовых тренировок.</string>

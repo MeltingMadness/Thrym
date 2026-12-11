@@ -23,7 +23,7 @@
     <string name="workout_glass_pause_close">返回训练</string>
     <string name="workout_glass_pause_minus_cd">休息缩短 15 秒</string>
     <string name="workout_glass_pause_plus_cd">休息延长 30 秒</string>
-    <string name="workout_glass_pause_next">今日安排</string>
+    <string name="workout_glass_pause_next">接下来</string>
     <string name="workout_glass_pause_next_set">%1$s · 第 %2$d 组</string>
     <string name="workout_glass_pause_of_total">/ %1$s</string>
     <string name="workout_glass_pause_skip">跳过休息</string>
