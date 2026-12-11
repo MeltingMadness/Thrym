@@ -21,7 +21,6 @@ import java.time.Instant
 internal interface LockScreenRestPresenter {
     /** POST_NOTIFICATIONS granted (Android 13+) and notifications of the app not blocked. */
     fun notificationsAllowed(): Boolean
-    fun isAppInForeground(): Boolean
     fun show(state: LockScreenRestTimerState, snapshot: LockScreenRestSnapshot, nowMillis: Long)
     fun hide()
     /** "Pause vorbei" with sound and vibration from its channel. */
@@ -46,13 +45,24 @@ interface RestTimerLockScreenPort {
     val commands: Flow<RestTimerLockScreenCommand>
     fun attach(sessionId: Long)
     fun detach(sessionId: Long)
+
+    /**
+     * Whether the workout screen of [sessionId] is on screen. It gives its own end-of-rest
+     * feedback, so the end signal stays silent only then, not elsewhere in the app.
+     */
+    fun setScreenVisible(sessionId: Long, visible: Boolean)
     suspend fun publish(snapshot: LockScreenRestSnapshot)
+
+    /** Shows the running rest again, for example after the notification permission was granted. */
+    suspend fun refresh()
 
     object None : RestTimerLockScreenPort {
         override val commands: Flow<RestTimerLockScreenCommand> = emptyFlow()
         override fun attach(sessionId: Long) = Unit
         override fun detach(sessionId: Long) = Unit
+        override fun setScreenVisible(sessionId: Long, visible: Boolean) = Unit
         override suspend fun publish(snapshot: LockScreenRestSnapshot) = Unit
+        override suspend fun refresh() = Unit
     }
 }
 
@@ -70,7 +80,9 @@ sealed interface RestTimerLockScreenCommand {
 /**
  * Keeps the rest timer on the lock screen in step with the workout. The workout screen
  * [publish]es its timers; the notification buttons arrive through [onCommand], the end-of-rest
- * alarm through [onEndAlarm], and [reconcile] removes everything once no workout runs. Which rest
+ * alarm through [onEndAlarm], and [reconcile] removes everything once no workout runs and shows
+ * the rest of the running one anew ([refresh]): at app start, on return to the app and when the
+ * switch changes, also without a workout screen. Which rest
  * shows and when it starts, changes and ends comes from [LockScreenRestTimerRules] in `:shared`,
  * the same rules the iOS Live Activity follows.
  *
@@ -81,10 +93,13 @@ class RestTimerLockScreen internal constructor(
     private val presenter: LockScreenRestPresenter,
     private val store: LockScreenRestSnapshotStore,
     private val persistedTimers: PersistedRestTimerEditor,
+    /** The switch "Pausentimer auf dem Sperrbildschirm" as stored now. */
+    private val enabledSetting: suspend () -> Boolean = { true },
     private val clock: () -> Long = System::currentTimeMillis
 ) : RestTimerLockScreenPort {
     private val mutex = Mutex()
     private val attachedSessions = mutableMapOf<Long, Int>()
+    private val visibleSessions = mutableSetOf<Long>()
     private val _commands = MutableSharedFlow<RestTimerLockScreenCommand>(extraBufferCapacity = 16)
     private val publishCount = MutableStateFlow(0L)
 
@@ -106,6 +121,16 @@ class RestTimerLockScreen internal constructor(
 
     private fun isAttached(sessionId: Long): Boolean = synchronized(attachedSessions) {
         (attachedSessions[sessionId] ?: 0) > 0
+    }
+
+    override fun setScreenVisible(sessionId: Long, visible: Boolean) {
+        synchronized(visibleSessions) {
+            if (visible) visibleSessions += sessionId else visibleSessions -= sessionId
+        }
+    }
+
+    private fun isScreenVisible(sessionId: Long): Boolean = synchronized(visibleSessions) {
+        sessionId in visibleSessions
     }
 
     override suspend fun publish(snapshot: LockScreenRestSnapshot) {
@@ -137,6 +162,7 @@ class RestTimerLockScreen internal constructor(
                 }
             }
             persistedTimers.edit(command.sessionId, command.key, transform)
+            val enabled = enabledSetting()
             val candidates = stored.candidates.mapNotNull { candidate ->
                 if (candidate.key != command.key) {
                     candidate
@@ -144,7 +170,7 @@ class RestTimerLockScreen internal constructor(
                     transform(candidate.toRestTimer())?.let { candidate.copy(durationSeconds = it.durationSeconds) }
                 }
             }
-            apply(stored.copy(candidates = candidates), stored)
+            apply(stored.copy(candidates = candidates, enabled = enabled), stored)
         }
         publishCount.value += 1
     }
@@ -155,11 +181,15 @@ class RestTimerLockScreen internal constructor(
             if (stored.sessionId != sessionId) return
             // The run-out rest no longer counts: [apply] signals its end once and shows the next
             // running rest or nothing. An alarm for a rest changed since is a plain re-check.
-            apply(stored, stored)
+            // The switch counts as it is now, also when no workout screen passed on a change.
+            apply(stored.copy(enabled = enabledSetting()), stored)
         }
     }
 
-    /** Removes the lock-screen rest unless it belongs to [activeSessionId], the running workout. */
+    /**
+     * Removes the lock-screen rest unless it belongs to [activeSessionId], the running workout;
+     * the rest of the running workout is shown anew with the current switch ([refresh]).
+     */
     suspend fun reconcile(activeSessionId: Long?) {
         mutex.withLock {
             val stored = store.load()
@@ -167,8 +197,40 @@ class RestTimerLockScreen internal constructor(
                 presenter.hide()
                 presenter.cancelEnd()
                 if (stored != null) store.save(null)
+            } else {
+                refreshLocked(stored)
             }
         }
+    }
+
+    override suspend fun refresh() {
+        mutex.withLock { store.load()?.let { refreshLocked(it) } }
+    }
+
+    /**
+     * Posts and schedules a rest that still runs again instead of trusting the stored state:
+     * after a restart, a force stop or a swipe from the recents on some devices, notification and
+     * alarm can be gone, and permission, switch or exact alarms may have changed meanwhile. A rest
+     * that is over stays shown, so [apply] signals its end once.
+     */
+    private suspend fun refreshLocked(stored: LockScreenRestSnapshot) {
+        val snapshot = stored.copy(enabled = enabledSetting())
+        val now = clock()
+        val shown = stored.shown
+        val keep = shown?.takeIf { LockScreenRestTimerRules.hasEnded(it, snapshot.candidates, now) }
+        if (shown != null && keep == null) {
+            val next = LockScreenRestTimerRules.next(
+                shown = null,
+                candidates = snapshot.candidates,
+                nowMillis = now,
+                enabled = snapshot.enabled && presenter.notificationsAllowed()
+            )
+            if (next !is LockScreenRestTimerAction.Start) {
+                presenter.hide()
+                presenter.cancelEnd()
+            }
+        }
+        apply(snapshot, stored.copy(shown = keep))
     }
 
     private fun apply(snapshot: LockScreenRestSnapshot, stored: LockScreenRestSnapshot?) {
@@ -190,8 +252,9 @@ class RestTimerLockScreen internal constructor(
             is LockScreenRestTimerAction.End -> null
             LockScreenRestTimerAction.None -> shown
         }
-        if (shown != null && endsSignalled(action, shown, snapshot, now) && !presenter.isAppInForeground()) {
-            // In the app the workout screen gives its own end-of-rest feedback.
+        if (shown != null && endsSignalled(action, shown, snapshot, now) && !isScreenVisible(snapshot.sessionId)) {
+            // The workout screen gives its own end-of-rest feedback; elsewhere in the app and
+            // outside it the notification signals.
             presenter.alertFinished(shown, snapshot)
         }
         when (action) {

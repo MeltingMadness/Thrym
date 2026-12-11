@@ -514,8 +514,26 @@ class ActiveWorkoutViewModel(
         )
     }
 
+    /** The workout screen is on screen (`true`) or not; see [RestTimerLockScreenPort.setScreenVisible]. */
+    fun setWorkoutScreenVisible(visible: Boolean) {
+        if (sessionId > 0L) lockScreen.setScreenVisible(sessionId, visible)
+    }
+
+    /** After the notification permission question: shows the running rest if now allowed. */
+    fun refreshLockScreenRest() {
+        viewModelScope.launch {
+            runCatching { lockScreen.refresh() }.onFailure { e ->
+                if (e is CancellationException) throw e
+                AppLogger.w("ActiveWorkoutVM", "Pausentimer auf dem Sperrbildschirm: ${e.message}", e)
+            }
+        }
+    }
+
     override fun onCleared() {
-        if (sessionId > 0L) lockScreen.detach(sessionId)
+        if (sessionId > 0L) {
+            lockScreen.setScreenVisible(sessionId, false)
+            lockScreen.detach(sessionId)
+        }
         super.onCleared()
     }
 

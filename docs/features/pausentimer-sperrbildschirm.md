@@ -1,6 +1,6 @@
 # Pausentimer auf dem Sperrbildschirm
 
-Die laufende Pause eines Trainings ist auch außerhalb der App sichtbar: auf Android als laufende Benachrichtigung, auf iOS als Live Activity auf dem Sperrbildschirm und in der Dynamic Island. Am Ende einer Pause mit fester Dauer ertönt ein Signal, wenn die App nicht im Vordergrund ist.
+Die laufende Pause eines Trainings ist auch außerhalb der App sichtbar: auf Android als laufende Benachrichtigung, auf iOS als Live Activity auf dem Sperrbildschirm und in der Dynamic Island. Am Ende einer Pause mit fester Dauer ertönt ein Signal, wenn der Trainingsbildschirm nicht zu sehen ist; dort gibt die App selbst Rückmeldung.
 
 Stand: Android und iOS sind umgesetzt. Updates sind rein lokal, es gibt keine Push-Updates und keinen Server.
 
@@ -8,7 +8,7 @@ Stand: Android und iOS sind umgesetzt. Updates sind rein lokal, es gibt keine Pu
 
 - „Pausentimer auf dem Sperrbildschirm“ (englisch „Rest timer on lock screen“) in den Einstellungen im Abschnitt „Pause“ (Android) bzw. „Rest-Timer“ (iOS), Standard **an**.
 - Android: Feld `lockScreenRestTimerEnabled` in `AppPreferences`, DataStore-Schlüssel `lock_screen_rest_timer_enabled`. iOS: `IosSettingsFeature`, UserDefaults-Schlüssel `settings.lockScreenRestTimerEnabled`. Beide laufen über `SettingsPreferencesController` in `:shared`.
-- Ausschalten entfernt eine laufende Anzeige sofort und streicht das Endsignal. Einstellungen sind nicht Teil des Backups.
+- Ausschalten entfernt eine laufende Anzeige sofort und streicht das Endsignal, auch wenn der Trainingsbildschirm gerade nicht offen ist. Einstellungen sind nicht Teil des Backups.
 
 ## Gemeinsame Regeln in `:shared`
 
@@ -16,7 +16,7 @@ Stand: Android und iOS sind umgesetzt. Updates sind rein lokal, es gibt keine Pu
 
 - Jede Übungszeile hat ihren eigenen Pausen-Timer, im Supersatz können mehrere gleichzeitig laufen (`LockScreenRestTimerCandidate`). Dauer > 0 ist ein Countdown, Dauer 0 zählt hoch.
 - **Welche Pause gezeigt wird** (`select`): der laufende Countdown, der zuerst endet (bei Gleichstand der früher gestartete, dann der Schlüssel); ohne laufenden Countdown die zuletzt gestartete hochzählende Pause.
-- **Was sich ändert** (`next`): `Start`, wenn noch nichts gezeigt wird; `Update` bei −15 s, +30 s, neuer Pause oder anderer Übung; `End(finished = true)`, wenn der gezeigte Countdown abgelaufen ist (Toleranz 1 s); `End(finished = false)` bei Überspringen, Trainingsende, Verwerfen oder ausgeschalteter Einstellung.
+- **Was sich ändert** (`next`): `Start`, wenn noch nichts gezeigt wird; `Update` bei −15 s, +30 s, neuer Pause oder anderer Übung; `End(finished = true)`, wenn der gezeigte Countdown abgelaufen ist (Toleranz 1 s) oder −15 s ihn bis zu seinem Ende gekürzt hat (`hasEnded`); `End(finished = false)` bei Überspringen, Trainingsende, Verwerfen oder ausgeschalteter Einstellung.
 - „Pause vorbei“ bleibt 15 s nach dem Ende der Pause stehen (`FINISHED_VISIBLE_SECONDS`).
 - Die Knöpfe folgen der App: **−15 s** und **+30 s** (`SHORTEN_SECONDS`, `EXTEND_SECONDS`), nicht ±15 s.
 
@@ -26,11 +26,12 @@ Code in `feature/workout/src/main/java/com/thrym/app/presentation/workout/locksc
 
 - **Benachrichtigung:** Kanal „Pausentimer“ (`rest_timer`, Wichtigkeit Standard, ohne Ton, Sichtbarkeit öffentlich), laufend und lautlos. Ein Countdown nutzt `setUsesChronometer`, `setChronometerCountDown` und `setWhen(Ende)`; `setTimeoutAfter` nimmt die Benachrichtigung am Ende weg, auch wenn der Prozess eingefroren oder beendet ist. Titel „Pause“ bzw. „Pause läuft“, Text „Als Nächstes: Bankdrücken · Satz 3“.
 - **Knöpfe:** −15 s und +30 s (nur beim Countdown) und „Überspringen“. Ein Tipp öffnet das laufende Training (`MainActivity` mit `EXTRA_OPEN_SESSION_ID`).
-- **Ende:** Ein Alarm (`AlarmManager`, exakt mit `setExactAndAllowWhileIdle`, wenn exakte Alarme erlaubt sind, sonst `setAndAllowWhileIdle`) weckt `RestTimerLockScreenReceiver`. Läuft der Trainingsbildschirm noch, entfernt er den abgelaufenen Timer oft schon vorher; wer zuerst kommt, löst das Signal aus, es ertönt nur einmal. Ist die App nicht im Vordergrund, erscheint „Pause vorbei“ auf dem Kanal „Pausenende“ (`rest_timer_finished`, hohe Wichtigkeit, Ton und Vibration) für 15 s. Ab Android 14 sind exakte Alarme nur mit Zustimmung des Nutzers erlaubt; ohne sie kann das Signal einige Minuten zu spät kommen, die Anzeige selbst endet trotzdem pünktlich. Ein Signal, das mehr als 5 Minuten zu spät käme, entfällt.
+- **Ende:** Ein Alarm (`AlarmManager`, exakt mit `setExactAndAllowWhileIdle`, wenn exakte Alarme erlaubt sind, sonst `setAndAllowWhileIdle`) weckt `RestTimerLockScreenReceiver`. Läuft der Trainingsbildschirm noch, entfernt er den abgelaufenen Timer oft schon vorher; wer zuerst kommt, löst das Signal aus, es ertönt nur einmal. Ist der Trainingsbildschirm nicht zu sehen (andere App, Sperrbildschirm, aber auch Startseite, Verlauf oder Einstellungen der App), erscheint „Pause vorbei“ auf dem Kanal „Pausenende“ (`rest_timer_finished`, hohe Wichtigkeit, Ton und Vibration) für 15 s. Ab Android 14 sind exakte Alarme nur mit Zustimmung des Nutzers erlaubt; ohne sie kann das Signal einige Minuten zu spät kommen, die Anzeige selbst endet trotzdem pünktlich. Ein Signal, das mehr als 5 Minuten zu spät käme, entfällt.
 - **Kein Foreground-Service.** Die Zeit läuft im Chronometer der Benachrichtigung; der Prozess muss dafür nicht leben.
 - **Knöpfe ohne laufende App:** Lebt das `ActiveWorkoutViewModel`, ändert es die Pause wie die Knöpfe in der App. Sonst ändert der Receiver die gespeicherten Pausen-Timer in DataStore und die Anzeige direkt (`RestTimerLockScreen.onCommand`).
-- **Keine Benachrichtigung ohne Training:** `ThrymApplication` gleicht bei jedem Wechsel des aktiven Trainings und beim Kaltstart ab (`reconcile`); der letzte Stand liegt in den SharedPreferences `rest_timer_lock_screen`.
-- **Berechtigung:** Ab Android 13 fragt die App beim ersten Pausen-Timer einmal nach der Benachrichtigungsberechtigung, nicht beim Start (`RequestRestTimerNotificationPermission`).
+- **Keine Benachrichtigung ohne Training:** `ThrymApplication` gleicht beim Kaltstart, bei jedem Wechsel des aktiven Trainings und bei jeder Änderung des Schalters ab (`reconcile`), `MainActivity` zusätzlich bei jeder Rückkehr in die App (`onResume`). Der letzte Stand liegt in den SharedPreferences `rest_timer_lock_screen`.
+- **Neu anzeigen statt vertrauen:** Beim Abgleich wird eine noch laufende Pause neu gepostet und ihr Alarm neu gestellt (`refresh`). Nach einem Neustart, einem erzwungenen Beenden oder dem Wegwischen aus den letzten Apps (bei manchen Herstellern) fehlen Benachrichtigung und Alarm sonst, obwohl der gespeicherte Stand sie als sichtbar führt. Eine Pause, die inzwischen vorbei ist, gibt dabei einmal ihr Signal. Alarm und Knöpfe lesen den Schalter selbst, statt dem gespeicherten Stand zu trauen.
+- **Berechtigung:** Ab Android 13 fragt die App beim ersten Pausen-Timer einmal nach der Benachrichtigungsberechtigung, nicht beim Start (`RequestRestTimerNotificationPermission`). Nach der Antwort erscheint die laufende Pause sofort.
 - **Android 16 Live Updates:** Die Benachrichtigung fordert die Hervorhebung an (`setRequestPromotedOngoing`, Berechtigung `POST_PROMOTED_NOTIFICATIONS`); sie erfüllt die Bedingungen (laufend, mit Titel, Standardstil, ohne eigene Ansicht, nicht eingefärbt). Laut Android-Doku hängt das nicht vom targetSdk ab; die App bleibt bei targetSdk 35. Auf Android 16 zeigt das System dann den Countdown als Chip in der Statusleiste.
 
 ## iOS

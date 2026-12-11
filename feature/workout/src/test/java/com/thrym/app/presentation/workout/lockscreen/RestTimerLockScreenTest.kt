@@ -20,7 +20,12 @@ class RestTimerLockScreenTest {
     private val presenter = FakePresenter()
     private val store = FakeStore()
     private val editor = FakeEditor()
-    private val lockScreen = RestTimerLockScreen(presenter, store, editor) { now }
+    private var settingEnabled = true
+    private val lockScreen = newLockScreen()
+
+    /** A lock-screen rest as after an app start: same store, nothing in memory. */
+    private fun newLockScreen() =
+        RestTimerLockScreen(presenter, store, editor, enabledSetting = { settingEnabled }) { now }
 
     private fun candidate(key: String = "planned-1", startOffsetSeconds: Int = 0, durationSeconds: Int = 90) =
         LockScreenRestTimerCandidate(
@@ -120,8 +125,8 @@ class RestTimerLockScreenTest {
     }
 
     @Test
-    fun endAlarmInTheForegroundLeavesTheSignalToTheApp() = runBlocking {
-        presenter.foreground = true
+    fun endAlarmWhileTheWorkoutScreenIsVisibleLeavesTheSignalToIt() = runBlocking {
+        lockScreen.setScreenVisible(7L, true)
         lockScreen.publish(snapshot(candidate(durationSeconds = 60)))
         now += 60_000L
 
@@ -191,6 +196,86 @@ class RestTimerLockScreenTest {
     }
 
     @Test
+    fun endWhileAnotherAppScreenIsOpenSignals() = runBlocking {
+        // Dashboard, history or settings: the workout screen is not there to give feedback.
+        lockScreen.setScreenVisible(7L, true)
+        lockScreen.publish(snapshot(candidate(durationSeconds = 60)))
+        lockScreen.setScreenVisible(7L, false)
+        now += 60_000L
+
+        lockScreen.onEndAlarm(7L)
+
+        assertEquals("planned-1", presenter.finishedAlert?.key)
+    }
+
+    @Test
+    fun grantingNotificationsLaterShowsTheRunningRest() = runBlocking {
+        presenter.allowed = false
+        lockScreen.publish(snapshot(candidate()))
+        assertNull(presenter.shown)
+
+        presenter.allowed = true
+        lockScreen.refresh()
+
+        assertEquals("planned-1", presenter.shown?.key)
+        assertEquals(now + 90_000L, presenter.scheduledEnd)
+    }
+
+    @Test
+    fun switchingOffWithoutWorkoutScreenRemovesTheRestAndItsSignal() = runBlocking {
+        lockScreen.publish(snapshot(candidate(durationSeconds = 60)))
+
+        settingEnabled = false
+        lockScreen.reconcile(7L)
+
+        assertNull(presenter.shown)
+        assertNull(presenter.scheduledEnd)
+        now += 60_000L
+        lockScreen.onEndAlarm(7L)
+        assertNull(presenter.finishedAlert)
+    }
+
+    @Test
+    fun endAlarmFollowsTheSwitchAsItIsNow() = runBlocking {
+        lockScreen.publish(snapshot(candidate(durationSeconds = 60)))
+        settingEnabled = false
+        now += 60_000L
+
+        lockScreen.onEndAlarm(7L)
+
+        assertNull(presenter.finishedAlert)
+        assertNull(presenter.shown)
+    }
+
+    @Test
+    fun appStartPostsTheRunningRestAgain() = runBlocking {
+        lockScreen.publish(snapshot(candidate()))
+        // Restart or force stop: notification and alarm are gone, the stored state is not.
+        presenter.shown = null
+        presenter.scheduledEnd = null
+        now += 10_000L
+
+        newLockScreen().reconcile(7L)
+
+        assertEquals("planned-1", presenter.shown?.key)
+        assertEquals(now - 10_000L + 90_000L, presenter.scheduledEnd)
+        assertNull(presenter.finishedAlert)
+    }
+
+    @Test
+    fun appStartRightAfterTheEndSignalsItOnce() = runBlocking {
+        lockScreen.publish(snapshot(candidate(durationSeconds = 60)))
+        now += 61_000L
+
+        val restarted = newLockScreen()
+        restarted.reconcile(7L)
+        restarted.refresh()
+
+        assertEquals(1, presenter.finishedAlerts)
+        assertNull(presenter.shown)
+    }
+
+    @Test
     fun staleEndAlarmDoesNotSignal() = runBlocking {
         lockScreen.publish(snapshot(candidate(durationSeconds = 60)))
         lockScreen.publish(snapshot(candidate(durationSeconds = 90)))
@@ -236,14 +321,12 @@ class RestTimerLockScreenTest {
 
     private class FakePresenter : LockScreenRestPresenter {
         var allowed = true
-        var foreground = false
         var shown: LockScreenRestTimerState? = null
         var scheduledEnd: Long? = null
         var finishedAlert: LockScreenRestTimerState? = null
         var finishedAlerts = 0
 
         override fun notificationsAllowed() = allowed
-        override fun isAppInForeground() = foreground
         override fun show(state: LockScreenRestTimerState, snapshot: LockScreenRestSnapshot, nowMillis: Long) {
             shown = state
         }

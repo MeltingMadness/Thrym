@@ -3,7 +3,11 @@
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.navigation.NavHostController
+import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
 import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenIntents
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -68,6 +72,21 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         openWorkoutRequest.value = OpenWorkoutRequest.from(intent)
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Back in the app, maybe from the system settings or the permission question: the rest on
+        // the lock screen shows anew with the current permissions, switch and exact alarms.
+        lifecycleScope.launch {
+            val active = runCatching { lockScreenWorkouts.getActiveSession() }
+                .onFailure { e -> if (e is CancellationException) throw e }
+                .getOrElse { return@launch }
+            lockScreenRest.reconcile(active?.id)
+        }
+    }
+
+    private val lockScreenRest: RestTimerLockScreen by inject()
+    private val lockScreenWorkouts: WorkoutRepository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { splashKeepOnScreen.value }

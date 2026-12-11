@@ -1,7 +1,6 @@
 package com.thrym.app.presentation.workout.lockscreen
 
 import android.Manifest
-import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -25,6 +24,7 @@ import com.thrym.app.presentation.workout.encodeRestTimerState
 import com.thrym.feature.workout.R
 import com.thrym.shared.workout.LockScreenRestTimerRules
 import com.thrym.shared.workout.LockScreenRestTimerState
+import kotlinx.coroutines.flow.first
 
 /** Intents between the lock-screen notification, its receiver and the app's activity. */
 object RestTimerLockScreenIntents {
@@ -93,12 +93,6 @@ internal class AndroidLockScreenRestPresenter(private val context: Context) : Lo
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         return permitted && notifications.areNotificationsEnabled()
-    }
-
-    override fun isAppInForeground(): Boolean {
-        val info = ActivityManager.RunningAppProcessInfo()
-        ActivityManager.getMyMemoryState(info)
-        return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     override fun show(state: LockScreenRestTimerState, snapshot: LockScreenRestSnapshot, nowMillis: Long) {
@@ -301,5 +295,6 @@ fun createRestTimerLockScreen(context: Context, preferences: AppPreferencesRepos
     RestTimerLockScreen(
         presenter = AndroidLockScreenRestPresenter(context.applicationContext),
         store = SharedPreferencesLockScreenRestSnapshotStore(context.applicationContext),
-        persistedTimers = AppPreferencesRestTimerEditor(preferences)
+        persistedTimers = AppPreferencesRestTimerEditor(preferences),
+        enabledSetting = { preferences.preferences.first().lockScreenRestTimerEnabled }
     )

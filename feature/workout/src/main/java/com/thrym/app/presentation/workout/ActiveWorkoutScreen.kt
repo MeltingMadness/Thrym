@@ -104,6 +104,7 @@ import com.thrym.app.presentation.theme.thrymMotion
 import com.thrym.shared.workout.SessionOrderMove
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import com.thrym.app.presentation.workout.lockscreen.ReportWorkoutScreenVisibility
 import com.thrym.app.presentation.workout.lockscreen.RequestRestTimerNotificationPermission
 
 /** Screen position of a moved block: its list item [offset] when it sat at [fromIndex]. */
@@ -136,8 +137,10 @@ fun ActiveWorkoutScreen(
     )
     RequestRestTimerNotificationPermission(
         restRunning = state.restTimers.isNotEmpty(),
-        lockScreenEnabled = preferences.lockScreenRestTimerEnabled
+        lockScreenEnabled = preferences.lockScreenRestTimerEnabled,
+        onAnswered = viewModel::refreshLockScreenRest
     )
+    ReportWorkoutScreenVisibility(onVisibleChange = viewModel::setWorkoutScreenVisible)
     val snackbarHostState = remember { SnackbarHostState() }
     // The undo message appears at the top, so it never covers the log button below. A record
     // has no message: its set row gets a marker, see SessionSetBadges.

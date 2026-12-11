@@ -34,7 +34,8 @@ class RestTimerLockScreenNotificationTest {
 
     @Before
     fun setUp() {
-        // ThrymTestRunner grants the notification permission. The app clears the rest of a missing workout once at start; let that pass first.
+        // ThrymTestRunner grants the notification permission. The app clears the rest of a
+        // missing workout once at start; let that pass first.
         SystemClock.sleep(1_000)
         runBlocking { lockScreen.reconcile(activeSessionId = null) }
     }
@@ -86,6 +87,19 @@ class RestTimerLockScreenNotificationTest {
 
         runBlocking { lockScreen.reconcile(activeSessionId = null) }
         assertNull("Benachrichtigung blieb ohne Training", awaitGone())
+    }
+
+    @Test
+    fun notificationGoneAfterARestartComesBackOnReturnToTheApp() {
+        runBlocking { lockScreen.publish(snapshot(System.currentTimeMillis(), durationSeconds = 90)) }
+        assertNotNull(awaitRunning())
+
+        // As after a force stop or a swipe from the recents on some devices.
+        notifications.cancelAll()
+        assertNull(awaitGone())
+
+        runBlocking { lockScreen.reconcile(activeSessionId = SESSION_ID) }
+        assertNotNull("Benachrichtigung kam nicht wieder", awaitRunning())
     }
 
     @Test
