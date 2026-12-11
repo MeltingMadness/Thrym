@@ -2,11 +2,12 @@
 """Builds the Thrym website (landing, privacy policy, support) for GitHub Pages.
 
 Texts: site/i18n/<lang>.json (one file per app language, English is the root).
-Settings: site/config.json (contact email, store links).
-Output: site/_build/ (git-ignored). Run: python3 site/build.py
+Settings: site/config.json (operator, contact email, legal links, store links).
+Output: site/_build/ (git-ignored). Run: python3 site/build.py (Python 3.9 or newer).
 """
 import html
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -28,8 +29,9 @@ def page(lang, t, cfg, kind, title, body, depth):
         prefix = "" if target_lang == "en" else f"{target_lang}/"
         suffix = "" if target_kind == "home" else f"{target_kind}/"
         return f"{root}{prefix}{suffix}"
+    current = ' aria-current="true"'
     switch = " · ".join(
-        f'<a href="{href(l, kind)}" lang="{HTML_LANG[l]}"{" aria-current=\"true\"" if l == lang else ""}>{e(cfg["_labels"][l])}</a>'
+        f'<a href="{href(l, kind)}" lang="{HTML_LANG[l]}"{current if l == lang else ""}>{e(cfg["_labels"][l])}</a>'
         for l in LANGS
     )
     nav = (
@@ -62,6 +64,7 @@ def page(lang, t, cfg, kind, title, body, depth):
 </main>
 <footer>
 <p class="langs">{switch}</p>
+<p class="legal"><a href="{e(cfg["imprint_url"])}" hreflang="de">{e(t["imprint"])}</a></p>
 <p>{e(t["footer"])}</p>
 </footer>
 </body>
@@ -99,18 +102,37 @@ def home(t, cfg):
 """
 
 
+def fill(text, values):
+    """Escapes text, then replaces {name} placeholders with the given HTML snippets."""
+    out = e(text)
+    for name, snippet in values.items():
+        out = out.replace("{" + name + "}", snippet)
+    left = re.findall(r"\{[a-z_]+\}", out)
+    if left:
+        raise SystemExit(f"Unknown placeholder {left[0]} in: {text}")
+    return out
+
+
 def privacy(t, cfg):
     p = t["privacy"]
-    secs = ""
-    for head, paras in p["sections"]:
-        body = "".join(f"<p>{e(x)}</p>" for x in paras)
-        body = body.replace("GitHub Privacy Statement", f'<a href="{GITHUB_PRIVACY}">GitHub Privacy Statement</a>')
-        secs += f"<h2>{e(head)}</h2>{body}"
+    authority = cfg["supervisory_authority"]
     if cfg["email"]:
         mail = f'<a href="mailto:{e(cfg["email"])}">{e(cfg["email"])}</a>'
-        contact = e(p["contact_email"]).replace("{email}", mail)
+        contact = fill(p["contact_email"], {"email": mail})
     else:
+        mail = f'<a href="{REPO_URL}/issues">GitHub</a>'
         contact = f'<a href="{REPO_URL}/issues">{e(p["contact_github"])}</a>'
+    values = {
+        "operator": e(cfg["operator"]),
+        "email": mail,
+        "imprint": f'<a href="{e(cfg["imprint_url"])}" hreflang="de">{e(p["imprint_link"])}</a>',
+        "authority": f'<a href="{e(authority["url"])}" hreflang="de">{e(authority["name"])}</a>',
+    }
+    secs = ""
+    for head, paras in p["sections"]:
+        body = "".join(f"<p>{fill(x, values)}</p>" for x in paras)
+        body = body.replace("GitHub Privacy Statement", f'<a href="{GITHUB_PRIVACY}">GitHub Privacy Statement</a>')
+        secs += f"<h2>{e(head)}</h2>{body}"
     return f"""
 <article class="card prose">
 <h1>{e(p["title"])}</h1>
@@ -145,9 +167,23 @@ def support(t, cfg):
 """
 
 
+def key_paths(obj, prefix=""):
+    if not isinstance(obj, dict):
+        return set()
+    paths = set()
+    for k, v in obj.items():
+        paths.add(prefix + k)
+        paths |= key_paths(v, prefix + k + ".")
+    return paths
+
+
 def main():
     cfg = json.loads((SITE / "config.json").read_text(encoding="utf-8"))
     texts = {l: json.loads((SITE / "i18n" / f"{l}.json").read_text(encoding="utf-8")) for l in LANGS}
+    for l in LANGS:
+        missing = sorted(key_paths(texts["en"]) - key_paths(texts[l]))
+        if missing:
+            raise SystemExit(f"site/i18n/{l}.json is missing: {', '.join(missing)}")
     cfg["_labels"] = {l: texts[l]["label"] for l in LANGS}
     if OUT.exists():
         shutil.rmtree(OUT)

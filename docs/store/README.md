@@ -37,7 +37,7 @@ Sprachordner: Android `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, `zh-
 
 ## Website (Datenschutz, Support)
 
-`python3 site/build.py` baut 24 Seiten nach `site/_build/` (git-ignoriert): je Sprache Startseite, Datenschutzerklärung und Hilfe. Englisch liegt an der Wurzel, die anderen Sprachen unter `/<lang>/`. Der Workflow „Website“ baut bei jedem PR, der `site/` ändert, und veröffentlicht nach dem Merge auf `main`.
+`python3 site/build.py` (Python 3.9 oder neuer, also auch das `python3` von macOS) baut 24 Seiten nach `site/_build/` (git-ignoriert): je Sprache Startseite, Datenschutzerklärung und Hilfe. Englisch liegt an der Wurzel, die anderen Sprachen unter `/<lang>/`. Der Workflow „Website“ baut bei jedem PR, der `site/` ändert, und veröffentlicht nach dem Merge auf `main`.
 
 Einmalig von Hand: **Settings → Pages → Build and deployment → Source: „GitHub Actions“**. Danach gelten diese Adressen (sie stehen schon in `fastlane/metadata/ios/*/…_url.txt`):
 
@@ -45,7 +45,7 @@ Einmalig von Hand: **Settings → Pages → Build and deployment → Source: „
 - Datenschutz: `https://meltingmadness.github.io/Thrym/privacy/` bzw. `…/Thrym/de/privacy/`
 - Support: `https://meltingmadness.github.io/Thrym/support/` bzw. `…/Thrym/de/support/`
 
-In `site/config.json` stehen die öffentliche Kontaktadresse (`email`, derzeit `support@m4zworks.de`; leer = nur GitHub-Issues) und die Store-Links (leer = nicht angezeigt). Beides nach dem Start eintragen.
+In `site/config.json` stehen der Betreiber (`operator`, „Martin Zimmermann (m4zworks)“), die öffentliche Kontaktadresse (`email`, derzeit `support@m4zworks.de`; leer = nur GitHub-Issues), der Link zum Impressum (`imprint_url`, das Impressum von m4zworks), die Aufsichtsbehörde für das Beschwerderecht (`supervisory_authority`, LDI NRW) und die Store-Links (leer = nicht angezeigt; nach dem Start eintragen). Anschrift und Telefonnummer stehen bewusst nicht im Repository, sondern nur im Impressum. Die Datenschutzerklärung nennt den Betreiber als Verantwortlichen und verlinkt Impressum und Aufsichtsbehörde; jede Seite hat im Fuß einen Link zum Impressum. Platzhalter in den Texten (`{operator}`, `{email}`, `{imprint}`, `{authority}`) setzt `build.py` ein; ein unbekannter Platzhalter oder ein Schlüssel, der in einer Sprache fehlt, bricht den Build ab.
 
 Die Datenschutzerklärung beschreibt, was die App **tatsächlich** tut. Bekommt Thrym je eine Netzwerkfunktion, ein Konto, Analyse oder ein SDK eines Dritten, müssen vor dem Merge die Website (alle Sprachen), die Datenschutzangaben in App Store Connect und das Datensicherheitsformular von Google Play angepasst werden.
 

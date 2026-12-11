@@ -48,6 +48,12 @@
     "summary": "Resumindo: o Thrym não coleta nenhum dado. Tudo o que você digita fica no seu aparelho.",
     "sections": [
       [
+        "Controlador",
+        [
+          "O controlador responsável pelo tratamento de dados nos termos do Regulamento Geral sobre a Proteção de Dados (RGPD) da União Europeia é {operator}, que você pode contatar por e-mail em {email}. O endereço postal completo está no {imprint}."
+        ]
+      ],
+      [
         "Dados no app",
         [
           "O Thrym guarda seus treinos, planos, exercícios, check-ins e configurações apenas no seu aparelho, no armazenamento privado do app. Esses dados não são enviados para nós nem para ninguém.",
@@ -94,7 +100,13 @@
       [
         "Este site",
         [
-          "Este site está hospedado no GitHub Pages. O GitHub processa dados técnicos como seu endereço IP para entregar as páginas; veja a GitHub Privacy Statement. O site em si não usa cookies, análises nem recursos externos."
+          "Este site está hospedado no GitHub Pages, um serviço da GitHub, Inc., nos Estados Unidos. Quando você o acessa, o GitHub processa dados técnicos como seu endereço IP para entregar e proteger as páginas e os registra em logs do servidor. Esses dados podem ser transferidos para os Estados Unidos; veja a GitHub Privacy Statement. A base legal é o interesse legítimo em disponibilizar o site de forma segura e confiável (art. 6(1)(f) do RGPD). O site em si não usa cookies, análises nem recursos externos."
+        ]
+      ],
+      [
+        "Seus direitos",
+        [
+          "Pelo RGPD, você tem direito de acesso, retificação, apagamento, limitação do tratamento, portabilidade dos dados e oposição. Você também pode apresentar uma reclamação a uma autoridade de controle de proteção de dados, por exemplo a autoridade competente na Renânia do Norte-Vestfália (Alemanha): {authority}."
         ]
       ],
       [
@@ -106,7 +118,8 @@
     ],
     "contact_h": "Contato",
     "contact_email": "Dúvidas sobre privacidade: {email}",
-    "contact_github": "Para dúvidas sobre privacidade, abra uma issue no GitHub."
+    "contact_github": "Para dúvidas sobre privacidade, abra uma issue no GitHub.",
+    "imprint_link": "aviso legal"
   },
   "support": {
     "title": "Ajuda",
@@ -144,5 +157,6 @@
     ],
     "security": "Encontrou um problema de segurança? Relate em particular pelo “Report a vulnerability” na aba Security do GitHub."
   },
+  "imprint": "Aviso legal",
   "footer": "O Thrym é open source sob a Licença Apache 2.0. O nome Thrym e o logotipo não fazem parte da licença."
 }

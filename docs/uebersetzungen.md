@@ -14,18 +14,18 @@ Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch und Japanisch sind m
 
 ## Sprachcodes
 
-| Sprache | Android `res/` | iOS-Katalog | Android `localeConfig` | F-Droid/Play |
-|---|---|---|---|---|
-| Englisch | `values/` | `en` | `en` | `en-US` |
-| Deutsch | `values-de/` | `de` | `de` | `de-DE` |
-| Französisch | `values-fr/` | `fr` | `fr` | `fr-FR` |
-| Spanisch | `values-es/` | `es` | `es` | `es-ES` |
-| Portugiesisch (Brasilien) | `values-pt/` | `pt` | `pt` | `pt-BR` |
-| Russisch | `values-ru/` | `ru` | `ru` | `ru-RU` |
-| Chinesisch (vereinfacht) | `values-b+zh+Hans/` | `zh-Hans` | `zh-Hans` | `zh-CN` |
-| Japanisch | `values-ja/` | `ja` | `ja` | `ja-JP` |
+| Sprache | Android `res/` | iOS-Katalog | Android `localeConfig` | F-Droid/Play | App Store |
+|---|---|---|---|---|---|
+| Englisch | `values/` | `en` | `en` | `en-US` | `en-US` |
+| Deutsch | `values-de/` | `de` | `de` | `de-DE` | `de-DE` |
+| Französisch | `values-fr/` | `fr` | `fr` | `fr-FR` | `fr-FR` |
+| Spanisch | `values-es/` | `es` | `es` | `es-ES` | `es-ES` |
+| Portugiesisch (Brasilien) | `values-pt/` | `pt` | `pt` | `pt-BR` | `pt-BR` |
+| Russisch | `values-ru/` | `ru` | `ru` | `ru-RU` | `ru` |
+| Chinesisch (vereinfacht) | `values-b+zh+Hans/` | `zh-Hans` | `zh-Hans` | `zh-CN` | `zh-Hans` |
+| Japanisch | `values-ja/` | `ja` | `ja` | `ja-JP` | `ja` |
 
-Portugiesisch steht ohne Region in `values-pt/` bzw. `pt`, damit auch Geräte in Portugal die Übersetzung bekommen; der Text ist brasilianisches Portugiesisch. Traditionelles Chinesisch (Taiwan, Hongkong) fällt auf Englisch zurück. `ui_language_tag` in `core/designsystem/src/main/res/values*/strings.xml` ist in jeder Sprache deren Code (`fr`, `es`, `pt`, `ru`, `zh`, `ja`); daraus bildet Android das Locale für Datumsnamen.
+Die Spalten F-Droid/Play und App Store sind die Ordnernamen unter `fastlane/metadata/android/` bzw. `fastlane/metadata/ios/`; App Store Connect nennt Russisch, Chinesisch und Japanisch ohne Region. Portugiesisch steht ohne Region in `values-pt/` bzw. `pt`, damit auch Geräte in Portugal die Übersetzung bekommen; der Text ist brasilianisches Portugiesisch. Traditionelles Chinesisch (Taiwan, Hongkong) fällt auf Englisch zurück. `ui_language_tag` in `core/designsystem/src/main/res/values*/strings.xml` ist in jeder Sprache deren Code (`fr`, `es`, `pt`, `ru`, `zh`, `ja`); daraus bildet Android das Locale für Datumsnamen.
 
 ## Pluralformen
 

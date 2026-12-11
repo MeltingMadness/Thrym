@@ -48,6 +48,12 @@
     "summary": "简而言之：Thrym 不收集任何数据。你输入的一切都保存在你的设备上。",
     "sections": [
       [
+        "数据控制者",
+        [
+          "根据欧盟《通用数据保护条例》（GDPR），负责数据处理的控制者是 {operator}，电子邮件：{email}。完整的通信地址见{imprint}。"
+        ]
+      ],
+      [
         "应用中的数据",
         [
           "Thrym 只在你的设备上、应用的私有存储中保存你的训练、计划、动作、状态打卡和设置。这些数据不会发送给我们或任何其他人。",
@@ -94,7 +100,13 @@
       [
         "本网站",
         [
-          "本网站托管在 GitHub Pages 上。GitHub 会处理 IP 地址等技术数据以提供页面，详见 GitHub Privacy Statement。网站本身不使用 Cookie、不做统计分析，也不加载外部资源。"
+          "本网站托管在 GitHub Pages 上，这是美国 GitHub, Inc. 提供的服务。访问时，GitHub 会处理 IP 地址等技术数据以提供和保护页面，并将其记录在服务器日志中。这些数据可能会被传输到美国，详见 GitHub Privacy Statement。法律依据是安全、可靠地提供网站的正当利益（GDPR 第 6 条第 1 款 f 项）。网站本身不使用 Cookie、不做统计分析，也不加载外部资源。"
+        ]
+      ],
+      [
+        "你的权利",
+        [
+          "根据 GDPR，你享有访问、更正、删除、限制处理、数据可携带和反对的权利。你也可以向数据保护监管机构投诉，例如德国北莱茵-威斯特法伦州的主管机构：{authority}。"
         ]
       ],
       [
@@ -106,7 +118,8 @@
     ],
     "contact_h": "联系",
     "contact_email": "隐私相关问题：{email}",
-    "contact_github": "隐私相关问题请在 GitHub 上提交 issue。"
+    "contact_github": "隐私相关问题请在 GitHub 上提交 issue。",
+    "imprint_link": "法律声明"
   },
   "support": {
     "title": "帮助",
@@ -144,5 +157,6 @@
     ],
     "security": "发现安全问题？请通过 GitHub 上 Security 标签页中的“Report a vulnerability”私下报告。"
   },
+  "imprint": "法律声明",
   "footer": "Thrym 以 Apache License 2.0 开源。Thrym 名称和标志不在许可范围内。"
 }

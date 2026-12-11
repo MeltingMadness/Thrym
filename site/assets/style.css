@@ -84,6 +84,8 @@ details p { color: var(--muted); margin: 10px 0 4px; }
 footer { padding: 28px 0 48px; color: var(--muted); font-size: 14px; text-align: center; }
 footer .langs a { color: var(--muted); text-decoration: none; }
 footer .langs a[aria-current] { color: var(--ink); font-weight: 700; }
+footer .legal a { color: var(--muted); }
+footer .legal a:hover { color: var(--ink); }
 
 @media (max-width: 600px) {
   .pillars { grid-template-columns: 1fr; }
