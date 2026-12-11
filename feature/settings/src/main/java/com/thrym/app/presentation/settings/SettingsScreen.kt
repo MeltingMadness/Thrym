@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -229,6 +230,12 @@ fun SettingsScreen(
                 )
             }
         )
+        return
+    }
+
+    var showOpenSourceLicenses by rememberSaveable { mutableStateOf(false) }
+    if (showOpenSourceLicenses) {
+        OpenSourceLicensesScreen(onBack = { showOpenSourceLicenses = false })
         return
     }
 
@@ -934,6 +941,22 @@ fun SettingsScreen(
                         enabled = incidentSummary.isNotBlank() || incidentDetails.isNotBlank()
                     ) {
                         Text(stringResource(id = R.string.settings_incident_create))
+                    }
+                }
+            }
+
+            item {
+                PreferenceCard(
+                    title = stringResource(id = SettingsR.string.settings_section_about),
+                    tone = ThrymSurfaceTone.MUTED
+                ) {
+                    OutlinedButton(
+                        onClick = { showOpenSourceLicenses = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_open_source_licenses")
+                    ) {
+                        Text(stringResource(id = SettingsR.string.open_source_entry))
                     }
                 }
             }

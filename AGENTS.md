@@ -77,6 +77,7 @@ Die App gibt es auf Englisch (Standard und Fallback) und Deutsch. Jede Textände
 - **Die CI schaltet Animationen ab** (`disable-animations: true`) und ist langsamer als ein lokaler Emulator. UI-Tests, die lokal grün sind, können dort scheitern. Zum Nachstellen die drei `*_animation_scale`-Einstellungen per `adb shell settings put global … 0` abschalten. UI-Tests sollten vor Klicks auf den aktivierten Zustand warten (`isEnabled()`), Snackbars abwarten und das Ergebnis einer Aktion prüfen, statt blind weiterzuklicken.
 - **HTTP 429 von Maven Central** hinter dem Cloud-Proxy: Der Spiegel aus dem Session-Hook fängt das ab. Sonst hilft `--max-workers=2`.
 - Logging nur über `AppLogger` (siehe [`docs/logging-guideline.md`](docs/logging-guideline.md)).
+- Neue Bibliothek, Schrift oder anderes Asset, das in der App ausgeliefert wird: in `OpenSourceLicenses` (`shared/src/commonMain/kotlin/com/thrym/shared/licenses/`) eintragen, sonst fehlt es auf der Seite „Open-Source-Lizenzen“. Neue Lizenzart: Text als Datei unter `docs/licenses/`, als Konstante dort und in `OpenSourceLicensesTextTest` (`data`).
 - Keine persönlichen Dateien, Signierschlüssel oder absoluten Pfade ins Repository. `keystore.properties`, `release-keystore/`, `iosApp/Local.xcconfig` und `local.properties` sind git-ignoriert.
 
 ## Dokumentation pflegen

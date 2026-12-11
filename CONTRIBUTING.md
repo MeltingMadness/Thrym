@@ -191,7 +191,7 @@ Weights are always stored in kilograms. Pounds are converted for display only.
 
 ## Licensing of contributions
 
-Thrym is licensed under the [Apache License 2.0](LICENSE). Under section 5 of that license, any contribution you intentionally submit for inclusion is licensed under the same terms (inbound = outbound). There is **no CLA**. Only submit work you have the right to license this way. If you add third-party code, fonts or other assets, they must be under a compatible license. Name them in the pull request, so that `NOTICE` and `docs/licenses/` can be updated.
+Thrym is licensed under the [Apache License 2.0](LICENSE). Under section 5 of that license, any contribution you intentionally submit for inclusion is licensed under the same terms (inbound = outbound). There is **no CLA**. Only submit work you have the right to license this way. If you add third-party code, fonts or other assets, they must be under a compatible license. Name them in the pull request, so that `NOTICE` and `docs/licenses/` can be updated. Anything that ships in the app (not test-only or build-only dependencies) also goes into `OpenSourceLicenses` in `shared/src/commonMain/kotlin/com/thrym/shared/licenses/`, which feeds the "Open-source licenses" screen on both platforms.
 
 ## Forks
 
