@@ -161,6 +161,32 @@ class LockScreenRestTimerRulesTest {
     }
 
     @Test
+    fun shorteningToTheEndEndsWithPauseOver() {
+        // −15 s with 10 s left: the app clamps the rest to the time already elapsed.
+        val running = timer("a", startOffsetSeconds = -80, durationSeconds = 90)
+        val shortened = timer("a", startOffsetSeconds = -80, durationSeconds = 80)
+
+        assertEquals(
+            LockScreenRestTimerAction.End(finished = true),
+            LockScreenRestTimerRules.next(shownOf(running), listOf(shortened), now, true)
+        )
+        assertTrue(LockScreenRestTimerRules.hasEnded(shownOf(running), listOf(shortened), now))
+    }
+
+    @Test
+    fun shorteningOneRestOfASupersetPastItsEndCountsAsEnded() {
+        val running = timer("a", startOffsetSeconds = -80, durationSeconds = 90)
+        val shortened = timer("a", startOffsetSeconds = -80, durationSeconds = 80)
+        val other = timer("b", startOffsetSeconds = -5, durationSeconds = 90)
+
+        val action = LockScreenRestTimerRules.next(shownOf(running), listOf(shortened, other), now, true)
+
+        assertEquals("b", (action as LockScreenRestTimerAction.Update).state.key)
+        assertTrue(LockScreenRestTimerRules.hasEnded(shownOf(running), listOf(shortened, other), now))
+        assertFalse(LockScreenRestTimerRules.hasEnded(shownOf(running), listOf(other), now))
+    }
+
+    @Test
     fun removalMomentsBeforeTheEndStillCountsAsRunOut() {
         val shown = shownOf(timer("a", startOffsetSeconds = -59, durationSeconds = 60))
         assertTrue(LockScreenRestTimerRules.hasRunOut(shown, now + 500L))

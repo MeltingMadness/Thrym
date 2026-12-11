@@ -158,6 +158,18 @@ class RestTimerLockScreenTest {
     }
 
     @Test
+    fun shorteningPastTheEndFromTheLockScreenSignalsRestOver() = runBlocking {
+        lockScreen.publish(snapshot(candidate(startOffsetSeconds = -80, durationSeconds = 90)))
+        editor.timers[WorkoutExerciseKey.Planned(1)] = RestTimerUi(Instant.ofEpochMilli(now - 80_000L), 90)
+
+        lockScreen.onCommand(RestTimerLockScreenCommand.Adjust(7L, "planned-1", -15))
+
+        assertEquals("planned-1", presenter.finishedAlert?.key)
+        assertNull(presenter.shown)
+        assertNull(presenter.scheduledEnd)
+    }
+
+    @Test
     fun skippedRestDoesNotSignal() = runBlocking {
         lockScreen.publish(snapshot(candidate(durationSeconds = 60)))
         now += 30_000L

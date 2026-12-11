@@ -121,11 +121,25 @@ object LockScreenRestTimerRules {
             shown == null && current == null -> LockScreenRestTimerAction.None
             shown == null -> LockScreenRestTimerAction.Start(current!!)
             current == null -> LockScreenRestTimerAction.End(
-                finished = enabled && hasRunOut(shown, nowMillis)
+                finished = enabled && hasEnded(shown, candidates, nowMillis)
             )
             current == shown -> LockScreenRestTimerAction.None
             else -> LockScreenRestTimerAction.Update(current)
         }
+    }
+
+    /**
+     * Whether the rest [shown] so far is over by [nowMillis]: it ran out, or its timer in
+     * [candidates] was shortened (−15 s) to or past its end. Either way it counts as "Pause vorbei";
+     * a rest that was skipped or that the workout dropped early does not.
+     */
+    fun hasEnded(
+        shown: LockScreenRestTimerState,
+        candidates: List<LockScreenRestTimerCandidate>,
+        nowMillis: Long
+    ): Boolean = hasRunOut(shown, nowMillis) || candidates.any { candidate ->
+        candidate.key == shown.key &&
+            candidate.endEpochMillis?.let { it <= nowMillis + END_TOLERANCE_MILLIS } == true
     }
 
     /** Whether [state] ran out by [nowMillis], allowing for [END_TOLERANCE_MILLIS]. */

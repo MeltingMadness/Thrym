@@ -190,7 +190,7 @@ class RestTimerLockScreen internal constructor(
             is LockScreenRestTimerAction.End -> null
             LockScreenRestTimerAction.None -> shown
         }
-        if (shown != null && endsSignalled(action, shown, now) && !presenter.isAppInForeground()) {
+        if (shown != null && endsSignalled(action, shown, snapshot, now) && !presenter.isAppInForeground()) {
             // In the app the workout screen gives its own end-of-rest feedback.
             presenter.alertFinished(shown, snapshot)
         }
@@ -212,15 +212,21 @@ class RestTimerLockScreen internal constructor(
     }
 
     /**
-     * Whether [action] replaces the countdown [shown] because it ran out. Either the end alarm or
+     * Whether [action] replaces the countdown [shown] because it is over: run out, or shortened
+     * to or past its end. Either the end alarm or
      * the workout screen, whose watcher drops a timer at its end, gets here first; the other
      * then finds nothing shown, so the end sounds once.
      */
-    private fun endsSignalled(action: LockScreenRestTimerAction, shown: LockScreenRestTimerState, now: Long): Boolean {
+    private fun endsSignalled(
+        action: LockScreenRestTimerAction,
+        shown: LockScreenRestTimerState,
+        snapshot: LockScreenRestSnapshot,
+        now: Long
+    ): Boolean {
         val end = shown.endEpochMillis ?: return false
         val ranOut = when (action) {
             is LockScreenRestTimerAction.End -> action.finished
-            is LockScreenRestTimerAction.Update -> LockScreenRestTimerRules.hasRunOut(shown, now)
+            is LockScreenRestTimerAction.Update -> LockScreenRestTimerRules.hasEnded(shown, snapshot.candidates, now)
             else -> false
         }
         return ranOut && now - end <= LATE_ALERT_LIMIT_MILLIS
