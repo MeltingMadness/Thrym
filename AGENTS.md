@@ -11,7 +11,7 @@ Gebaut wird mit Gradle 9.8.1 (Wrapper), AGP 9.4.1, Kotlin 2.4.21 und **JDK 17**,
 
 ## Sprache im Repository
 
-- `README.md`, `CONTRIBUTING.md` und die übrigen Community-Dateien sind **Englisch**.
+- `README.md`, `CONTRIBUTING.md` und die übrigen Community-Dateien sind **Englisch**. `README.de.md` ist die deutsche Fassung der README; jede Änderung an `README.md` kommt im selben PR auch dorthin.
 - Interne Doku ist **Deutsch**: diese Datei, `docs/`, `iosApp/README.md`, `iosApp/TESTFLIGHT.md` und `CHANGELOG.md`. Sie zitiert UI-Texte in der deutschen Fassung.
 - Manche Testnamen sind deutsch (z. B. `logSet erstellt Satz korrekt`). Das ist gewollt.
 
@@ -81,6 +81,6 @@ Die App gibt es auf Englisch (Standard und Fallback) und Deutsch. Jede Textände
 
 ## Dokumentation pflegen
 
-- `README.md`, `docs/architektur.md`, `docs/design-system.md` und `docs/features/*.md` beschreiben den **aktuellen** Stand. Wer Verhalten ändert, passt die betroffene Datei im selben PR an. Für Nutzer sichtbare Änderungen kommen in den Abschnitt „Unveröffentlicht“ von `CHANGELOG.md`.
+- `README.md` (mit `README.de.md`), `docs/architektur.md`, `docs/design-system.md` und `docs/features/*.md` beschreiben den **aktuellen** Stand. Wer Verhalten ändert, passt die betroffene Datei im selben PR an. Für Nutzer sichtbare Änderungen kommen in den Abschnitt „Unveröffentlicht“ von `CHANGELOG.md`.
 - Pläne für laufende Arbeit dürfen in `docs/plans/` liegen. Nach dem Merge wird das Ergebnis in die Doku übernommen und der Plan gelöscht.
 - `docs/validation/`, `docs/design/` und `docs/research/` sind datierte Protokolle aus der IronLog-Zeit. Sie bleiben, wie sie sind, und werden nicht nachträglich umbenannt.

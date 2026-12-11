@@ -5,16 +5,20 @@
   </picture>
 </h1>
 
-Thrym is a strength training log for Android and iPhone that works completely offline. You plan your training, log sets quickly at the gym, and a progression coach suggests your next targets. You decide whether to accept them. Your data stays on your device: there is no account, no server, no ads and no tracking. The app is available in English and German. Both apps are native: Android uses Kotlin and Jetpack Compose, iOS uses SwiftUI, and the training logic shared between them lives in a common Kotlin Multiplatform core.
+**English** · [Deutsch](README.de.md)
 
-Thrym was previously called **IronLog**. See [Migrating from IronLog](#migrating-from-ironlog).
+[![Android CI](https://github.com/MeltingMadness/Thrym/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/MeltingMadness/Thrym/actions/workflows/android-ci.yml)
+[![iOS CI](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml/badge.svg?branch=main)](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+Thrym is a strength training log for Android and iPhone that works completely offline. You plan your training, log sets quickly at the gym, and a progression coach suggests your next targets. You decide whether to accept them. Your data stays on your device: there is no account, no server, no ads and no tracking. The app is available in English and German. Both apps are native: Android uses Kotlin and Jetpack Compose, iOS uses SwiftUI, and the training logic shared between them lives in a common Kotlin Multiplatform core.
 
 | | |
 |---|---|
 | **Android** | Android 8.0 or later (API 26), target API 35 |
 | **iOS** | iPhone with iOS 17 or later |
-| **Languages** | English (default) and German. The app follows the device language. On Android 13 or later you can also set the language for Thrym alone in the system settings. |
-| **Status** | In active development. There are no prebuilt downloads yet, so for now you build the app from source. Distribution through F-Droid, GitHub Releases and the App Store is planned. |
+| **Languages** | English (default) and German, with more languages on the way. The app follows the device language. On Android 13 or later you can also set the language for Thrym alone in the system settings. |
+| **Status** | Beta. Thrym is being tested by a group of beta testers on Android and iOS (iOS through TestFlight). There are no public downloads yet, so for now you build the app from source. Distribution through GitHub Releases, F-Droid and the App Store is planned. |
 | **License** | [Apache License 2.0](LICENSE) for the source code. The name, logo and icon are not covered, see [License](#license). |
 
 ## Features
@@ -22,11 +26,12 @@ Thrym was previously called **IronLog**. See [Migrating from IronLog](#migrating
 | Area | What the app does |
 |---|---|
 | **First start** | A short introduction that also asks for the weight unit (kg/lb); skipped automatically if training data already exists |
-| **Home** | Start a workout (from a plan, a meta-plan or as a free session), your level and chapter on the hero's journey (a tap opens your achievements), daily readiness check-in and training readiness, deload hint and deload mode (half the sets or −15 % weight), a weekly goal with a streak that a deload week or an earned buffer week keeps alive, an offer to ease back in after three weeks off, weekly volume per muscle group (MEV/MAV), 8-week volume trend, rolling volume over 30/60/90/365 days or all time with a plan filter and a comparison with the period before (in statistics), notice of pending progression suggestions |
-| **Active workout** | Direct logging with prefilled values (weight, reps), expandable extra fields (RPE/RIR, set type, set intention, plate calculator), set types normal/warm-up/drop/failure, load distribution for machines with several lever arms (separate top, middle and bottom load, shown as "50 kg (20 · 20 · 10)"), rest timer, supersets, moving exercises and supersets up or down during the session, multi-select when adding exercises, live detection of personal records with the gain over your previous best, a finish button at the end of the list once every planned set is logged, finishing early with open sets, and a summary with the workout number, the weekly goal, jubilees and comebacks, and a records board that also names round marks reached for the first time (such as 100 kg) |
+| **Home** | Start a workout (the suggested plan, another plan, a meta-plan or a free session), an "Open" list with what is waiting for you (progression suggestions to review, a deload hint and deload mode with half the sets or −15 % weight, an offer to ease back in after three weeks off), this week's goal with a streak that a deload week or an earned buffer week keeps alive, a daily readiness check-in, and optional game elements (level and chapter on the hero's journey; off by default) |
+| **Statistics** | Training trend, 8-week volume trend, weekly volume per muscle group (MEV/MAV), new records, and rolling volume over 30/60/90/365 days or all time with a plan filter and a comparison with the period before |
+| **Active workout** | Direct logging with prefilled values (weight, reps), expandable extra fields (RPE/RIR, set type, set intention, plate calculator), set types normal/warm-up/drop/failure, load distribution for machines with several lever arms (separate top, middle and bottom load, shown as "50 kg (20 · 20 · 10)"), rest timer (also on the lock screen: an Android notification, an iOS Live Activity), supersets, moving exercises and supersets up or down during the session, multi-select when adding exercises, live detection of personal records with the gain over your previous best, a finish button at the end of the list once every planned set is logged, finishing early with open sets, and a summary with the workout number, the weekly goal, jubilees and comebacks, and a records board that also names round marks reached for the first time (such as 100 kg) |
 | **Plans** | Training plans with targets and optional individual set targets per exercise, meta-plans (a rotation through several plans, including "skip"), a progression scheme and an optional rest time per plan exercise (it always counts down and overrides the global rest timer) |
 | **Progression coach** | After the workout: suggestions for new targets, which are applied to the plan only after you confirm them |
-| **History** | All workouts (paged) with search and filters by time period and plan, a detail view to correct or delete single sets and add a workout note, swipe to delete; an Achievements view with your place on the hero's journey, its eight chapters and how you earn XP |
+| **History** | All workouts (paged) with search and filters by time period and plan, a detail view to correct or delete single sets and add a workout note, swipe to delete; with game elements turned on, an Achievements view with your place on the hero's journey, its eight chapters and how you earn XP |
 | **Exercises** | Exercise library with search and muscle filter, training figures per exercise (sessions, last trained), custom exercises (created in the library or straight from the exercise picker, prefilled with a search term that found nothing), a per-exercise load distribution switch (also for built-in exercises), archiving, statistics per exercise (records, estimated 1RM, progress chart, round marks reached) |
 | **Settings** | Units (kg/lb), first day of the week, appearance (Liquid Glass or Ember style, 7 color schemes, light/dark/system, Dynamic Color), reduced motion, RPE/RIR/off, weekly goal, rest timer, plates and bar weight, workout reminders, backup export/import with an optional reminder, import from Liftin, Alpha Progression and Boostcamp (workouts, and plans from Alpha Progression), internal safety backup, incident report |
 
@@ -40,16 +45,9 @@ The table describes the Android app, which is the functional reference. The iOS 
 - **Backups are files you control.** A backup is a local JSON file. It is only created when you export one, and you choose where it goes (the file picker or share sheet). It contains your full training history unencrypted, so keep it somewhere safe. Before every import, the app creates an internal safety backup on the device.
 - **Incident reports are opt-in.** An incident report is a diagnostics file with the app version, device model, OS version, the current screen and the error details. It is only created when you ask for one, and it only leaves the device if you share it yourself.
 
-## Migrating from IronLog
+## Name
 
-Thrym has new app IDs (Android `com.thrym.app`, iOS `com.thrym.ios`). It therefore installs as a **new, separate app** and starts with no data, and IronLog is not updated in place. To bring your data over:
-
-1. In IronLog, open **Settings** and **export a backup**. Save the file somewhere you can find it again.
-2. Install Thrym, open **Settings → Import backup** and select the file. The import **replaces all workout data** in Thrym, so do it before you log new workouts.
-3. Set your preferences again. App settings are **not part of the backup**, for example units, first day of the week, appearance, RPE/RIR, rest timer, plates and bar weight, reminders and the backup reminder.
-4. Once you have checked that everything is there, you can uninstall IronLog. The backup file holds your complete training history: keep it in a safe place or delete it.
-
-Every IronLog backup (backup format version 1, schema version up to 15) can be imported into Thrym, on both Android and iOS. A backup that is invalid or comes from a newer app version is rejected with a message, and your data is not changed.
+Thrym was previously called **IronLog**. Backups exported from IronLog (backup format version 1, schema version up to 15) can still be imported in **Settings → Import backup**, on Android and iOS. A backup that is invalid or comes from a newer app version is rejected with a message, and your data is not changed.
 
 ## Building from source
 
@@ -123,7 +121,7 @@ The internal design and engineering documents in `docs/` are written in **German
 
 ## Contributing
 
-Bug reports, translations and pull requests are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Please report security issues privately as described in [`SECURITY.md`](SECURITY.md), not in a public issue. If you work with an AI coding agent, [`AGENTS.md`](AGENTS.md) has notes for it.
+Bug reports, translations and pull requests are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first; it also explains [how to add a language](CONTRIBUTING.md#ui-text-and-translations). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [`SECURITY.md`](SECURITY.md), not in a public issue. If you work with an AI coding agent, [`AGENTS.md`](AGENTS.md) has notes for it.
 
 ## License
 

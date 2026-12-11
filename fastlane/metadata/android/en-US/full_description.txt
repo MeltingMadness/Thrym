@@ -36,5 +36,3 @@ Thrym is a strength training log that works completely offline. Plan your traini
 • Export and import backups as a local file, with an optional backup reminder; an internal safety backup is created before every import
 
 Thrym is available in English and German. A native iOS version is built from the same source code. The source code is licensed under the Apache License 2.0.
-
-Thrym was previously called IronLog. To move your data, export a backup in IronLog and import it in Thrym.

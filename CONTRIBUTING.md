@@ -106,7 +106,7 @@ More on the gates in [`docs/quality-gates.md`](docs/quality-gates.md) (German). 
 
 ### Keep the documentation current
 
-[`README.md`](README.md), [`docs/architektur.md`](docs/architektur.md), [`docs/design-system.md`](docs/design-system.md) and `docs/features/*.md` describe the **current** state. If your change alters behavior, update the affected file **in the same pull request**. Add changes that users will notice to the "Unveröffentlicht" (unreleased) section of [`CHANGELOG.md`](CHANGELOG.md). Plans for ongoing work may live in `docs/plans/` while the work is in progress. After the merge, move the result into the documentation and delete the plan. `docs/validation/`, `docs/design/` and `docs/research/` are historical records and stay as they are.
+[`README.md`](README.md), [`docs/architektur.md`](docs/architektur.md), [`docs/design-system.md`](docs/design-system.md) and `docs/features/*.md` describe the **current** state. If your change alters behavior, update the affected file **in the same pull request**. [`README.de.md`](README.de.md) is the German version of the README: when you change `README.md`, change it as well. If you don't write German, say so in the pull request and the maintainer will take care of it. Add changes that users will notice to the "Unveröffentlicht" (unreleased) section of [`CHANGELOG.md`](CHANGELOG.md). Plans for ongoing work may live in `docs/plans/` while the work is in progress. After the merge, move the result into the documentation and delete the plan. `docs/validation/`, `docs/design/` and `docs/research/` are historical records and stay as they are.
 
 ### UI text and translations
 

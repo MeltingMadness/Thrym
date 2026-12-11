@@ -4,7 +4,7 @@
 
 Thrym is maintained by a single person. Security fixes are made for the **latest release** only, and for the `main` branch. Before you report an issue, please check whether it still occurs on the latest version.
 
-Thrym has no prebuilt downloads yet. Until there are, "latest release" means the current state of `main`.
+Thrym is in beta and has no public release yet. Until there is one, "latest release" means the current state of `main` and the latest beta build.
 
 ## Reporting a vulnerability
 

@@ -1,0 +1,132 @@
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-light.svg">
+    <img src="docs/brand/lockup-dark.svg" alt="Thrym" width="300">
+  </picture>
+</h1>
+
+[English](README.md) · **Deutsch**
+
+[![Android CI](https://github.com/MeltingMadness/Thrym/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/MeltingMadness/Thrym/actions/workflows/android-ci.yml)
+[![iOS CI](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml/badge.svg?branch=main)](https://github.com/MeltingMadness/Thrym/actions/workflows/ios-ci.yml)
+[![Lizenz: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+Thrym ist ein Trainingstagebuch für Krafttraining auf Android und iPhone, das komplett offline funktioniert. Du planst dein Training, loggst Sätze im Studio mit wenigen Tipps, und ein Progressions-Coach schlägt dir die nächsten Ziele vor. Ob du sie übernimmst, entscheidest du. Deine Daten bleiben auf deinem Gerät: kein Konto, kein Server, keine Werbung, kein Tracking. Beide Apps sind nativ: Android nutzt Kotlin und Jetpack Compose, iOS nutzt SwiftUI, und die gemeinsame Trainingslogik liegt in einem Kern aus Kotlin Multiplatform.
+
+> Die englische [README.md](README.md) ist die Referenz. Bei Abweichungen gilt sie.
+
+| | |
+|---|---|
+| **Android** | Android 8.0 oder neuer (API 26), Target-API 35 |
+| **iOS** | iPhone mit iOS 17 oder neuer |
+| **Sprachen** | Englisch (Standard) und Deutsch, weitere Sprachen sind in Arbeit. Die App folgt der Gerätesprache. Ab Android 13 lässt sich die Sprache für Thrym auch einzeln in den Systemeinstellungen festlegen. |
+| **Status** | Beta. Thrym wird von einer Gruppe Beta-Tester auf Android und iOS getestet (iOS über TestFlight). Öffentliche Downloads gibt es noch nicht, du baust die App also vorerst selbst aus dem Quellcode. Die Verteilung über GitHub Releases, F-Droid und den App Store ist geplant. |
+| **Lizenz** | [Apache License 2.0](LICENSE) für den Quellcode. Name, Logo und Icon sind davon ausgenommen, siehe [Lizenz](#lizenz). |
+
+## Funktionen
+
+| Bereich | Was die App kann |
+|---|---|
+| **Erster Start** | Eine kurze Einführung, die auch die Gewichtseinheit (kg/lb) abfragt; entfällt automatisch, wenn schon Trainingsdaten da sind |
+| **Startseite** | Training starten (vorgeschlagener Plan, anderer Plan, Meta-Plan oder freies Training), eine Liste „Offen“ mit dem, was auf dich wartet (Progressionsvorschläge prüfen, Deload-Hinweis und Deload-Modus mit halben Sätzen oder −15 % Gewicht, Angebot zum leichteren Wiedereinstieg nach drei Wochen Pause), das Wochenziel mit einer Serie, die eine Deload-Woche oder eine verdiente Pufferwoche am Leben hält, ein täglicher Check-in zur Tagesform und optionale Spielelemente (Level und Kapitel der Heldenreise; ab Werk aus) |
+| **Statistik** | Trainingstrend, Volumenverlauf über 8 Wochen, Wochenvolumen pro Muskelgruppe (MEV/MAV), neue Rekorde und rollierendes Volumen über 30/60/90/365 Tage oder seit Beginn, mit Planfilter und Vergleich zum Zeitraum davor |
+| **Training** | Direktes Loggen mit vorbelegten Werten (Gewicht, Wiederholungen), aufklappbare Zusatzfelder (RPE/RIR, Satztyp, Satzabsicht, Scheibenrechner), Satztypen Normal/Aufwärmen/Drop/Versagen, Lastverteilung für Geräte mit mehreren Hebelarmen (Ladung oben, Mitte und unten, angezeigt als „50 kg (20 · 20 · 10)“), Pausentimer (auch auf dem Sperrbildschirm: Android-Benachrichtigung, iOS Live Activity), Supersätze, Übungen und Supersätze während des Trainings verschieben, Mehrfachauswahl beim Hinzufügen von Übungen, Live-Erkennung persönlicher Rekorde mit dem Zuwachs gegenüber dem bisherigen Bestwert, ein Abschlussknopf am Ende der Liste, sobald alle geplanten Sätze geloggt sind, vorzeitiges Beenden mit offenen Sätzen und eine Zusammenfassung mit Trainingsnummer, Wochenziel, Jubiläen und Comebacks sowie einer Rekordtafel, die auch zum ersten Mal erreichte runde Marken (etwa 100 kg) nennt |
+| **Pläne** | Trainingspläne mit Zielen und optional einzelnen Satzzielen pro Übung, Meta-Pläne (Rotation durch mehrere Pläne, auch mit „Überspringen“), Progressionsschema und optional eine eigene Pause pro Planübung (zählt immer herunter und hat Vorrang vor dem globalen Pausentimer) |
+| **Progressions-Coach** | Nach dem Training: Vorschläge für neue Ziele, die erst nach deiner Bestätigung in den Plan übernommen werden |
+| **Verlauf** | Alle Trainings (seitenweise) mit Suche und Filtern nach Zeitraum und Plan, Detailansicht zum Korrigieren oder Löschen einzelner Sätze und für eine Trainingsnotiz, Löschen per Wischen; bei eingeschalteten Spielelementen ein Bereich „Erfolge“ mit deinem Stand auf der Heldenreise, ihren acht Kapiteln und wofür es XP gibt |
+| **Übungen** | Übungsbibliothek mit Suche und Muskelfilter, Kennzahlen pro Übung (Einheiten, zuletzt trainiert), eigene Übungen (in der Bibliothek oder direkt aus der Übungsauswahl angelegt, vorbelegt mit einem Suchbegriff ohne Treffer), Schalter für Lastverteilung pro Übung (auch für eingebaute Übungen), Archivieren, Statistik pro Übung (Rekorde, geschätztes 1RM, Verlaufsdiagramm, erreichte runde Marken) |
+| **Einstellungen** | Einheiten (kg/lb), erster Wochentag, Erscheinungsbild (Stil Liquid Glass oder Ember, 7 Farbschemata, hell/dunkel/System, Dynamic Color), reduzierte Bewegung, RPE/RIR/aus, Wochenziel, Pausentimer, Scheiben und Stangengewicht, Trainingserinnerungen, Backup-Export und -Import mit optionaler Erinnerung, Import aus Liftin, Alpha Progression und Boostcamp (Trainings, dazu Pläne aus Alpha Progression), interne Sicherheitskopie, Fehlerbericht |
+
+Die Tabelle beschreibt die Android-App, die funktionale Referenz ist. Die iOS-App deckt dieselben Bereiche ab. Ihren aktuellen Stand und was auf iOS geprüft ist, hält [`docs/ios-feature-parity.md`](docs/ios-feature-parity.md) fest. Manche Funktionen hängen von der Plattform ab, zum Beispiel Dynamic Color, das Android 12 oder neuer braucht.
+
+## Datenschutz
+
+- **Die Daten bleiben auf dem Gerät.** Trainings und Pläne werden lokal gespeichert: auf Android in einer Room/SQLite-Datenbank, auf iOS im Ordner „Application Support“ der App. Auch die Einstellungen bleiben auf dem Gerät. Thrym hat keinen Server und keine Cloud-Synchronisation und enthält keine SDKs für Analyse, Werbung oder Absturzberichte.
+- **Keine Internet-Berechtigung auf Android.** Die App fordert `android.permission.INTERNET` nicht an. Das zusammengeführte Manifest enthält `ACCESS_NETWORK_STATE`, das WorkManager (für Erinnerungen) hinzufügt. Diese Berechtigung lässt die App nur prüfen, ob eine Verbindung besteht. Daten senden oder empfangen kann sie damit nicht.
+- **Keine automatische Cloud-Sicherung auf Android.** Die Systemsicherung von Android und die Übertragung von Gerät zu Gerät sind für die Daten von Thrym abgeschaltet. Auf iOS sind die Daten der App wie bei jeder anderen App in deiner normalen Gerätesicherung (iCloud oder Computer) enthalten, wenn du sie eingeschaltet hast.
+- **Backups sind Dateien, über die du bestimmst.** Ein Backup ist eine lokale JSON-Datei. Sie entsteht nur, wenn du sie exportierst, und du bestimmst, wohin sie geht (Dateiauswahl oder Teilen-Menü). Sie enthält deinen gesamten Trainingsverlauf unverschlüsselt, bewahre sie also sicher auf. Vor jedem Import legt die App eine interne Sicherheitskopie auf dem Gerät an.
+- **Fehlerberichte nur auf Wunsch.** Ein Fehlerbericht ist eine Diagnosedatei mit App-Version, Gerätemodell, Betriebssystemversion, dem aktuellen Bildschirm und den Fehlerdetails. Er entsteht nur, wenn du ihn anforderst, und verlässt das Gerät nur, wenn du ihn selbst teilst.
+
+## Name
+
+Thrym hieß früher **IronLog**. Backups aus IronLog (Backup-Format 1, Schemaversion bis 15) lassen sich weiterhin unter **Einstellungen → Backup importieren** einlesen, auf Android und iOS. Ein ungültiges Backup oder eines aus einer neueren App-Version wird mit einer Meldung abgelehnt, und deine Daten bleiben unverändert.
+
+## Aus dem Quellcode bauen
+
+**Android:** Du brauchst JDK 17 und ein Android SDK mit den Plattformen 35 und 37.0 und build-tools 36.0.0. Gradle findet das SDK über `ANDROID_HOME` oder eine Datei `local.properties` mit `sdk.dir=...`.
+
+```bash
+./gradlew assembleDebug                      # → app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug                       # bauen und auf ein angeschlossenes Gerät installieren
+./gradlew test :shared:testAndroidHostTest   # Unit-Tests (`test` allein lässt die gemeinsamen KMP-Tests aus)
+./gradlew lintDebug                          # Lint
+```
+
+**iOS:** Du brauchst einen Mac mit Xcode 26, Python 3 und JDK 17. Eine Build-Phase im Xcode-Projekt ruft Gradle auf, um das gemeinsame Kotlin-Framework zu bauen.
+
+```bash
+python3 iosApp/generate_project.py           # iosApp/ThrymIOS.xcodeproj erzeugen
+xcodebuild test -project iosApp/ThrymIOS.xcodeproj -scheme ThrymIOS \
+  -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
+```
+
+Simulator-Builds brauchen keine Signierung. Um Thrym auf deinem eigenen iPhone laufen zu lassen, trägst du dein Apple-Team und eine eigene Bundle-ID in eine lokale, nicht versionierte Konfigurationsdatei ein. [`CONTRIBUTING.md`](CONTRIBUTING.md) beschreibt das ausführlich, zusammen mit Voraussetzungen, Tests und CI-Prüfungen (auf Englisch).
+
+**Anzeigename:** Der sichtbare App-Name steht an genau einer Stelle: `appDisplayName` in [`branding.properties`](branding.properties). Android liest ihn beim Bauen. Auf iOS danach `python3 iosApp/generate_project.py` ausführen.
+
+## Aufbau des Projekts
+
+```
+app/                 Android-Einstieg: MainActivity, Dependency Injection (Koin), Navigation
+core/
+  model/             Domänenmodelle und Repository-Schnittstellen
+  common/            Logik ohne UI: Formatierung, AppLogger, Progressions-Engine, Deload, Scheiben
+  database/          Room-Entities, DAOs, Migrationen, exportierte Schemata (core/database/schemas/)
+  designsystem/      Theme, Design-Tokens, gemeinsame Compose-Komponenten, String-Ressourcen, Schriften
+data/                Repository-Implementierungen, Einstellungen (DataStore), Backup, Erinnerungen, Fehlerberichte
+feature/             Android-Bildschirme: Startseite, Training, Pläne, Progression, Verlauf,
+                     Übungen, Statistik, Einstellungen, Onboarding
+shared/              Kotlin-Multiplatform-Kern für Android und iOS: Backup-Format und Validator,
+                     Progressionsregeln, Auswertungen, Tagesform, Scheiben und der Trainingsspeicher von iOS
+iosApp/              Native SwiftUI-App (ThrymIOS), ihre Tests (ThrymIOSTests) und der Projektgenerator
+```
+
+Die Datenschicht auf Android nutzt Room. Die iOS-App speichert den gemeinsamen Trainingsgraphen als JSON-Datei und nutzt dieselben Regeln aus `:shared`. Mehr dazu in [`docs/architektur.md`](docs/architektur.md).
+
+## Dokumentation
+
+Die internen Design- und Technikdokumente in `docs/` sind auf **Deutsch**.
+
+| Datei | Inhalt |
+|---|---|
+| [`docs/architektur.md`](docs/architektur.md) | Module, Schichten, Datenbankschema, Backup-Format, Invarianten |
+| [`docs/design-system.md`](docs/design-system.md) | Aktuelles Design (Liquid Glass, Ember als Option): Farbschemata, Typografie, Komponenten |
+| [`docs/brand/README.md`](docs/brand/README.md) | Logo und App-Icon: Quelldateien, Verwendung, Markenregeln |
+| [`docs/features/progressions-coach.md`](docs/features/progressions-coach.md) | Regeln und Ablauf des Progressions-Coachs |
+| [`docs/features/meta-plaene.md`](docs/features/meta-plaene.md) | Rotation der Meta-Pläne, Überspringen, Gewichtsverlauf |
+| [`docs/features/onboarding.md`](docs/features/onboarding.md) | Einführung beim ersten Start: Schritte, wann sie erscheint, Umsetzung |
+| [`docs/features/wochenziel-und-marken.md`](docs/features/wochenziel-und-marken.md) | Wochenziel und Serie, Trainingsfakten, runde Marken |
+| [`docs/features/level-und-xp.md`](docs/features/level-und-xp.md) | XP, Level und Kapitel, Level-Karte und Erfolge |
+| [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Import von Trainings aus Liftin, Alpha Progression und Boostcamp und von Plänen aus Alpha Progression: Parser, Übungszuordnung, Vorschau, Zusammenführen |
+| [`docs/features/rollierendes-volumen.md`](docs/features/rollierendes-volumen.md) | Rollierendes Trainingsvolumen in der Statistik: Zeiträume, Anzeigen, Planfilter, Vergleich |
+| [`docs/features/lastverteilung.md`](docs/features/lastverteilung.md) | Lastverteilung für Geräte mit mehreren Hebelarmen: Datenmodell, Regeln, Anzeige |
+| [`docs/features/pausentimer-sperrbildschirm.md`](docs/features/pausentimer-sperrbildschirm.md) | Pausentimer auf dem Sperrbildschirm: Android-Benachrichtigung, iOS Live Activity, gemeinsame Regeln |
+| [`docs/readiness-data-integration.md`](docs/readiness-data-integration.md) | Täglicher Check-in und Satzabsicht: Datenmodell und Einbindung |
+| [`docs/ios-feature-parity.md`](docs/ios-feature-parity.md) | Funktionsstand und Abnahme der iOS-App |
+| [`iosApp/README.md`](iosApp/README.md) | iOS-Projekt erzeugen, native Prüfungen |
+| [`docs/quality-gates.md`](docs/quality-gates.md) | Prüfungen für Pull Requests und Service-Level |
+| [`docs/release-envelope.md`](docs/release-envelope.md) | Release-Kette, Signierung, Verteilung |
+| [`docs/logging-guideline.md`](docs/logging-guideline.md) | Regeln fürs Logging |
+| [`CHANGELOG.md`](CHANGELOG.md) | Änderungen pro Version |
+
+`docs/validation/`, `docs/design/` und `docs/research/` enthalten datierte, historische Aufzeichnungen aus der IronLog-Zeit: Testberichte, Designvergleiche und Hintergrundrecherchen. Sie tragen noch den alten Namen und bleiben so, wie sie geschrieben wurden. Den aktuellen Stand beschreiben sie nicht.
+
+## Mitmachen
+
+Fehlerberichte, Übersetzungen und Pull Requests sind willkommen. Lies bitte zuerst [`CONTRIBUTING.md`](CONTRIBUTING.md) (auf Englisch); dort steht auch, [wie eine neue Sprache dazukommt](CONTRIBUTING.md#ui-text-and-translations). Halte dich bitte an den [Verhaltenskodex](CODE_OF_CONDUCT.md) und melde Sicherheitslücken vertraulich wie in [`SECURITY.md`](SECURITY.md) beschrieben, nicht in einem öffentlichen Issue. Issues und Pull Requests bitte auf Englisch; in Diskussionen ist Deutsch willkommen. Wer mit einem KI-Coding-Agenten arbeitet, findet in [`AGENTS.md`](AGENTS.md) Hinweise für ihn.
+
+## Lizenz
+
+Der Quellcode von Thrym steht unter der [Apache License, Version 2.0](LICENSE). Die Hinweise zur Urheberschaft stehen in [`NOTICE`](NOTICE). Die mitgelieferte Schrift Geist steht unter der [SIL Open Font License 1.1](docs/licenses/Geist-OFL.txt).
+
+**Name und Icon.** Die Apache-Lizenz deckt den Code ab, nicht die Marke. Wie Abschnitt 6 der Lizenz sagt, erlaubt sie nicht, den Namen „Thrym“ zu verwenden. Auch das Thrym-Logo und das App-Icon sind für Forks nicht lizenziert: die SVG-Quellen in [`docs/brand/`](docs/brand/), die Launcher-Icons in `app/src/main/res/` und `iosApp/ThrymIOS/Assets.xcassets/AppIcon.appiconset/` und das Store-Icon `fastlane/metadata/android/en-US/images/icon.png` (alle in [`NOTICE`](NOTICE) aufgeführt). Sie liegen im Repository, damit sich die offizielle App daraus bauen lässt. Wer einen Fork veröffentlicht, gibt ihm einen eigenen Namen, ein eigenes Icon und Logo, eine eigene Android-`applicationId` und eine eigene iOS-Bundle-ID. Zu sagen, dass der Fork auf Thrym basiert, ist in Ordnung.
