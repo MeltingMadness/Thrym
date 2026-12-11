@@ -173,6 +173,15 @@ struct SettingsScreen: View {
                         Text("Eine eigene Pause pro Übung legst du im Trainingsplan fest. Sie zählt immer herunter.")
                             .font(.geist(.footnote))
                             .thrymSecondaryText()
+
+                        Toggle("Pausentimer auf dem Sperrbildschirm", isOn: Binding(
+                            get: { viewModel.state.lockScreenRestTimerEnabled },
+                            set: viewModel.updateLockScreenRestTimerEnabled
+                        ))
+
+                        Text("Zeigt die laufende Pause auf dem Sperrbildschirm und in der Dynamic Island. Am Ende der Pause ertönt ein Signal.")
+                            .font(.geist(.footnote))
+                            .thrymSecondaryText()
                     }
 
                     Section("Hantel und Platten") {

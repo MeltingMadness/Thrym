@@ -4497,6 +4497,22 @@
         }
       }
     },
+    "Als Nächstes: %@ · Satz %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes: %1$@ · Satz %2$lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up next: %1$@ · Set %2$lld"
+          }
+        }
+      }
+    },
     "Als eigene Übung anlegen": {
       "localizations": {
         "de": {
@@ -14173,6 +14189,22 @@
         }
       }
     },
+    "Pause vorbei": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause vorbei"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest over"
+          }
+        }
+      }
+    },
     "Pause öffnen, %@": {
       "localizations": {
         "de": {
@@ -14217,6 +14249,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest timer"
+          }
+        }
+      }
+    },
+    "Pausentimer auf dem Sperrbildschirm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausentimer auf dem Sperrbildschirm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest timer on lock screen"
           }
         }
       }
@@ -19872,6 +19920,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shows the workout header"
+          }
+        }
+      }
+    },
+    "Zeigt die laufende Pause auf dem Sperrbildschirm und in der Dynamic Island. Am Ende der Pause ertönt ein Signal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die laufende Pause auf dem Sperrbildschirm und in der Dynamic Island. Am Ende der Pause ertönt ein Signal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the running rest on the lock screen and in the Dynamic Island. Sounds when the rest is over."
           }
         }
       }

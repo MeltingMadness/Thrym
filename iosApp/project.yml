@@ -20,15 +20,19 @@ targets:
       Release: Config/Signing.xcconfig
     sources:
       - path: ThrymIOS
+      - path: ThrymShared
     dependencies:
       - framework: ../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/Shared.framework
         embed: false
         codeSign: false
+      - target: ThrymWidgets
+        embed: true
     info:
       path: ThrymIOS/Info.plist
       properties:
         CFBundleDisplayName: $(APP_DISPLAY_NAME)
         CFBundleLocalizations: [en, de]
+        NSSupportsLiveActivities: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UILaunchScreen: {}
@@ -44,6 +48,30 @@ targets:
       - name: Build Shared Framework
         script: |
           "$SRCROOT/scripts/build-shared.sh"
+  ThrymWidgets:
+    # Rest timer Live Activity (lock screen, Dynamic Island).
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
+    sources:
+      - path: ThrymWidgets
+      - path: ThrymShared
+    info:
+      path: ThrymWidgets/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(THRYM_BUNDLE_ID).widgets
+        APP_DISPLAY_NAME: Thrym
+        INFOPLIST_FILE: ThrymWidgets/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
   ThrymIOSTests:
     type: bundle.unit-test
     platform: iOS

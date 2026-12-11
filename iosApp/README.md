@@ -1,6 +1,6 @@
 # Thrym iOS
 
-Dieses Verzeichnis enthält die native SwiftUI-iPhone-App von Thrym (Target und Scheme `ThrymIOS`, Tests `ThrymIOSTests`, Bundle-ID `com.thrym.ios`). Sie nutzt den gemeinsamen Kotlin-Kern `:shared` als statisches Framework `Shared`. Architektur und Funktionsstand: [`docs/architektur.md`](../docs/architektur.md) und [`docs/ios-feature-parity.md`](../docs/ios-feature-parity.md).
+Dieses Verzeichnis enthält die native SwiftUI-iPhone-App von Thrym (Target und Scheme `ThrymIOS`, Tests `ThrymIOSTests`, Bundle-ID `com.thrym.ios`; eingebettete Widget-Extension `ThrymWidgets` mit Bundle-ID `com.thrym.ios.widgets` für die Live Activity des Pausentimers, siehe [`docs/features/pausentimer-sperrbildschirm.md`](../docs/features/pausentimer-sperrbildschirm.md)). Sie nutzt den gemeinsamen Kotlin-Kern `:shared` als statisches Framework `Shared`. Architektur und Funktionsstand: [`docs/architektur.md`](../docs/architektur.md) und [`docs/ios-feature-parity.md`](../docs/ios-feature-parity.md).
 
 ## Voraussetzungen
 

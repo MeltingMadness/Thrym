@@ -57,6 +57,16 @@ struct RootView: View {
         .onAppear { updateIdleTimer() }
         .onChange(of: settings.state.keepScreenOnDuringWorkout) { _, _ in updateIdleTimer() }
         .onChange(of: workoutRunning) { _, _ in updateIdleTimer() }
+        // No rest stays on the lock screen without its workout, also after an app restart.
+        .onChange(of: training.data.map { $0.activeSession?.id ?? 0 }, initial: true) { _, id in
+            guard let id else { return }
+            IOSRestTimerLockScreen.shared.reconcile(activeSessionID: id == 0 ? nil : id)
+        }
+        .onChange(of: settings.state.lockScreenRestTimerEnabled) { _, enabled in
+            if !enabled, let id = training.data?.activeSession?.id {
+                IOSRestTimerLockScreen.shared.sync(sessionID: id, candidates: [], enabled: false)
+            }
+        }
         .onChange(of: settings.state.deloadMode) { _, newValue in
             let active = newValue != "NONE"
             training.deloadModeActive = active
