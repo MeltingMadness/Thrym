@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_ui_this_week">Эта неделя</string>
+    <string name="dashboard_ui_this_month">Этот месяц</string>
+    <plurals name="dashboard_ui_training_count">
+        <item quantity="one">%d тренировка</item>
+        <item quantity="few">%d тренировки</item>
+        <item quantity="many">%d тренировок</item>
+        <item quantity="other">%d тренировки</item>
+    </plurals>
+    <string name="dashboard_ui_volume_unit">Объём в %1$s × повт. · дата = начало недели</string>
+    <string name="dashboard_glass_up_next">На сегодня</string>
+    <string name="dashboard_glass_up_next_from">На сегодня · %1$s</string>
+    <string name="dashboard_glass_running">Тренировка идёт</string>
+    <string name="dashboard_glass_start">Начать тренировку</string>
+    <plurals name="dashboard_glass_more_exercises">
+        <item quantity="one">+ ещё %d упражнение</item>
+        <item quantity="few">+ ещё %d упражнения</item>
+        <item quantity="many">+ ещё %d упражнений</item>
+        <item quantity="other">+ ещё %d упражнения</item>
+    </plurals>
+    <string name="dashboard_glass_day_trained">была тренировка</string>
+    <string name="dashboard_glass_day_today">сегодня</string>
+    <string name="dashboard_glass_day_open">не было</string>
+</resources>

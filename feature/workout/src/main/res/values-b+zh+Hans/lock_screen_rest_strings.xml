@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rest_lock_channel_name">休息计时器</string>
+    <string name="rest_lock_channel_description">在锁屏上显示正在进行的休息。</string>
+    <string name="rest_lock_end_channel_name">休息结束</string>
+    <string name="rest_lock_end_channel_description">休息结束时的声音和振动。</string>
+    <string name="rest_lock_title_countdown">休息</string>
+    <string name="rest_lock_title_count_up">休息中</string>
+    <string name="rest_lock_title_finished">休息结束</string>
+    <string name="rest_lock_next_set">接下来：%1$s · 第 %2$d 组</string>
+</resources>

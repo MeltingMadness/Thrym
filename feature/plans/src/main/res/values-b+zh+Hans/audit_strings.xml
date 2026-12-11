@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_editor_target_sets_error">请输入有效的组数（至少 1）。</string>
+    <string name="plan_editor_target_reps_error">请输入有效的次数（至少 1）。</string>
+    <string name="plan_editor_target_weight_error">请输入有效的重量（0 或以上）。</string>
+    <string name="plan_editor_discard_title">放弃更改？</string>
+    <string name="plan_editor_discard_text">离开编辑器后，你的更改将丢失。</string>
+    <string name="plan_editor_discard_confirm">放弃</string>
+    <string name="plan_editor_discard_cancel">继续编辑</string>
+    <string name="meta_plan_editor_discard_title">放弃更改？</string>
+    <string name="meta_plan_editor_discard_text">离开编辑器后，你的更改将丢失。</string>
+    <string name="meta_plan_editor_discard_confirm">放弃</string>
+    <string name="meta_plan_editor_discard_cancel">继续编辑</string>
+    <string name="meta_plans_last_done_today">上次完成：今天</string>
+    <string name="meta_plans_last_done_yesterday">上次完成：昨天</string>
+    <string name="meta_plans_last_done_never">此轮换中还没有训练</string>
+    <string name="plan_editor_progression_choice_hint">点按即可应用所选项。然后在顶部保存计划。</string>
+    <string name="plan_editor_progression_details">调整详情</string>
+    <string name="plan_targets_simple">简单</string>
+    <string name="plan_targets_individual">逐组设置</string>
+    <string name="plan_targets_edit">编辑每组目标</string>
+    <string name="plan_targets_manual_hint">逐组目标需手动提高。</string>
+    <string name="plan_set_warmup">热身</string>
+    <string name="plan_set_backoff">回退</string>
+    <string name="plan_set_work">正式组</string>
+    <string name="plan_targets_title">每组目标</string>
+    <string name="plan_targets_set_type">组 / 类型</string>
+    <string name="plan_targets_reps_header">次数</string>
+    <string name="plan_targets_remove">移除</string>
+    <string name="plan_targets_reps_short">次数</string>
+    <string name="plan_targets_add_work">+ 正式组</string>
+    <string name="plan_targets_add_warmup">+ 热身组</string>
+    <string name="plan_targets_progression_hint">进阶：手动 · 每一行都可单独编辑。</string>
+    <string name="plan_targets_apply">应用每组目标</string>
+    <string name="plan_targets_invalid">请输入有效数值，并至少有一个正式组。</string>
+    <string name="plan_unknown_exercise">未知</string>
+    <string name="plan_load_failed">无法加载计划：%1$s</string>
+    <string name="plan_progression_incomplete">%1$s 的进阶设置不完整</string>
+    <string name="plan_name_required">请输入名称</string>
+    <string name="plan_exercise_required">请至少添加一个动作。</string>
+    <string name="plan_targets_fix_required">请更正标出的目标。</string>
+    <string name="plan_save_failed">无法保存计划：%1$s</string>
+    <string name="meta_plan_load_failed">无法加载元计划。</string>
+    <string name="meta_plan_load_failed_detail">无法加载元计划：%1$s</string>
+    <string name="meta_plan_children_load_failed">无法加载子计划：%1$s</string>
+    <string name="meta_plan_name_required">请输入名称。</string>
+    <string name="meta_plan_children_required">请至少选择一个子计划。</string>
+    <string name="meta_plan_save_failed">无法保存元计划：%1$s</string>
+    <string name="meta_plans_load_failed">无法加载元计划：%1$s</string>
+    <string name="meta_plan_delete_failed">无法删除元计划：%1$s</string>
+    <string name="plan_action_delete">正在删除计划</string>
+    <string name="plan_action_start">正在开始训练</string>
+    <string name="plan_workout_already_active">已有其他训练正在进行。请先继续或结束它。</string>
+    <plurals name="meta_plans_last_done_days">
+        <item quantity="other">上次完成：%1$d 天前</item>
+    </plurals>
+    <plurals name="plan_target_summary">
+        <item quantity="other">%1$d · %2$s · %3$s · %4$d 次</item>
+    </plurals>
+    <string name="plan_rest_label">休息：%1$s</string>
+    <string name="plan_rest_default_countdown">默认（%1$s）</string>
+    <string name="plan_rest_default_count_up">默认（正向计时）</string>
+    <string name="plan_rest_sheet_title">此动作的休息时间</string>
+    <string name="plan_rest_sheet_hint">在每个正式组后生效。此处设置的数值总会启动倒计时，即使设置中没有固定休息时长。“默认”使用设置中的值。</string>
+</resources>

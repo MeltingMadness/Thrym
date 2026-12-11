@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="dashboard_last_workout_meta">
+        <item quantity="other">时长：%1$d 分钟 · %2$d 个动作</item>
+    </plurals>
+    <plurals name="workout_superset_header">
+        <item quantity="other">超级组 S%1$d（%2$d 个动作）</item>
+    </plurals>
+    <plurals name="plans_exercise_count">
+        <item quantity="other">%1$d 个动作</item>
+    </plurals>
+    <plurals name="plan_selection_meta_last_done_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <plurals name="meta_plans_subplan_count">
+        <item quantity="other">%1$d 个子计划</item>
+    </plurals>
+    <plurals name="workout_finish_remaining">
+        <item quantity="other">还剩 %1$d 组计划内的组。已完成 %2$d / %3$d。</item>
+    </plurals>
+    <plurals name="workout_finish_confirmed">
+        <item quantity="other">将保存 %1$d 个已确认的组。</item>
+    </plurals>
+    <plurals name="workout_summary_partial_subtitle">
+        <item quantity="other">提前结束 · %1$d 个已确认的组</item>
+    </plurals>
+    <plurals name="workout_header_progress_free">
+        <item quantity="other">%1$d 组</item>
+    </plurals>
+    <plurals name="dashboard_hero_last_done_days">
+        <item quantity="other">上次在 %1$d 天前</item>
+    </plurals>
+    <plurals name="workout_summary_set_line">
+        <item quantity="other">第 %1$d 组 · %2$s × %3$d 次</item>
+    </plurals>
+    <plurals name="common_record_reps">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <plurals name="workout_log_set_button">
+        <item quantity="other">记录第 %1$d 组 — %2$s %3$s × %4$d 次</item>
+    </plurals>
+    <plurals name="workout_log_set_button_bodyweight">
+        <item quantity="other">记录第 %1$d 组 — %2$s × %3$d 次</item>
+    </plurals>
+    <plurals name="workout_header_progress_planned">
+        <item quantity="other">%1$d / %2$d 组</item>
+    </plurals>
+    <plurals name="progression_review_reason_too_few_sets">
+        <item quantity="other">评估需要 %1$d 个正式组，实际只有 %2$d 个。</item>
+    </plurals>
+    <plurals name="progression_review_reason_repeat_reps">
+        <item quantity="other">预期至少 %1$d 次，你完成了 %2$d 次。次数目标保持不变，所用重量保留。</item>
+    </plurals>
+    <plurals name="common_reps_unit">
+        <item quantity="other">次</item>
+    </plurals>
+</resources>

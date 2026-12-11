@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_finish_all_done">すべて完了</string>
+    <string name="workout_finish_free_title">トレーニングを締めくくる</string>
+    <string name="workout_previous_values_editable">前回のトレーニングの値 · 編集可</string>
+    <string name="workout_picker_recent">最近トレーニングした種目</string>
+    <string name="workout_picker_all">すべての種目</string>
+    <plurals name="workout_finish_planned_done">
+        <item quantity="other">予定の %1$d セットをすべて記録しました。</item>
+    </plurals>
+</resources>

@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="foreign_import_entry">Импорт из другого приложения</string>
+    <string name="foreign_import_entry_subtitle">Liftin, Alpha Progression или Boostcamp. Добавляет тренировки или планы к твоим данным и ничего не заменяет.</string>
+    <string name="foreign_import_error_empty">Файл пуст.</string>
+    <string name="foreign_import_error_too_large">Файл слишком большой (более 32 МБ).</string>
+    <string name="foreign_import_error_thrym_backup">Это резервная копия Thrym. Для неё есть «Импорт резервной копии».</string>
+    <string name="foreign_import_error_unsupported">Формат файла не распознан. Поддерживаемые экспорты: %1$s.</string>
+    <string name="foreign_import_error_no_workouts">Формат распознан, но ни одну тренировку прочитать не удалось.</string>
+    <string name="foreign_import_error_no_plans">Экспорт планов распознан, но ни один план с упражнениями прочитать не удалось.</string>
+    <string name="foreign_import_error_failed">Импорт не удался. Ничего не изменено.</string>
+    <string name="foreign_import_error_data_changed">Твои данные тренировок изменились после проверки. Проверка теперь показывает текущее состояние, твой выбор сохранён, где это возможно. Просмотри её и импортируй ещё раз.</string>
+    <string name="foreign_import_title">Импорт из %1$s</string>
+    <string name="foreign_import_section_summary">Обзор</string>
+    <string name="foreign_import_label_range">Период</string>
+    <string name="foreign_import_label_workouts">Тренировки</string>
+    <string name="foreign_import_label_sets">Подходы</string>
+    <string name="foreign_import_label_new_exercises">Новые свои упражнения</string>
+    <plurals name="foreign_import_duplicates">
+        <item quantity="one">%1$d тренировка уже есть в Thrym и будет пропущена.</item>
+        <item quantity="few">%1$d тренировки уже есть в Thrym и будут пропущены.</item>
+        <item quantity="many">%1$d тренировок уже есть в Thrym и будут пропущены.</item>
+        <item quantity="other">%1$d тренировки уже есть в Thrym и будут пропущены.</item>
+    </plurals>
+    <string name="foreign_import_recovery_note">Твои данные сохраняются. Перед сохранением Thrym создаёт точку восстановления.</string>
+    <string name="foreign_import_nothing_new">Ничего нового для импорта.</string>
+    <string name="foreign_import_section_skipped">Не импортировано</string>
+    <plurals name="foreign_import_skip_not_completed">
+        <item quantity="one">%1$d невыполненный подход (0 повт.)</item>
+        <item quantity="few">%1$d невыполненных подхода (0 повт.)</item>
+        <item quantity="many">%1$d невыполненных подходов (0 повт.)</item>
+        <item quantity="other">%1$d невыполненных подхода (0 повт.)</item>
+    </plurals>
+    <plurals name="foreign_import_skip_timed">
+        <item quantity="one">%1$d подход со временем или дистанцией вместо повторений</item>
+        <item quantity="few">%1$d подхода со временем или дистанцией вместо повторений</item>
+        <item quantity="many">%1$d подходов со временем или дистанцией вместо повторений</item>
+        <item quantity="other">%1$d подхода со временем или дистанцией вместо повторений</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_date">
+        <item quantity="one">%1$d строка с нечитаемой датой</item>
+        <item quantity="few">%1$d строки с нечитаемой датой</item>
+        <item quantity="many">%1$d строк с нечитаемой датой</item>
+        <item quantity="other">%1$d строки с нечитаемой датой</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_weight">
+        <item quantity="one">%1$d строка с нечитаемым весом</item>
+        <item quantity="few">%1$d строки с нечитаемым весом</item>
+        <item quantity="many">%1$d строк с нечитаемым весом</item>
+        <item quantity="other">%1$d строки с нечитаемым весом</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_reps">
+        <item quantity="one">%1$d строка с нечитаемыми повторениями</item>
+        <item quantity="few">%1$d строки с нечитаемыми повторениями</item>
+        <item quantity="many">%1$d строк с нечитаемыми повторениями</item>
+        <item quantity="other">%1$d строки с нечитаемыми повторениями</item>
+    </plurals>
+    <plurals name="foreign_import_skip_implausible">
+        <item quantity="one">%1$d строка с неправдоподобным значением</item>
+        <item quantity="few">%1$d строки с неправдоподобными значениями</item>
+        <item quantity="many">%1$d строк с неправдоподобными значениями</item>
+        <item quantity="other">%1$d строки с неправдоподобными значениями</item>
+    </plurals>
+    <plurals name="foreign_import_skip_missing_exercise">
+        <item quantity="one">%1$d строка без названия упражнения</item>
+        <item quantity="few">%1$d строки без названия упражнения</item>
+        <item quantity="many">%1$d строк без названия упражнения</item>
+        <item quantity="other">%1$d строки без названия упражнения</item>
+    </plurals>
+    <plurals name="foreign_import_skip_unreadable">
+        <item quantity="one">%1$d нечитаемая строка</item>
+        <item quantity="few">%1$d нечитаемые строки</item>
+        <item quantity="many">%1$d нечитаемых строк</item>
+        <item quantity="other">%1$d нечитаемые строки</item>
+    </plurals>
+    <plurals name="foreign_import_skip_empty_workout">
+        <item quantity="one">%1$d тренировка без подходов для импорта</item>
+        <item quantity="few">%1$d тренировки без подходов для импорта</item>
+        <item quantity="many">%1$d тренировок без подходов для импорта</item>
+        <item quantity="other">%1$d тренировки без подходов для импорта</item>
+    </plurals>
+    <string name="foreign_import_section_exercises">Упражнения</string>
+    <string name="foreign_import_exercises_hint">Нажми на упражнение, чтобы изменить, куда пойдут его подходы. Неуверенные предложения отмечены.</string>
+    <plurals name="foreign_import_row_sets">
+        <item quantity="one">%1$d подход</item>
+        <item quantity="few">%1$d подхода</item>
+        <item quantity="many">%1$d подходов</item>
+        <item quantity="other">%1$d подхода</item>
+    </plurals>
+    <string name="foreign_import_row_target">→ %1$s</string>
+    <string name="foreign_import_badge_check">Проверь</string>
+    <string name="foreign_import_badge_new">Новое</string>
+    <string name="foreign_import_badge_assisted">С поддержкой: сохраняется с 0 кг, поддержка записывается в заметку тренировки.</string>
+    <string name="foreign_import_action_change">Изменить сопоставление</string>
+    <string name="foreign_import_action_choose">Выбрать упражнение</string>
+    <string name="foreign_import_action_new">Создать как своё упражнение</string>
+    <string name="foreign_import_action_edit_new">Изменить новое упражнение</string>
+    <string name="foreign_import_action_keep">Предложение подходит</string>
+    <string name="foreign_import_confirm">Импортировать</string>
+    <string name="foreign_import_name_empty">Введи название.</string>
+    <string name="foreign_import_name_taken">Упражнение с таким названием уже есть, возможно в архиве или встроенное. Выбери другое название или само упражнение через «Выбрать упражнение».</string>
+    <string name="foreign_import_done">Импорт завершён. Тренировок: %1$d, подходов: %2$d, новых упражнений: %3$d.</string>
+    <string name="foreign_import_note_source">Импортировано из %1$s</string>
+    <string name="foreign_import_note_assistance">Поддержка</string>
+    <string name="foreign_import_assisted_suffix">с поддержкой</string>
+    <string name="foreign_import_plans_section">Планы</string>
+    <string name="foreign_import_plans_hint">Выбран самый новый план. Выбери другие планы, чтобы импортировать и их.</string>
+    <string name="foreign_import_plans_none_selected">Выбери хотя бы один план.</string>
+    <string name="foreign_import_plans_exercises_hint">Нажми на упражнение, чтобы изменить, какое упражнение Thrym используют планы. Неуверенные предложения отмечены.</string>
+    <string name="foreign_import_plans_notes_section">Примечания</string>
+    <plurals name="foreign_import_plan_row_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_exercises">
+        <item quantity="one">%1$d упражнение</item>
+        <item quantity="few">%1$d упражнения</item>
+        <item quantity="many">%1$d упражнений</item>
+        <item quantity="other">%1$d упражнения</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_weeks">
+        <item quantity="one">%1$d неделя</item>
+        <item quantity="few">%1$d недели</item>
+        <item quantity="many">%1$d недель</item>
+        <item quantity="other">%1$d недели</item>
+    </plurals>
+    <string name="foreign_import_plan_row_start">Начало %1$s</string>
+    <string name="foreign_import_label_day_plans">Планы дня</string>
+    <string name="foreign_import_label_meta_plans">Метапланы</string>
+    <string name="foreign_import_label_plan_exercises">Упражнения в планах</string>
+    <string name="foreign_import_plans_mapping_note">Каждый день плана становится отдельным планом дня; план с несколькими днями дополнительно получает метаплан, который их чередует. Длительность и дата начала не импортируются.</string>
+    <plurals name="foreign_import_plan_note_zero_sets">
+        <item quantity="one">Пропущено %1$d упражнение с 0 подходов</item>
+        <item quantity="few">Пропущено %1$d упражнения с 0 подходов</item>
+        <item quantity="many">Пропущено %1$d упражнений с 0 подходов</item>
+        <item quantity="other">Пропущено %1$d упражнения с 0 подходов</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_drop_sets">
+        <item quantity="one">Дроп-сеты не импортированы для %1$d упражнения</item>
+        <item quantity="few">Дроп-сеты не импортированы для %1$d упражнений</item>
+        <item quantity="many">Дроп-сеты не импортированы для %1$d упражнений</item>
+        <item quantity="other">Дроп-сеты не импортированы для %1$d упражнений</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_time_goals">
+        <item quantity="one">Цель по времени не импортирована для %1$d упражнения (вместо неё 10 повт.)</item>
+        <item quantity="few">Цель по времени не импортирована для %1$d упражнений (вместо неё 10 повт.)</item>
+        <item quantity="many">Цель по времени не импортирована для %1$d упражнений (вместо неё 10 повт.)</item>
+        <item quantity="other">Цель по времени не импортирована для %1$d упражнений (вместо неё 10 повт.)</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_missing_goal">
+        <item quantity="one">%1$d упражнение без цели по повторениям (10 повт.)</item>
+        <item quantity="few">%1$d упражнения без цели по повторениям (10 повт.)</item>
+        <item quantity="many">%1$d упражнений без цели по повторениям (10 повт.)</item>
+        <item quantity="other">%1$d упражнения без цели по повторениям (10 повт.)</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_days">
+        <item quantity="one">Пропущен %1$d день без упражнений</item>
+        <item quantity="few">Пропущено %1$d дня без упражнений</item>
+        <item quantity="many">Пропущено %1$d дней без упражнений</item>
+        <item quantity="other">Пропущено %1$d дня без упражнений</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_plans">
+        <item quantity="one">Пропущен %1$d план без упражнений</item>
+        <item quantity="few">Пропущено %1$d плана без упражнений</item>
+        <item quantity="many">Пропущено %1$d планов без упражнений</item>
+        <item quantity="other">Пропущено %1$d плана без упражнений</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_day_plans">
+        <item quantity="one">%1$d план дня</item>
+        <item quantity="few">%1$d плана дня</item>
+        <item quantity="many">%1$d планов дня</item>
+        <item quantity="other">%1$d плана дня</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_meta_plans">
+        <item quantity="one">%1$d метаплан</item>
+        <item quantity="few">%1$d метаплана</item>
+        <item quantity="many">%1$d метапланов</item>
+        <item quantity="other">%1$d метаплана</item>
+    </plurals>
+    <string name="foreign_import_plans_done">Импорт завершён: созданы %1$s и %2$s.</string>
+    <string name="foreign_import_plans_day_label">День</string>
+</resources>

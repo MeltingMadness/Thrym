@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_finish_edit_first">请先应用或放弃当前的编辑。</string>
+    <string name="review_loading">正在加载训练评估…</string>
+    <string name="review_empty_session">此训练没有评估。完成一次计划中启用了进阶规则的训练后，才会生成建议。</string>
+    <string name="review_empty_all">没有待处理的评估。完成启用了进阶规则的训练后，你的下一批建议会显示在这里。</string>
+    <string name="review_plan">计划：%1$s</string>
+    <string name="review_plan_unavailable">相关计划已不可用。</string>
+    <string name="review_training_date">%1$s 的训练数据</string>
+    <string name="review_created_date">评估于 %1$s</string>
+    <string name="review_trained_weight">实际重量：%1$s</string>
+    <string name="review_stored_plan_weight">当时的计划目标：%1$s</string>
+    <string name="review_legacy_weight_comparison">这次较早的评估将当时的计划目标（%1$s）与你实际举起的重量（%2$s）进行比较。这并不表示你各组使用了不同重量。</string>
+    <string name="review_success_confirmation">已达成 %1$d / %2$d 次可比较的成功。确认前目标保持不变。</string>
+    <string name="review_mixed_loads">你的正式组使用了不同重量，因此还不能共同确认目标。目标保持不变；本次训练不算作可比较的失败。</string>
+    <string name="review_failure_count">可比较的失败：%1$d / %2$d 次后回退。</string>
+    <string name="review_mixed_confirmed">所有计入的组都至少确认了 %1$s。这个重量是建议的依据。</string>
+    <plurals name="review_evidence_counted">
+        <item quantity="other">计入：%1$d 个正式组，其中 %2$d 个力竭。</item>
+    </plurals>
+    <plurals name="review_evidence_excluded">
+        <item quantity="other">未计入：%1$d 个热身组、%2$d 个递减组、%3$d 个回退组和 %4$d 个额外正式组。</item>
+    </plurals>
+    <plurals name="review_success_count">
+        <item quantity="other">确认：%1$d / %2$d 次可比较的成功。</item>
+    </plurals>
+</resources>

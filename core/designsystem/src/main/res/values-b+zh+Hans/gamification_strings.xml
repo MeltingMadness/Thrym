@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_chapter_1">召唤</string>
+    <string name="gamification_chapter_2">羽衣</string>
+    <string name="gamification_chapter_3">踪迹</string>
+    <string name="gamification_chapter_4">计谋</string>
+    <string name="gamification_chapter_5">战车</string>
+    <string name="gamification_chapter_6">约顿海姆</string>
+    <string name="gamification_chapter_7">盛宴</string>
+    <string name="gamification_chapter_8">雷神之锤</string>
+    <string name="gamification_scene_1">托尔醒来，锤子不见了。</string>
+    <string name="gamification_scene_2">洛基借来芙蕾雅的羽衣，四处寻找。</string>
+    <string name="gamification_scene_3">索列姆透露：锤子埋在地下八里深处，只有娶到芙蕾雅才肯归还。</string>
+    <string name="gamification_scene_4">托尔扮成新娘出发。</string>
+    <string name="gamification_scene_5">山羊拉着战车，群山崩裂。</string>
+    <string name="gamification_scene_6">在巨人王的大厅里。</string>
+    <string name="gamification_scene_7">一头牛、八条鲑鱼、三桶蜜酒。</string>
+    <string name="gamification_scene_8">锤子放在新娘膝上，托尔一把抓起。</string>
+    <string name="gamification_chapter_of">第 %1$d 章，共 %2$d 章</string>
+    <plurals name="gamification_hammer_depth">
+        <item quantity="other">锤子还在地下 %d 里深处</item>
+    </plurals>
+    <string name="gamification_hammer_home">锤子已夺回</string>
+    <string name="gamification_xp_to_tier">距 %2$s 阶还差 %1$s XP</string>
+    <string name="gamification_xp_to_chapter">距第 %2$d 章还差 %1$s XP</string>
+    <string name="gamification_xp_to_star">距下一项功绩还差 %1$s XP</string>
+    <string name="gamification_emblem_cd">徽章 %1$s</string>
+    <string name="gamification_open_achievements">打开成就</string>
+    <string name="settings_gamification">成就</string>
+    <string name="settings_gamification_show">显示游戏元素</string>
+    <string name="settings_gamification_hint">等级、XP 和训练后的庆祝。组上的纪录标记会保留。</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">Pular</string>
+    <string name="onboarding_next">Continuar</string>
+    <string name="onboarding_back">Costas</string>
+    <string name="onboarding_progress">Passo %1$d de %2$d</string>
+    <string name="onboarding_welcome_title">Boas-vindas ao %1$s</string>
+    <string name="onboarding_welcome_subtitle">Seu registro de musculação.</string>
+    <string name="onboarding_welcome_private_title">Seus dados ficam no seu aparelho</string>
+    <string name="onboarding_welcome_private_body">Sem conta, sem nuvem. Tudo funciona offline.</string>
+    <string name="onboarding_welcome_log_title">Registre séries em segundos</string>
+    <string name="onboarding_welcome_log_body">Carga, repetições e, se quiser, RPE ou RIR.</string>
+    <string name="onboarding_welcome_progress_title">Acompanhe seu progresso</string>
+    <string name="onboarding_welcome_progress_body">Recordes, estatísticas e uma sugestão para sua próxima carga.</string>
+    <string name="onboarding_units_title">Com qual unidade você treina?</string>
+    <string name="onboarding_units_metric">Quilogramas</string>
+    <string name="onboarding_units_imperial">Libras</string>
+    <string name="onboarding_units_hint">Você pode mudar isso a qualquer momento nas configurações.</string>
+    <string name="onboarding_start_title">Tudo pronto</string>
+    <string name="onboarding_start_body">Comece um treino livre ou crie um plano primeiro.</string>
+    <string name="onboarding_start_button">Vamos lá</string>
+</resources>

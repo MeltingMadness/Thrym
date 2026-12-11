@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_comparison_title">Сравнение с предыдущей похожей тренировкой</string>
+    <string name="stats_comparison_previous">Предыдущая · %1$s</string>
+    <string name="stats_comparison_latest">Последняя · %1$s</string>
+    <string name="stats_comparison_delta">Изменение: %1$s</string>
+    <string name="stats_recent_sets_title">Последние подходы</string>
+    <string name="stats_set_type_normal">Рабочий подход</string>
+    <string name="stats_set_type_warmup">Разминка</string>
+    <string name="stats_set_type_drop">Дроп-сет</string>
+    <string name="stats_set_type_failure">Подход до отказа</string>
+    <string name="stats_glass_metric_weight">Вес</string>
+    <string name="stats_glass_metric_volume">Объём</string>
+    <string name="stats_glass_chart_cd">Динамика %1$s: с %2$s до %3$s</string>
+    <string name="stats_action_load">Загрузка статистики</string>
+    <string name="stats_action_change_metric">Смена показателя</string>
+    <string name="stats_set_type_backoff">Снижение</string>
+</resources>

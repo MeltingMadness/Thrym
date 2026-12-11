@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_chapter_1">Зов</string>
+    <string name="gamification_chapter_2">Оперение</string>
+    <string name="gamification_chapter_3">След</string>
+    <string name="gamification_chapter_4">Хитрость</string>
+    <string name="gamification_chapter_5">Колесница</string>
+    <string name="gamification_chapter_6">Йотунхейм</string>
+    <string name="gamification_chapter_7">Пир</string>
+    <string name="gamification_chapter_8">Молот</string>
+    <string name="gamification_scene_1">Тор просыпается — молот пропал.</string>
+    <string name="gamification_scene_2">Локи берёт у Фрейи соколиное оперение и ищет.</string>
+    <string name="gamification_scene_3">Трюм признаётся: на восемь поприщ под землёй, и вернёт лишь за Фрейю в жёны.</string>
+    <string name="gamification_scene_4">Тор едет, переодетый невестой.</string>
+    <string name="gamification_scene_5">Козлы везут колесницу, и горы раскалываются.</string>
+    <string name="gamification_scene_6">В чертоге короля великанов.</string>
+    <string name="gamification_scene_7">Бык, восемь лососей, три бочки мёда.</string>
+    <string name="gamification_scene_8">Молот лежит на коленях невесты, и Тор хватает его.</string>
+    <string name="gamification_chapter_of">Глава %1$d из %2$d</string>
+    <plurals name="gamification_hammer_depth">
+        <item quantity="one">Молот ещё на глубине %d поприща</item>
+        <item quantity="few">Молот ещё на глубине %d поприщ</item>
+        <item quantity="many">Молот ещё на глубине %d поприщ</item>
+        <item quantity="other">Молот ещё на глубине %d поприщ</item>
+    </plurals>
+    <string name="gamification_hammer_home">Молот возвращён</string>
+    <string name="gamification_xp_to_tier">%1$s XP до ступени %2$s</string>
+    <string name="gamification_xp_to_chapter">%1$s XP до главы %2$d</string>
+    <string name="gamification_xp_to_star">%1$s XP до следующего подвига</string>
+    <string name="gamification_emblem_cd">Эмблема %1$s</string>
+    <string name="gamification_open_achievements">Открыть достижения</string>
+    <string name="settings_gamification">Достижения</string>
+    <string name="settings_gamification_show">Показывать игровые элементы</string>
+    <string name="settings_gamification_hint">Уровень, XP и празднование после тренировки. Отметки рекордов у твоих подходов остаются.</string>
+</resources>

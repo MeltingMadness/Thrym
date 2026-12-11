@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_plate_calc_reachable">Достижимо: %1$s на сторону</string>
+    <string name="workout_plate_calc_target">Цель: %1$s на сторону</string>
+    <string name="workout_plate_calc_no_fit">Нет подходящего набора блинов.</string>
+    <string name="workout_plate_calc_unmatched_deficit">Не хватает: %1$s на сторону</string>
+</resources>

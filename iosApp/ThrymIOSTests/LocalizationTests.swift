@@ -2,7 +2,8 @@ import Foundation
 import XCTest
 @testable import ThrymIOS
 
-/// English is the development language and German a translation. The plural
+/// English is the development language; German, French, Spanish, Portuguese,
+/// Russian, Simplified Chinese and Japanese are translations. The plural
 /// tests pin the language explicitly because the wording itself is under test;
 /// everything else resolves its expectation from the app's own resources.
 final class LocalizationTests: XCTestCase {
@@ -18,12 +19,29 @@ final class LocalizationTests: XCTestCase {
         String(localized: value, bundle: try languageBundle(language), locale: Locale(identifier: language))
     }
 
-    func testAppShipsEnglishAndGermanWithEnglishFallback() throws {
+    private static let shippedLanguages: Set<String> = ["en", "de", "fr", "es", "pt", "ru", "zh-Hans", "ja"]
+
+    func testAppShipsEveryLanguageWithEnglishFallback() throws {
         XCTAssertEqual(Bundle.main.developmentLocalization, "en")
-        XCTAssertTrue(Bundle.main.localizations.contains("en"))
-        XCTAssertTrue(Bundle.main.localizations.contains("de"))
+        for language in Self.shippedLanguages {
+            XCTAssertTrue(Bundle.main.localizations.contains(language), "\(language).lproj is missing")
+        }
         let declared = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleLocalizations") as? [String])
-        XCTAssertEqual(Set(declared), ["en", "de"])
+        XCTAssertEqual(Set(declared), Self.shippedLanguages)
+    }
+
+    /// Russian needs one/few/many, Chinese and Japanese have a single form.
+    func testPluralRulesOfTheOtherLanguages() throws {
+        XCTAssertEqual(try text("\(1) Trainings", "ru"), "1 тренировка")
+        XCTAssertEqual(try text("\(3) Trainings", "ru"), "3 тренировки")
+        XCTAssertEqual(try text("\(5) Trainings", "ru"), "5 тренировок")
+        XCTAssertEqual(try text("\(21) Trainings", "ru"), "21 тренировка")
+        XCTAssertEqual(try text("\(1) Trainings", "fr"), "1 séance")
+        XCTAssertEqual(try text("\(2) Trainings", "fr"), "2 séances")
+        XCTAssertEqual(try text("\(3) Trainings", "zh-Hans"), "3 次训练")
+        XCTAssertEqual(try text("Superset #\(2), \(3) Übungen", "ru"), "Суперсет №2, 3 упражнения")
+        XCTAssertEqual(try text("Superset #\(2), \(5) Übungen", "ru"), "Суперсет №2, 5 упражнений")
+        XCTAssertEqual(try text("Superset #\(2), \(1) Übungen", "ja"), "スーパーセット #2、1 種目")
     }
 
     func testCountKeysUsePluralVariations() throws {

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="dashboard_rolling_volume_title">Volume móvel</string>
+    <string name="dashboard_rolling_volume_plan_all">Todos os planos</string>
+    <string name="dashboard_rolling_volume_plan_meta">%1$s (metaplano)</string>
+    <string name="dashboard_rolling_volume_plan_label">Filtro de plano</string>
+    <plurals name="dashboard_rolling_volume_days">
+        <item quantity="one">%d dia</item>
+        <item quantity="many">%d dias</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_all_time">Tudo</string>
+    <string name="dashboard_rolling_volume_mode_per_week">Ø por semana</string>
+    <string name="dashboard_rolling_volume_mode_total">Total</string>
+    <string name="dashboard_rolling_volume_mode_change">Variação</string>
+    <string name="dashboard_rolling_volume_caption_per_week">Média por semana</string>
+    <string name="dashboard_rolling_volume_caption_total">Total no período</string>
+    <plurals name="dashboard_rolling_volume_caption_change" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Variação em relação ao dia anterior</item>
+        <item quantity="many">Variação em relação aos %d dias anteriores</item>
+        <item quantity="other">Variação em relação aos %d dias anteriores</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_caption_change_all_time">Variação</string>
+    <string name="dashboard_rolling_volume_period_since">desde %1$s</string>
+    <plurals name="dashboard_rolling_volume_vs_previous">
+        <item quantity="one">%1$s em relação ao dia anterior</item>
+        <item quantity="many">%1$s em relação aos %2$d dias anteriores</item>
+        <item quantity="other">%1$s em relação aos %2$d dias anteriores</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_previous_value">Antes: %1$s</string>
+    <string name="dashboard_rolling_volume_no_previous_period">Sem comparação: \"Tudo\" não tem período anterior.</string>
+    <string name="dashboard_rolling_volume_incomplete_history">Ainda sem comparação: seus treinos não chegam ao período anterior.</string>
+    <string name="dashboard_rolling_volume_empty_previous">Sem comparação: não houve volume no período anterior.</string>
+    <string name="dashboard_rolling_volume_trend_up">Subindo</string>
+    <string name="dashboard_rolling_volume_trend_stable">Estável</string>
+    <string name="dashboard_rolling_volume_trend_down">Caindo</string>
+    <plurals name="dashboard_rolling_volume_work_sets">
+        <item quantity="one">%d série válida</item>
+        <item quantity="many">%d séries válidas</item>
+        <item quantity="other">%d séries válidas</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_deload_current">Inclui treinos de deload.</string>
+    <string name="dashboard_rolling_volume_deload_previous">O período anterior inclui treinos de deload.</string>
+    <string name="dashboard_rolling_volume_deload_both">Os dois períodos incluem treinos de deload.</string>
+    <string name="dashboard_rolling_volume_empty">Ainda sem treinos nesta seleção.</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">Carga × repetições das séries válidas, sem aquecimento; deloads contam. Exercícios com peso corporal só contam a carga extra, por isso as séries válidas também aparecem. A média por semana divide pelas semanas do período, no máximo desde o seu primeiro treino. Até ±3% é considerado estável.</string>
+    <string name="dashboard_rolling_volume_failed">Não foi possível calcular o volume móvel.</string>
+</resources>

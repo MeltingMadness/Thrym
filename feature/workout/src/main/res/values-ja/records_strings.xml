@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="workout_records_count">
+        <item quantity="other">自己ベスト更新 %1$d 件</item>
+    </plurals>
+    <plurals name="workout_records_exercise_count">
+        <item quantity="other">%1$d 種目で</item>
+    </plurals>
+    <string name="workout_records_label_weight">重量</string>
+    <string name="workout_records_label_reps">回数</string>
+    <string name="workout_records_label_volume">ボリューム</string>
+    <string name="workout_records_first_type">初記録</string>
+    <string name="workout_records_context_weight">%1$s で</string>
+    <string name="workout_records_first_title">最初の自己ベスト</string>
+    <string name="workout_records_first_subtitle">次回のトレーニングはこれが基準になります。</string>
+    <string name="workout_records_first_footer">最初の自己ベスト：%1$s</string>
+    <string name="workout_records_row_cd">%1$s %2$s、これまでより %3$s アップ</string>
+    <string name="workout_records_row_first_cd">%1$s %2$s、初記録</string>
+    <plurals name="workout_records_reps_cd">
+        <item quantity="other">%1$d 回</item>
+    </plurals>
+    <plurals name="workout_records_reps_row_cd">
+        <item quantity="other">%1$s、これまでより %2$d アップ</item>
+    </plurals>
+    <string name="workout_records_reps_row_first_cd">%1$s、初記録</string>
+    <plurals name="workout_record_live_title">
+        <item quantity="other">自己ベスト更新 %1$d 件 · %2$s</item>
+    </plurals>
+    <string name="workout_record_marker_cd">自己ベスト更新</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_exercise_move_up_cd">上移 %1$s</string>
+    <string name="workout_exercise_move_down_cd">下移 %1$s</string>
+    <string name="workout_superset_move_up_cd">上移超级组 S%1$d</string>
+    <string name="workout_superset_move_down_cd">下移超级组 S%1$d</string>
+    <string name="workout_exercise_added">已添加 %1$s</string>
+</resources>

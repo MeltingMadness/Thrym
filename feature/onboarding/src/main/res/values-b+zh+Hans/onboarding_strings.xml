@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">跳过</string>
+    <string name="onboarding_next">继续</string>
+    <string name="onboarding_back">背</string>
+    <string name="onboarding_progress">第 %1$d 步，共 %2$d 步</string>
+    <string name="onboarding_welcome_title">欢迎使用 %1$s</string>
+    <string name="onboarding_welcome_subtitle">你的力量训练日志。</string>
+    <string name="onboarding_welcome_private_title">你的数据保存在你的设备上</string>
+    <string name="onboarding_welcome_private_body">无需账号，没有云端。一切都可离线使用。</string>
+    <string name="onboarding_welcome_log_title">几秒内记录一组</string>
+    <string name="onboarding_welcome_log_body">重量、次数，以及可选的 RPE 或 RIR。</string>
+    <string name="onboarding_welcome_progress_title">掌握你的进步</string>
+    <string name="onboarding_welcome_progress_body">纪录、统计，以及下一次重量的建议。</string>
+    <string name="onboarding_units_title">你用哪种单位训练？</string>
+    <string name="onboarding_units_metric">千克</string>
+    <string name="onboarding_units_imperial">磅</string>
+    <string name="onboarding_units_hint">你可以随时在设置中更改。</string>
+    <string name="onboarding_start_title">准备就绪</string>
+    <string name="onboarding_start_body">开始一次自由训练，或者先创建一个计划。</string>
+    <string name="onboarding_start_button">开始吧</string>
+</resources>

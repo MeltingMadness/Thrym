@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_filter_time_label">Período</string>
+    <string name="history_filter_time_all">Todos</string>
+    <string name="history_filter_time_30_days">30 dias</string>
+    <string name="history_filter_time_90_days">90 dias</string>
+    <string name="history_filter_time_this_year">Este ano</string>
+    <string name="history_filter_plan_label">Plano</string>
+    <string name="history_filter_plan_all">Todos os planos</string>
+    <string name="history_filter_empty_title">Nenhum treino correspondente</string>
+    <string name="history_filter_empty_subtitle">Mude a busca, o plano ou o período.</string>
+    <string name="history_search_placeholder">Buscar treino, nota ou exercício</string>
+    <string name="history_search_clear">Limpar busca</string>
+    <string name="history_set_drop">Drop set %1$d</string>
+    <string name="history_set_failure">Série até a falha %1$d</string>
+    <string name="history_glass_week_current">Esta semana</string>
+    <string name="history_glass_week_last">Semana passada</string>
+    <string name="history_glass_week_number">Sem. %1$d</string>
+    <plurals name="history_glass_week_workouts">
+        <item quantity="one">%d treino</item>
+        <item quantity="many">%d treinos</item>
+        <item quantity="other">%d treinos</item>
+    </plurals>
+    <plurals name="history_glass_exercises">
+        <item quantity="one">%d exercício</item>
+        <item quantity="many">%d exercícios</item>
+        <item quantity="other">%d exercícios</item>
+    </plurals>
+    <string name="history_intentions_load_failed">Não foi possível carregar as intenções das séries.</string>
+    <string name="history_set_save_failed">Não foi possível salvar a série</string>
+    <string name="history_set_delete_failed">Não foi possível excluir a série</string>
+    <string name="history_note_save_failed">Não foi possível salvar a nota</string>
+    <string name="history_edit_failed">%1$s. Confira os valores.</string>
+    <string name="history_unknown_exercise">Desconhecido</string>
+    <string name="history_action_load_detail">Carregando detalhes do treino</string>
+    <string name="history_action_load_plans">Carregando planos</string>
+    <string name="history_action_delete_workout">Excluindo treino</string>
+    <string name="history_set_backoff">Série de back-off %1$d</string>
+</resources>

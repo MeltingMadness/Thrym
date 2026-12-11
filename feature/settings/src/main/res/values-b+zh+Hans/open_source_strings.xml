@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_about">关于</string>
+    <string name="open_source_entry">开源许可</string>
+    <string name="open_source_title">开源许可</string>
+    <string name="open_source_intro">%1$s 是开源软件，源代码以 %2$s 许可发布。应用还使用了下方列出的开源组件。感谢所有开发这些组件的人。</string>
+    <string name="open_source_source_code">GitHub 上的源代码</string>
+    <string name="open_source_components">组件</string>
+    <string name="open_source_licenses_section">许可文本</string>
+    <string name="open_source_show_text">显示许可文本</string>
+    <string name="open_source_hide_text">隐藏许可文本</string>
+</resources>

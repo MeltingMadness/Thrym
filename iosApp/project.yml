@@ -31,7 +31,7 @@ targets:
       path: ThrymIOS/Info.plist
       properties:
         CFBundleDisplayName: $(APP_DISPLAY_NAME)
-        CFBundleLocalizations: [en, de]
+        CFBundleLocalizations: [en, de, fr, es, pt, ru, zh-Hans, ja]
         NSSupportsLiveActivities: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false

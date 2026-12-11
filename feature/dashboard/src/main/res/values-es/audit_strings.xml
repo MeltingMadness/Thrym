@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_audit_analysis_title">Análisis de carga</string>
+    <string name="dashboard_audit_analysis_unavailable">Análisis no disponible</string>
+    <string name="dashboard_audit_analysis_unavailable_detail">No se pudo cargar la heurística de los datos de entrenamiento.</string>
+    <string name="dashboard_audit_analysis_insufficient">Aún no hay suficientes datos</string>
+    <string name="dashboard_audit_analysis_no_notable_strain">Ninguna tendencia ni señal de carga destacable</string>
+    <string name="dashboard_audit_analysis_signals_present">Señales de carga destacables</string>
+    <string name="dashboard_audit_analysis_score">Puntuación heurística de carga: %1$d/100</string>
+    <string name="dashboard_audit_analysis_window">Periodo: %1$s – %2$s</string>
+    <string name="dashboard_audit_analysis_heuristic">Heurística basada en datos de entrenamiento, no una evaluación médica.</string>
+    <string name="dashboard_audit_deload_title_recommended">Opción de descarga según tus datos</string>
+    <string name="dashboard_audit_deload_title_active">Semana de descarga activa</string>
+    <string name="dashboard_audit_deload_body">Se encontraron señales de carga destacables en el periodo analizado. Esta recomendación es una heurística de entrenamiento, no una evaluación médica.</string>
+    <string name="dashboard_audit_deload_score">Puntuación heurística de carga: %1$d/100</string>
+    <string name="dashboard_welcome_back">BIENVENIDO DE NUEVO</string>
+    <string name="dashboard_weekly_volume_failed">No se pudo cargar el resumen semanal.</string>
+    <string name="dashboard_readiness_failed">No se pudo calcular la tendencia de entrenamiento.</string>
+    <string name="dashboard_check_in_failed">No se pudo guardar tu estado del día.</string>
+    <string name="dashboard_unknown_exercise">Desconocido</string>
+    <string name="dashboard_load_failed">No se pudo cargar el panel.</string>
+    <string name="dashboard_workout_already_active">Ya hay otro entrenamiento en curso. Continúalo o termínalo primero.</string>
+    <string name="dashboard_plan_changed">El plan sugerido ha cambiado. Inténtalo de nuevo.</string>
+    <string name="dashboard_skip_failed">No se pudo omitir el subplan: %1$s</string>
+    <string name="dashboard_meta_plan_invalid">El metaplan está incompleto o no tiene subplanes válidos.</string>
+    <string name="dashboard_meta_start_failed">No se pudo iniciar el entrenamiento del metaplan: %1$s</string>
+    <string name="dashboard_workout_auto_name">Entrenamiento %1$s</string>
+    <string name="dashboard_start_failed">No se pudo iniciar el entrenamiento: %1$s</string>
+    <string name="dashboard_plan_start_failed">No se pudo iniciar el entrenamiento del plan: %1$s</string>
+    <string name="dashboard_deload_end_failed">No se pudo terminar el modo descarga.</string>
+    <string name="dashboard_deload_start_failed">No se pudo activar el modo descarga.</string>
+</resources>

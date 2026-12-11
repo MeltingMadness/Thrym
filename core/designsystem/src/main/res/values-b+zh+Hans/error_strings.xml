@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_error_unknown">意外错误</string>
+    <string name="error_exercise_not_saved">只能编辑已保存的动作</string>
+    <string name="error_exercise_not_found">未找到动作</string>
+    <string name="error_exercise_not_custom_edit">只能编辑自定义动作</string>
+    <string name="error_exercise_not_custom_delete">只能删除自定义动作</string>
+    <string name="error_exercise_duplicate_name">已存在同名动作</string>
+    <string name="error_exercise_name_length">名称长度须为 %1$d 到 %2$d 个字符</string>
+    <string name="error_exercise_notes_too_long">备注最多 %1$d 个字符</string>
+    <string name="error_exercise_too_many_secondary">最多可选三个次要肌群</string>
+    <string name="error_exercise_primary_also_secondary">主要肌群不能同时是次要肌群</string>
+    <string name="error_intensity_rpe_range">RPE 须在 %1$d 到 %2$d 之间</string>
+    <string name="error_intensity_rir_range">RIR 须在 %1$d 到 %2$d 之间</string>
+    <string name="error_plan_apply_session_not_found">未找到训练</string>
+    <string name="error_plan_apply_session_not_finished">请先结束训练</string>
+    <string name="error_plan_apply_no_plan">此训练没有计划</string>
+    <string name="error_plan_apply_plan_exercise_missing">计划已更改，请在编辑器中检查。</string>
+    <string name="error_plan_apply_plan_changed">训练结束后计划已更改，请在编辑器中检查。</string>
+</resources>

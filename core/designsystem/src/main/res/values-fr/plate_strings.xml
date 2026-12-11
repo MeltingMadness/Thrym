@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_plate_calc_reachable">Possible : %1$s par côté</string>
+    <string name="workout_plate_calc_target">Objectif : %1$s par côté</string>
+    <string name="workout_plate_calc_no_fit">Aucune combinaison de disques disponible.</string>
+    <string name="workout_plate_calc_unmatched_deficit">Manque : %1$s par côté</string>
+</resources>

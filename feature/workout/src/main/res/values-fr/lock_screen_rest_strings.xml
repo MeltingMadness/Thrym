@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rest_lock_channel_name">Minuteur de repos</string>
+    <string name="rest_lock_channel_description">Affiche le repos en cours sur l\'écran de verrouillage.</string>
+    <string name="rest_lock_end_channel_name">Fin du repos</string>
+    <string name="rest_lock_end_channel_description">Son et vibration à la fin d\'un repos.</string>
+    <string name="rest_lock_title_countdown">Repos</string>
+    <string name="rest_lock_title_count_up">Repos en cours</string>
+    <string name="rest_lock_title_finished">Fin du repos</string>
+    <string name="rest_lock_next_set">Ensuite : %1$s · Série %2$d</string>
+</resources>

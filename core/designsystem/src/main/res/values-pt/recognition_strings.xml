@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recognition_week_progress">%1$d de %2$d</string>
+    <plurals name="recognition_week_progress_cd">
+        <item quantity="one">%1$d de %2$d treino nesta semana</item>
+        <item quantity="many">%1$d de %2$d treinos nesta semana</item>
+        <item quantity="other">%1$d de %2$d treinos nesta semana</item>
+    </plurals>
+    <plurals name="recognition_streak_weeks">
+        <item quantity="one">%d semana seguida</item>
+        <item quantity="many">%d semanas seguidas</item>
+        <item quantity="other">%d semanas seguidas</item>
+    </plurals>
+    <plurals name="recognition_buffer_weeks">
+        <item quantity="one">%d semana de folga</item>
+        <item quantity="many">%d semanas de folga</item>
+        <item quantity="other">%d semanas de folga</item>
+    </plurals>
+    <string name="recognition_weekly_goal_met">Meta semanal atingida</string>
+    <string name="recognition_training_number">Treino %1$d</string>
+    <string name="recognition_jubilee_title">Seu %1$dº treino</string>
+    <string name="recognition_jubilee_since">Desde %1$s</string>
+    <string name="recognition_comeback_title">De volta</string>
+    <plurals name="recognition_comeback_pause">
+        <item quantity="one">Depois de %d dia de pausa</item>
+        <item quantity="many">Depois de %d dias de pausa</item>
+        <item quantity="other">Depois de %d dias de pausa</item>
+    </plurals>
+    <string name="recognition_comeback_offer">Depois de uma pausa, o modo deload deixa seus treinos mais leves por um tempo. Você pode encerrá-lo quando quiser.</string>
+    <string name="recognition_comeback_action">Voltar com calma</string>
+    <string name="recognition_mark_load">Marco de %1$d %2$s</string>
+    <string name="recognition_mark_added_load">Marco de +%1$d %2$s</string>
+    <string name="recognition_mark_reps">Marco de %1$d reps</string>
+    <string name="recognition_mark_label">Marco</string>
+    <string name="recognition_mark_value_added_load">+%1$d %2$s</string>
+    <string name="recognition_mark_row_cd">%1$s, atingido pela primeira vez</string>
+    <string name="recognition_marks_title">Marcos · %1$s</string>
+    <string name="recognition_marks_reps_unit">reps</string>
+    <string name="recognition_marks_next">próximo</string>
+    <string name="recognition_marks_last">Última vez em %1$s</string>
+    <string name="recognition_marks_footnote">Um marco conta na primeira série válida que o atinge. Séries de aquecimento não contam.</string>
+    <string name="recognition_marks_reached_cd">%1$s, atingido em %2$s</string>
+    <string name="recognition_marks_next_cd">Próximo: %1$s</string>
+    <string name="settings_weekly_goal">Meta semanal</string>
+    <string name="settings_weekly_goal_show">Mostrar meta semanal</string>
+    <string name="settings_weekly_goal_hint">Conta os treinos concluídos por semana. Uma semana de deload mantém a sequência, e a cada quatro semanas mantidas você ganha uma semana de folga.</string>
+    <plurals name="settings_weekly_goal_value">
+        <item quantity="one">%d treino por semana</item>
+        <item quantity="many">%d treinos por semana</item>
+        <item quantity="other">%d treinos por semana</item>
+    </plurals>
+</resources>

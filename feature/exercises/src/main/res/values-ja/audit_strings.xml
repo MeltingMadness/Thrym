@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exercises_load_failed">種目を読み込めませんでした：%1$s</string>
+    <string name="exercises_save_failed">種目を保存できませんでした：%1$s</string>
+    <string name="exercises_delete_failed">種目を削除できませんでした：%1$s</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_rolling_volume_title">滚动训练量</string>
+    <string name="dashboard_rolling_volume_plan_all">所有计划</string>
+    <string name="dashboard_rolling_volume_plan_meta">%1$s（元计划）</string>
+    <string name="dashboard_rolling_volume_plan_label">计划筛选</string>
+    <plurals name="dashboard_rolling_volume_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_all_time">全部时间</string>
+    <string name="dashboard_rolling_volume_mode_per_week">每周平均</string>
+    <string name="dashboard_rolling_volume_mode_total">合计</string>
+    <string name="dashboard_rolling_volume_mode_change">变化</string>
+    <string name="dashboard_rolling_volume_caption_per_week">每周平均</string>
+    <string name="dashboard_rolling_volume_caption_total">期间合计</string>
+    <plurals name="dashboard_rolling_volume_caption_change">
+        <item quantity="other">与之前 %d 天相比的变化</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_caption_change_all_time">变化</string>
+    <string name="dashboard_rolling_volume_period_since">自 %1$s 起</string>
+    <plurals name="dashboard_rolling_volume_vs_previous">
+        <item quantity="other">%1$s（与之前 %2$d 天相比）</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_previous_value">之前：%1$s</string>
+    <string name="dashboard_rolling_volume_no_previous_period">无法对比：“全部时间”没有上一周期。</string>
+    <string name="dashboard_rolling_volume_incomplete_history">暂无对比：你的训练记录还没覆盖到上一周期。</string>
+    <string name="dashboard_rolling_volume_empty_previous">无法对比：上一周期没有训练量。</string>
+    <string name="dashboard_rolling_volume_trend_up">上升</string>
+    <string name="dashboard_rolling_volume_trend_stable">稳定</string>
+    <string name="dashboard_rolling_volume_trend_down">下降</string>
+    <plurals name="dashboard_rolling_volume_work_sets">
+        <item quantity="other">%d 个正式组</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_deload_current">包含减量训练。</string>
+    <string name="dashboard_rolling_volume_deload_previous">上一周期包含减量训练。</string>
+    <string name="dashboard_rolling_volume_deload_both">两个周期都包含减量训练。</string>
+    <string name="dashboard_rolling_volume_empty">此选择中还没有训练。</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">正式组的重量 × 次数，不含热身组；减量训练计入。自重动作只计附加重量，所以同时显示正式组数。每周平均按周期内的周数计算，最早从你的第一次训练算起。±3% 以内视为稳定。</string>
+    <string name="dashboard_rolling_volume_failed">无法计算滚动训练量。</string>
+</resources>

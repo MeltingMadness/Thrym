@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_exercise_move_up_cd">Monter %1$s</string>
+    <string name="workout_exercise_move_down_cd">Descendre %1$s</string>
+    <string name="workout_superset_move_up_cd">Monter le superset S%1$d</string>
+    <string name="workout_superset_move_down_cd">Descendre le superset S%1$d</string>
+    <string name="workout_exercise_added">%1$s ajouté</string>
+</resources>

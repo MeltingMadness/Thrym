@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="muscle_group_brust">Грудь</string>
+    <string name="muscle_group_ruecken">Спина</string>
+    <string name="muscle_group_beine">Ноги</string>
+    <string name="muscle_group_schultern">Плечи</string>
+    <string name="muscle_group_bizeps">Бицепс</string>
+    <string name="muscle_group_trizeps">Трицепс</string>
+    <string name="muscle_group_gesaess">Ягодицы</string>
+    <string name="muscle_group_core">Кор</string>
+    <string name="muscle_group_unterarme">Предплечья</string>
+    <string name="muscle_group_waden">Икры</string>
+    <string name="muscle_group_quadrizeps">Квадрицепсы</string>
+    <string name="muscle_group_beinbizeps">Бицепс бедра</string>
+    <string name="exercise_category_langhantel">Штанга</string>
+    <string name="exercise_category_kurzhantel">Гантели</string>
+    <string name="exercise_category_maschine">Тренажёр</string>
+    <string name="exercise_category_kabel">Блок</string>
+    <string name="exercise_category_eigengewicht">Собственный вес</string>
+    <string name="record_type_max_weight">Макс. вес</string>
+    <string name="record_type_max_reps">Макс. повторений</string>
+    <string name="record_type_max_volume">Макс. объём</string>
+    <string name="record_type_max_e1rm">Лучший e1RM</string>
+</resources>

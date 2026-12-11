@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_last_external_export">最後に成功した外部への書き出し：%1$s</string>
+    <string name="settings_backup_no_external_export">外部への書き出しはまだ成功していません。</string>
+    <string name="settings_backup_reminder_title">外部バックアップを通知</string>
+    <string name="settings_backup_reminder_subtitle">書き出しが 7 日間成功していないと、設定に案内を表示します。</string>
+    <string name="settings_backup_reminder_due_title">外部バックアップをおすすめします</string>
+    <string name="settings_backup_reminder_due_message">最後の書き出しから 7 日以上経ちました。内部安全バックアップはこの端末でしか役に立ちません。外部に書き出しておけば、端末を失くしたときも安心です。</string>
+    <string name="settings_backup_recovery_note">内部安全バックアップ：この端末での誤操作から守ります。</string>
+    <string name="settings_unknown_error">操作に失敗しました：不明なエラー</string>
+    <string name="settings_error_backup_too_new">このバックアップは新しいバージョンのアプリのものです（スキーマ %1$d、このアプリは %2$d に対応）。読み込むにはアプリを更新してください。</string>
+    <string name="settings_error_backup_data_changed">読み込みの準備中にトレーニングデータが変更されました。何も削除されていません。もう一度お試しください。</string>
+    <string name="settings_incident_subject">%1$s 不具合レポート %2$s</string>
+</resources>

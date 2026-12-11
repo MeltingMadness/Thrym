@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_last_external_export">Последний успешный внешний экспорт: %1$s</string>
+    <string name="settings_backup_no_external_export">Успешного внешнего экспорта ещё не было.</string>
+    <string name="settings_backup_reminder_title">Напоминать о внешних копиях</string>
+    <string name="settings_backup_reminder_subtitle">Показывает подсказку в настройках после семи дней без успешного экспорта.</string>
+    <string name="settings_backup_reminder_due_title">Рекомендуется внешняя копия</string>
+    <string name="settings_backup_reminder_due_message">С последнего успешного экспорта прошло не меньше семи дней. Внутренняя страховочная копия помогает только на этом устройстве; внешний экспорт защищает и при потере устройства.</string>
+    <string name="settings_backup_recovery_note">Внутренняя страховочная копия: защищает от случайных изменений на этом устройстве.</string>
+    <string name="settings_unknown_error">Действие не выполнено: неизвестная ошибка</string>
+    <string name="settings_error_backup_too_new">Эта копия из более новой версии приложения (схема %1$d, это приложение поддерживает %2$d). Обнови приложение, чтобы её импортировать.</string>
+    <string name="settings_error_backup_data_changed">Данные тренировок изменились во время подготовки импорта. Ничего не удалено. Попробуй ещё раз.</string>
+    <string name="settings_incident_subject">%1$s: отчёт %2$s</string>
+</resources>

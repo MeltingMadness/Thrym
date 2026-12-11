@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="load_distribution_title">負荷配分</string>
+    <string name="load_distribution_hint">複数のレバーアームがあるマシン向け：重量を上・中・下の負荷に分けて入力します。</string>
+    <string name="load_position_top">上の負荷</string>
+    <string name="load_position_mid">中の負荷</string>
+    <string name="load_position_bottom">下の負荷</string>
+    <string name="load_distribution_total">合計 %1$s</string>
+    <string name="load_distribution_content_description">%1$s：上の負荷 %2$s、中の負荷 %3$s、下の負荷 %4$s</string>
+    <string name="load_distribution_field_cd">%1$s（%2$s）</string>
+</resources>

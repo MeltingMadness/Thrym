@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_finish_all_done">全部完成</string>
+    <string name="workout_finish_free_title">结束训练</string>
+    <string name="workout_previous_values_editable">数值来自上次训练 · 可编辑</string>
+    <string name="workout_picker_recent">最近练过</string>
+    <string name="workout_picker_all">所有动作</string>
+    <plurals name="workout_finish_planned_done">
+        <item quantity="other">全部 %1$d 个计划组均已记录。</item>
+    </plurals>
+</resources>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="dashboard_rolling_volume_title">Volume glissant</string>
+    <string name="dashboard_rolling_volume_plan_all">Tous les plans</string>
+    <string name="dashboard_rolling_volume_plan_meta">%1$s (méta-plan)</string>
+    <string name="dashboard_rolling_volume_plan_label">Filtre de plan</string>
+    <plurals name="dashboard_rolling_volume_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_all_time">Depuis le début</string>
+    <string name="dashboard_rolling_volume_mode_per_week">Ø par semaine</string>
+    <string name="dashboard_rolling_volume_mode_total">Total</string>
+    <string name="dashboard_rolling_volume_mode_change">Variation</string>
+    <string name="dashboard_rolling_volume_caption_per_week">Moyenne par semaine</string>
+    <string name="dashboard_rolling_volume_caption_total">Total sur la période</string>
+    <plurals name="dashboard_rolling_volume_caption_change" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Variation par rapport au jour précédent</item>
+        <item quantity="many">Variation par rapport aux %d jours précédents</item>
+        <item quantity="other">Variation par rapport aux %d jours précédents</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_caption_change_all_time">Variation</string>
+    <string name="dashboard_rolling_volume_period_since">depuis le %1$s</string>
+    <plurals name="dashboard_rolling_volume_vs_previous">
+        <item quantity="one">%1$s par rapport au jour précédent</item>
+        <item quantity="many">%1$s par rapport aux %2$d jours précédents</item>
+        <item quantity="other">%1$s par rapport aux %2$d jours précédents</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_previous_value">Avant : %1$s</string>
+    <string name="dashboard_rolling_volume_no_previous_period">Pas de comparaison : « Depuis le début » n\'a pas de période précédente.</string>
+    <string name="dashboard_rolling_volume_incomplete_history">Pas encore de comparaison : tes séances ne remontent pas jusqu\'à la période précédente.</string>
+    <string name="dashboard_rolling_volume_empty_previous">Pas de comparaison : aucun volume sur la période précédente.</string>
+    <string name="dashboard_rolling_volume_trend_up">En hausse</string>
+    <string name="dashboard_rolling_volume_trend_stable">Stable</string>
+    <string name="dashboard_rolling_volume_trend_down">En baisse</string>
+    <plurals name="dashboard_rolling_volume_work_sets">
+        <item quantity="one">%d série de travail</item>
+        <item quantity="many">%d séries de travail</item>
+        <item quantity="other">%d séries de travail</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_deload_current">Inclut des séances de décharge.</string>
+    <string name="dashboard_rolling_volume_deload_previous">La période précédente inclut des séances de décharge.</string>
+    <string name="dashboard_rolling_volume_deload_both">Les deux périodes incluent des séances de décharge.</string>
+    <string name="dashboard_rolling_volume_empty">Pas encore de séances dans cette sélection.</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">Charge × répétitions des séries de travail, sans échauffement ; les décharges comptent. Les exercices au poids du corps ne comptent que leur lest, c\'est pourquoi les séries de travail sont aussi indiquées. La moyenne par semaine divise par le nombre de semaines de la période, au plus depuis ta première séance. Jusqu\'à ±3 %, c\'est considéré comme stable.</string>
+    <string name="dashboard_rolling_volume_failed">Le volume glissant n\'a pas pu être calculé.</string>
+</resources>

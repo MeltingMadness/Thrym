@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_exercise_move_up_cd">Переместить %1$s вверх</string>
+    <string name="workout_exercise_move_down_cd">Переместить %1$s вниз</string>
+    <string name="workout_superset_move_up_cd">Переместить суперсет S%1$d вверх</string>
+    <string name="workout_superset_move_down_cd">Переместить суперсет S%1$d вниз</string>
+    <string name="workout_exercise_added">%1$s добавлено</string>
+</resources>

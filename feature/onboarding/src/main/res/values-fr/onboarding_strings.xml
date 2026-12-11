@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_next">Continuer</string>
+    <string name="onboarding_back">Dos</string>
+    <string name="onboarding_progress">Étape %1$d sur %2$d</string>
+    <string name="onboarding_welcome_title">Bienvenue dans %1$s</string>
+    <string name="onboarding_welcome_subtitle">Ton carnet de musculation.</string>
+    <string name="onboarding_welcome_private_title">Tes données restent sur ton appareil</string>
+    <string name="onboarding_welcome_private_body">Pas de compte, pas de cloud. Tout fonctionne hors ligne.</string>
+    <string name="onboarding_welcome_log_title">Enregistre tes séries en quelques secondes</string>
+    <string name="onboarding_welcome_log_body">Charge, répétitions et, si tu veux, RPE ou RIR.</string>
+    <string name="onboarding_welcome_progress_title">Suis tes progrès</string>
+    <string name="onboarding_welcome_progress_body">Records, statistiques et une suggestion pour ta prochaine charge.</string>
+    <string name="onboarding_units_title">Avec quelle unité t\'entraînes-tu ?</string>
+    <string name="onboarding_units_metric">Kilogrammes</string>
+    <string name="onboarding_units_imperial">Livres</string>
+    <string name="onboarding_units_hint">Tu peux changer cela à tout moment dans les réglages.</string>
+    <string name="onboarding_start_title">C\'est parti</string>
+    <string name="onboarding_start_body">Commence une séance libre ou crée d\'abord un plan.</string>
+    <string name="onboarding_start_button">C\'est parti</string>
+</resources>

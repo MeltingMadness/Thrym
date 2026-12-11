@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">Omitir</string>
+    <string name="onboarding_next">Continuar</string>
+    <string name="onboarding_back">Espalda</string>
+    <string name="onboarding_progress">Paso %1$d de %2$d</string>
+    <string name="onboarding_welcome_title">Te damos la bienvenida a %1$s</string>
+    <string name="onboarding_welcome_subtitle">Tu registro de entrenamiento de fuerza.</string>
+    <string name="onboarding_welcome_private_title">Tus datos se quedan en tu dispositivo</string>
+    <string name="onboarding_welcome_private_body">Sin cuenta, sin nube. Todo funciona sin conexión.</string>
+    <string name="onboarding_welcome_log_title">Registra series en segundos</string>
+    <string name="onboarding_welcome_log_body">Peso, repeticiones y, si quieres, RPE o RIR.</string>
+    <string name="onboarding_welcome_progress_title">Sigue tu progreso</string>
+    <string name="onboarding_welcome_progress_body">Récords, estadísticas y una sugerencia para tu próximo peso.</string>
+    <string name="onboarding_units_title">¿Con qué unidad entrenas?</string>
+    <string name="onboarding_units_metric">Kilogramos</string>
+    <string name="onboarding_units_imperial">Libras</string>
+    <string name="onboarding_units_hint">Puedes cambiarlo cuando quieras en los ajustes.</string>
+    <string name="onboarding_start_title">Todo listo</string>
+    <string name="onboarding_start_body">Empieza un entrenamiento libre o crea antes un plan.</string>
+    <string name="onboarding_start_button">¡Vamos!</string>
+</resources>

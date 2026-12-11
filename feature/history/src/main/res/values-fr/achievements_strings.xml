@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_mode_workouts">Séances</string>
+    <string name="history_mode_achievements">Succès</string>
+    <string name="achievements_error">Tes succès n\'ont pas pu être calculés.</string>
+    <string name="achievements_total_xp">%1$s XP au total</string>
+    <string name="achievements_journey_title">Le voyage du héros</string>
+    <string name="achievements_journey_intro">Thrym a caché le marteau de Thor à huit lieues sous terre. Chaque chapitre le remonte d\'une lieue.</string>
+    <string name="achievements_chapter_label">Chapitre %1$d</string>
+    <string name="achievements_chapter_done">Terminé</string>
+    <string name="achievements_chapter_tier">Palier %1$s sur %2$s</string>
+    <string name="achievements_chapter_from">Dès %1$s XP</string>
+    <string name="achievements_further_deeds">Autres exploits</string>
+    <string name="achievements_xp_title">Comment gagner des XP</string>
+    <string name="achievements_source_training">Séances</string>
+    <string name="achievements_source_record">Records</string>
+    <string name="achievements_source_mark">Caps</string>
+    <string name="achievements_source_increase">Hausses</string>
+    <string name="achievements_source_weekly_goal">Objectif hebdomadaire</string>
+    <string name="achievements_source_comeback">Retour</string>
+    <string name="achievements_rule_training">%1$d XP par séance, %2$d pour les suivantes le même jour</string>
+    <string name="achievements_rule_record">%1$d XP par record, au plus %2$d exercices par séance</string>
+    <string name="achievements_rule_mark">%1$d XP par nouveau cap</string>
+    <string name="achievements_rule_increase">%1$d XP par hausse acceptée, au plus %2$d par séance</string>
+    <string name="achievements_rule_weekly_goal">%1$d XP quand tu atteins ton objectif hebdomadaire</string>
+    <string name="achievements_rule_comeback">%1$d XP pour ta première séance après %2$d jours de pause</string>
+    <string name="achievements_xp_footer">Au plus %1$d XP par séance. Plus de séries ne rapporte rien, plus de progrès, si.</string>
+</resources>

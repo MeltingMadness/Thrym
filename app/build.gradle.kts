@@ -65,10 +65,12 @@ android {
     }
 
     androidResources {
-        // UI languages: English (values/, default) and German (values-de/). Drops the other
-        // translations of AndroidX/Material so the UI never mixes languages. Keep in sync with
-        // res/xml/locales_config.xml.
-        localeFilters += listOf("en", "de")
+        // UI languages: English (values/, default), German, French, Spanish, Portuguese (Brazil),
+        // Russian, Simplified Chinese and Japanese. Drops the other translations of
+        // AndroidX/Material so the UI never mixes languages. Keep in sync with
+        // res/xml/locales_config.xml. zh-rCN keeps the AndroidX texts for Simplified Chinese,
+        // whose app texts live in values-b+zh+Hans/.
+        localeFilters += listOf("en", "de", "fr", "es", "pt", "ru", "b+zh+Hans", "zh-rCN", "ja")
     }
 
     // Leave out the dependency metadata blob that AGP encrypts for Google Play: F-Droid rejects it

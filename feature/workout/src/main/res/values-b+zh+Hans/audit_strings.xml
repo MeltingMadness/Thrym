@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_audit_plan_target_with_weight">计划目标：%1$d × %2$d @ %3$s</string>
+    <string name="workout_audit_plan_target_no_weight">计划目标：%1$d × %2$d</string>
+    <string name="workout_audit_previous_session_title">上次训练（%1$s）</string>
+    <string name="workout_audit_coach_suggestion">教练建议：%1$s</string>
+    <string name="workout_audit_apply_coach_weight">应用</string>
+    <string name="workout_audit_warmup_set">⚡ 热身组 %1$d</string>
+    <string name="workout_audit_drop_set">⚡ 递减组 %1$d</string>
+    <string name="workout_audit_failure_set">⚡ 力竭组 %1$d</string>
+    <string name="workout_glass_weight">重量</string>
+    <string name="workout_glass_reps">次数</string>
+    <string name="workout_glass_weight_decrease">重量减少 %1$s %2$s</string>
+    <string name="workout_glass_weight_increase">重量增加 %1$s %2$s</string>
+    <string name="workout_glass_reps_decrease">减少次数</string>
+    <string name="workout_glass_reps_increase">增加次数</string>
+    <string name="workout_glass_intensity_label">用力程度 · %1$s</string>
+    <string name="workout_glass_exercise_position">%1$s · 第 %2$d 个动作，共 %3$d 个</string>
+    <string name="workout_glass_rail_done">已完成</string>
+    <string name="workout_glass_rail_current">当前</string>
+    <string name="workout_glass_pause">休息</string>
+    <string name="workout_glass_pause_open">打开休息计时器</string>
+    <string name="workout_glass_pause_close">返回训练</string>
+    <string name="workout_glass_pause_minus_cd">休息缩短 15 秒</string>
+    <string name="workout_glass_pause_plus_cd">休息延长 30 秒</string>
+    <string name="workout_glass_pause_next">今日安排</string>
+    <string name="workout_glass_pause_next_set">%1$s · 第 %2$d 组</string>
+    <string name="workout_glass_pause_of_total">/ %1$s</string>
+    <string name="workout_glass_pause_skip">跳过休息</string>
+    <string name="workout_glass_pause_skip_short">跳过</string>
+    <string name="workout_glass_pause_remaining_cd">休息还剩 %1$s %2$s</string>
+    <string name="workout_glass_done_headline">全部完成。</string>
+    <string name="workout_glass_exercises_label">动作</string>
+    <plurals name="workout_glass_exercise_unit">
+        <item quantity="other">个动作</item>
+    </plurals>
+    <string name="workout_glass_rail_upcoming">接下来</string>
+    <string name="workout_picker_selected_count">已选 %1$d 个</string>
+    <string name="workout_picker_clear_selection">清除选择</string>
+    <string name="workout_reps_short">次数</string>
+    <string name="workout_set_save_failed">无法保存组：%1$s</string>
+    <string name="workout_set_delete_failed">无法删除组：%1$s</string>
+    <string name="workout_set_restore_failed">无法恢复组：%1$s</string>
+    <string name="workout_set_update_failed">无法更新组：%1$s</string>
+    <string name="workout_finish_failed">无法结束训练：%1$s</string>
+    <string name="workout_intensity_invalid">%1$s 数值无效</string>
+    <string name="workout_reps_invalid">次数必须大于 0</string>
+    <string name="workout_weight_invalid">重量必须是 0 或以上的有效数字</string>
+    <string name="workout_picker_load_failed">无法加载动作：%1$s</string>
+    <string name="workout_picker_unknown_error">未知错误</string>
+    <string name="workout_picker_create_failed">无法创建动作</string>
+    <string name="workout_set_badge_warmup">热%1$d</string>
+    <string name="workout_set_badge_drop_set">递%1$d</string>
+    <string name="workout_set_badge_failure">竭%1$d</string>
+    <string name="workout_set_badge_backoff">退%1$d</string>
+    <plurals name="workout_glass_pause_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <plurals name="workout_glass_pause_seconds">
+        <item quantity="other">%1$d 秒</item>
+    </plurals>
+    <plurals name="workout_picker_add_selected">
+        <item quantity="other">添加 %1$d 个动作</item>
+    </plurals>
+</resources>

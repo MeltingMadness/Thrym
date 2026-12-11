@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_error_unknown">непредвиденная ошибка</string>
+    <string name="error_exercise_not_saved">Редактировать можно только сохранённые упражнения</string>
+    <string name="error_exercise_not_found">Упражнение не найдено</string>
+    <string name="error_exercise_not_custom_edit">Редактировать можно только свои упражнения</string>
+    <string name="error_exercise_not_custom_delete">Удалять можно только свои упражнения</string>
+    <string name="error_exercise_duplicate_name">Упражнение с таким названием уже существует</string>
+    <string name="error_exercise_name_length">Название должно содержать от %1$d до %2$d символов</string>
+    <string name="error_exercise_notes_too_long">Заметка может содержать не более %1$d символов</string>
+    <string name="error_exercise_too_many_secondary">Допускается не более трёх второстепенных групп мышц</string>
+    <string name="error_exercise_primary_also_secondary">Основная группа мышц не может быть одновременно второстепенной</string>
+    <string name="error_intensity_rpe_range">RPE должен быть от %1$d до %2$d</string>
+    <string name="error_intensity_rir_range">RIR должен быть от %1$d до %2$d</string>
+    <string name="error_plan_apply_session_not_found">Тренировка не найдена</string>
+    <string name="error_plan_apply_session_not_finished">Сначала заверши тренировку</string>
+    <string name="error_plan_apply_no_plan">У этой тренировки нет плана</string>
+    <string name="error_plan_apply_plan_exercise_missing">План был изменён. Проверь его в редакторе.</string>
+    <string name="error_plan_apply_plan_changed">План изменился после тренировки. Проверь его в редакторе.</string>
+</resources>

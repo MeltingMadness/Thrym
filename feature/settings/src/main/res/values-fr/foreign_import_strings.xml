@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="foreign_import_entry">Importer depuis une autre app</string>
+    <string name="foreign_import_entry_subtitle">Liftin, Alpha Progression ou Boostcamp. Ajoute les séances ou les plans à tes données sans rien remplacer.</string>
+    <string name="foreign_import_error_empty">Le fichier est vide.</string>
+    <string name="foreign_import_error_too_large">Le fichier est trop volumineux (plus de 32 Mo).</string>
+    <string name="foreign_import_error_thrym_backup">C\'est une sauvegarde Thrym. Utilise « Importer une sauvegarde » pour cela.</string>
+    <string name="foreign_import_error_unsupported">Ce format de fichier n\'a pas été reconnu. Exports pris en charge : %1$s.</string>
+    <string name="foreign_import_error_no_workouts">Le format a été reconnu, mais aucune séance n\'a pu être lue.</string>
+    <string name="foreign_import_error_no_plans">L\'export de plans a été reconnu, mais aucun plan avec des exercices n\'a pu être lu.</string>
+    <string name="foreign_import_error_failed">L\'import a échoué. Rien n\'a été modifié.</string>
+    <string name="foreign_import_error_data_changed">Tes données d\'entraînement ont changé depuis la vérification. La vérification affiche maintenant l\'état actuel, en gardant tes choix là où c\'est possible. Vérifie-la et importe à nouveau.</string>
+    <string name="foreign_import_title">Importer depuis %1$s</string>
+    <string name="foreign_import_section_summary">Aperçu</string>
+    <string name="foreign_import_label_range">Période</string>
+    <string name="foreign_import_label_workouts">Séances</string>
+    <string name="foreign_import_label_sets">Séries</string>
+    <string name="foreign_import_label_new_exercises">Nouveaux exercices personnalisés</string>
+    <plurals name="foreign_import_duplicates">
+        <item quantity="one">%1$d séance est déjà dans Thrym et sera ignorée.</item>
+        <item quantity="many">%1$d séances sont déjà dans Thrym et seront ignorées.</item>
+        <item quantity="other">%1$d séances sont déjà dans Thrym et seront ignorées.</item>
+    </plurals>
+    <string name="foreign_import_recovery_note">Tes données existantes restent. Avant d\'enregistrer, Thrym crée un point de restauration.</string>
+    <string name="foreign_import_nothing_new">Rien de nouveau à importer.</string>
+    <string name="foreign_import_section_skipped">Non importé</string>
+    <plurals name="foreign_import_skip_not_completed">
+        <item quantity="one">%1$d série non effectuée (0 rép.)</item>
+        <item quantity="many">%1$d séries non effectuées (0 rép.)</item>
+        <item quantity="other">%1$d séries non effectuées (0 rép.)</item>
+    </plurals>
+    <plurals name="foreign_import_skip_timed">
+        <item quantity="one">%1$d série avec une durée ou une distance au lieu de répétitions</item>
+        <item quantity="many">%1$d séries avec une durée ou une distance au lieu de répétitions</item>
+        <item quantity="other">%1$d séries avec une durée ou une distance au lieu de répétitions</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_date">
+        <item quantity="one">%1$d ligne avec une date illisible</item>
+        <item quantity="many">%1$d lignes avec une date illisible</item>
+        <item quantity="other">%1$d lignes avec une date illisible</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_weight">
+        <item quantity="one">%1$d ligne avec une charge illisible</item>
+        <item quantity="many">%1$d lignes avec une charge illisible</item>
+        <item quantity="other">%1$d lignes avec une charge illisible</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_reps">
+        <item quantity="one">%1$d ligne avec des répétitions illisibles</item>
+        <item quantity="many">%1$d lignes avec des répétitions illisibles</item>
+        <item quantity="other">%1$d lignes avec des répétitions illisibles</item>
+    </plurals>
+    <plurals name="foreign_import_skip_implausible">
+        <item quantity="one">%1$d ligne avec une valeur invraisemblable</item>
+        <item quantity="many">%1$d lignes avec des valeurs invraisemblables</item>
+        <item quantity="other">%1$d lignes avec des valeurs invraisemblables</item>
+    </plurals>
+    <plurals name="foreign_import_skip_missing_exercise">
+        <item quantity="one">%1$d ligne sans nom d\'exercice</item>
+        <item quantity="many">%1$d lignes sans nom d\'exercice</item>
+        <item quantity="other">%1$d lignes sans nom d\'exercice</item>
+    </plurals>
+    <plurals name="foreign_import_skip_unreadable">
+        <item quantity="one">%1$d ligne illisible</item>
+        <item quantity="many">%1$d lignes illisibles</item>
+        <item quantity="other">%1$d lignes illisibles</item>
+    </plurals>
+    <plurals name="foreign_import_skip_empty_workout">
+        <item quantity="one">%1$d séance sans série importable</item>
+        <item quantity="many">%1$d séances sans série importable</item>
+        <item quantity="other">%1$d séances sans série importable</item>
+    </plurals>
+    <string name="foreign_import_section_exercises">Exercices</string>
+    <string name="foreign_import_exercises_hint">Touche un exercice pour changer où vont ses séries. Les suggestions incertaines sont signalées.</string>
+    <plurals name="foreign_import_row_sets">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <string name="foreign_import_row_target">→ %1$s</string>
+    <string name="foreign_import_badge_check">À vérifier</string>
+    <string name="foreign_import_badge_new">Nouveau</string>
+    <string name="foreign_import_badge_assisted">Assisté : enregistré avec 0 kg, l\'assistance est notée dans la note de la séance.</string>
+    <string name="foreign_import_action_change">Changer l\'association</string>
+    <string name="foreign_import_action_choose">Choisir un exercice</string>
+    <string name="foreign_import_action_new">Créer comme exercice personnalisé</string>
+    <string name="foreign_import_action_edit_new">Modifier le nouvel exercice</string>
+    <string name="foreign_import_action_keep">La suggestion convient</string>
+    <string name="foreign_import_confirm">Importer</string>
+    <string name="foreign_import_name_empty">Saisis un nom.</string>
+    <string name="foreign_import_name_taken">Un exercice portant ce nom existe déjà, peut-être archivé ou intégré. Choisis un autre nom, ou sélectionne l\'exercice avec « Choisir un exercice ».</string>
+    <string name="foreign_import_done">Import terminé. Séances : %1$d, séries : %2$d, nouveaux exercices : %3$d.</string>
+    <string name="foreign_import_note_source">Importé depuis %1$s</string>
+    <string name="foreign_import_note_assistance">Assistance</string>
+    <string name="foreign_import_assisted_suffix">assisté</string>
+    <string name="foreign_import_plans_section">Plans</string>
+    <string name="foreign_import_plans_hint">Le plan le plus récent est sélectionné. Sélectionne d\'autres plans pour les importer aussi.</string>
+    <string name="foreign_import_plans_none_selected">Sélectionne au moins un plan.</string>
+    <string name="foreign_import_plans_exercises_hint">Touche un exercice pour changer l\'exercice Thrym utilisé par les plans. Les suggestions incertaines sont signalées.</string>
+    <string name="foreign_import_plans_notes_section">Remarques</string>
+    <plurals name="foreign_import_plan_row_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_exercises">
+        <item quantity="one">%1$d exercice</item>
+        <item quantity="many">%1$d exercices</item>
+        <item quantity="other">%1$d exercices</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_weeks">
+        <item quantity="one">%1$d semaine</item>
+        <item quantity="many">%1$d semaines</item>
+        <item quantity="other">%1$d semaines</item>
+    </plurals>
+    <string name="foreign_import_plan_row_start">Début %1$s</string>
+    <string name="foreign_import_label_day_plans">Plans de séance</string>
+    <string name="foreign_import_label_meta_plans">Méta-plans</string>
+    <string name="foreign_import_label_plan_exercises">Exercices des plans</string>
+    <string name="foreign_import_plans_mapping_note">Chaque jour d\'un plan devient son propre plan de séance ; un plan de plusieurs jours reçoit en plus un méta-plan qui les fait alterner. La durée et la date de début ne sont pas importées.</string>
+    <plurals name="foreign_import_plan_note_zero_sets">
+        <item quantity="one">%1$d exercice avec 0 série ignoré</item>
+        <item quantity="many">%1$d exercices avec 0 série ignorés</item>
+        <item quantity="other">%1$d exercices avec 0 série ignorés</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_drop_sets">
+        <item quantity="one">Dropsets non importés pour %1$d exercice</item>
+        <item quantity="many">Dropsets non importés pour %1$d exercices</item>
+        <item quantity="other">Dropsets non importés pour %1$d exercices</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_time_goals">
+        <item quantity="one">Objectif de durée non importé pour %1$d exercice (10 rép. à la place)</item>
+        <item quantity="many">Objectif de durée non importé pour %1$d exercices (10 rép. à la place)</item>
+        <item quantity="other">Objectif de durée non importé pour %1$d exercices (10 rép. à la place)</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_missing_goal">
+        <item quantity="one">%1$d exercice sans objectif de répétitions (10 rép.)</item>
+        <item quantity="many">%1$d exercices sans objectif de répétitions (10 rép.)</item>
+        <item quantity="other">%1$d exercices sans objectif de répétitions (10 rép.)</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_days">
+        <item quantity="one">%1$d jour sans exercice ignoré</item>
+        <item quantity="many">%1$d jours sans exercice ignorés</item>
+        <item quantity="other">%1$d jours sans exercice ignorés</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_plans">
+        <item quantity="one">%1$d plan sans exercice ignoré</item>
+        <item quantity="many">%1$d plans sans exercice ignorés</item>
+        <item quantity="other">%1$d plans sans exercice ignorés</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_day_plans">
+        <item quantity="one">%1$d plan de séance</item>
+        <item quantity="many">%1$d plans de séance</item>
+        <item quantity="other">%1$d plans de séance</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_meta_plans">
+        <item quantity="one">%1$d méta-plan</item>
+        <item quantity="many">%1$d méta-plans</item>
+        <item quantity="other">%1$d méta-plans</item>
+    </plurals>
+    <string name="foreign_import_plans_done">Import terminé : %1$s et %2$s créés.</string>
+    <string name="foreign_import_plans_day_label">Jour</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="load_distribution_title">Distribución de carga</string>
+    <string name="load_distribution_hint">Para máquinas con varios brazos de palanca: introduce el peso por separado como carga superior, media e inferior.</string>
+    <string name="load_position_top">Carga superior</string>
+    <string name="load_position_mid">Carga media</string>
+    <string name="load_position_bottom">Carga inferior</string>
+    <string name="load_distribution_total">Total %1$s</string>
+    <string name="load_distribution_content_description">%1$s: carga superior %2$s, carga media %3$s, carga inferior %4$s</string>
+    <string name="load_distribution_field_cd">%1$s en %2$s</string>
+</resources>

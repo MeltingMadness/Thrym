@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="load_distribution_title">Распределение нагрузки</string>
+    <string name="load_distribution_hint">Для тренажёров с несколькими рычагами: вводи вес отдельно как верхнюю, среднюю и нижнюю нагрузку.</string>
+    <string name="load_position_top">Верхняя нагрузка</string>
+    <string name="load_position_mid">Средняя нагрузка</string>
+    <string name="load_position_bottom">Нижняя нагрузка</string>
+    <string name="load_distribution_total">Всего %1$s</string>
+    <string name="load_distribution_content_description">%1$s: верхняя нагрузка %2$s, средняя нагрузка %3$s, нижняя нагрузка %4$s</string>
+    <string name="load_distribution_field_cd">%1$s в %2$s</string>
+</resources>
