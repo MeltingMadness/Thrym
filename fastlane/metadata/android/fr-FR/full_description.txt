@@ -1,0 +1,39 @@
+Thrym est un carnet d’entraînement pour la musculation. Planifie tes séances, note tes séries en quelques secondes et regarde ta force progresser. Tout fonctionne hors ligne, directement sur ton téléphone.
+
+<b>Gratuit, open source, à toi</b>
+• Gratuit, et ça le restera pour toujours. Pas d’abonnement, pas d’achats intégrés.
+• Open source sous licence Apache 2.0. Le code est public sur GitHub.
+• Tes données n’appartiennent qu’à toi. Elles restent sur ton appareil : pas de compte, pas de serveur.
+• Pas de pistage, pas de pub, pas d’analyse. Thrym ne demande même pas l’accès à Internet.
+
+<b>Noter en quelques secondes</b>
+• Démarre une séance depuis un plan, un méta-plan en rotation ou en séance libre
+• Poids et répétitions sont repris de la dernière fois, tu n’as qu’à confirmer
+• Minuteur de repos sur l’écran de verrouillage, avec −15 s, +30 s et « Passer »
+• Supersets, séries d’échauffement, RPE ou RIR et calculateur de disques
+• Les nouveaux records sont détectés pendant la séance
+
+<b>S’entraîner avec un plan</b>
+• Plans avec objectifs par exercice ou par série et temps de repos par exercice
+• Les méta-plans alternent entre des jours comme Push, Pull, Jambes et proposent le suivant
+• Un schéma de progression par exercice : linéaire, double progression, total de répétitions ou RPE
+
+<b>Un coach qui s’explique</b>
+• Après chaque séance, le coach de progression propose de nouveaux objectifs et dit pourquoi
+• Ton plan ne change que si tu confirmes, sauf si tu laisses les hausses s’appliquer automatiquement
+• Un objectif manqué est répété ; plusieurs échecs mènent à un back-off
+
+<b>Voir tes progrès</b>
+• Objectif hebdomadaire, tendance d’entraînement et volume par groupe musculaire
+• Volume glissant des 30 derniers jours jusqu’au début
+• Par exercice : records, 1RM estimé et courbe de progression
+• Historique complet avec recherche et filtres ; corrige tes séries après coup
+• Check-in quotidien facultatif avec niveau de forme et conseils de décharge
+
+<b>À ton goût</b>
+• kg ou lb, clair ou sombre, deux styles visuels et sept palettes de couleurs
+• Plus de 80 exercices intégrés, plus les tiens
+• Importe tes séances depuis Liftin, Alpha Progression et Boostcamp
+• Exporte et importe des sauvegardes sous forme de fichier quand tu veux
+
+Thrym est disponible en anglais, allemand, français, espagnol, portugais, russe, chinois et japonais.

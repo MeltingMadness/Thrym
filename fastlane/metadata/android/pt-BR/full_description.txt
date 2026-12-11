@@ -1,0 +1,39 @@
+O Thrym é um diário de treino de força para quem levanta peso. Planeje seus treinos, registre suas séries em segundos e veja sua força crescer. Tudo funciona offline, direto no seu celular.
+
+<b>Grátis, open source, seu</b>
+• Grátis, e vai continuar grátis para sempre. Sem assinatura, sem compras no app.
+• Open source sob a Licença Apache 2.0. O código é público no GitHub.
+• Seus dados pertencem só a você. Eles ficam no seu aparelho: sem conta, sem servidor.
+• Sem rastreamento, sem anúncios, sem análises. O Thrym nem pede acesso à internet.
+
+<b>Registre em segundos</b>
+• Comece um treino a partir de um plano, de um metaplano em rodízio ou como treino livre
+• Peso e repetições vêm da última vez; você só confirma
+• Timer de descanso na tela de bloqueio, com −15 s, +30 s e “Pular”
+• Supersets, séries de aquecimento, RPE ou RIR e calculadora de anilhas
+• Novos recordes aparecem enquanto você treina
+
+<b>Treine com um plano</b>
+• Planos com metas por exercício ou por série e descanso por exercício
+• Metaplanos alternam entre dias como Push, Pull, Pernas e sugerem o próximo
+• Um esquema de progressão por exercício: linear, dupla progressão, total de repetições ou RPE
+
+<b>Um coach que se explica</b>
+• Depois de cada treino, o coach de progressão sugere novas metas e diz por quê
+• Seu plano só muda quando você confirma, a menos que os aumentos sejam aplicados automaticamente
+• Uma meta não alcançada é repetida; várias falhas levam a um back-off
+
+<b>Veja sua evolução</b>
+• Meta semanal, tendência de treino e volume por grupo muscular
+• Volume móvel dos últimos 30 dias até o total
+• Por exercício: recordes, 1RM estimado e gráfico de evolução
+• Histórico completo com busca e filtros; corrija séries depois
+• Check-in diário opcional com prontidão e dicas de deload
+
+<b>Do seu jeito</b>
+• kg ou lb, claro ou escuro, dois estilos visuais e sete esquemas de cores
+• Mais de 80 exercícios prontos, além dos seus
+• Importe treinos do Liftin, Alpha Progression e Boostcamp
+• Exporte e importe backups como arquivo quando quiser
+
+O Thrym está disponível em inglês, alemão, francês, espanhol, português, russo, chinês e japonês.

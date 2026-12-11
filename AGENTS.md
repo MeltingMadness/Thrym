@@ -83,5 +83,6 @@ Die App gibt es auf Englisch (Standard und Fallback) und Deutsch. Jede Textände
 ## Dokumentation pflegen
 
 - `README.md` (mit `README.de.md`), `docs/architektur.md`, `docs/design-system.md` und `docs/features/*.md` beschreiben den **aktuellen** Stand. Wer Verhalten ändert, passt die betroffene Datei im selben PR an. Für Nutzer sichtbare Änderungen kommen in den Abschnitt „Unveröffentlicht“ von `CHANGELOG.md`.
+- Store-Texte (`fastlane/metadata/android/`, `fastlane/metadata/ios/`), Bildtexte (`tools/store-screenshots/captions.json`) und die Website (`site/i18n/`) gibt es in allen acht App-Sprachen. Eine Änderung kommt im selben PR in alle acht; Englisch und Deutsch sorgfältig, der Rest nach dem Glossar. Ändert sich, was die App mit Daten tut, werden im selben PR die Datenschutzerklärung in `site/i18n/` und die Angaben in [`docs/store/README.md`](docs/store/README.md) nachgezogen.
 - Pläne für laufende Arbeit dürfen in `docs/plans/` liegen. Nach dem Merge wird das Ergebnis in die Doku übernommen und der Plan gelöscht.
 - `docs/validation/`, `docs/design/` und `docs/research/` sind datierte Protokolle aus der IronLog-Zeit. Sie bleiben, wie sie sind, und werden nicht nachträglich umbenannt.

@@ -1,38 +1,39 @@
-Thrym ist ein Trainingstagebuch für Krafttraining, das komplett offline funktioniert. Plane dein Training, protokolliere deine Sätze schnell im Studio und verfolge deine Fortschritte. Deine Daten bleiben auf deinem Gerät: kein Konto, keine Werbung, kein Tracking, und die App fordert keinen Internetzugriff an.
+Thrym ist ein Trainingstagebuch fürs Krafttraining. Plane dein Training, logge deine Sätze in Sekunden und sieh, wie du stärker wirst. Alles funktioniert offline, direkt auf deinem Handy.
 
-<b>Training</b>
-• Training aus einem Plan, aus einem Meta-Plan oder frei starten
-• Gewicht und Wiederholungen sind vorbelegt, du bestätigst sie nur oder passt sie an
-• Optionale Angaben je Satz: RPE oder RIR, Satztyp (Aufwärmen, Drop, Versagen), Satzintention und Scheibenrechner
-• Pausen-Timer, Supersätze und mehrere Übungen auf einmal hinzufügen
-• Neue Rekorde werden schon während des Trainings erkannt
-• Vorzeitig beenden mit offenen Sätzen und Zusammenfassung der tatsächlich absolvierten Sätze
+<b>Kostenlos, Open Source, deins</b>
+• Kostenlos, und das bleibt für immer so. Kein Abo, keine In-App-Käufe.
+• Open Source unter der Apache License 2.0. Der Code ist öffentlich auf GitHub.
+• Deine Daten gehören nur dir. Sie bleiben auf deinem Gerät: kein Konto, kein Server.
+• Kein Tracking, keine Werbung, keine Analyse. Thrym fordert nicht einmal Internetzugriff an.
 
-<b>Pläne und Meta-Pläne</b>
-• Pläne mit Zielwerten für Sätze, Wiederholungen und Gewicht oder mit eigenen Vorgaben für jeden Satz
-• Meta-Pläne wechseln reihum zwischen mehreren Plänen (zum Beispiel Push, Pull, Beine) und schlagen den nächsten vor; ein Vorschlag lässt sich überspringen
-• Progressionsschema je Planübung: linear, doppelte Progression, Gesamtwiederholungen oder RPE/RIR
+<b>In Sekunden geloggt</b>
+• Training aus einem Plan, einem Meta-Plan im Wechsel oder frei starten
+• Gewicht und Wiederholungen sind vom letzten Mal vorbelegt, du bestätigst nur
+• Pausentimer auf dem Sperrbildschirm, mit −15 s, +30 s und Überspringen
+• Supersätze, Aufwärmsätze, RPE oder RIR und Scheibenrechner
+• Neue Rekorde erkennt Thrym schon während des Trainings
 
-<b>Progressions-Coach</b>
-• Nach dem Training schlägt der Coach neue Zielwerte vor und nennt jeweils den Grund
-• Dein Plan ändert sich erst, wenn du bestätigst: jeden Vorschlag übernehmen, bearbeiten oder verwerfen
-• Ein verfehltes Ziel wird wiederholt, mehrere Fehlversuche in Folge führen zu einem Backoff-Vorschlag
+<b>Mit Plan trainieren</b>
+• Pläne mit Zielen je Übung oder je Satz und eigener Pause je Übung
+• Meta-Pläne wechseln reihum zwischen Tagen wie Push, Pull, Beine und schlagen den nächsten vor
+• Progressionsschema je Übung: linear, doppelte Progression, Gesamtwiederholungen oder RPE
 
-<b>Erholung und Volumen</b>
-• Optionaler täglicher Check-in zu Schlaf, Energie, Stress und Muskelkater
-• Trainingsbereitschaft und Deload-Hinweise auf Basis deiner letzten Trainings
-• Deload-Modus mit halber Satzzahl oder 15 % weniger Gewicht
-• Wochenvolumen je Muskelgruppe mit MEV/MAV-Bereichen und Verlauf über 8 Wochen
+<b>Ein Coach, der sich erklärt</b>
+• Nach jedem Training schlägt der Progressions-Coach neue Ziele vor und sagt dir, warum
+• Dein Plan ändert sich erst, wenn du bestätigst, außer du lässt Steigerungen automatisch übernehmen
+• Ein verfehltes Ziel wird wiederholt, mehrere Fehlversuche führen zu einem Backoff
 
-<b>Verlauf und Statistik</b>
-• Alle Trainings mit Suche und Filtern nach Zeitraum und Plan
-• Einzelne Sätze nachträglich korrigieren oder löschen und eine Trainingsnotiz ergänzen
-• Übungsbibliothek mit Suche, Muskelfilter, eigenen Übungen und Archiv
-• Je Übung: Rekorde, geschätztes 1RM (e1RM) und Verlaufsdiagramm
+<b>Fortschritt sehen</b>
+• Wochenziel, Trainingstrend und Volumen je Muskelgruppe
+• Rollierendes Volumen von den letzten 30 Tagen bis seit Beginn
+• Je Übung: Rekorde, geschätztes 1RM und Verlaufsdiagramm
+• Kompletter Verlauf mit Suche und Filtern; Sätze lassen sich nachträglich korrigieren
+• Optionaler täglicher Check-in mit Trainingsbereitschaft und Deload-Hinweisen
 
-<b>Einstellungen und Daten</b>
-• kg oder lb, Wochenstart, zwei Darstellungen, sieben Farbschemata, helles, dunkles oder System-Design und dynamische Farben
-• Scheiben und Stangengewicht für den Scheibenrechner, Pausen-Timer und Trainings-Erinnerungen
-• Backups als lokale Datei exportieren und importieren, mit optionaler Backup-Erinnerung; vor jedem Import legt die App ein internes Sicherheitsbackup an
+<b>So, wie du es magst</b>
+• kg oder lb, hell oder dunkel, zwei Darstellungen und sieben Farbschemata
+• Über 80 eingebaute Übungen und dazu deine eigenen
+• Trainings aus Liftin, Alpha Progression und Boostcamp importieren
+• Backups jederzeit als Datei exportieren und importieren
 
-Thrym gibt es auf Deutsch und Englisch. Eine native iOS-Version entsteht aus demselben Quellcode. Der Quellcode steht unter der Apache License 2.0.
+Thrym gibt es auf Deutsch, Englisch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch und Japanisch.

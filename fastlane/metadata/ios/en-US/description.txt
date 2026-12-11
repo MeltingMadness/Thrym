@@ -1,0 +1,39 @@
+Thrym is a strength training log for people who lift. Plan your training, log your sets in seconds and watch your strength grow. Everything works offline, right on your phone.
+
+Free, open source, yours
+• Free, and it will stay free forever. No subscription, no in-app purchases.
+• Open source under the Apache License 2.0. The code is public on GitHub.
+• Your data belongs to you. It stays on your device: no account, no server.
+• No tracking, no ads, no analytics. Thrym works without an internet connection.
+
+Log in seconds
+• Start a workout from a plan, a rotating meta-plan or as a free session
+• Weight and reps are prefilled from last time, so you just confirm
+• Rest timer on your lock screen and in the Dynamic Island
+• Supersets, warm-up sets, RPE or RIR and a plate calculator
+• New personal records show up while you lift
+
+Train with a plan
+• Plans with targets per exercise or per set and a rest time per exercise
+• Meta-plans rotate through days such as Push, Pull, Legs and suggest the next one
+• A progression scheme per exercise: linear, double progression, total reps or RPE
+
+A coach that explains itself
+• After each workout the progression coach suggests new targets and tells you why
+• Your plan only changes when you confirm, unless you let increases apply automatically
+• A missed target is repeated; repeated misses lead to a back-off
+
+See your progress
+• Weekly goal, training trend and volume per muscle group
+• Rolling volume from the last 30 days up to all time
+• Per exercise: personal records, estimated one-rep max and a progress chart
+• Full history with search and filters; correct sets afterwards
+• Optional daily check-in with readiness and deload hints
+
+Make it yours
+• kg or lb, light or dark, two visual styles and seven color schemes
+• More than 80 built-in exercises, plus your own
+• Import workouts from Liftin, Alpha Progression and Boostcamp
+• Export and import backups as a file whenever you like
+
+Thrym is available in English, German, French, Spanish, Portuguese, Russian, Chinese and Japanese.

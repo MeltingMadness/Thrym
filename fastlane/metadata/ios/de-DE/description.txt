@@ -1,0 +1,39 @@
+Thrym ist ein Trainingstagebuch fürs Krafttraining. Plane dein Training, logge deine Sätze in Sekunden und sieh, wie du stärker wirst. Alles funktioniert offline, direkt auf deinem Handy.
+
+Kostenlos, Open Source, deins
+• Kostenlos, und das bleibt für immer so. Kein Abo, keine In-App-Käufe.
+• Open Source unter der Apache License 2.0. Der Code ist öffentlich auf GitHub.
+• Deine Daten gehören nur dir. Sie bleiben auf deinem Gerät: kein Konto, kein Server.
+• Kein Tracking, keine Werbung, keine Analyse. Thrym funktioniert ohne Internetverbindung.
+
+In Sekunden geloggt
+• Training aus einem Plan, einem Meta-Plan im Wechsel oder frei starten
+• Gewicht und Wiederholungen sind vom letzten Mal vorbelegt, du bestätigst nur
+• Pausentimer auf dem Sperrbildschirm und in der Dynamic Island
+• Supersätze, Aufwärmsätze, RPE oder RIR und Scheibenrechner
+• Neue Rekorde erkennt Thrym schon während des Trainings
+
+Mit Plan trainieren
+• Pläne mit Zielen je Übung oder je Satz und eigener Pause je Übung
+• Meta-Pläne wechseln reihum zwischen Tagen wie Push, Pull, Beine und schlagen den nächsten vor
+• Progressionsschema je Übung: linear, doppelte Progression, Gesamtwiederholungen oder RPE
+
+Ein Coach, der sich erklärt
+• Nach jedem Training schlägt der Progressions-Coach neue Ziele vor und sagt dir, warum
+• Dein Plan ändert sich erst, wenn du bestätigst, außer du lässt Steigerungen automatisch übernehmen
+• Ein verfehltes Ziel wird wiederholt, mehrere Fehlversuche führen zu einem Backoff
+
+Fortschritt sehen
+• Wochenziel, Trainingstrend und Volumen je Muskelgruppe
+• Rollierendes Volumen von den letzten 30 Tagen bis seit Beginn
+• Je Übung: Rekorde, geschätztes 1RM und Verlaufsdiagramm
+• Kompletter Verlauf mit Suche und Filtern; Sätze lassen sich nachträglich korrigieren
+• Optionaler täglicher Check-in mit Trainingsbereitschaft und Deload-Hinweisen
+
+So, wie du es magst
+• kg oder lb, hell oder dunkel, zwei Darstellungen und sieben Farbschemata
+• Über 80 eingebaute Übungen und dazu deine eigenen
+• Trainings aus Liftin, Alpha Progression und Boostcamp importieren
+• Backups jederzeit als Datei exportieren und importieren
+
+Thrym gibt es auf Deutsch, Englisch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch und Japanisch.

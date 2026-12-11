@@ -1,0 +1,148 @@
+{
+  "label": "Português",
+  "nav": {
+    "privacy": "Privacidade",
+    "support": "Ajuda",
+    "source": "Código-fonte"
+  },
+  "home": {
+    "title": "Thrym – diário de treino de força",
+    "description": "Diário de treino de força grátis e open source para Android e iOS. Offline, sem conta, sem anúncios, sem rastreamento.",
+    "tagline": "Seu diário de treino de força. Grátis, open source e offline.",
+    "lead": "Planeje seus treinos, registre suas séries em segundos e veja sua força crescer. O Thrym funciona inteiramente no seu celular, no Android e no iOS.",
+    "pillars": [
+      [
+        "Grátis para sempre",
+        "Sem anúncios, sem assinatura, sem compras no app. O Thrym é grátis e vai continuar assim."
+      ],
+      [
+        "Open source",
+        "O código é público no GitHub sob a Licença Apache 2.0. Qualquer pessoa pode verificar o que o app faz."
+      ],
+      [
+        "Seus dados são seus",
+        "Tudo fica no seu aparelho. Não há conta nem servidor."
+      ],
+      [
+        "Sem rastreamento",
+        "Sem análises, sem anúncios, sem rastreadores de terceiros. O Thrym funciona sem conexão com a internet."
+      ]
+    ],
+    "features_title": "O que o Thrym faz",
+    "features": [
+      "Registre séries em segundos: peso e repetições vêm da última vez",
+      "Planos e metaplanos em rodízio, como Push, Pull, Pernas",
+      "Um coach de progressão que sugere novas metas e explica por quê",
+      "Timer de descanso na tela de bloqueio",
+      "Recordes, 1RM estimado, volume por grupo muscular e tendências",
+      "Importação do Liftin, Alpha Progression e Boostcamp, backups como arquivo"
+    ],
+    "get_title": "Baixe o Thrym",
+    "get_text": "O Thrym está em beta no Android e no iOS. Os links para as lojas aparecerão aqui no lançamento.",
+    "requirements": "Android 8.0 ou mais recente · iPhone com iOS 17 ou mais recente",
+    "languages": "Disponível em inglês, alemão, francês, espanhol, português, russo, chinês e japonês."
+  },
+  "privacy": {
+    "title": "Política de privacidade",
+    "updated": "Última atualização: 11 de dezembro de 2026",
+    "summary": "Resumindo: o Thrym não coleta nenhum dado. Tudo o que você digita fica no seu aparelho.",
+    "sections": [
+      [
+        "Dados no app",
+        [
+          "O Thrym guarda seus treinos, planos, exercícios, check-ins e configurações apenas no seu aparelho, no armazenamento privado do app. Esses dados não são enviados para nós nem para ninguém.",
+          "Não há conta, servidor, análises, publicidade nem rastreamento. O Thrym não contém código de terceiros que colete dados."
+        ]
+      ],
+      [
+        "Acesso à internet",
+        [
+          "O app para Android não tem permissão para acessar a internet. O app para iOS não se conecta à internet. Links, como o do código-fonte, abrem no seu navegador."
+        ]
+      ],
+      [
+        "Backups e importações",
+        [
+          "Você pode exportar um backup como arquivo e importar backups ou exportações de outros apps. Você decide para onde esses arquivos vão. Se salvar um arquivo em um serviço de nuvem ou compartilhá-lo, vale a política de privacidade desse serviço.",
+          "No iOS, os dados do app fazem parte do backup normal do seu aparelho (iCloud ou computador), se estiver ativado, como os de qualquer outro app. No Android, o backup do sistema fica desativado para o Thrym."
+        ]
+      ],
+      [
+        "Relatórios de erro",
+        [
+          "Se você pedir, o Thrym cria um relatório de erro com a versão do app, a tela atual, os detalhes do erro, o modelo do aparelho e a versão do sistema. Ele só sai do seu aparelho se você mesmo o compartilhar."
+        ]
+      ],
+      [
+        "Notificações",
+        [
+          "Lembretes e o timer de descanso são notificações locais criadas pelo seu próprio aparelho. Nenhum serviço de push está envolvido."
+        ]
+      ],
+      [
+        "Lojas de apps",
+        [
+          "Apple, Google e F-Droid operam suas lojas segundo suas próprias políticas de privacidade. Se você permitiu que seu aparelho compartilhe diagnósticos com desenvolvedores, a Apple ou o Google podem nos fornecer estatísticas de falhas anônimas e agregadas. Elas não identificam você."
+        ]
+      ],
+      [
+        "Excluir seus dados",
+        [
+          "Você pode redefinir seus dados nas configurações do app ou desinstalá-lo. Como não temos dados sobre você, não há nada a solicitar ou excluir do nosso lado."
+        ]
+      ],
+      [
+        "Este site",
+        [
+          "Este site está hospedado no GitHub Pages. O GitHub processa dados técnicos como seu endereço IP para entregar as páginas; veja a GitHub Privacy Statement. O site em si não usa cookies, análises nem recursos externos."
+        ]
+      ],
+      [
+        "Alterações",
+        [
+          "Se esta política mudar, a nova versão aparecerá nesta página com uma nova data."
+        ]
+      ]
+    ],
+    "contact_h": "Contato",
+    "contact_email": "Dúvidas sobre privacidade: {email}",
+    "contact_github": "Para dúvidas sobre privacidade, abra uma issue no GitHub."
+  },
+  "support": {
+    "title": "Ajuda",
+    "lead": "Algo não funciona ou você tem uma ideia para o Thrym? Veja como conseguir ajuda.",
+    "report_h": "Relatar um problema ou sugerir uma ideia",
+    "report": "Descreva o que você fez, o que esperava e o que aconteceu. Uma captura de tela ajuda.",
+    "report_link": "Abrir uma issue no GitHub",
+    "email": "Você também pode escrever para {email}.",
+    "faq_h": "Perguntas frequentes",
+    "faq": [
+      [
+        "O Thrym é mesmo grátis?",
+        "Sim. Não há anúncios, assinatura nem compras no app, e vai continuar assim. O Thrym é open source."
+      ],
+      [
+        "Onde meus dados ficam guardados?",
+        "Apenas no seu aparelho. O Thrym não tem conta nem servidor."
+      ],
+      [
+        "Como passo para um celular novo?",
+        "Nas configurações, escolha “Exportar backup” e salve o arquivo em um lugar que você acesse pelo celular novo. Instale o Thrym nele e escolha “Importar backup”. Configurações como unidades e tema não fazem parte do backup."
+      ],
+      [
+        "Posso trazer meus treinos de outro app?",
+        "Sim, do Liftin, Alpha Progression e Boostcamp. Exporte seus dados lá e escolha “Importar de outro app” nas configurações do Thrym. O Thrym mostra uma prévia antes de salvar qualquer coisa."
+      ],
+      [
+        "Como apago todos os meus dados?",
+        "Redefina seus dados nas configurações ou desinstale o app."
+      ],
+      [
+        "Posso ajudar?",
+        "Sim. Relatórios de bugs, traduções e código são bem-vindos. Veja o guia de contribuição no GitHub."
+      ]
+    ],
+    "security": "Encontrou um problema de segurança? Relate em particular pelo “Report a vulnerability” na aba Security do GitHub."
+  },
+  "footer": "O Thrym é open source sob a Licença Apache 2.0. O nome Thrym e o logotipo não fazem parte da licença."
+}

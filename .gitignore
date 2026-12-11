@@ -56,3 +56,5 @@ __pycache__/
 # Competitor analysis: kept local and no longer tracked. Earlier commits still
 # contain it; untracking does not remove it from the published history.
 docs/validation/2026-09-13-competitor-audit/
+site/_build/
+tools/store-screenshots/preview/
