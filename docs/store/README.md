@@ -45,7 +45,7 @@ Einmalig von Hand: **Settings → Pages → Build and deployment → Source: „
 - Datenschutz: `https://meltingmadness.github.io/Thrym/privacy/` bzw. `…/Thrym/de/privacy/`
 - Support: `https://meltingmadness.github.io/Thrym/support/` bzw. `…/Thrym/de/support/`
 
-In `site/config.json` stehen die öffentliche Kontaktadresse (`email`, leer = nur GitHub-Issues) und die Store-Links (leer = nicht angezeigt). Beides nach dem Start eintragen.
+In `site/config.json` stehen die öffentliche Kontaktadresse (`email`, derzeit `support@m4zworks.de`; leer = nur GitHub-Issues) und die Store-Links (leer = nicht angezeigt). Beides nach dem Start eintragen.
 
 Die Datenschutzerklärung beschreibt, was die App **tatsächlich** tut. Bekommt Thrym je eine Netzwerkfunktion, ein Konto, Analyse oder ein SDK eines Dritten, müssen vor dem Merge die Website (alle Sprachen), die Datenschutzangaben in App Store Connect und das Datensicherheitsformular von Google Play angepasst werden.
 
@@ -99,7 +99,7 @@ Nur nötig, wenn Thrym auch bei Google Play erscheint.
 1. **Konto:** Play-Console-Konto (einmalig 25 US-$), Identitätsprüfung. Neue private Konten müssen vor der Produktion einen **geschlossenen Test mit mindestens 12 Testern über 14 Tage am Stück** fahren. Die Android-Beta-Tester dafür als Testgruppe einladen.
 2. **App anlegen:** Name „Thrym: Gym Workout Log“, Standardsprache Englisch (USA), App, kostenlos.
 3. **Signierung:** Play App Signing mit eigenem Upload-Schlüssel. Google signiert dann mit einem eigenen Schlüssel; Play-Installationen und APKs von F-Droid oder GitHub lassen sich nicht gegenseitig aktualisieren (siehe [`release-envelope.md`](../release-envelope.md)).
-4. **Store-Eintrag:** Texte und Bilder aus `fastlane/metadata/android/` (je Sprache eine Übersetzung anlegen). Kategorie „Gesundheit & Fitness“. Kontakt: E-Mail (Pflicht, öffentlich), Website, Datenschutz-URL.
+4. **Store-Eintrag:** Texte und Bilder aus `fastlane/metadata/android/` (je Sprache eine Übersetzung anlegen). Kategorie „Gesundheit & Fitness“. Kontakt: E-Mail `support@m4zworks.de` (Pflicht, öffentlich), Website, Datenschutz-URL.
 5. **App-Inhalte:** Datenschutzerklärung (URL); Werbung: nein; App-Zugriff: alles ohne Anmeldung; Einstufung (IARC-Fragebogen): Kategorie „Alle anderen App-Typen“, überall „Nein“; Zielgruppe: ab 18 (keine Kinder, sonst gilt die Familienrichtlinie); Gesundheits-Apps-Erklärung: Fitness-Tracking, keine medizinischen Funktionen, kein Health Connect; Behörden-, Finanz-, Nachrichten-Funktionen: nein.
 6. **Datensicherheit:** „Erfasst oder teilt deine App erforderliche Nutzerdatentypen?“ → **Nein**. Kontolöschung: entfällt, es gibt keine Konten.
 7. **Geschlossener Test** mit dem AAB aus dem signierten Build, nach 14 Tagen Zugang zur Produktion beantragen.
