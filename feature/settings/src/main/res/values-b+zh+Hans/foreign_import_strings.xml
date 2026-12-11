@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="foreign_import_entry">从其他应用导入</string>
+    <string name="foreign_import_entry_subtitle">Liftin、Alpha Progression 或 Boostcamp。将训练或计划添加到你的数据中，不会替换任何内容。</string>
+    <string name="foreign_import_error_empty">文件为空。</string>
+    <string name="foreign_import_error_too_large">文件太大（超过 32 MB）。</string>
+    <string name="foreign_import_error_thrym_backup">这是 Thrym 备份。请使用“导入备份”。</string>
+    <string name="foreign_import_error_unsupported">无法识别文件格式。支持的导出：%1$s。</string>
+    <string name="foreign_import_error_no_workouts">已识别格式，但无法读取任何训练。</string>
+    <string name="foreign_import_error_no_plans">已识别计划导出，但无法读取任何包含动作的计划。</string>
+    <string name="foreign_import_error_failed">导入失败。未做任何更改。</string>
+    <string name="foreign_import_error_data_changed">检查后你的训练数据已发生变化。检查页面现在显示当前状态，并尽量保留你的选择。请查看后重新导入。</string>
+    <string name="foreign_import_title">从 %1$s 导入</string>
+    <string name="foreign_import_section_summary">概览</string>
+    <string name="foreign_import_label_range">时间段</string>
+    <string name="foreign_import_label_workouts">训练</string>
+    <string name="foreign_import_label_sets">组数</string>
+    <string name="foreign_import_label_new_exercises">新的自定义动作</string>
+    <plurals name="foreign_import_duplicates">
+        <item quantity="other">%1$d 次训练已在 Thrym 中，将被跳过。</item>
+    </plurals>
+    <string name="foreign_import_recovery_note">你现有的数据会保留。保存前 Thrym 会创建一个恢复点。</string>
+    <string name="foreign_import_nothing_new">没有可导入的新内容。</string>
+    <string name="foreign_import_section_skipped">未导入</string>
+    <plurals name="foreign_import_skip_not_completed">
+        <item quantity="other">%1$d 组未完成（0 次）</item>
+    </plurals>
+    <plurals name="foreign_import_skip_timed">
+        <item quantity="other">%1$d 组记录的是时间或距离而非次数</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_date">
+        <item quantity="other">%1$d 行日期无法识别</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_weight">
+        <item quantity="other">%1$d 行重量无法识别</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_reps">
+        <item quantity="other">%1$d 行次数无法识别</item>
+    </plurals>
+    <plurals name="foreign_import_skip_implausible">
+        <item quantity="other">%1$d 行数值不合理</item>
+    </plurals>
+    <plurals name="foreign_import_skip_missing_exercise">
+        <item quantity="other">%1$d 行没有动作名称</item>
+    </plurals>
+    <plurals name="foreign_import_skip_unreadable">
+        <item quantity="other">%1$d 行无法读取</item>
+    </plurals>
+    <plurals name="foreign_import_skip_empty_workout">
+        <item quantity="other">%1$d 次训练没有可导入的组</item>
+    </plurals>
+    <string name="foreign_import_section_exercises">动作</string>
+    <string name="foreign_import_exercises_hint">点按动作即可更改其组的归属。不确定的建议已标出。</string>
+    <plurals name="foreign_import_row_sets">
+        <item quantity="other">%1$d 组</item>
+    </plurals>
+    <string name="foreign_import_row_target">→ %1$s</string>
+    <string name="foreign_import_badge_check">请检查</string>
+    <string name="foreign_import_badge_new">新</string>
+    <string name="foreign_import_badge_assisted">辅助：以 0 kg 保存，辅助重量写入训练备注。</string>
+    <string name="foreign_import_action_change">更改对应</string>
+    <string name="foreign_import_action_choose">选择动作</string>
+    <string name="foreign_import_action_new">创建为自定义动作</string>
+    <string name="foreign_import_action_edit_new">编辑新动作</string>
+    <string name="foreign_import_action_keep">建议合适</string>
+    <string name="foreign_import_confirm">导入</string>
+    <string name="foreign_import_name_empty">请输入名称。</string>
+    <string name="foreign_import_name_taken">已存在同名动作，可能已归档或为内置动作。请换个名称，或通过“选择动作”选中该动作。</string>
+    <string name="foreign_import_done">导入完成。训练：%1$d，组：%2$d，新动作：%3$d。</string>
+    <string name="foreign_import_note_source">从 %1$s 导入</string>
+    <string name="foreign_import_note_assistance">辅助</string>
+    <string name="foreign_import_assisted_suffix">辅助</string>
+    <string name="foreign_import_plans_section">计划</string>
+    <string name="foreign_import_plans_hint">已选中最新的计划。选择更多计划即可一并导入。</string>
+    <string name="foreign_import_plans_none_selected">请至少选择一个计划。</string>
+    <string name="foreign_import_plans_exercises_hint">点按动作即可更改计划使用的 Thrym 动作。不确定的建议已标出。</string>
+    <string name="foreign_import_plans_notes_section">提示</string>
+    <plurals name="foreign_import_plan_row_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_exercises">
+        <item quantity="other">%1$d 个动作</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_weeks">
+        <item quantity="other">%1$d 周</item>
+    </plurals>
+    <string name="foreign_import_plan_row_start">开始 %1$s</string>
+    <string name="foreign_import_label_day_plans">训练日计划</string>
+    <string name="foreign_import_label_meta_plans">元计划</string>
+    <string name="foreign_import_label_plan_exercises">计划中的动作</string>
+    <string name="foreign_import_plans_mapping_note">计划中的每一天都会成为单独的训练日计划；包含多天的计划还会得到一个轮换它们的元计划。时长和开始日期不会导入。</string>
+    <plurals name="foreign_import_plan_note_zero_sets">
+        <item quantity="other">省略了 %1$d 个 0 组的动作</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_drop_sets">
+        <item quantity="other">%1$d 个动作的递减组未导入</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_time_goals">
+        <item quantity="other">%1$d 个动作的时间目标未导入（改为 10 次）</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_missing_goal">
+        <item quantity="other">%1$d 个动作没有次数目标（10 次）</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_days">
+        <item quantity="other">省略了 %1$d 个没有动作的训练日</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_plans">
+        <item quantity="other">省略了 %1$d 个没有动作的计划</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_day_plans">
+        <item quantity="other">%1$d 个训练日计划</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_meta_plans">
+        <item quantity="other">%1$d 个元计划</item>
+    </plurals>
+    <string name="foreign_import_plans_done">导入完成：已创建 %1$s和 %2$s。</string>
+    <string name="foreign_import_plans_day_label">天</string>
+</resources>

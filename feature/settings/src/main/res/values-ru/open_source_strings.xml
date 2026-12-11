@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_about">О приложении</string>
+    <string name="open_source_entry">Лицензии открытого ПО</string>
+    <string name="open_source_title">Лицензии открытого ПО</string>
+    <string name="open_source_intro">%1$s — приложение с открытым исходным кодом. Исходный код распространяется по лицензии %2$s. Приложение также использует компоненты с открытым кодом, перечисленные ниже. Спасибо всем, кто их разрабатывает.</string>
+    <string name="open_source_source_code">Исходный код на GitHub</string>
+    <string name="open_source_components">Компоненты</string>
+    <string name="open_source_licenses_section">Тексты лицензий</string>
+    <string name="open_source_show_text">Показать текст лицензии</string>
+    <string name="open_source_hide_text">Скрыть текст лицензии</string>
+</resources>

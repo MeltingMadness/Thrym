@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_audit_analysis_title">Analyse de la charge d\'entraînement</string>
+    <string name="dashboard_audit_analysis_unavailable">Analyse indisponible</string>
+    <string name="dashboard_audit_analysis_unavailable_detail">L\'heuristique des données d\'entraînement n\'a pas pu être chargée.</string>
+    <string name="dashboard_audit_analysis_insufficient">Pas encore assez de données</string>
+    <string name="dashboard_audit_analysis_no_notable_strain">Aucune tendance ni signal de charge notable</string>
+    <string name="dashboard_audit_analysis_signals_present">Signaux de charge notables</string>
+    <string name="dashboard_audit_analysis_score">Score heuristique de charge : %1$d/100</string>
+    <string name="dashboard_audit_analysis_window">Période : %1$s – %2$s</string>
+    <string name="dashboard_audit_analysis_heuristic">Heuristique basée sur les données d\'entraînement, pas un avis médical.</string>
+    <string name="dashboard_audit_deload_title_recommended">Option de décharge d\'après tes données</string>
+    <string name="dashboard_audit_deload_title_active">Semaine de décharge active</string>
+    <string name="dashboard_audit_deload_body">Des signaux de charge notables ont été trouvés sur la période analysée. Cette recommandation est une heuristique d\'entraînement, pas un avis médical.</string>
+    <string name="dashboard_audit_deload_score">Score heuristique de charge : %1$d/100</string>
+    <string name="dashboard_welcome_back">BON RETOUR</string>
+    <string name="dashboard_weekly_volume_failed">Le bilan de la semaine n\'a pas pu être chargé.</string>
+    <string name="dashboard_readiness_failed">La tendance d\'entraînement n\'a pas pu être calculée.</string>
+    <string name="dashboard_check_in_failed">Ta forme du jour n\'a pas pu être enregistrée.</string>
+    <string name="dashboard_unknown_exercise">Inconnu</string>
+    <string name="dashboard_load_failed">Impossible de charger le tableau de bord.</string>
+    <string name="dashboard_workout_already_active">Une autre séance est déjà en cours. Reprends-la ou termine-la d\'abord.</string>
+    <string name="dashboard_plan_changed">Le plan proposé a changé. Réessaie.</string>
+    <string name="dashboard_skip_failed">Impossible de passer le sous-plan : %1$s</string>
+    <string name="dashboard_meta_plan_invalid">Le méta-plan est incomplet ou ne contient aucun sous-plan valide.</string>
+    <string name="dashboard_meta_start_failed">Impossible de lancer la séance du méta-plan : %1$s</string>
+    <string name="dashboard_workout_auto_name">Séance %1$s</string>
+    <string name="dashboard_start_failed">Impossible de lancer la séance : %1$s</string>
+    <string name="dashboard_plan_start_failed">Impossible de lancer la séance du plan : %1$s</string>
+    <string name="dashboard_deload_end_failed">Impossible d\'arrêter le mode décharge.</string>
+    <string name="dashboard_deload_start_failed">Impossible d\'activer le mode décharge.</string>
+</resources>

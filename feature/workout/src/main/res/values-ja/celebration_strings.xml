@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_celebration_skip">スキップ</string>
+    <string name="workout_celebration_next">次へ</string>
+    <string name="workout_celebration_to_summary">まとめへ</string>
+    <string name="workout_celebration_step_cd">ステップ %1$d / %2$d</string>
+    <string name="workout_celebration_done_title">お疲れさまでした！</string>
+    <string name="workout_celebration_highlights_title">ハイライト</string>
+    <string name="workout_celebration_record_title">自己ベスト更新</string>
+    <plurals name="workout_celebration_more">
+        <item quantity="other">ほか %1$d 件はまとめで</item>
+    </plurals>
+    <string name="workout_celebration_xp_label">経験値</string>
+    <string name="workout_celebration_xp_left">あと %1$s XP</string>
+    <string name="workout_celebration_xp_training">トレーニング</string>
+    <string name="workout_celebration_xp_comeback">カムバック</string>
+    <string name="workout_celebration_xp_weekly_goal">週間目標を達成</string>
+    <plurals name="workout_celebration_xp_marks">
+        <item quantity="other">マイルストーン %d</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_records">
+        <item quantity="other">自己ベスト %d</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_increases">
+        <item quantity="other">増加 %d</item>
+    </plurals>
+    <string name="workout_celebration_level_tier">新しいランク</string>
+    <string name="workout_celebration_level_chapter">新しい章</string>
+    <string name="workout_celebration_level_star">新たな偉業</string>
+    <plurals name="workout_celebration_hammer_rising">
+        <item quantity="other">槌はもう地下 %d 里まで上がってきた。</item>
+    </plurals>
+    <string name="workout_celebration_hammer_home">槌が戻ってきた。</string>
+    <string name="workout_celebration_star_line">槌は家に戻り、偉業はまだ続く。</string>
+    <plurals name="workout_celebration_trainings_so_far">
+        <item quantity="other">これまでに %d 回のトレーニング</item>
+    </plurals>
+</resources>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_plan_changes_hint">Seu plano só muda quando você aplica.</string>
+    <string name="review_notes">Avisos</string>
+    <string name="review_earlier_decisions">Decisões anteriores</string>
+    <string name="review_expanded">Expandido</string>
+    <string name="review_collapsed">Recolhido</string>
+    <string name="review_adjust">Ajustar</string>
+    <string name="review_details">Detalhes</string>
+    <string name="review_target_stays">A meta continua</string>
+    <string name="review_new_target">Nova meta: %1$s</string>
+    <string name="review_before">Antes: %1$s</string>
+    <plurals name="review_decision_count">
+        <item quantity="one">%1$d decisão pendente</item>
+        <item quantity="many">%1$d decisões pendentes</item>
+        <item quantity="other">%1$d decisões pendentes</item>
+    </plurals>
+    <plurals name="review_target_reached">
+        <item quantity="one">Meta atingida em %1$d série considerada.</item>
+        <item quantity="many">Meta atingida em todas as %1$d séries consideradas.</item>
+        <item quantity="other">Meta atingida em todas as %1$d séries consideradas.</item>
+    </plurals>
+    <string name="review_counted_sets">Séries consideradas</string>
+    <plurals name="review_apply_all_count">
+        <item quantity="one">Aplicar todas as %1$d</item>
+        <item quantity="many">Aplicar todas as %1$d</item>
+        <item quantity="other">Aplicar todas as %1$d</item>
+    </plurals>
+    <plurals name="review_reps_change">
+        <item quantity="one">%1$d → %2$d rep.</item>
+        <item quantity="many">%1$d → %2$d reps</item>
+        <item quantity="other">%1$d → %2$d reps</item>
+    </plurals>
+    <plurals name="review_sets_change">
+        <item quantity="one">%1$d → %2$d série</item>
+        <item quantity="many">%1$d → %2$d séries</item>
+        <item quantity="other">%1$d → %2$d séries</item>
+    </plurals>
+    <plurals name="review_reps_value">
+        <item quantity="one">%1$d rep.</item>
+        <item quantity="many">%1$d reps</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+    <plurals name="review_sets_value">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <plurals name="review_reps_delta">
+        <item quantity="one">%1$s rep.</item>
+        <item quantity="many">%1$s reps</item>
+        <item quantity="other">%1$s reps</item>
+    </plurals>
+    <plurals name="review_sets_delta">
+        <item quantity="one">%1$s série</item>
+        <item quantity="many">%1$s séries</item>
+        <item quantity="other">%1$s séries</item>
+    </plurals>
+</resources>

@@ -35,11 +35,12 @@ SHARED_SOURCES_NAME = "ThrymShared"
 SIGNING_XCCONFIG = "Config/Signing.xcconfig"
 BUNDLE_ID_SETTING = "THRYM_BUNDLE_ID"
 # English is the development language and the fallback for every other
-# device language; German is shipped as a translation. Keep KNOWN_REGIONS in
+# device language; German, French, Spanish, Portuguese (Brazil, "pt"), Russian,
+# Simplified Chinese and Japanese are shipped as translations. Keep KNOWN_REGIONS in
 # sync with CFBundleLocalizations (ThrymIOS/Info.plist, project.yml) and the
 # languages of the *.xcstrings catalogs (see CONTRIBUTING.md, adding a language).
 DEVELOPMENT_REGION = "en"
-KNOWN_REGIONS = ("en", "de", "Base")
+KNOWN_REGIONS = ("en", "de", "fr", "es", "pt", "ru", "zh-Hans", "ja", "Base")
 DEPLOYMENT_TARGET = "17.0"
 SWIFT_VERSION = "5.10"
 PROJECT_OBJECT_VERSION = "56"

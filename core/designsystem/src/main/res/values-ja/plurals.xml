@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="dashboard_last_workout_meta">
+        <item quantity="other">時間：%1$d 分 · %2$d 種目</item>
+    </plurals>
+    <plurals name="workout_superset_header">
+        <item quantity="other">スーパーセット S%1$d（%2$d 種目）</item>
+    </plurals>
+    <plurals name="plans_exercise_count">
+        <item quantity="other">%1$d 種目</item>
+    </plurals>
+    <plurals name="plan_selection_meta_last_done_days_ago">
+        <item quantity="other">%1$d 日前</item>
+    </plurals>
+    <plurals name="meta_plans_subplan_count">
+        <item quantity="other">サブプラン %1$d 件</item>
+    </plurals>
+    <plurals name="workout_finish_remaining">
+        <item quantity="other">予定のセットが残り %1$d。%3$d 中 %2$d 完了。</item>
+    </plurals>
+    <plurals name="workout_finish_confirmed">
+        <item quantity="other">確認済みの %1$d セットを保存します。</item>
+    </plurals>
+    <plurals name="workout_summary_partial_subtitle">
+        <item quantity="other">途中で終了 · 確認済み %1$d セット</item>
+    </plurals>
+    <plurals name="workout_header_progress_free">
+        <item quantity="other">%1$d セット</item>
+    </plurals>
+    <plurals name="dashboard_hero_last_done_days">
+        <item quantity="other">前回は %1$d 日前</item>
+    </plurals>
+    <plurals name="workout_summary_set_line">
+        <item quantity="other">セット %1$d · %2$s × %3$d 回</item>
+    </plurals>
+    <plurals name="common_record_reps">
+        <item quantity="other">%1$d 回</item>
+    </plurals>
+    <plurals name="workout_log_set_button">
+        <item quantity="other">セット %1$d を記録 — %2$s %3$s × %4$d 回</item>
+    </plurals>
+    <plurals name="workout_log_set_button_bodyweight">
+        <item quantity="other">セット %1$d を記録 — %2$s × %3$d 回</item>
+    </plurals>
+    <plurals name="workout_header_progress_planned">
+        <item quantity="other">%1$d / %2$d セット</item>
+    </plurals>
+    <plurals name="progression_review_reason_too_few_sets">
+        <item quantity="other">評価には %1$d 本セットが必要でしたが、%2$d しかありません。</item>
+    </plurals>
+    <plurals name="progression_review_reason_repeat_reps">
+        <item quantity="other">少なくとも %1$d 回が目標でしたが、%2$d 回でした。目標回数は変わらず、使った重量はそのまま維持します。</item>
+    </plurals>
+    <plurals name="common_reps_unit">
+        <item quantity="other">回</item>
+    </plurals>
+</resources>

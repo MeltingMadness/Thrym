@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="workout_audit_plan_target_with_weight">Цель плана: %1$d × %2$d @ %3$s</string>
+    <string name="workout_audit_plan_target_no_weight">Цель плана: %1$d × %2$d</string>
+    <string name="workout_audit_previous_session_title">Прошлая тренировка (%1$s)</string>
+    <string name="workout_audit_coach_suggestion">Совет тренера: %1$s</string>
+    <string name="workout_audit_apply_coach_weight">Применить</string>
+    <string name="workout_audit_warmup_set">⚡ Разминочный подход %1$d</string>
+    <string name="workout_audit_drop_set">⚡ Дроп-сет %1$d</string>
+    <string name="workout_audit_failure_set">⚡ Подход до отказа %1$d</string>
+    <string name="workout_glass_weight">Вес</string>
+    <string name="workout_glass_reps">Повторения</string>
+    <string name="workout_glass_weight_decrease">Уменьшить вес на %1$s %2$s</string>
+    <string name="workout_glass_weight_increase">Увеличить вес на %1$s %2$s</string>
+    <string name="workout_glass_reps_decrease">Уменьшить повторения</string>
+    <string name="workout_glass_reps_increase">Увеличить повторения</string>
+    <string name="workout_glass_intensity_label">Усилие · %1$s</string>
+    <string name="workout_glass_exercise_position">%1$s · Упражнение %2$d из %3$d</string>
+    <string name="workout_glass_rail_done">готово</string>
+    <string name="workout_glass_rail_current">сейчас</string>
+    <string name="workout_glass_pause">Отдых</string>
+    <string name="workout_glass_pause_open">Открыть таймер отдыха</string>
+    <string name="workout_glass_pause_close">К тренировке</string>
+    <string name="workout_glass_pause_minus_cd">Сократить отдых на 15 секунд</string>
+    <string name="workout_glass_pause_plus_cd">Продлить отдых на 30 секунд</string>
+    <string name="workout_glass_pause_next">На сегодня</string>
+    <string name="workout_glass_pause_next_set">%1$s · Подход %2$d</string>
+    <string name="workout_glass_pause_of_total">из %1$s</string>
+    <string name="workout_glass_pause_skip">Пропустить отдых</string>
+    <string name="workout_glass_pause_skip_short">Пропустить</string>
+    <string name="workout_glass_pause_remaining_cd">Осталось отдыха: %1$s %2$s</string>
+    <string name="workout_glass_done_headline">Готово.</string>
+    <string name="workout_glass_exercises_label">Упражнения</string>
+    <plurals name="workout_glass_exercise_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">упражнение</item>
+        <item quantity="few">упражнения</item>
+        <item quantity="many">упражнений</item>
+        <item quantity="other">упражнения</item>
+    </plurals>
+    <string name="workout_glass_rail_upcoming">далее</string>
+    <string name="workout_picker_selected_count">Выбрано: %1$d</string>
+    <string name="workout_picker_clear_selection">Сбросить выбор</string>
+    <string name="workout_reps_short">Повторения</string>
+    <string name="workout_set_save_failed">Не удалось сохранить подход: %1$s</string>
+    <string name="workout_set_delete_failed">Не удалось удалить подход: %1$s</string>
+    <string name="workout_set_restore_failed">Не удалось восстановить подход: %1$s</string>
+    <string name="workout_set_update_failed">Не удалось обновить подход: %1$s</string>
+    <string name="workout_finish_failed">Не удалось завершить тренировку: %1$s</string>
+    <string name="workout_intensity_invalid">Неверное значение %1$s</string>
+    <string name="workout_reps_invalid">Число повторений должно быть больше 0</string>
+    <string name="workout_weight_invalid">Вес должен быть корректным числом не меньше 0</string>
+    <string name="workout_picker_load_failed">Не удалось загрузить упражнения: %1$s</string>
+    <string name="workout_picker_unknown_error">Неизвестная ошибка</string>
+    <string name="workout_picker_create_failed">Не удалось создать упражнение</string>
+    <string name="workout_set_badge_warmup">Р%1$d</string>
+    <string name="workout_set_badge_drop_set">Д%1$d</string>
+    <string name="workout_set_badge_failure">О%1$d</string>
+    <string name="workout_set_badge_backoff">С%1$d</string>
+    <plurals name="workout_glass_pause_minutes">
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
+    </plurals>
+    <plurals name="workout_glass_pause_seconds">
+        <item quantity="one">%1$d секунда</item>
+        <item quantity="few">%1$d секунды</item>
+        <item quantity="many">%1$d секунд</item>
+        <item quantity="other">%1$d секунды</item>
+    </plurals>
+    <plurals name="workout_picker_add_selected">
+        <item quantity="one">Добавить %1$d упражнение</item>
+        <item quantity="few">Добавить %1$d упражнения</item>
+        <item quantity="many">Добавить %1$d упражнений</item>
+        <item quantity="other">Добавить %1$d упражнения</item>
+    </plurals>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_plate_calc_reachable">可能：片側 %1$s</string>
+    <string name="workout_plate_calc_target">目標：片側 %1$s</string>
+    <string name="workout_plate_calc_no_fit">合うプレートの組み合わせがありません。</string>
+    <string name="workout_plate_calc_unmatched_deficit">不足：片側 %1$s</string>
+</resources>

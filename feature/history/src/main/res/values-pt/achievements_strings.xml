@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_mode_workouts">Treinos</string>
+    <string name="history_mode_achievements">Conquistas</string>
+    <string name="achievements_error">Não foi possível calcular suas conquistas.</string>
+    <string name="achievements_total_xp">%1$s XP no total</string>
+    <string name="achievements_journey_title">A jornada do herói</string>
+    <string name="achievements_journey_intro">Thrym escondeu o martelo de Thor oito léguas abaixo da terra. Cada capítulo o traz uma légua mais para cima.</string>
+    <string name="achievements_chapter_label">Capítulo %1$d</string>
+    <string name="achievements_chapter_done">Concluído</string>
+    <string name="achievements_chapter_tier">Patamar %1$s de %2$s</string>
+    <string name="achievements_chapter_from">A partir de %1$s XP</string>
+    <string name="achievements_further_deeds">Outros feitos</string>
+    <string name="achievements_xp_title">Como ganhar XP</string>
+    <string name="achievements_source_training">Treinos</string>
+    <string name="achievements_source_record">Recordes</string>
+    <string name="achievements_source_mark">Marcos</string>
+    <string name="achievements_source_increase">Aumentos</string>
+    <string name="achievements_source_weekly_goal">Meta semanal</string>
+    <string name="achievements_source_comeback">Retorno</string>
+    <string name="achievements_rule_training">%1$d XP por treino, %2$d pelos seguintes no mesmo dia</string>
+    <string name="achievements_rule_record">%1$d XP por recorde, no máximo %2$d exercícios por treino</string>
+    <string name="achievements_rule_mark">%1$d XP por novo marco</string>
+    <string name="achievements_rule_increase">%1$d XP por aumento aceito, no máximo %2$d por treino</string>
+    <string name="achievements_rule_weekly_goal">%1$d XP quando você atinge sua meta semanal</string>
+    <string name="achievements_rule_comeback">%1$d XP pelo primeiro treino após %2$d dias de pausa</string>
+    <string name="achievements_xp_footer">No máximo %1$d XP por treino. Mais séries não rendem XP, mais progresso sim.</string>
+</resources>

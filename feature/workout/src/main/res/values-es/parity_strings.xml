@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_finish_all_done">Todo hecho</string>
+    <string name="workout_finish_free_title">Cerrar el entrenamiento</string>
+    <string name="workout_previous_values_editable">Valores de tu último entrenamiento · editables</string>
+    <string name="workout_picker_recent">Entrenados recientemente</string>
+    <string name="workout_picker_all">Todos los ejercicios</string>
+    <plurals name="workout_finish_planned_done">
+        <item quantity="one">%1$d serie planificada registrada.</item>
+        <item quantity="many">Las %1$d series planificadas están registradas.</item>
+        <item quantity="other">Las %1$d series planificadas están registradas.</item>
+    </plurals>
+</resources>

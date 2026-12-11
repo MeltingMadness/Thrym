@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_last_external_export">上次成功的外部导出：%1$s</string>
+    <string name="settings_backup_no_external_export">还没有成功的外部导出。</string>
+    <string name="settings_backup_reminder_title">提醒我外部备份</string>
+    <string name="settings_backup_reminder_subtitle">连续七天没有成功导出后，在设置中显示提示。</string>
+    <string name="settings_backup_reminder_due_title">建议进行外部备份</string>
+    <string name="settings_backup_reminder_due_message">距离上次成功导出已至少七天。内部安全备份只在本设备上有用；外部导出在设备丢失时也能保护你的数据。</string>
+    <string name="settings_backup_recovery_note">内部安全备份：防止本设备上的误操作。</string>
+    <string name="settings_unknown_error">操作失败：未知错误</string>
+    <string name="settings_error_backup_too_new">此备份来自较新的应用版本（架构 %1$d，此应用支持 %2$d）。请更新应用后再导入。</string>
+    <string name="settings_error_backup_data_changed">准备导入期间训练数据发生了变化。没有删除任何内容。请重试。</string>
+    <string name="settings_incident_subject">%1$s 问题报告 %2$s</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_ui_this_week">本周</string>
+    <string name="dashboard_ui_this_month">本月</string>
+    <plurals name="dashboard_ui_training_count">
+        <item quantity="other">%d 次训练</item>
+    </plurals>
+    <string name="dashboard_ui_volume_unit">训练量单位：%1$s × 次 · 日期 = 周起始日</string>
+    <string name="dashboard_glass_up_next">今日安排</string>
+    <string name="dashboard_glass_up_next_from">今日安排 · %1$s</string>
+    <string name="dashboard_glass_running">训练进行中</string>
+    <string name="dashboard_glass_start">开始训练</string>
+    <plurals name="dashboard_glass_more_exercises">
+        <item quantity="other">+ 另外 %d 个动作</item>
+    </plurals>
+    <string name="dashboard_glass_day_trained">已训练</string>
+    <string name="dashboard_glass_day_today">今天</string>
+    <string name="dashboard_glass_day_open">未训练</string>
+</resources>

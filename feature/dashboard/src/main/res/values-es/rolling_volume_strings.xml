@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="dashboard_rolling_volume_title">Volumen móvil</string>
+    <string name="dashboard_rolling_volume_plan_all">Todos los planes</string>
+    <string name="dashboard_rolling_volume_plan_meta">%1$s (metaplan)</string>
+    <string name="dashboard_rolling_volume_plan_label">Filtro de plan</string>
+    <plurals name="dashboard_rolling_volume_days">
+        <item quantity="one">%d día</item>
+        <item quantity="many">%d días</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_all_time">Todo</string>
+    <string name="dashboard_rolling_volume_mode_per_week">Ø por semana</string>
+    <string name="dashboard_rolling_volume_mode_total">Total</string>
+    <string name="dashboard_rolling_volume_mode_change">Cambio</string>
+    <string name="dashboard_rolling_volume_caption_per_week">Media por semana</string>
+    <string name="dashboard_rolling_volume_caption_total">Total en el periodo</string>
+    <plurals name="dashboard_rolling_volume_caption_change" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Cambio respecto al día anterior</item>
+        <item quantity="many">Cambio respecto a los %d días anteriores</item>
+        <item quantity="other">Cambio respecto a los %d días anteriores</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_caption_change_all_time">Cambio</string>
+    <string name="dashboard_rolling_volume_period_since">desde el %1$s</string>
+    <plurals name="dashboard_rolling_volume_vs_previous">
+        <item quantity="one">%1$s respecto al día anterior</item>
+        <item quantity="many">%1$s respecto a los %2$d días anteriores</item>
+        <item quantity="other">%1$s respecto a los %2$d días anteriores</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_previous_value">Antes: %1$s</string>
+    <string name="dashboard_rolling_volume_no_previous_period">Sin comparación: «Todo» no tiene periodo anterior.</string>
+    <string name="dashboard_rolling_volume_incomplete_history">Aún no hay comparación: tus entrenamientos no llegan al periodo anterior.</string>
+    <string name="dashboard_rolling_volume_empty_previous">Sin comparación: no hubo volumen en el periodo anterior.</string>
+    <string name="dashboard_rolling_volume_trend_up">Subiendo</string>
+    <string name="dashboard_rolling_volume_trend_stable">Estable</string>
+    <string name="dashboard_rolling_volume_trend_down">Bajando</string>
+    <plurals name="dashboard_rolling_volume_work_sets">
+        <item quantity="one">%d serie efectiva</item>
+        <item quantity="many">%d series efectivas</item>
+        <item quantity="other">%d series efectivas</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_deload_current">Incluye entrenamientos de descarga.</string>
+    <string name="dashboard_rolling_volume_deload_previous">El periodo anterior incluye entrenamientos de descarga.</string>
+    <string name="dashboard_rolling_volume_deload_both">Ambos periodos incluyen entrenamientos de descarga.</string>
+    <string name="dashboard_rolling_volume_empty">Aún no hay entrenamientos en esta selección.</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">Peso × repeticiones de las series efectivas, sin calentamiento; las descargas cuentan. Los ejercicios con peso corporal solo suman su lastre, por eso también se indican las series efectivas. La media por semana divide entre las semanas del periodo, como mucho desde tu primer entrenamiento. Hasta ±3 % se considera estable.</string>
+    <string name="dashboard_rolling_volume_failed">No se pudo calcular el volumen móvil.</string>
+</resources>

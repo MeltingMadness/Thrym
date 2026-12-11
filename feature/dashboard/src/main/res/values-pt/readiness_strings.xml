@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_trend_title">Tendência de treino</string>
+    <string name="dashboard_trend_subtitle">Comparação dos seus exercícios ao longo de várias semanas</string>
+    <string name="dashboard_trend_index_label">Índice de treino</string>
+    <string name="dashboard_trend_index_unit">de 100</string>
+    <string name="dashboard_trend_no_index">Sem índice</string>
+    <string name="dashboard_trend_status_insufficient">Ainda não há sessões comparáveis suficientes</string>
+    <string name="dashboard_trend_status_no_strain">Nenhuma queda repetida detectada</string>
+    <string name="dashboard_trend_status_single">Um exercício caiu repetidamente</string>
+    <string name="dashboard_trend_status_multiple">Vários exercícios caíram repetidamente</string>
+    <string name="dashboard_trend_evidence">%1$s · %2$d com histórico suficiente · %3$s</string>
+    <string name="dashboard_trend_confidence">Confiabilidade dos dados: %1$s</string>
+    <string name="dashboard_trend_confidence_none">nenhuma</string>
+    <string name="dashboard_trend_confidence_low">baixa</string>
+    <string name="dashboard_trend_confidence_moderate">média</string>
+    <string name="dashboard_trend_confidence_high">alta</string>
+    <string name="dashboard_trend_no_number">Sem evidências suficientes, o app não mostra porcentagem de propósito.</string>
+    <string name="dashboard_trend_loading">Calculando tendência de treino…</string>
+    <string name="dashboard_trend_retry">Recalcular</string>
+    <string name="dashboard_trend_show_details">Mostrar detalhes</string>
+    <string name="dashboard_trend_hide_details">Ocultar detalhes</string>
+    <string name="dashboard_trend_deload_suggested">Vários exercícios mostram uma queda repetida. Um deload é uma opção – o app não muda seu plano automaticamente.</string>
+    <string name="dashboard_trend_deload_active">Sessões de deload ficam fora da comparação.</string>
+    <string name="dashboard_trend_exercises_title">Tendência dos exercícios</string>
+    <string name="dashboard_trend_no_exercise_decline">Nenhum exercício com queda repetida.</string>
+    <string name="dashboard_trend_exercise_change">%1$s em relação à sua base</string>
+    <string name="dashboard_trend_quality_title">Qualidade dos dados</string>
+    <string name="dashboard_trend_footer">Heurística baseada nos seus dados de treino · não é uma avaliação médica</string>
+    <string name="dashboard_trend_ex_status_improving">melhorando</string>
+    <string name="dashboard_trend_ex_status_stable">estável</string>
+    <string name="dashboard_trend_ex_status_declining">caindo</string>
+    <string name="dashboard_trend_ex_status_insufficient">dados insuficientes</string>
+    <string name="dashboard_trend_ex_status_excluded">excluído</string>
+    <string name="dashboard_reason_insufficient_history">Ainda faltam sessões comparáveis para uma tendência.</string>
+    <string name="dashboard_reason_no_notable_strain">Nenhuma queda repetida encontrada.</string>
+    <string name="dashboard_reason_single_decline">Um exercício caiu repetidamente.</string>
+    <string name="dashboard_reason_multiple_declines">Vários exercícios caíram repetidamente.</string>
+    <string name="dashboard_reason_deload_in_progress">Uma fase de deload está ativa.</string>
+    <string name="dashboard_reason_deload_suggested">Um deload é uma opção, não uma mudança automática.</string>
+    <string name="dashboard_reason_stagnation_neutral">Estagnação sozinha não conta como fadiga.</string>
+    <string name="dashboard_reason_planned_failure_neutral">Falha muscular planejada não conta como queda.</string>
+    <string name="dashboard_reason_deload_context_neutral">Sessões de deload não contam como queda.</string>
+    <string name="dashboard_reason_missing_rpe_neutral">RPE ausente conta como neutro e só reduz a confiabilidade.</string>
+    <string name="dashboard_reason_unknown_intention">Séries sem intenção informada contam como neutras.</string>
+    <string name="dashboard_reason_unexpected_target_miss">Algumas séries não atingiram a meta planejada.</string>
+    <string name="dashboard_reason_muscle_trained_today">Já trabalhado hoje.</string>
+    <string name="dashboard_reason_muscle_high_soreness">Dor muscular forte informada.</string>
+    <string name="dashboard_reason_muscle_high_volume">Volume alto nos últimos 7 dias.</string>
+    <string name="dashboard_reason_muscle_low_volume">Volume baixo nos últimos 7 dias.</string>
+    <string name="dashboard_reason_muscle_no_load">Não trabalhado nos últimos 7 dias.</string>
+    <string name="dashboard_reason_sleep_below">Qualidade de sono baixa informada.</string>
+    <string name="dashboard_reason_energy_below">Energia baixa informada.</string>
+    <string name="dashboard_reason_stress_above">Estresse alto informado.</string>
+    <string name="dashboard_reason_soreness_above">Dor muscular forte informada.</string>
+    <string name="dashboard_reason_no_check_in">Sem check-in hoje.</string>
+    <string name="dashboard_reason_partial_check_in">Check-in preenchido só em parte.</string>
+    <string name="dashboard_reason_check_in_neutral">O check-in não mostra nada fora do comum.</string>
+    <string name="dashboard_reason_unknown">Aviso a partir dos seus dados de treino.</string>
+    <string name="dashboard_checkin_title">Disposição do dia (opcional)</string>
+    <string name="dashboard_checkin_subtitle">Suas próprias informações. Nada obrigatório, sem nota geral.</string>
+    <string name="dashboard_checkin_sleep">Qualidade do sono</string>
+    <string name="dashboard_checkin_energy">Energia</string>
+    <string name="dashboard_checkin_stress">Estresse</string>
+    <string name="dashboard_checkin_soreness_title">Dor muscular por grupo</string>
+    <string name="dashboard_checkin_scale_hint">1 = baixo · 5 = alto</string>
+    <string name="dashboard_checkin_sleep_hint">1 = ruim · 5 = muito boa</string>
+    <string name="dashboard_checkin_energy_hint">1 = baixa · 5 = muito alta</string>
+    <string name="dashboard_checkin_stress_hint">1 = baixa · 5 = muito alta</string>
+    <string name="dashboard_checkin_skip">Pular</string>
+    <string name="dashboard_checkin_save">Salvar</string>
+    <string name="dashboard_checkin_edit">Editar</string>
+    <string name="dashboard_checkin_add">Registrar</string>
+    <string name="dashboard_checkin_delete">Excluir</string>
+    <string name="dashboard_checkin_saved">Disposição do dia salva.</string>
+    <string name="dashboard_checkin_deleted">Disposição do dia excluída.</string>
+    <string name="dashboard_checkin_error">Não foi possível salvar a disposição do dia.</string>
+    <string name="dashboard_checkin_none_stored">Nada registrado para hoje ainda.</string>
+    <string name="dashboard_checkin_answers_required">Informe pelo menos um valor ou cancele.</string>
+    <string name="dashboard_checkin_clear_answer">Limpar resposta</string>
+    <string name="dashboard_checkin_no_soreness">Nenhuma dor muscular registrada.</string>
+    <string name="dashboard_muscles_title">Grupos musculares em resumo</string>
+    <string name="dashboard_muscles_planned_marker">planejado</string>
+    <string name="dashboard_muscles_last_trained">Último treino: %1$s</string>
+    <string name="dashboard_muscles_trained_today">hoje</string>
+    <string name="dashboard_muscles_never">Nenhum treino registrado</string>
+    <string name="dashboard_muscles_soreness">Dor muscular %1$d/5</string>
+    <plurals name="dashboard_trend_evidence_exercises">
+        <item quantity="one">%1$d exercício analisado</item>
+        <item quantity="many">%1$d exercícios analisados</item>
+        <item quantity="other">%1$d exercícios analisados</item>
+    </plurals>
+    <plurals name="dashboard_trend_evidence_sessions">
+        <item quantity="one">%1$d sessão comparável</item>
+        <item quantity="many">%1$d sessões comparáveis</item>
+        <item quantity="other">%1$d sessões comparáveis</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_rpe">
+        <item quantity="one">%1$d série sem RPE (conta como neutra)</item>
+        <item quantity="many">%1$d séries sem RPE (contam como neutras)</item>
+        <item quantity="other">%1$d séries sem RPE (contam como neutras)</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_intention">
+        <item quantity="one">%1$d série sem intenção informada (conta como neutra)</item>
+        <item quantity="many">%1$d séries sem intenção informada (contam como neutras)</item>
+        <item quantity="other">%1$d séries sem intenção informada (contam como neutras)</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_deload">
+        <item quantity="one">%1$d sessão de deload excluída</item>
+        <item quantity="many">%1$d sessões de deload excluídas</item>
+        <item quantity="other">%1$d sessões de deload excluídas</item>
+    </plurals>
+    <plurals name="dashboard_muscles_trained_days_ago">
+        <item quantity="one">há %1$d dia</item>
+        <item quantity="many">há %1$d dias</item>
+        <item quantity="other">há %1$d dias</item>
+    </plurals>
+    <plurals name="dashboard_muscles_window">
+        <item quantity="one">%1$s série em 7 dias</item>
+        <item quantity="many">%1$s séries em 7 dias</item>
+        <item quantity="other">%1$s séries em 7 dias</item>
+    </plurals>
+    <plurals name="dashboard_muscles_today">
+        <item quantity="one">%1$s série hoje</item>
+        <item quantity="many">%1$s séries hoje</item>
+        <item quantity="other">%1$s séries hoje</item>
+    </plurals>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_ui_this_week">今週</string>
+    <string name="dashboard_ui_this_month">今月</string>
+    <plurals name="dashboard_ui_training_count">
+        <item quantity="other">%d 回のトレーニング</item>
+    </plurals>
+    <string name="dashboard_ui_volume_unit">ボリューム（%1$s × 回）· 日付 = 週の始まり</string>
+    <string name="dashboard_glass_up_next">今日の予定</string>
+    <string name="dashboard_glass_up_next_from">今日の予定 · %1$s</string>
+    <string name="dashboard_glass_running">トレーニング中</string>
+    <string name="dashboard_glass_start">トレーニングを開始</string>
+    <plurals name="dashboard_glass_more_exercises">
+        <item quantity="other">+ ほか %d 種目</item>
+    </plurals>
+    <string name="dashboard_glass_day_trained">トレーニング済み</string>
+    <string name="dashboard_glass_day_today">今日</string>
+    <string name="dashboard_glass_day_open">未実施</string>
+</resources>

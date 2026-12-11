@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="workout_records_count">
+        <item quantity="other">%1$d 项新纪录</item>
+    </plurals>
+    <plurals name="workout_records_exercise_count">
+        <item quantity="other">涉及 %1$d 个动作</item>
+    </plurals>
+    <string name="workout_records_label_weight">重量</string>
+    <string name="workout_records_label_reps">次数</string>
+    <string name="workout_records_label_volume">训练量</string>
+    <string name="workout_records_first_type">首次</string>
+    <string name="workout_records_context_weight">重量 %1$s</string>
+    <string name="workout_records_first_title">首批最佳成绩</string>
+    <string name="workout_records_first_subtitle">你的下一次训练将以此为标准。</string>
+    <string name="workout_records_first_footer">首批最佳成绩：%1$s</string>
+    <string name="workout_records_row_cd">%1$s %2$s，比以前多 %3$s</string>
+    <string name="workout_records_row_first_cd">%1$s %2$s，首次</string>
+    <plurals name="workout_records_reps_cd">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <plurals name="workout_records_reps_row_cd">
+        <item quantity="other">%1$s，比以前多 %2$d</item>
+    </plurals>
+    <string name="workout_records_reps_row_first_cd">%1$s，首次</string>
+    <plurals name="workout_record_live_title">
+        <item quantity="other">%1$d 项新纪录 · %2$s</item>
+    </plurals>
+    <string name="workout_record_marker_cd">新纪录</string>
+</resources>

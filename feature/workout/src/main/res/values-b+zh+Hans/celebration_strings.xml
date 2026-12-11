@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_celebration_skip">跳过</string>
+    <string name="workout_celebration_next">下一步</string>
+    <string name="workout_celebration_to_summary">查看总结</string>
+    <string name="workout_celebration_step_cd">第 %1$d 步，共 %2$d 步</string>
+    <string name="workout_celebration_done_title">完成！</string>
+    <string name="workout_celebration_highlights_title">亮点</string>
+    <string name="workout_celebration_record_title">新纪录</string>
+    <plurals name="workout_celebration_more">
+        <item quantity="other">总结中还有 %1$d 项</item>
+    </plurals>
+    <string name="workout_celebration_xp_label">经验</string>
+    <string name="workout_celebration_xp_left">还差 %1$s XP</string>
+    <string name="workout_celebration_xp_training">训练</string>
+    <string name="workout_celebration_xp_comeback">回归</string>
+    <string name="workout_celebration_xp_weekly_goal">已达成每周目标</string>
+    <plurals name="workout_celebration_xp_marks">
+        <item quantity="other">%d 个里程碑</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_records">
+        <item quantity="other">%d 项纪录</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_increases">
+        <item quantity="other">%d 次提升</item>
+    </plurals>
+    <string name="workout_celebration_level_tier">新阶位</string>
+    <string name="workout_celebration_level_chapter">新章节</string>
+    <string name="workout_celebration_level_star">又一项功绩</string>
+    <plurals name="workout_celebration_hammer_rising">
+        <item quantity="other">锤子现在只在地下 %d 里深处了。</item>
+    </plurals>
+    <string name="workout_celebration_hammer_home">锤子回来了。</string>
+    <string name="workout_celebration_star_line">锤子已经回家，功绩仍在继续。</string>
+    <plurals name="workout_celebration_trainings_so_far">
+        <item quantity="other">至今共 %d 次训练</item>
+    </plurals>
+</resources>

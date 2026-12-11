@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recognition_week_progress">%1$d sur %2$d</string>
+    <plurals name="recognition_week_progress_cd">
+        <item quantity="one">%1$d séance sur %2$d cette semaine</item>
+        <item quantity="many">%1$d séances sur %2$d cette semaine</item>
+        <item quantity="other">%1$d séances sur %2$d cette semaine</item>
+    </plurals>
+    <plurals name="recognition_streak_weeks">
+        <item quantity="one">%d semaine d\'affilée</item>
+        <item quantity="many">%d semaines d\'affilée</item>
+        <item quantity="other">%d semaines d\'affilée</item>
+    </plurals>
+    <plurals name="recognition_buffer_weeks">
+        <item quantity="one">%d semaine de réserve</item>
+        <item quantity="many">%d semaines de réserve</item>
+        <item quantity="other">%d semaines de réserve</item>
+    </plurals>
+    <string name="recognition_weekly_goal_met">Objectif hebdomadaire atteint</string>
+    <string name="recognition_training_number">Séance %1$d</string>
+    <string name="recognition_jubilee_title">Ta %1$de séance</string>
+    <string name="recognition_jubilee_since">Depuis le %1$s</string>
+    <string name="recognition_comeback_title">De retour</string>
+    <plurals name="recognition_comeback_pause">
+        <item quantity="one">Après %d jour de pause</item>
+        <item quantity="many">Après %d jours de pause</item>
+        <item quantity="other">Après %d jours de pause</item>
+    </plurals>
+    <string name="recognition_comeback_offer">Après une pause, le mode décharge allège tes séances pendant un moment. Tu peux l\'arrêter à tout moment.</string>
+    <string name="recognition_comeback_action">Reprendre en douceur</string>
+    <string name="recognition_mark_load">Cap des %1$d %2$s</string>
+    <string name="recognition_mark_added_load">Cap des +%1$d %2$s</string>
+    <string name="recognition_mark_reps">Cap des %1$d rép.</string>
+    <string name="recognition_mark_label">Cap</string>
+    <string name="recognition_mark_value_added_load">+%1$d %2$s</string>
+    <string name="recognition_mark_row_cd">%1$s, atteint pour la première fois</string>
+    <string name="recognition_marks_title">Caps · %1$s</string>
+    <string name="recognition_marks_reps_unit">rép.</string>
+    <string name="recognition_marks_next">suivant</string>
+    <string name="recognition_marks_last">Dernière fois le %1$s</string>
+    <string name="recognition_marks_footnote">Un cap compte dès la première série de travail qui l\'atteint. Les séries d\'échauffement ne comptent pas.</string>
+    <string name="recognition_marks_reached_cd">%1$s, atteint le %2$s</string>
+    <string name="recognition_marks_next_cd">Suivant : %1$s</string>
+    <string name="settings_weekly_goal">Objectif hebdomadaire</string>
+    <string name="settings_weekly_goal_show">Afficher l\'objectif hebdomadaire</string>
+    <string name="settings_weekly_goal_hint">Compte les séances terminées par semaine. Une semaine de décharge maintient la série, et chaque bloc de quatre semaines tenues rapporte une semaine de réserve.</string>
+    <plurals name="settings_weekly_goal_value">
+        <item quantity="one">%d séance par semaine</item>
+        <item quantity="many">%d séances par semaine</item>
+        <item quantity="other">%d séances par semaine</item>
+    </plurals>
+</resources>

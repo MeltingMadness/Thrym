@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_mode_workouts">トレーニング</string>
+    <string name="history_mode_achievements">実績</string>
+    <string name="achievements_error">実績を計算できませんでした。</string>
+    <string name="achievements_total_xp">合計 %1$s XP</string>
+    <string name="achievements_journey_title">英雄の旅</string>
+    <string name="achievements_journey_intro">スリュムはトールの槌を地下八里に隠した。章を進めるごとに槌は一里ずつ上がってくる。</string>
+    <string name="achievements_chapter_label">第 %1$d 章</string>
+    <string name="achievements_chapter_done">完了</string>
+    <string name="achievements_chapter_tier">ランク %1$s / %2$s</string>
+    <string name="achievements_chapter_from">%1$s XP から</string>
+    <string name="achievements_further_deeds">その他の偉業</string>
+    <string name="achievements_xp_title">XP の獲得方法</string>
+    <string name="achievements_source_training">トレーニング</string>
+    <string name="achievements_source_record">自己ベスト</string>
+    <string name="achievements_source_mark">マイルストーン</string>
+    <string name="achievements_source_increase">増加</string>
+    <string name="achievements_source_weekly_goal">週間目標</string>
+    <string name="achievements_source_comeback">カムバック</string>
+    <string name="achievements_rule_training">トレーニングごとに %1$d XP、同じ日の 2 回目以降は %2$d XP</string>
+    <string name="achievements_rule_record">自己ベストごとに %1$d XP、1 回のトレーニングで最大 %2$d 種目</string>
+    <string name="achievements_rule_mark">新しいマイルストーンごとに %1$d XP</string>
+    <string name="achievements_rule_increase">反映した増加ごとに %1$d XP、1 回のトレーニングで最大 %2$d 件</string>
+    <string name="achievements_rule_weekly_goal">週間目標を達成すると %1$d XP</string>
+    <string name="achievements_rule_comeback">%2$d 日の休みの後、最初のトレーニングで %1$d XP</string>
+    <string name="achievements_xp_footer">1 回のトレーニングで最大 %1$d XP。セットを増やしても XP は増えませんが、進歩すれば増えます。</string>
+</resources>

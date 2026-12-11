@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_audit_analysis_title">Анализ нагрузки</string>
+    <string name="dashboard_audit_analysis_unavailable">Анализ недоступен</string>
+    <string name="dashboard_audit_analysis_unavailable_detail">Не удалось загрузить эвристику данных тренировок.</string>
+    <string name="dashboard_audit_analysis_insufficient">Пока мало данных</string>
+    <string name="dashboard_audit_analysis_no_notable_strain">Нет заметного тренда или сигнала нагрузки</string>
+    <string name="dashboard_audit_analysis_signals_present">Заметные сигналы нагрузки</string>
+    <string name="dashboard_audit_analysis_score">Эвристическая оценка нагрузки: %1$d/100</string>
+    <string name="dashboard_audit_analysis_window">Период: %1$s – %2$s</string>
+    <string name="dashboard_audit_analysis_heuristic">Эвристика на основе данных тренировок, а не медицинская оценка.</string>
+    <string name="dashboard_audit_deload_title_recommended">Вариант разгрузки по твоим данным</string>
+    <string name="dashboard_audit_deload_title_active">Неделя разгрузки активна</string>
+    <string name="dashboard_audit_deload_body">В анализируемом периоде найдены заметные сигналы нагрузки. Эта рекомендация — тренировочная эвристика, а не медицинская оценка.</string>
+    <string name="dashboard_audit_deload_score">Эвристическая оценка нагрузки: %1$d/100</string>
+    <string name="dashboard_welcome_back">С ВОЗВРАЩЕНИЕМ</string>
+    <string name="dashboard_weekly_volume_failed">Не удалось загрузить итоги недели.</string>
+    <string name="dashboard_readiness_failed">Не удалось рассчитать тренд тренировок.</string>
+    <string name="dashboard_check_in_failed">Не удалось сохранить самочувствие на сегодня.</string>
+    <string name="dashboard_unknown_exercise">Неизвестно</string>
+    <string name="dashboard_load_failed">Не удалось загрузить главную.</string>
+    <string name="dashboard_workout_already_active">Уже идёт другая тренировка. Сначала продолжи или заверши её.</string>
+    <string name="dashboard_plan_changed">Предложенный план изменился. Попробуй ещё раз.</string>
+    <string name="dashboard_skip_failed">Не удалось пропустить подплан: %1$s</string>
+    <string name="dashboard_meta_plan_invalid">Метаплан неполный или не содержит допустимых подпланов.</string>
+    <string name="dashboard_meta_start_failed">Не удалось начать тренировку по метаплану: %1$s</string>
+    <string name="dashboard_workout_auto_name">Тренировка %1$s</string>
+    <string name="dashboard_start_failed">Не удалось начать тренировку: %1$s</string>
+    <string name="dashboard_plan_start_failed">Не удалось начать тренировку по плану: %1$s</string>
+    <string name="dashboard_deload_end_failed">Не удалось завершить режим разгрузки.</string>
+    <string name="dashboard_deload_start_failed">Не удалось включить режим разгрузки.</string>
+</resources>

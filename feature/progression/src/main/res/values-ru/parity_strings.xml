@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_plan_changes_hint">План изменится, только когда ты применишь изменения.</string>
+    <string name="review_notes">Примечания</string>
+    <string name="review_earlier_decisions">Прежние решения</string>
+    <string name="review_expanded">Развёрнуто</string>
+    <string name="review_collapsed">Свёрнуто</string>
+    <string name="review_adjust">Настроить</string>
+    <string name="review_details">Подробности</string>
+    <string name="review_target_stays">Цель остаётся</string>
+    <string name="review_new_target">Новая цель: %1$s</string>
+    <string name="review_before">Ранее: %1$s</string>
+    <plurals name="review_decision_count">
+        <item quantity="one">%1$d решение ждёт</item>
+        <item quantity="few">%1$d решения ждут</item>
+        <item quantity="many">%1$d решений ждут</item>
+        <item quantity="other">%1$d решения ждут</item>
+    </plurals>
+    <plurals name="review_target_reached">
+        <item quantity="one">Цель достигнута в %1$d учтённом подходе.</item>
+        <item quantity="few">Цель достигнута во всех %1$d учтённых подходах.</item>
+        <item quantity="many">Цель достигнута во всех %1$d учтённых подходах.</item>
+        <item quantity="other">Цель достигнута во всех %1$d учтённых подходах.</item>
+    </plurals>
+    <string name="review_counted_sets">Учтённые подходы</string>
+    <plurals name="review_apply_all_count">
+        <item quantity="one">Применить все (%1$d)</item>
+        <item quantity="few">Применить все (%1$d)</item>
+        <item quantity="many">Применить все (%1$d)</item>
+        <item quantity="other">Применить все (%1$d)</item>
+    </plurals>
+    <plurals name="review_reps_change">
+        <item quantity="one">%1$d → %2$d повт.</item>
+        <item quantity="few">%1$d → %2$d повт.</item>
+        <item quantity="many">%1$d → %2$d повт.</item>
+        <item quantity="other">%1$d → %2$d повт.</item>
+    </plurals>
+    <plurals name="review_sets_change">
+        <item quantity="one">%1$d → %2$d подход</item>
+        <item quantity="few">%1$d → %2$d подхода</item>
+        <item quantity="many">%1$d → %2$d подходов</item>
+        <item quantity="other">%1$d → %2$d подхода</item>
+    </plurals>
+    <plurals name="review_reps_value">
+        <item quantity="one">%1$d повт.</item>
+        <item quantity="few">%1$d повт.</item>
+        <item quantity="many">%1$d повт.</item>
+        <item quantity="other">%1$d повт.</item>
+    </plurals>
+    <plurals name="review_sets_value">
+        <item quantity="one">%1$d подход</item>
+        <item quantity="few">%1$d подхода</item>
+        <item quantity="many">%1$d подходов</item>
+        <item quantity="other">%1$d подхода</item>
+    </plurals>
+    <plurals name="review_reps_delta">
+        <item quantity="one">%1$s повт.</item>
+        <item quantity="few">%1$s повт.</item>
+        <item quantity="many">%1$s повт.</item>
+        <item quantity="other">%1$s повт.</item>
+    </plurals>
+    <plurals name="review_sets_delta">
+        <item quantity="one">%1$s подход</item>
+        <item quantity="few">%1$s подхода</item>
+        <item quantity="many">%1$s подходов</item>
+        <item quantity="other">%1$s подхода</item>
+    </plurals>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_rolling_volume_title">移動ボリューム</string>
+    <string name="dashboard_rolling_volume_plan_all">すべてのプラン</string>
+    <string name="dashboard_rolling_volume_plan_meta">%1$s（メタプラン）</string>
+    <string name="dashboard_rolling_volume_plan_label">プランで絞り込み</string>
+    <plurals name="dashboard_rolling_volume_days">
+        <item quantity="other">%d 日</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_all_time">全期間</string>
+    <string name="dashboard_rolling_volume_mode_per_week">週平均</string>
+    <string name="dashboard_rolling_volume_mode_total">合計</string>
+    <string name="dashboard_rolling_volume_mode_change">変化</string>
+    <string name="dashboard_rolling_volume_caption_per_week">週あたりの平均</string>
+    <string name="dashboard_rolling_volume_caption_total">期間中の合計</string>
+    <plurals name="dashboard_rolling_volume_caption_change">
+        <item quantity="other">直前の %d 日間との比較</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_caption_change_all_time">変化</string>
+    <string name="dashboard_rolling_volume_period_since">%1$s から</string>
+    <plurals name="dashboard_rolling_volume_vs_previous">
+        <item quantity="other">直前の %2$d 日間と比べて %1$s</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_previous_value">以前：%1$s</string>
+    <string name="dashboard_rolling_volume_no_previous_period">比較なし：全期間には前の期間がありません。</string>
+    <string name="dashboard_rolling_volume_incomplete_history">まだ比較できません：トレーニング記録が前の期間まで届いていません。</string>
+    <string name="dashboard_rolling_volume_empty_previous">比較なし：前の期間にボリュームがありません。</string>
+    <string name="dashboard_rolling_volume_trend_up">上昇</string>
+    <string name="dashboard_rolling_volume_trend_stable">安定</string>
+    <string name="dashboard_rolling_volume_trend_down">低下</string>
+    <plurals name="dashboard_rolling_volume_work_sets">
+        <item quantity="other">本セット %d</item>
+    </plurals>
+    <string name="dashboard_rolling_volume_deload_current">ディロードのトレーニングを含みます。</string>
+    <string name="dashboard_rolling_volume_deload_previous">前の期間はディロードのトレーニングを含みます。</string>
+    <string name="dashboard_rolling_volume_deload_both">両方の期間がディロードのトレーニングを含みます。</string>
+    <string name="dashboard_rolling_volume_empty">この条件のトレーニングはまだありません。</string>
+    <string name="dashboard_rolling_volume_explanation" formatted="false">本セットの重量 × 回数で、ウォームアップは含みません。ディロードは含みます。自重種目は追加重量だけを数えるため、本セット数も表示します。週平均は期間の週数で割ります（最初のトレーニング以降のみ）。±3% 以内は安定とみなします。</string>
+    <string name="dashboard_rolling_volume_failed">移動ボリュームを計算できませんでした。</string>
+</resources>

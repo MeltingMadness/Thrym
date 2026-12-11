@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_statistics_title">Estadísticas</string>
+    <string name="dashboard_view_statistics">Ver estadísticas</string>
+    <string name="dashboard_statistics_subtitle">Tendencia, volumen y récords</string>
+    <string name="dashboard_todo">Pendiente</string>
+    <string name="dashboard_today">Hoy</string>
+    <string name="dashboard_progression_review">Revisar progresión</string>
+    <string name="dashboard_other_plan">Otro plan</string>
+    <string name="dashboard_more">Más</string>
+    <string name="dashboard_skip_subplan">Omitir subplan</string>
+    <string name="dashboard_skip_confirm">¿Omitir %1$s en la rotación?</string>
+    <string name="dashboard_checkin_today">Check-in de hoy</string>
+    <string name="dashboard_daily_form">Estado del día</string>
+    <string name="dashboard_checkin_optional">Opcional · 20 segundos</string>
+    <string name="dashboard_muscles_show_all">Mostrar los %1$d</string>
+    <plurals name="dashboard_suggestions_waiting">
+        <item quantity="one">%1$d sugerencia pendiente</item>
+        <item quantity="many">%1$d sugerencias pendientes</item>
+        <item quantity="other">%1$d sugerencias pendientes</item>
+    </plurals>
+    <string name="dashboard_deload_suggested">Descarga sugerida</string>
+    <string name="dashboard_deload_active">Descarga activa</string>
+</resources>

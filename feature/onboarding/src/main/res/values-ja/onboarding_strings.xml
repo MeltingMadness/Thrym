@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">スキップ</string>
+    <string name="onboarding_next">次へ</string>
+    <string name="onboarding_back">背中</string>
+    <string name="onboarding_progress">ステップ %1$d / %2$d</string>
+    <string name="onboarding_welcome_title">%1$s へようこそ</string>
+    <string name="onboarding_welcome_subtitle">筋トレのためのログ。</string>
+    <string name="onboarding_welcome_private_title">データは端末に保存されます</string>
+    <string name="onboarding_welcome_private_body">アカウントもクラウドも不要。すべてオフラインで動きます。</string>
+    <string name="onboarding_welcome_log_title">セットを数秒で記録</string>
+    <string name="onboarding_welcome_log_body">重量、回数、必要なら RPE や RIR も。</string>
+    <string name="onboarding_welcome_progress_title">進歩がひと目でわかる</string>
+    <string name="onboarding_welcome_progress_body">自己ベスト、統計、次の重量の提案。</string>
+    <string name="onboarding_units_title">どの単位でトレーニングしますか？</string>
+    <string name="onboarding_units_metric">キログラム</string>
+    <string name="onboarding_units_imperial">ポンド</string>
+    <string name="onboarding_units_hint">設定でいつでも変更できます。</string>
+    <string name="onboarding_start_title">準備完了</string>
+    <string name="onboarding_start_body">フリートレーニングを始めるか、先にプランを作成しましょう。</string>
+    <string name="onboarding_start_button">はじめる</string>
+</resources>

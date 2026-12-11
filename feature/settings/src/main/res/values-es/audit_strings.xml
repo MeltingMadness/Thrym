@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_last_external_export">Última exportación externa correcta: %1$s</string>
+    <string name="settings_backup_no_external_export">Aún no hay ninguna exportación externa correcta.</string>
+    <string name="settings_backup_reminder_title">Recordarme las copias externas</string>
+    <string name="settings_backup_reminder_subtitle">Muestra un aviso en Ajustes tras siete días sin una exportación correcta.</string>
+    <string name="settings_backup_reminder_due_title">Copia de seguridad externa recomendada</string>
+    <string name="settings_backup_reminder_due_message">Han pasado al menos siete días desde tu última exportación correcta. La copia de seguridad interna solo sirve en este dispositivo; una exportación externa también te protege si pierdes el dispositivo.</string>
+    <string name="settings_backup_recovery_note">Copia de seguridad interna: protege contra cambios accidentales en este dispositivo.</string>
+    <string name="settings_unknown_error">La acción falló: error desconocido</string>
+    <string name="settings_error_backup_too_new">Esta copia es de una versión más reciente de la app (esquema %1$d, esta app admite %2$d). Actualiza la app para importarla.</string>
+    <string name="settings_error_backup_data_changed">Los datos de entrenamiento cambiaron mientras se preparaba la importación. No se eliminó nada. Inténtalo de nuevo.</string>
+    <string name="settings_incident_subject">%1$s incidencia %2$s</string>
+</resources>

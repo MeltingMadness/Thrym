@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_statistics_title">统计</string>
+    <string name="dashboard_view_statistics">查看统计</string>
+    <string name="dashboard_statistics_subtitle">趋势、训练量和纪录</string>
+    <string name="dashboard_todo">待完成</string>
+    <string name="dashboard_today">今天</string>
+    <string name="dashboard_progression_review">查看进阶</string>
+    <string name="dashboard_other_plan">其他计划</string>
+    <string name="dashboard_more">更多</string>
+    <string name="dashboard_skip_subplan">跳过子计划</string>
+    <string name="dashboard_skip_confirm">在轮换中跳过 %1$s？</string>
+    <string name="dashboard_checkin_today">今日签到</string>
+    <string name="dashboard_daily_form">今日状态</string>
+    <string name="dashboard_checkin_optional">可选 · 20 秒</string>
+    <string name="dashboard_muscles_show_all">显示全部 %1$d 个</string>
+    <plurals name="dashboard_suggestions_waiting">
+        <item quantity="other">%1$d 条建议待处理</item>
+    </plurals>
+    <string name="dashboard_deload_suggested">建议减量</string>
+    <string name="dashboard_deload_active">减量进行中</string>
+</resources>

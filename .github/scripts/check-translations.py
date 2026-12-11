@@ -1,34 +1,44 @@
 #!/usr/bin/env python3
-"""Check that every UI string exists in English and German on both platforms.
+"""Check that every UI string exists in every shipped language on both platforms.
+
+English is the source and fallback. The translations are listed in
+``TRANSLATIONS`` below: German, French, Spanish, Portuguese (Brazil), Russian,
+Simplified Chinese and Japanese.
 
 Android (every module's ``src/main/res`` and KMP ``src/androidMain/res``):
-  * ``values/`` is English (default/fallback), ``values-de/`` is German.
+  * ``values/`` is English (default/fallback); each translation has its own
+    directory (``values-de/``, ``values-fr/`` ... ``values-b+zh+Hans/``).
   * Every ``<string>``, ``<plurals>`` and ``<string-array>`` in ``values/``
     that is not ``translatable="false"`` (or lives in ``donottranslate.xml``)
-    must exist in ``values-de/`` (any file of the same res directory), and
-    ``values-de/`` must not define names that are missing from ``values/`` or
-    marked untranslatable there.
+    must exist in every translation directory (any file of the same res
+    directory), and a translation directory must not define names that are
+    missing from ``values/`` or marked untranslatable there.
   * Format placeholders (``%1$s``, ``%d``, ``%2$.1f`` ...) must match between
-    EN and DE. Non-positional placeholders are numbered in order, so ``%d``
-    equals ``%1$d``; precision/width are ignored; ``%%``/``%n`` are not
-    arguments. Strings with ``formatted="false"`` are skipped.
-  * ``<plurals>`` need the quantities ``one`` and ``other`` in both languages;
-    the placeholders are compared as the union over all quantities (a "one"
-    item may spell the number out).
-  * ``<string-array>`` needs the same number of items in both languages.
+    English and each translation. Non-positional placeholders are numbered in
+    order, so ``%d`` equals ``%1$d``; precision/width are ignored;
+    ``%%``/``%n`` are not arguments. Strings with ``formatted="false"`` are
+    skipped.
+  * ``<plurals>`` need the quantities of their language's plural rules
+    (CLDR): ``one``/``other`` for English and German, ``one``/``many``/``other``
+    for French, Spanish and Portuguese, ``one``/``few``/``many``/``other`` for
+    Russian, only ``other`` for Chinese and Japanese. The placeholders are
+    compared as the union over all quantities (a "one" item may spell the
+    number out).
+  * ``<string-array>`` needs the same number of items in every language.
 
 iOS (every ``*.xcstrings`` below ``iosApp/ThrymIOS``):
-  * Every key needs a ``de`` and an ``en`` localization (``stringUnit`` or
-    ``variations``) unless the key has ``"shouldTranslate": false``. Keys are
-    the German source texts, so for a catalog whose ``sourceLanguage`` is
-    ``de`` a missing ``de`` localization falls back to the key itself, exactly
-    like Xcode does at runtime.
+  * Every key needs a localization (``stringUnit`` or ``variations``) for
+    ``de``, ``en`` and every translation unless the key has
+    ``"shouldTranslate": false``. Keys are the German source texts, so for a
+    catalog whose ``sourceLanguage`` is ``de`` a missing ``de`` localization
+    falls back to the key itself, exactly like Xcode does at runtime.
   * Format specifiers (``%@``, ``%lld``, ``%d``, ``%1$@`` ...) of each
     localization must match the key's specifiers (the arguments the code
     passes). Positional and non-positional forms are normalized; for
     variations (plural/device) and substitutions the union over all variants
     must match and no variant may use an argument the key does not have.
-  * Plural variations need ``one`` and ``other``; values must not be empty.
+  * Plural variations need the quantities of their language (see above);
+    values must not be empty.
 
 A space is not accepted as printf flag, so German typography such as
 "15 % weniger" is not mistaken for a placeholder.
@@ -57,14 +67,36 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Android resource layout.
 ANDROID_SOURCE_SETS = ("main", "androidMain")
 EN_VALUES_DIR = "values"
-DE_VALUES_DIR = "values-de"
 DO_NOT_TRANSLATE_FILES = ("donottranslate.xml",)
-REQUIRED_PLURAL_QUANTITIES = ("one", "other")
+# Plural quantities English (values/ and the "en" localization) needs.
+SOURCE_PLURAL_QUANTITIES = ("one", "other")
 
-# iOS string catalogs. The languages checked here and DE_VALUES_DIR above
-# must cover every shipped language (see CONTRIBUTING.md, adding a language).
+
+class Translation:
+    """A shipped translation: iOS catalog language, Android values dir, plural quantities."""
+
+    __slots__ = ("language", "values_dir", "plural_quantities")
+
+    def __init__(self, language, values_dir, plural_quantities):
+        self.language = language
+        self.values_dir = values_dir
+        self.plural_quantities = plural_quantities
+
+
+# Every shipped translation. Must match the app's language lists (see
+# CONTRIBUTING.md, adding a language). The plural quantities follow CLDR.
+TRANSLATIONS = (
+    Translation("de", "values-de", ("one", "other")),
+    Translation("fr", "values-fr", ("one", "many", "other")),
+    Translation("es", "values-es", ("one", "many", "other")),
+    Translation("pt", "values-pt", ("one", "many", "other")),
+    Translation("ru", "values-ru", ("one", "few", "many", "other")),
+    Translation("zh-Hans", "values-b+zh+Hans", ("other",)),
+    Translation("ja", "values-ja", ("other",)),
+)
+
+# iOS string catalogs.
 IOS_CATALOG_DIR = pathlib.Path("iosApp") / "ThrymIOS"
-CATALOG_LANGUAGES = ("de", "en")
 # Source languages whose keys are the source text itself, so a missing
 # localization in that language falls back to the key (Xcode semantics).
 IMPLICIT_SOURCE_LANGUAGES = ("de",)
@@ -314,18 +346,40 @@ def _entry_signature(entry):
     return signature
 
 
-def check_android_res_dir(res_dir, group, report):
+def _plural_category(quantities):
+    return f"plurals without {'/'.join(quantities)}"
+
+
+def check_android_res_dir(res_dir, group, report, translations=TRANSLATIONS):
     en = parse_android_values(res_dir / EN_VALUES_DIR, report, group)
-    de = parse_android_values(res_dir / DE_VALUES_DIR, report, group)
     report.count("android resource directories")
     report.count("android EN entries", sum(1 for e in en.values() if e.translatable))
 
     for name, entry in en.items():
+        if entry.translatable and entry.kind == "plurals":
+            missing = [q for q in SOURCE_PLURAL_QUANTITIES if q not in entry.texts]
+            if missing:
+                report.add(
+                    group,
+                    _plural_category(SOURCE_PLURAL_QUANTITIES),
+                    f"{name} in values/: missing {', '.join(missing)}",
+                )
+
+    for translation in translations:
+        check_android_translation(en, res_dir, group, report, translation)
+
+
+def check_android_translation(en, res_dir, group, report, translation):
+    folder = translation.values_dir
+    language = translation.language
+    other_entries = parse_android_values(res_dir / folder, report, group)
+
+    for name, entry in en.items():
         if not entry.translatable:
             continue
-        other = de.get(name)
+        other = other_entries.get(name)
         if other is None:
-            report.add(group, "missing in values-de/", f"{name} ({entry.file})")
+            report.add(group, f"missing in {folder}/", f"{name} ({entry.file})")
             continue
         if other.kind != entry.kind:
             report.add(
@@ -335,56 +389,55 @@ def check_android_res_dir(res_dir, group, report):
             )
             continue
         if entry.kind == "plurals":
-            for language, candidate in (("values/", entry), ("values-de/", other)):
-                missing = [q for q in REQUIRED_PLURAL_QUANTITIES if q not in candidate.texts]
-                if missing:
-                    report.add(
-                        group,
-                        "plurals without one/other",
-                        f"{name} in {language}: missing {', '.join(missing)}",
-                    )
+            missing = [q for q in translation.plural_quantities if q not in other.texts]
+            if missing:
+                report.add(
+                    group,
+                    _plural_category(translation.plural_quantities),
+                    f"{name} in {folder}/: missing {', '.join(missing)}",
+                )
         if entry.kind == "string-array":
             if len(entry.texts) != len(other.texts):
                 report.add(
                     group,
                     "string-array item count differs",
-                    f"{name}: {len(entry.texts)} in values/, {len(other.texts)} in values-de/",
+                    f"{name}: {len(entry.texts)} in values/, {len(other.texts)} in {folder}/",
                 )
             elif entry.formatted and other.formatted:
-                for index, (en_text, de_text) in enumerate(zip(entry.texts, other.texts)):
-                    en_sig, de_sig = android_signature(en_text), android_signature(de_text)
-                    if en_sig != de_sig:
+                for index, (en_text, other_text) in enumerate(zip(entry.texts, other.texts)):
+                    en_sig, other_sig = android_signature(en_text), android_signature(other_text)
+                    if en_sig != other_sig:
                         report.add(
                             group,
                             "placeholder mismatch",
                             f"{name}[{index}]: en {_format_signature(en_sig)} "
-                            f"vs de {_format_signature(de_sig)}",
+                            f"vs {language} {_format_signature(other_sig)}",
                         )
             continue
-        en_sig, de_sig = _entry_signature(entry), _entry_signature(other)
-        if en_sig is None or de_sig is None:
+        en_sig, other_sig = _entry_signature(entry), _entry_signature(other)
+        if en_sig is None or other_sig is None:
             continue  # formatted="false" on either side
-        if en_sig != de_sig:
+        if en_sig != other_sig:
             report.add(
                 group,
                 "placeholder mismatch",
-                f"{name}: en {_format_signature(en_sig)} vs de {_format_signature(de_sig)}",
+                f"{name}: en {_format_signature(en_sig)} vs {language} {_format_signature(other_sig)}",
             )
 
-    for name, entry in de.items():
+    for name, entry in other_entries.items():
         source = en.get(name)
         if source is None:
-            report.add(group, "only in values-de/ (missing in values/)", f"{name} ({entry.file})")
+            report.add(group, f"only in {folder}/ (missing in values/)", f"{name} ({entry.file})")
         elif not source.translatable:
             report.add(
                 group,
-                "untranslatable in values/ but present in values-de/",
+                f"untranslatable in values/ but present in {folder}/",
                 f"{name} ({entry.file})",
             )
         elif not entry.translatable:
             report.add(
                 group,
-                "translatable=\"false\" inside values-de/",
+                f"translatable=\"false\" inside {folder}/",
                 f"{name} ({entry.file}); mark it in values/ instead",
             )
 
@@ -397,24 +450,25 @@ def _walk(root):
         yield pathlib.Path(dirpath)
 
 
-def find_android_res_dirs(root):
+def find_android_res_dirs(root, translations=TRANSLATIONS):
+    folders = [EN_VALUES_DIR] + [t.values_dir for t in translations]
     found = []
     for directory in _walk(root):
         if directory.name == "res" and directory.parent.name in ANDROID_SOURCE_SETS:
             if directory.parent.parent.name == "src":
-                if (directory / EN_VALUES_DIR).is_dir() or (directory / DE_VALUES_DIR).is_dir():
+                if any((directory / folder).is_dir() for folder in folders):
                     found.append(directory)
     return found
 
 
-def check_android(root, report):
-    res_dirs = find_android_res_dirs(root)
+def check_android(root, report, translations=TRANSLATIONS):
+    res_dirs = find_android_res_dirs(root, translations)
     if not res_dirs:
         report.add("android", "setup", f"no src/{{main,androidMain}}/res directories found under {root}")
         return
     for res_dir in res_dirs:
         group = res_dir.relative_to(root).as_posix()
-        check_android_res_dir(res_dir, group, report)
+        check_android_res_dir(res_dir, group, report, translations)
 
 
 # --------------------------------------------------------------------------
@@ -422,7 +476,7 @@ def check_android(root, report):
 # --------------------------------------------------------------------------
 
 
-def _collect_variations(node, path, leaves, issues):
+def _collect_variations(node, path, leaves, issues, quantities=SOURCE_PLURAL_QUANTITIES):
     """Collect (variant path, value) leaves of a localization/variation node."""
     unit = node.get("stringUnit")
     if isinstance(unit, dict) and isinstance(unit.get("value"), str):
@@ -433,7 +487,7 @@ def _collect_variations(node, path, leaves, issues):
             if not isinstance(cases, dict):
                 continue
             if kind == "plural":
-                missing = [q for q in REQUIRED_PLURAL_QUANTITIES if q not in cases]
+                missing = [q for q in quantities if q not in cases]
                 if missing:
                     issues.append(
                         f"plural variation at {path or 'top level'} misses {', '.join(missing)}"
@@ -441,16 +495,16 @@ def _collect_variations(node, path, leaves, issues):
             for case, child in cases.items():
                 if isinstance(child, dict):
                     prefix = f"{path}/" if path else ""
-                    _collect_variations(child, f"{prefix}{kind}.{case}", leaves, issues)
+                    _collect_variations(child, f"{prefix}{kind}.{case}", leaves, issues, quantities)
 
 
-def _localization_signature(localization, issues):
+def _localization_signature(localization, issues, quantities=SOURCE_PLURAL_QUANTITIES):
     """Return (union signature, [(variant, signature)]) of one localization."""
     substitutions = localization.get("substitutions")
     if not isinstance(substitutions, dict):
         substitutions = {}
     leaves = []
-    _collect_variations(localization, "", leaves, issues)
+    _collect_variations(localization, "", leaves, issues, quantities)
     variants = []
     for path, value in leaves:
         variants.append((path, value, ios_signature(value, substitutions, issues)))
@@ -458,7 +512,7 @@ def _localization_signature(localization, issues):
         if not isinstance(spec, dict):
             continue
         sub_leaves = []
-        _collect_variations(spec, f"substitution {name}", sub_leaves, issues)
+        _collect_variations(spec, f"substitution {name}", sub_leaves, issues, quantities)
         for path, value in sub_leaves:
             stripped = IOS_ARG_TOKEN.sub("", value)
             # Inside a substitution variant only positional specifiers can
@@ -472,7 +526,15 @@ def _localization_signature(localization, issues):
     return leaves, variants
 
 
-def check_catalog(path, group, report):
+def catalog_languages(translations=TRANSLATIONS):
+    """{language: plural quantities} every catalog key needs (English included)."""
+    languages = {"en": SOURCE_PLURAL_QUANTITIES}
+    for translation in translations:
+        languages[translation.language] = translation.plural_quantities
+    return dict(sorted(languages.items()))
+
+
+def check_catalog(path, group, report, translations=TRANSLATIONS):
     try:
         text = path.read_text(encoding="utf-8-sig")
         catalog = json.loads(text)
@@ -511,7 +573,7 @@ def check_catalog(path, group, report):
             # arguments.
             reference = ios_signature(str(source["stringUnit"].get("value", "")))
 
-        for language in CATALOG_LANGUAGES:
+        for language, quantities in catalog_languages(translations).items():
             localization = localizations.get(language)
             if localization is None:
                 if language == source_language and language in IMPLICIT_SOURCE_LANGUAGES:
@@ -522,7 +584,7 @@ def check_catalog(path, group, report):
                 report.add(group, f"missing \"{language}\"", f"{key!r} (malformed){stale}")
                 continue
             issues = []
-            leaves, variants = _localization_signature(localization, issues)
+            leaves, variants = _localization_signature(localization, issues, quantities)
             if not leaves:
                 report.add(group, f"missing \"{language}\"", f"{key!r} (no value){stale}")
                 continue
@@ -565,13 +627,13 @@ def find_catalogs(root):
     )
 
 
-def check_ios(root, report):
+def check_ios(root, report, translations=TRANSLATIONS):
     catalogs = find_catalogs(root)
     if not catalogs:
         report.add("ios", "setup", f"no *.xcstrings found under {root / IOS_CATALOG_DIR}")
         return
     for path in catalogs:
-        check_catalog(path, path.relative_to(root).as_posix(), report)
+        check_catalog(path, path.relative_to(root).as_posix(), report, translations)
 
 
 # --------------------------------------------------------------------------
@@ -579,12 +641,12 @@ def check_ios(root, report):
 # --------------------------------------------------------------------------
 
 
-def run(root, platform):
+def run(root, platform, translations=TRANSLATIONS):
     report = Report()
     if platform in ("all", "android"):
-        check_android(root, report)
+        check_android(root, report, translations)
     if platform in ("all", "ios"):
-        check_ios(root, report)
+        check_ios(root, report, translations)
     return report
 
 
@@ -826,6 +888,96 @@ def _expect(categories, group, category, needle):
         )
 
 
+GERMAN_ONLY = TRANSLATIONS[:1]
+
+_PLURAL_EN = _RES_HEADER + """
+    <string name="title">Workouts</string>
+    <plurals name="sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+</resources>
+"""
+
+_PLURAL_RU_GOOD = _RES_HEADER + """
+    <string name="title">Тренировки</string>
+    <plurals name="sets">
+        <item quantity="one">%1$d подход</item>
+        <item quantity="few">%1$d подхода</item>
+        <item quantity="many">%1$d подходов</item>
+        <item quantity="other">%1$d подхода</item>
+    </plurals>
+</resources>
+"""
+
+_PLURAL_RU_BAD = _RES_HEADER + """
+    <string name="title">Тренировки</string>
+    <plurals name="sets">
+        <item quantity="one">%1$d подход</item>
+        <item quantity="other">%1$d подхода</item>
+    </plurals>
+</resources>
+"""
+
+_PLURAL_JA = _RES_HEADER + """
+    <string name="title">トレーニング</string>
+    <plurals name="sets">
+        <item quantity="other">%1$d セット</item>
+    </plurals>
+</resources>
+"""
+
+
+def _plural_variants(**forms):
+    return {"variations": {"plural": {q: _unit(v) for q, v in forms.items()}}}
+
+
+def _selftest_plural_rules():
+    """Each language needs its own plural quantities; a missing language is reported."""
+    languages = tuple(t for t in TRANSLATIONS if t.language in ("ru", "ja", "fr"))
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        good = root / "feature" / "good" / "src" / "main" / "res"
+        _write(good / "values" / "strings.xml", _PLURAL_EN)
+        _write(good / "values-ru" / "strings.xml", _PLURAL_RU_GOOD)
+        _write(good / "values-ja" / "strings.xml", _PLURAL_JA)
+        _write(good / "values-fr" / "strings.xml", _PLURAL_EN.replace(
+            '<item quantity="other">', '<item quantity="many">%1$d séries</item><item quantity="other">'
+        ))
+        bad = root / "feature" / "bad" / "src" / "main" / "res"
+        _write(bad / "values" / "strings.xml", _PLURAL_EN)
+        _write(bad / "values-ru" / "strings.xml", _PLURAL_RU_BAD)
+        _write(bad / "values-ja" / "strings.xml", _PLURAL_JA)
+        _write(bad / "values-fr" / "strings.xml", _PLURAL_EN)
+
+        _write(root / "iosApp" / "ThrymIOS" / "Localizable.xcstrings", {
+            "sourceLanguage": "de",
+            "version": "1.0",
+            "strings": {
+                "%lld Sätze": {"localizations": {
+                    "en": _plural_variants(one="%lld set", other="%lld sets"),
+                    "fr": _plural_variants(one="%lld série", many="%lld séries", other="%lld séries"),
+                    "ja": _plural_variants(other="%lld セット"),
+                    "ru": _plural_variants(one="%lld подход", other="%lld подхода"),
+                }},
+                "Abbrechen": {"localizations": {
+                    "en": _unit("Cancel"), "fr": _unit("Annuler"), "ru": _unit("Отмена"),
+                }},
+            },
+        })
+
+        cats = run(root, "all", languages).categories()
+        leaked = {k: v for k, v in cats.items() if k[0] == "feature/good/src/main/res"}
+        assert not leaked, f"consistent fixtures reported problems: {leaked}"
+        g = "feature/bad/src/main/res"
+        _expect(cats, g, "plurals without one/few/many/other", "sets in values-ru/: missing few, many")
+        _expect(cats, g, "plurals without one/many/other", "sets in values-fr/: missing many")
+        c = "iosApp/ThrymIOS/Localizable.xcstrings"
+        _expect(cats, c, "malformed variations", "'%lld Sätze' [ru]: plural variation at top level misses few, many")
+        _expect(cats, c, 'missing "ja"', "Abbrechen")
+        assert not any("[ja]" in d for d in cats.get((c, "malformed variations"), [])), cats
+
+
 def _selftest():
     # Signature helpers.
     assert android_signature("%d of %s") == {(1, "d"), (2, "s")}
@@ -867,7 +1019,7 @@ def _selftest():
         _write(catalogs / "Exercises" / "Exercises.xcstrings", _EXTRA_CATALOG)
         _write(catalogs / "Broken.xcstrings", "{ not json")
 
-        report = run(root, "all")
+        report = run(root, "all", GERMAN_ONLY)
         cats = report.categories()
         good_groups = {
             "feature/good/src/main/res",
@@ -905,14 +1057,16 @@ def _selftest():
         _expect(cats, "iosApp/ThrymIOS/Exercises/Exercises.xcstrings", 'missing "en"', "Kniebeuge")
         _expect(cats, "iosApp/ThrymIOS/Broken.xcstrings", "unparseable catalog", "")
 
-        android_only = run(root, "android")
+        android_only = run(root, "android", GERMAN_ONLY)
         assert not any(group.startswith("iosApp/") for group, _ in android_only.categories())
-        ios_only = run(root, "ios")
+        ios_only = run(root, "ios", GERMAN_ONLY)
         assert not any(group.startswith(("feature/", "core/")) for group, _ in ios_only.categories())
 
     with tempfile.TemporaryDirectory() as tmp:
         empty = run(pathlib.Path(tmp), "all").categories()
         assert ("android", "setup") in empty and ("ios", "setup") in empty, empty
+
+    _selftest_plural_rules()
 
     print("check-translations: selftest OK")
 

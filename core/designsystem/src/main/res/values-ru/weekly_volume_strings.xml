@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_weekly_volume_week_current">Текущая неделя · данные по сегодня</string>
+    <string name="stats_weekly_volume_week_complete">Завершённая неделя</string>
+    <string name="stats_weekly_volume_previous_week">Предыдущая неделя</string>
+    <string name="stats_weekly_volume_next_week">Следующая неделя</string>
+    <string name="stats_weekly_volume_summary">%1$s · %2$s</string>
+    <plurals name="stats_weekly_volume_sets">
+        <item quantity="one">%1$s взвешенный рабочий подход</item>
+        <item quantity="few">%1$s взвешенных рабочих подхода</item>
+        <item quantity="many">%1$s взвешенных рабочих подходов</item>
+        <item quantity="other">%1$s взвешенных рабочих подхода</item>
+    </plurals>
+    <plurals name="stats_weekly_volume_workouts">
+        <item quantity="one">%1$d тренировка</item>
+        <item quantity="few">%1$d тренировки</item>
+        <item quantity="many">%1$d тренировок</item>
+        <item quantity="other">%1$d тренировки</item>
+    </plurals>
+    <string name="stats_weekly_volume_orientation_hint">MEV, MAV и MRV — ориентиры в виде взвешенных рабочих подходов. Эта оценка не заменяет индивидуального планирования тренировок.</string>
+    <string name="stats_weekly_volume_error">Не удалось загрузить итоги недели.</string>
+    <string name="stats_weekly_volume_retry">Загрузить снова</string>
+    <string name="stats_weekly_volume_expand">Показать группы мышц</string>
+    <string name="stats_weekly_volume_collapse">Скрыть группы мышц</string>
+    <string name="stats_weekly_volume_expanded">Развёрнуто</string>
+    <string name="stats_weekly_volume_collapsed">Свёрнуто</string>
+    <string name="stats_volume_sets_progress">%1$s / MAV %2$s подх.</string>
+    <string name="stats_volume_status_no_sets">Подходов пока нет</string>
+    <string name="stats_volume_status_below_mev">Ниже MEV · ориентир</string>
+    <string name="stats_volume_status_in_orientation">В диапазоне ориентира</string>
+    <string name="stats_volume_status_above_mrv">Выше MRV · ориентир</string>
+</resources>

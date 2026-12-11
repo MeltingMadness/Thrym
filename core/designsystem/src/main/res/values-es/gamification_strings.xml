@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_chapter_1">La llamada</string>
+    <string name="gamification_chapter_2">El manto de plumas</string>
+    <string name="gamification_chapter_3">El rastro</string>
+    <string name="gamification_chapter_4">La artimaña</string>
+    <string name="gamification_chapter_5">El carro</string>
+    <string name="gamification_chapter_6">Jötunheim</string>
+    <string name="gamification_chapter_7">El banquete</string>
+    <string name="gamification_chapter_8">El martillo</string>
+    <string name="gamification_scene_1">Thor despierta y el martillo ha desaparecido.</string>
+    <string name="gamification_scene_2">Loki toma prestado el manto de plumas de Freyja y busca.</string>
+    <string name="gamification_scene_3">Thrym lo revela: ocho leguas bajo tierra, y solo a cambio de Freyja como novia.</string>
+    <string name="gamification_scene_4">Thor viaja disfrazado de novia.</string>
+    <string name="gamification_scene_5">Los machos cabríos tiran del carro y las montañas estallan.</string>
+    <string name="gamification_scene_6">En la sala del rey de los gigantes.</string>
+    <string name="gamification_scene_7">Un buey, ocho salmones, tres barriles de hidromiel.</string>
+    <string name="gamification_scene_8">El martillo descansa en el regazo de la novia y Thor lo toma.</string>
+    <string name="gamification_chapter_of">Capítulo %1$d de %2$d</string>
+    <plurals name="gamification_hammer_depth">
+        <item quantity="one">Martillo aún a %d legua de profundidad</item>
+        <item quantity="many">Martillo aún a %d leguas de profundidad</item>
+        <item quantity="other">Martillo aún a %d leguas de profundidad</item>
+    </plurals>
+    <string name="gamification_hammer_home">Martillo recuperado</string>
+    <string name="gamification_xp_to_tier">%1$s XP hasta el rango %2$s</string>
+    <string name="gamification_xp_to_chapter">%1$s XP hasta el capítulo %2$d</string>
+    <string name="gamification_xp_to_star">%1$s XP hasta la siguiente hazaña</string>
+    <string name="gamification_emblem_cd">Emblema %1$s</string>
+    <string name="gamification_open_achievements">Abrir logros</string>
+    <string name="settings_gamification">Logros</string>
+    <string name="settings_gamification_show">Mostrar elementos de juego</string>
+    <string name="settings_gamification_hint">Nivel, XP y la celebración después del entrenamiento. Las marcas de récord en tus series se mantienen.</string>
+</resources>

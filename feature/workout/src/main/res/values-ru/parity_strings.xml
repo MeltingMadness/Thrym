@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_finish_all_done">Всё выполнено</string>
+    <string name="workout_finish_free_title">Завершить тренировку</string>
+    <string name="workout_previous_values_editable">Значения из прошлой тренировки · можно изменить</string>
+    <string name="workout_picker_recent">Недавние</string>
+    <string name="workout_picker_all">Все упражнения</string>
+    <plurals name="workout_finish_planned_done">
+        <item quantity="one">Записан %1$d запланированный подход.</item>
+        <item quantity="few">Записаны все %1$d запланированных подхода.</item>
+        <item quantity="many">Записаны все %1$d запланированных подходов.</item>
+        <item quantity="other">Записаны все %1$d запланированных подхода.</item>
+    </plurals>
+</resources>

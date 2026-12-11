@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_finish_all_done">Tout est fait</string>
+    <string name="workout_finish_free_title">Conclure la séance</string>
+    <string name="workout_previous_values_editable">Valeurs de ta dernière séance · modifiables</string>
+    <string name="workout_picker_recent">Entraînés récemment</string>
+    <string name="workout_picker_all">Tous les exercices</string>
+    <plurals name="workout_finish_planned_done">
+        <item quantity="one">%1$d série prévue est enregistrée.</item>
+        <item quantity="many">Les %1$d séries prévues sont enregistrées.</item>
+        <item quantity="other">Les %1$d séries prévues sont enregistrées.</item>
+    </plurals>
+</resources>

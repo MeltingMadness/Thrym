@@ -37,9 +37,10 @@ jobs:
           python3 .github/scripts/check-translations.py --selftest
           python3 .github/scripts/guard-zero-tests.py --selftest
 
-      # values/ (English) and values-de/ (German) must define the same
-      # strings with matching placeholders. Cheap, so it runs before Gradle.
-      - name: Check translations (values/ EN vs values-de/ DE)
+      # values/ (English) and every translation (values-de/, values-fr/ ...)
+      # must define the same strings with matching placeholders and the
+      # plural quantities of their language. Cheap, so it runs before Gradle.
+      - name: Check translations (values/ EN vs all translations)
         run: python3 .github/scripts/check-translations.py --platform android
 
       - name: Set up JDK 17

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_comparison_title">与上一次相应训练的对比</string>
+    <string name="stats_comparison_previous">上一次 · %1$s</string>
+    <string name="stats_comparison_latest">最近一次 · %1$s</string>
+    <string name="stats_comparison_delta">变化：%1$s</string>
+    <string name="stats_recent_sets_title">最近的组</string>
+    <string name="stats_set_type_normal">正式组</string>
+    <string name="stats_set_type_warmup">热身</string>
+    <string name="stats_set_type_drop">递减组</string>
+    <string name="stats_set_type_failure">力竭组</string>
+    <string name="stats_glass_metric_weight">重量</string>
+    <string name="stats_glass_metric_volume">训练量</string>
+    <string name="stats_glass_chart_cd">%1$s 趋势：从 %2$s 到 %3$s</string>
+    <string name="stats_action_load">正在加载统计</string>
+    <string name="stats_action_change_metric">正在切换指标</string>
+    <string name="stats_set_type_backoff">回退</string>
+</resources>

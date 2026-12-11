@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="workout_finish_card_title">
+        <item quantity="one">%1$d série prévue faite</item>
+        <item quantity="many">Les %1$d séries prévues faites</item>
+        <item quantity="other">Les %1$d séries prévues faites</item>
+    </plurals>
+</resources>

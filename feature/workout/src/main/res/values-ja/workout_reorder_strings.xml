@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_exercise_move_up_cd">%1$s を上へ移動</string>
+    <string name="workout_exercise_move_down_cd">%1$s を下へ移動</string>
+    <string name="workout_superset_move_up_cd">スーパーセット S%1$d を上へ移動</string>
+    <string name="workout_superset_move_down_cd">スーパーセット S%1$d を下へ移動</string>
+    <string name="workout_exercise_added">%1$s を追加しました</string>
+</resources>

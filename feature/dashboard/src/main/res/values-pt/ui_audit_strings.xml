@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_ui_this_week">Esta semana</string>
+    <string name="dashboard_ui_this_month">Este mês</string>
+    <plurals name="dashboard_ui_training_count">
+        <item quantity="one">%d treino</item>
+        <item quantity="many">%d treinos</item>
+        <item quantity="other">%d treinos</item>
+    </plurals>
+    <string name="dashboard_ui_volume_unit">Volume em %1$s × reps · data = início da semana</string>
+    <string name="dashboard_glass_up_next">Treino de hoje</string>
+    <string name="dashboard_glass_up_next_from">Treino de hoje · %1$s</string>
+    <string name="dashboard_glass_running">Treino em andamento</string>
+    <string name="dashboard_glass_start">Iniciar treino</string>
+    <plurals name="dashboard_glass_more_exercises">
+        <item quantity="one">+ %d exercício</item>
+        <item quantity="many">+ %d exercícios</item>
+        <item quantity="other">+ %d exercícios</item>
+    </plurals>
+    <string name="dashboard_glass_day_trained">treinado</string>
+    <string name="dashboard_glass_day_today">hoje</string>
+    <string name="dashboard_glass_day_open">não treinado</string>
+</resources>

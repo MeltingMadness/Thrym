@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_filter_time_label">Период</string>
+    <string name="history_filter_time_all">Все</string>
+    <string name="history_filter_time_30_days">30 дней</string>
+    <string name="history_filter_time_90_days">90 дней</string>
+    <string name="history_filter_time_this_year">Этот год</string>
+    <string name="history_filter_plan_label">План</string>
+    <string name="history_filter_plan_all">Все планы</string>
+    <string name="history_filter_empty_title">Нет подходящих тренировок</string>
+    <string name="history_filter_empty_subtitle">Измени поиск, план или период.</string>
+    <string name="history_search_placeholder">Поиск тренировки, заметки или упражнения</string>
+    <string name="history_search_clear">Очистить поиск</string>
+    <string name="history_set_drop">Дроп-сет %1$d</string>
+    <string name="history_set_failure">Подход до отказа %1$d</string>
+    <string name="history_glass_week_current">Эта неделя</string>
+    <string name="history_glass_week_last">Прошлая неделя</string>
+    <string name="history_glass_week_number">Нед. %1$d</string>
+    <plurals name="history_glass_week_workouts">
+        <item quantity="one">%d тренировка</item>
+        <item quantity="few">%d тренировки</item>
+        <item quantity="many">%d тренировок</item>
+        <item quantity="other">%d тренировки</item>
+    </plurals>
+    <plurals name="history_glass_exercises">
+        <item quantity="one">%d упражнение</item>
+        <item quantity="few">%d упражнения</item>
+        <item quantity="many">%d упражнений</item>
+        <item quantity="other">%d упражнения</item>
+    </plurals>
+    <string name="history_intentions_load_failed">Не удалось загрузить намерения подходов.</string>
+    <string name="history_set_save_failed">Не удалось сохранить подход</string>
+    <string name="history_set_delete_failed">Не удалось удалить подход</string>
+    <string name="history_note_save_failed">Не удалось сохранить заметку</string>
+    <string name="history_edit_failed">%1$s. Проверь значения.</string>
+    <string name="history_unknown_exercise">Неизвестно</string>
+    <string name="history_action_load_detail">Загрузка подробностей тренировки</string>
+    <string name="history_action_load_plans">Загрузка планов</string>
+    <string name="history_action_delete_workout">Удаление тренировки</string>
+    <string name="history_set_backoff">Облегчённый подход %1$d</string>
+</resources>

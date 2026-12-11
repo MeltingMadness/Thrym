@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="workout_records_count">
+        <item quantity="one">%1$d новый рекорд</item>
+        <item quantity="few">%1$d новых рекорда</item>
+        <item quantity="many">%1$d новых рекордов</item>
+        <item quantity="other">%1$d новых рекорда</item>
+    </plurals>
+    <plurals name="workout_records_exercise_count">
+        <item quantity="one">в %1$d упражнении</item>
+        <item quantity="few">в %1$d упражнениях</item>
+        <item quantity="many">в %1$d упражнениях</item>
+        <item quantity="other">в %1$d упражнениях</item>
+    </plurals>
+    <string name="workout_records_label_weight">Вес</string>
+    <string name="workout_records_label_reps">Повторения</string>
+    <string name="workout_records_label_volume">Объём</string>
+    <string name="workout_records_first_type">Впервые</string>
+    <string name="workout_records_context_weight">с %1$s</string>
+    <string name="workout_records_first_title">Первые личные рекорды</string>
+    <string name="workout_records_first_subtitle">С ними будет сравниваться твоя следующая тренировка.</string>
+    <string name="workout_records_first_footer">Первые личные рекорды: %1$s</string>
+    <string name="workout_records_row_cd">%1$s %2$s, на %3$s больше, чем раньше</string>
+    <string name="workout_records_row_first_cd">%1$s %2$s, впервые</string>
+    <plurals name="workout_records_reps_cd">
+        <item quantity="one">%1$d повт.</item>
+        <item quantity="few">%1$d повт.</item>
+        <item quantity="many">%1$d повт.</item>
+        <item quantity="other">%1$d повт.</item>
+    </plurals>
+    <plurals name="workout_records_reps_row_cd">
+        <item quantity="one">%1$s, на %2$d больше, чем раньше</item>
+        <item quantity="few">%1$s, на %2$d больше, чем раньше</item>
+        <item quantity="many">%1$s, на %2$d больше, чем раньше</item>
+        <item quantity="other">%1$s, на %2$d больше, чем раньше</item>
+    </plurals>
+    <string name="workout_records_reps_row_first_cd">%1$s, впервые</string>
+    <plurals name="workout_record_live_title">
+        <item quantity="one">%1$d новый рекорд · %2$s</item>
+        <item quantity="few">%1$d новых рекорда · %2$s</item>
+        <item quantity="many">%1$d новых рекордов · %2$s</item>
+        <item quantity="other">%1$d новых рекорда · %2$s</item>
+    </plurals>
+    <string name="workout_record_marker_cd">новый рекорд</string>
+</resources>

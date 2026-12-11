@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recognition_week_progress">%1$d из %2$d</string>
+    <plurals name="recognition_week_progress_cd">
+        <item quantity="one">%1$d из %2$d тренировки на этой неделе</item>
+        <item quantity="few">%1$d из %2$d тренировок на этой неделе</item>
+        <item quantity="many">%1$d из %2$d тренировок на этой неделе</item>
+        <item quantity="other">%1$d из %2$d тренировок на этой неделе</item>
+    </plurals>
+    <plurals name="recognition_streak_weeks">
+        <item quantity="one">%d неделя подряд</item>
+        <item quantity="few">%d недели подряд</item>
+        <item quantity="many">%d недель подряд</item>
+        <item quantity="other">%d недели подряд</item>
+    </plurals>
+    <plurals name="recognition_buffer_weeks">
+        <item quantity="one">%d резервная неделя</item>
+        <item quantity="few">%d резервные недели</item>
+        <item quantity="many">%d резервных недель</item>
+        <item quantity="other">%d резервные недели</item>
+    </plurals>
+    <string name="recognition_weekly_goal_met">Цель недели выполнена</string>
+    <string name="recognition_training_number">Тренировка %1$d</string>
+    <string name="recognition_jubilee_title">Твоя %1$d-я тренировка</string>
+    <string name="recognition_jubilee_since">С %1$s</string>
+    <string name="recognition_comeback_title">Снова в строю</string>
+    <plurals name="recognition_comeback_pause">
+        <item quantity="one">После %d дня перерыва</item>
+        <item quantity="few">После %d дней перерыва</item>
+        <item quantity="many">После %d дней перерыва</item>
+        <item quantity="other">После %d дней перерыва</item>
+    </plurals>
+    <string name="recognition_comeback_offer">После перерыва режим разгрузки на время облегчает твои тренировки. Его можно завершить в любой момент.</string>
+    <string name="recognition_comeback_action">Начать полегче</string>
+    <string name="recognition_mark_load">Рубеж %1$d %2$s</string>
+    <string name="recognition_mark_added_load">Рубеж +%1$d %2$s</string>
+    <string name="recognition_mark_reps">Рубеж %1$d повт.</string>
+    <string name="recognition_mark_label">Рубеж</string>
+    <string name="recognition_mark_value_added_load">+%1$d %2$s</string>
+    <string name="recognition_mark_row_cd">%1$s, достигнуто впервые</string>
+    <string name="recognition_marks_title">Рубежи · %1$s</string>
+    <string name="recognition_marks_reps_unit">повт.</string>
+    <string name="recognition_marks_next">следующий</string>
+    <string name="recognition_marks_last">Последний раз %1$s</string>
+    <string name="recognition_marks_footnote">Рубеж засчитывается в первом рабочем подходе, который его достигает. Разминочные подходы не считаются.</string>
+    <string name="recognition_marks_reached_cd">%1$s, достигнуто %2$s</string>
+    <string name="recognition_marks_next_cd">Следующий: %1$s</string>
+    <string name="settings_weekly_goal">Цель на неделю</string>
+    <string name="settings_weekly_goal_show">Показывать цель на неделю</string>
+    <string name="settings_weekly_goal_hint">Считает завершённые тренировки за неделю. Неделя разгрузки сохраняет серию, а каждые четыре выполненные недели дают одну резервную неделю.</string>
+    <plurals name="settings_weekly_goal_value">
+        <item quantity="one">%d тренировка в неделю</item>
+        <item quantity="few">%d тренировки в неделю</item>
+        <item quantity="many">%d тренировок в неделю</item>
+        <item quantity="other">%d тренировки в неделю</item>
+    </plurals>
+</resources>

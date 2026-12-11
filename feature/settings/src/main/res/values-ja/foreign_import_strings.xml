@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="foreign_import_entry">他のアプリから読み込む</string>
+    <string name="foreign_import_entry_subtitle">Liftin、Alpha Progression、Boostcamp。トレーニングやプランをデータに追加し、何も置き換えません。</string>
+    <string name="foreign_import_error_empty">ファイルが空です。</string>
+    <string name="foreign_import_error_too_large">ファイルが大きすぎます（32 MB 超）。</string>
+    <string name="foreign_import_error_thrym_backup">これは Thrym のバックアップです。「バックアップを読み込む」を使ってください。</string>
+    <string name="foreign_import_error_unsupported">ファイル形式を認識できませんでした。対応する書き出し：%1$s。</string>
+    <string name="foreign_import_error_no_workouts">形式は認識しましたが、トレーニングを読み取れませんでした。</string>
+    <string name="foreign_import_error_no_plans">プランの書き出しは認識しましたが、種目のあるプランを読み取れませんでした。</string>
+    <string name="foreign_import_error_failed">読み込みに失敗しました。何も変更されていません。</string>
+    <string name="foreign_import_error_data_changed">確認の後にトレーニングデータが変更されました。確認画面は現在の状態を表示し、できる限り選択を維持しています。内容を確認して、もう一度読み込んでください。</string>
+    <string name="foreign_import_title">%1$s から読み込む</string>
+    <string name="foreign_import_section_summary">概要</string>
+    <string name="foreign_import_label_range">期間</string>
+    <string name="foreign_import_label_workouts">トレーニング</string>
+    <string name="foreign_import_label_sets">セット</string>
+    <string name="foreign_import_label_new_exercises">新しいカスタム種目</string>
+    <plurals name="foreign_import_duplicates">
+        <item quantity="other">%1$d 件のトレーニングはすでに Thrym にあるため、スキップします。</item>
+    </plurals>
+    <string name="foreign_import_recovery_note">既存のデータは残ります。保存の前に Thrym が復元ポイントを作成します。</string>
+    <string name="foreign_import_nothing_new">新しく読み込むものはありません。</string>
+    <string name="foreign_import_section_skipped">読み込まなかったもの</string>
+    <plurals name="foreign_import_skip_not_completed">
+        <item quantity="other">未実施のセット %1$d（0 回）</item>
+    </plurals>
+    <plurals name="foreign_import_skip_timed">
+        <item quantity="other">回数ではなく時間や距離のセット %1$d</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_date">
+        <item quantity="other">日付を読み取れない行 %1$d</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_weight">
+        <item quantity="other">重量を読み取れない行 %1$d</item>
+    </plurals>
+    <plurals name="foreign_import_skip_invalid_reps">
+        <item quantity="other">回数を読み取れない行 %1$d</item>
+    </plurals>
+    <plurals name="foreign_import_skip_implausible">
+        <item quantity="other">値が不自然な行 %1$d</item>
+    </plurals>
+    <plurals name="foreign_import_skip_missing_exercise">
+        <item quantity="other">種目名のない行 %1$d</item>
+    </plurals>
+    <plurals name="foreign_import_skip_unreadable">
+        <item quantity="other">読み取れない行 %1$d</item>
+    </plurals>
+    <plurals name="foreign_import_skip_empty_workout">
+        <item quantity="other">読み込めるセットのないトレーニング %1$d 件</item>
+    </plurals>
+    <string name="foreign_import_section_exercises">種目</string>
+    <string name="foreign_import_exercises_hint">種目をタップすると、セットの振り分け先を変更できます。不確かな提案にはマークがついています。</string>
+    <plurals name="foreign_import_row_sets">
+        <item quantity="other">%1$d セット</item>
+    </plurals>
+    <string name="foreign_import_row_target">→ %1$s</string>
+    <string name="foreign_import_badge_check">要確認</string>
+    <string name="foreign_import_badge_new">新規</string>
+    <string name="foreign_import_badge_assisted">アシスト：0 kg で保存し、アシスト量はトレーニングのメモに記録します。</string>
+    <string name="foreign_import_action_change">割り当てを変更</string>
+    <string name="foreign_import_action_choose">種目を選ぶ</string>
+    <string name="foreign_import_action_new">カスタム種目として作成</string>
+    <string name="foreign_import_action_edit_new">新しい種目を編集</string>
+    <string name="foreign_import_action_keep">提案どおりでよい</string>
+    <string name="foreign_import_confirm">読み込む</string>
+    <string name="foreign_import_name_empty">名前を入力してください。</string>
+    <string name="foreign_import_name_taken">この名前の種目はすでにあります（アーカイブ済みまたは内蔵の可能性があります）。別の名前にするか、「種目を選ぶ」でその種目を選んでください。</string>
+    <string name="foreign_import_done">読み込み完了。トレーニング：%1$d、セット：%2$d、新しい種目：%3$d。</string>
+    <string name="foreign_import_note_source">%1$s から読み込み</string>
+    <string name="foreign_import_note_assistance">アシスト</string>
+    <string name="foreign_import_assisted_suffix">アシスト</string>
+    <string name="foreign_import_plans_section">プラン</string>
+    <string name="foreign_import_plans_hint">最新のプランが選択されています。他のプランも選ぶと一緒に読み込めます。</string>
+    <string name="foreign_import_plans_none_selected">プランを 1 つ以上選んでください。</string>
+    <string name="foreign_import_plans_exercises_hint">種目をタップすると、プランが使う Thrym の種目を変更できます。不確かな提案にはマークがついています。</string>
+    <string name="foreign_import_plans_notes_section">注意事項</string>
+    <plurals name="foreign_import_plan_row_days">
+        <item quantity="other">%1$d 日</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_exercises">
+        <item quantity="other">%1$d 種目</item>
+    </plurals>
+    <plurals name="foreign_import_plan_row_weeks">
+        <item quantity="other">%1$d 週</item>
+    </plurals>
+    <string name="foreign_import_plan_row_start">開始 %1$s</string>
+    <string name="foreign_import_label_day_plans">デイプラン</string>
+    <string name="foreign_import_label_meta_plans">メタプラン</string>
+    <string name="foreign_import_label_plan_exercises">プラン内の種目</string>
+    <string name="foreign_import_plans_mapping_note">プランの各日はそれぞれ別のデイプランになります。複数日のプランには、それらを順番に回すメタプランも作成します。期間と開始日は読み込みません。</string>
+    <plurals name="foreign_import_plan_note_zero_sets">
+        <item quantity="other">セット数 0 の種目 %1$d を除外</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_drop_sets">
+        <item quantity="other">%1$d 種目のドロップセットは読み込みませんでした</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_time_goals">
+        <item quantity="other">%1$d 種目の時間目標は読み込みませんでした（代わりに 10 回）</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_missing_goal">
+        <item quantity="other">目標回数のない種目 %1$d（10 回）</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_days">
+        <item quantity="other">種目のない日 %1$d を除外</item>
+    </plurals>
+    <plurals name="foreign_import_plan_note_empty_plans">
+        <item quantity="other">種目のないプラン %1$d を除外</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_day_plans">
+        <item quantity="other">デイプラン %1$d 件</item>
+    </plurals>
+    <plurals name="foreign_import_plans_done_meta_plans">
+        <item quantity="other">メタプラン %1$d 件</item>
+    </plurals>
+    <string name="foreign_import_plans_done">読み込み完了：%1$s と %2$s を作成しました。</string>
+    <string name="foreign_import_plans_day_label">日</string>
+</resources>

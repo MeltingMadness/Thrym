@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <plurals name="dashboard_last_workout_meta">
+        <item quantity="one">Длительность: %1$d мин · %2$d упражнение</item>
+        <item quantity="few">Длительность: %1$d мин · %2$d упражнения</item>
+        <item quantity="many">Длительность: %1$d мин · %2$d упражнений</item>
+        <item quantity="other">Длительность: %1$d мин · %2$d упражнения</item>
+    </plurals>
+    <plurals name="workout_superset_header">
+        <item quantity="one">Суперсет S%1$d (%2$d упражнение)</item>
+        <item quantity="few">Суперсет S%1$d (%2$d упражнения)</item>
+        <item quantity="many">Суперсет S%1$d (%2$d упражнений)</item>
+        <item quantity="other">Суперсет S%1$d (%2$d упражнения)</item>
+    </plurals>
+    <plurals name="plans_exercise_count">
+        <item quantity="one">%1$d упражнение</item>
+        <item quantity="few">%1$d упражнения</item>
+        <item quantity="many">%1$d упражнений</item>
+        <item quantity="other">%1$d упражнения</item>
+    </plurals>
+    <plurals name="plan_selection_meta_last_done_days_ago">
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
+    </plurals>
+    <plurals name="meta_plans_subplan_count">
+        <item quantity="one">%1$d подплан</item>
+        <item quantity="few">%1$d подплана</item>
+        <item quantity="many">%1$d подпланов</item>
+        <item quantity="other">%1$d подплана</item>
+    </plurals>
+    <plurals name="workout_finish_remaining">
+        <item quantity="one">Остался %1$d запланированный подход. Выполнено %2$d из %3$d.</item>
+        <item quantity="few">Осталось %1$d запланированных подхода. Выполнено %2$d из %3$d.</item>
+        <item quantity="many">Осталось %1$d запланированных подходов. Выполнено %2$d из %3$d.</item>
+        <item quantity="other">Осталось %1$d запланированных подхода. Выполнено %2$d из %3$d.</item>
+    </plurals>
+    <plurals name="workout_finish_confirmed">
+        <item quantity="one">Будет сохранён %1$d подтверждённый подход.</item>
+        <item quantity="few">Будут сохранены %1$d подтверждённых подхода.</item>
+        <item quantity="many">Будут сохранены %1$d подтверждённых подходов.</item>
+        <item quantity="other">Будут сохранены %1$d подтверждённых подхода.</item>
+    </plurals>
+    <plurals name="workout_summary_partial_subtitle">
+        <item quantity="one">Завершено досрочно · %1$d подтверждённый подход</item>
+        <item quantity="few">Завершено досрочно · %1$d подтверждённых подхода</item>
+        <item quantity="many">Завершено досрочно · %1$d подтверждённых подходов</item>
+        <item quantity="other">Завершено досрочно · %1$d подтверждённых подхода</item>
+    </plurals>
+    <plurals name="workout_header_progress_free">
+        <item quantity="one">%1$d подход</item>
+        <item quantity="few">%1$d подхода</item>
+        <item quantity="many">%1$d подходов</item>
+        <item quantity="other">%1$d подхода</item>
+    </plurals>
+    <plurals name="dashboard_hero_last_done_days">
+        <item quantity="one">последний раз %1$d день назад</item>
+        <item quantity="few">последний раз %1$d дня назад</item>
+        <item quantity="many">последний раз %1$d дней назад</item>
+        <item quantity="other">последний раз %1$d дня назад</item>
+    </plurals>
+    <plurals name="workout_summary_set_line">
+        <item quantity="one">Подход %1$d · %2$s × %3$d повт.</item>
+        <item quantity="few">Подход %1$d · %2$s × %3$d повт.</item>
+        <item quantity="many">Подход %1$d · %2$s × %3$d повт.</item>
+        <item quantity="other">Подход %1$d · %2$s × %3$d повт.</item>
+    </plurals>
+    <plurals name="common_record_reps">
+        <item quantity="one">%1$d повт.</item>
+        <item quantity="few">%1$d повт.</item>
+        <item quantity="many">%1$d повт.</item>
+        <item quantity="other">%1$d повт.</item>
+    </plurals>
+    <plurals name="workout_log_set_button">
+        <item quantity="one">Записать подход %1$d — %2$s %3$s × %4$d повт.</item>
+        <item quantity="few">Записать подход %1$d — %2$s %3$s × %4$d повт.</item>
+        <item quantity="many">Записать подход %1$d — %2$s %3$s × %4$d повт.</item>
+        <item quantity="other">Записать подход %1$d — %2$s %3$s × %4$d повт.</item>
+    </plurals>
+    <plurals name="workout_log_set_button_bodyweight">
+        <item quantity="one">Записать подход %1$d — %2$s × %3$d повт.</item>
+        <item quantity="few">Записать подход %1$d — %2$s × %3$d повт.</item>
+        <item quantity="many">Записать подход %1$d — %2$s × %3$d повт.</item>
+        <item quantity="other">Записать подход %1$d — %2$s × %3$d повт.</item>
+    </plurals>
+    <plurals name="workout_header_progress_planned">
+        <item quantity="one">%1$d / %2$d подход</item>
+        <item quantity="few">%1$d / %2$d подхода</item>
+        <item quantity="many">%1$d / %2$d подходов</item>
+        <item quantity="other">%1$d / %2$d подхода</item>
+    </plurals>
+    <plurals name="progression_review_reason_too_few_sets">
+        <item quantity="one">Для оценки нужен был %1$d рабочий подход, есть: %2$d.</item>
+        <item quantity="few">Для оценки нужно было %1$d рабочих подхода, есть: %2$d.</item>
+        <item quantity="many">Для оценки нужно было %1$d рабочих подходов, есть: %2$d.</item>
+        <item quantity="other">Для оценки нужно было %1$d рабочих подхода, есть: %2$d.</item>
+    </plurals>
+    <plurals name="progression_review_reason_repeat_reps">
+        <item quantity="one">Ожидалось не менее %1$d повторения, выполнено %2$d. Цель по повторениям не меняется; рабочий вес сохраняется.</item>
+        <item quantity="few">Ожидалось не менее %1$d повторений, выполнено %2$d. Цель по повторениям не меняется; рабочий вес сохраняется.</item>
+        <item quantity="many">Ожидалось не менее %1$d повторений, выполнено %2$d. Цель по повторениям не меняется; рабочий вес сохраняется.</item>
+        <item quantity="other">Ожидалось не менее %1$d повторений, выполнено %2$d. Цель по повторениям не меняется; рабочий вес сохраняется.</item>
+    </plurals>
+    <plurals name="common_reps_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">повт.</item>
+        <item quantity="few">повт.</item>
+        <item quantity="many">повт.</item>
+        <item quantity="other">повт.</item>
+    </plurals>
+</resources>

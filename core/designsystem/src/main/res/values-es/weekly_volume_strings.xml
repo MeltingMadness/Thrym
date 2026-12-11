@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_weekly_volume_week_current">Semana actual · datos hasta hoy</string>
+    <string name="stats_weekly_volume_week_complete">Semana completada</string>
+    <string name="stats_weekly_volume_previous_week">Semana anterior</string>
+    <string name="stats_weekly_volume_next_week">Semana siguiente</string>
+    <string name="stats_weekly_volume_summary">%1$s · %2$s</string>
+    <plurals name="stats_weekly_volume_sets">
+        <item quantity="one">%1$s serie efectiva ponderada</item>
+        <item quantity="many">%1$s series efectivas ponderadas</item>
+        <item quantity="other">%1$s series efectivas ponderadas</item>
+    </plurals>
+    <plurals name="stats_weekly_volume_workouts">
+        <item quantity="one">%1$d entrenamiento</item>
+        <item quantity="many">%1$d entrenamientos</item>
+        <item quantity="other">%1$d entrenamientos</item>
+    </plurals>
+    <string name="stats_weekly_volume_orientation_hint">MEV, MAV y MRV son valores orientativos, contados en series efectivas ponderadas. Esta valoración no sustituye una planificación individual.</string>
+    <string name="stats_weekly_volume_error">No se pudo cargar el resumen semanal.</string>
+    <string name="stats_weekly_volume_retry">Volver a cargar</string>
+    <string name="stats_weekly_volume_expand">Mostrar grupos musculares</string>
+    <string name="stats_weekly_volume_collapse">Ocultar grupos musculares</string>
+    <string name="stats_weekly_volume_expanded">Desplegado</string>
+    <string name="stats_weekly_volume_collapsed">Contraído</string>
+    <string name="stats_volume_sets_progress">%1$s / MAV %2$s series</string>
+    <string name="stats_volume_status_no_sets">Aún no hay series</string>
+    <string name="stats_volume_status_below_mev">Por debajo del MEV · orientativo</string>
+    <string name="stats_volume_status_in_orientation">Dentro del rango orientativo</string>
+    <string name="stats_volume_status_above_mrv">Por encima del MRV · orientativo</string>
+</resources>

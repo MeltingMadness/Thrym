@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_about">Acerca de</string>
+    <string name="open_source_entry">Licencias de código abierto</string>
+    <string name="open_source_title">Licencias de código abierto</string>
+    <string name="open_source_intro">%1$s es de código abierto. Su código fuente se publica bajo la %2$s. La app también usa los componentes de código abierto de abajo. Gracias a todas las personas que los desarrollan.</string>
+    <string name="open_source_source_code">Código fuente en GitHub</string>
+    <string name="open_source_components">Componentes</string>
+    <string name="open_source_licenses_section">Textos de licencia</string>
+    <string name="open_source_show_text">Mostrar el texto de la licencia</string>
+    <string name="open_source_hide_text">Ocultar el texto de la licencia</string>
+</resources>

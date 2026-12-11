@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_exercise_move_up_cd">Subir %1$s</string>
+    <string name="workout_exercise_move_down_cd">Bajar %1$s</string>
+    <string name="workout_superset_move_up_cd">Subir superserie S%1$d</string>
+    <string name="workout_superset_move_down_cd">Bajar superserie S%1$d</string>
+    <string name="workout_exercise_added">%1$s añadido</string>
+</resources>

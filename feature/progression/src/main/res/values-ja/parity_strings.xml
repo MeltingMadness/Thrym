@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_plan_changes_hint">反映するまでプランは変わりません。</string>
+    <string name="review_notes">注意事項</string>
+    <string name="review_earlier_decisions">以前の判断</string>
+    <string name="review_expanded">展開中</string>
+    <string name="review_collapsed">折りたたみ中</string>
+    <string name="review_adjust">調整</string>
+    <string name="review_details">詳細</string>
+    <string name="review_target_stays">目標は維持</string>
+    <string name="review_new_target">新しい目標：%1$s</string>
+    <string name="review_before">以前：%1$s</string>
+    <plurals name="review_decision_count">
+        <item quantity="other">未決定 %1$d 件</item>
+    </plurals>
+    <plurals name="review_target_reached">
+        <item quantity="other">評価した %1$d セットすべてで目標を達成。</item>
+    </plurals>
+    <string name="review_counted_sets">評価したセット</string>
+    <plurals name="review_apply_all_count">
+        <item quantity="other">%1$d 件すべて反映</item>
+    </plurals>
+    <plurals name="review_reps_change">
+        <item quantity="other">%1$d → %2$d 回</item>
+    </plurals>
+    <plurals name="review_sets_change">
+        <item quantity="other">%1$d → %2$d セット</item>
+    </plurals>
+    <plurals name="review_reps_value">
+        <item quantity="other">%1$d 回</item>
+    </plurals>
+    <plurals name="review_sets_value">
+        <item quantity="other">%1$d セット</item>
+    </plurals>
+    <plurals name="review_reps_delta">
+        <item quantity="other">%1$s 回</item>
+    </plurals>
+    <plurals name="review_sets_delta">
+        <item quantity="other">%1$s セット</item>
+    </plurals>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_mode_workouts">Тренировки</string>
+    <string name="history_mode_achievements">Достижения</string>
+    <string name="achievements_error">Не удалось рассчитать достижения.</string>
+    <string name="achievements_total_xp">Всего %1$s XP</string>
+    <string name="achievements_journey_title">Путь героя</string>
+    <string name="achievements_journey_intro">Трюм спрятал молот Тора на восемь поприщ под землёй. Каждая глава поднимает его на одно поприще выше.</string>
+    <string name="achievements_chapter_label">Глава %1$d</string>
+    <string name="achievements_chapter_done">Завершена</string>
+    <string name="achievements_chapter_tier">Ступень %1$s из %2$s</string>
+    <string name="achievements_chapter_from">От %1$s XP</string>
+    <string name="achievements_further_deeds">Другие подвиги</string>
+    <string name="achievements_xp_title">Как получать XP</string>
+    <string name="achievements_source_training">Тренировки</string>
+    <string name="achievements_source_record">Рекорды</string>
+    <string name="achievements_source_mark">Рубежи</string>
+    <string name="achievements_source_increase">Повышения</string>
+    <string name="achievements_source_weekly_goal">Цель на неделю</string>
+    <string name="achievements_source_comeback">Возвращение</string>
+    <string name="achievements_rule_training">%1$d XP за тренировку, %2$d за следующие в тот же день</string>
+    <string name="achievements_rule_record">%1$d XP за рекорд, не более %2$d упражнений за тренировку</string>
+    <string name="achievements_rule_mark">%1$d XP за каждый новый рубеж</string>
+    <string name="achievements_rule_increase">%1$d XP за принятое повышение, не более %2$d за тренировку</string>
+    <string name="achievements_rule_weekly_goal">%1$d XP, когда ты выполняешь цель на неделю</string>
+    <string name="achievements_rule_comeback">%1$d XP за первую тренировку после перерыва в %2$d дн.</string>
+    <string name="achievements_xp_footer">Не более %1$d XP за тренировку. Больше подходов не дают XP, больше прогресса — дают.</string>
+</resources>
