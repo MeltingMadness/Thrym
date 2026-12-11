@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_last_external_export">Dernier export externe réussi : %1$s</string>
+    <string name="settings_backup_no_external_export">Pas encore d\'export externe réussi.</string>
+    <string name="settings_backup_reminder_title">Me rappeler les sauvegardes externes</string>
+    <string name="settings_backup_reminder_subtitle">Affiche un avis dans les réglages après sept jours sans export réussi.</string>
+    <string name="settings_backup_reminder_due_title">Sauvegarde externe recommandée</string>
+    <string name="settings_backup_reminder_due_message">Au moins sept jours se sont écoulés depuis ton dernier export réussi. La sauvegarde de sécurité interne n\'aide que sur cet appareil ; un export externe te protège aussi en cas de perte de l\'appareil.</string>
+    <string name="settings_backup_recovery_note">Sauvegarde de sécurité interne : protège contre les modifications accidentelles sur cet appareil.</string>
+    <string name="settings_unknown_error">L\'action a échoué : erreur inconnue</string>
+    <string name="settings_error_backup_too_new">Cette sauvegarde provient d\'une version plus récente de l\'app (schéma %1$d, cette app prend en charge %2$d). Mets l\'app à jour pour l\'importer.</string>
+    <string name="settings_error_backup_data_changed">Les données d\'entraînement ont changé pendant la préparation de l\'import. Rien n\'a été supprimé. Réessaie.</string>
+    <string name="settings_incident_subject">%1$s incident %2$s</string>
+</resources>

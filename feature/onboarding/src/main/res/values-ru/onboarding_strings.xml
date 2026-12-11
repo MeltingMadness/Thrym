@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="onboarding_next">Далее</string>
+    <string name="onboarding_back">Спина</string>
+    <string name="onboarding_progress">Шаг %1$d из %2$d</string>
+    <string name="onboarding_welcome_title">Добро пожаловать в %1$s</string>
+    <string name="onboarding_welcome_subtitle">Твой дневник силовых тренировок.</string>
+    <string name="onboarding_welcome_private_title">Твои данные остаются на устройстве</string>
+    <string name="onboarding_welcome_private_body">Без аккаунта, без облака. Всё работает офлайн.</string>
+    <string name="onboarding_welcome_log_title">Записывай подходы за секунды</string>
+    <string name="onboarding_welcome_log_body">Вес, повторения и при желании RPE или RIR.</string>
+    <string name="onboarding_welcome_progress_title">Прогресс на виду</string>
+    <string name="onboarding_welcome_progress_body">Рекорды, статистика и подсказка для следующего веса.</string>
+    <string name="onboarding_units_title">В каких единицах ты тренируешься?</string>
+    <string name="onboarding_units_metric">Килограммы</string>
+    <string name="onboarding_units_imperial">Фунты</string>
+    <string name="onboarding_units_hint">Это можно в любой момент изменить в настройках.</string>
+    <string name="onboarding_start_title">Всё готово</string>
+    <string name="onboarding_start_body">Начни свободную тренировку или сначала создай план.</string>
+    <string name="onboarding_start_button">Поехали</string>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_finish_edit_first">Aplique ou descarte primeiro sua edição em aberto.</string>
+    <string name="review_loading">Carregando avaliação do treino…</string>
+    <string name="review_empty_session">Não há avaliação para este treino. As sugestões surgem após concluir um treino cujo plano tem uma regra de progressão ativada.</string>
+    <string name="review_empty_all">Nenhuma avaliação pendente. Depois de um treino com uma regra de progressão ativada, suas próximas sugestões aparecem aqui.</string>
+    <string name="review_plan">Plano: %1$s</string>
+    <string name="review_plan_unavailable">O plano relacionado não está mais disponível.</string>
+    <string name="review_training_date">Dados do treino de %1$s</string>
+    <string name="review_created_date">Avaliado em %1$s</string>
+    <string name="review_trained_weight">Carga levantada: %1$s</string>
+    <string name="review_stored_plan_weight">Meta do plano na época: %1$s</string>
+    <string name="review_legacy_weight_comparison">Esta avaliação antiga comparava a meta do plano na época (%1$s) com a carga que você levantou (%2$s). Isso não significa que suas séries usaram cargas diferentes.</string>
+    <string name="review_success_confirmation">%1$d de %2$d sucessos comparáveis atingidos. A meta não muda até ser confirmada.</string>
+    <string name="review_mixed_loads">Suas séries válidas usaram cargas diferentes, então juntas ainda não confirmam a meta. Meta mantida; esta sessão não conta como tentativa falha comparável.</string>
+    <string name="review_failure_count">Tentativas falhas comparáveis: %1$d de %2$d antes do back-off.</string>
+    <string name="review_mixed_confirmed">Todas as séries consideradas confirmam pelo menos %1$s. Essa carga é a base da sugestão.</string>
+    <plurals name="review_evidence_counted">
+        <item quantity="one">Considerada: %1$d série válida, %2$d delas até a falha.</item>
+        <item quantity="many">Consideradas: %1$d séries válidas, %2$d delas até a falha.</item>
+        <item quantity="other">Consideradas: %1$d séries válidas, %2$d delas até a falha.</item>
+    </plurals>
+    <plurals name="review_evidence_excluded">
+        <item quantity="one">Excluídas: %1$d de aquecimento, %2$d drop set, %3$d de back-off e %4$d série válida extra.</item>
+        <item quantity="many">Excluídas: %1$d de aquecimento, %2$d drop sets, %3$d de back-off e %4$d séries válidas extras.</item>
+        <item quantity="other">Excluídas: %1$d de aquecimento, %2$d drop sets, %3$d de back-off e %4$d séries válidas extras.</item>
+    </plurals>
+    <plurals name="review_success_count">
+        <item quantity="one">Confirmação: %1$d de %2$d sucesso comparável.</item>
+        <item quantity="many">Confirmação: %1$d de %2$d sucessos comparáveis.</item>
+        <item quantity="other">Confirmação: %1$d de %2$d sucessos comparáveis.</item>
+    </plurals>
+</resources>

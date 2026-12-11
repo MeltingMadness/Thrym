@@ -7,10 +7,10 @@ import XCTest
 ///
 /// The `.xcstrings` sources are not part of the built app (they compile to
 /// `.strings`/`.stringsdict` files), so the tests read them next to this file.
-/// Bundle lookups use the `en.lproj` and `de.lproj` bundles explicitly, so the
+/// Bundle lookups use each language's `.lproj` bundle explicitly, so the
 /// result does not depend on the language the tests run in.
 final class StringCatalogTests: XCTestCase {
-    private static let languages = ["de", "en"]
+    private static let languages = ["de", "en", "fr", "es", "pt", "ru", "zh-Hans", "ja"]
 
     // MARK: - Catalog sources
 
@@ -171,10 +171,15 @@ final class StringCatalogTests: XCTestCase {
             let german = (localizations["de"]?["stringUnit"] as? [String: Any])?["value"] as? String
             XCTAssertEqual(german, key, "The German name is the stored canonical name")
         }
-        let english = catalog.strings.values.compactMap {
-            (($0["localizations"] as? [String: [String: Any]])?["en"]?["stringUnit"] as? [String: Any])?["value"] as? String
+        for language in Self.languages {
+            let names = catalog.strings.values.compactMap {
+                (($0["localizations"] as? [String: [String: Any]])?[language]?["stringUnit"] as? [String: Any])?["value"] as? String
+            }
+            XCTAssertEqual(
+                Set(names.map { $0.lowercased() }).count, catalog.strings.count,
+                "Two built-in exercises share a name in \(language)"
+            )
         }
-        XCTAssertEqual(Set(english).count, catalog.strings.count, "Two built-in exercises share an English name")
     }
 
     // MARK: - Built bundle

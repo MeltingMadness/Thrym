@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="muscle_group_brust">胸</string>
+    <string name="muscle_group_ruecken">背中</string>
+    <string name="muscle_group_beine">脚</string>
+    <string name="muscle_group_schultern">肩</string>
+    <string name="muscle_group_bizeps">上腕二頭筋</string>
+    <string name="muscle_group_trizeps">上腕三頭筋</string>
+    <string name="muscle_group_gesaess">臀部</string>
+    <string name="muscle_group_core">体幹</string>
+    <string name="muscle_group_unterarme">前腕</string>
+    <string name="muscle_group_waden">ふくらはぎ</string>
+    <string name="muscle_group_quadrizeps">大腿四頭筋</string>
+    <string name="muscle_group_beinbizeps">ハムストリングス</string>
+    <string name="exercise_category_langhantel">バーベル</string>
+    <string name="exercise_category_kurzhantel">ダンベル</string>
+    <string name="exercise_category_maschine">マシン</string>
+    <string name="exercise_category_kabel">ケーブル</string>
+    <string name="exercise_category_eigengewicht">自重</string>
+    <string name="record_type_max_weight">最大重量</string>
+    <string name="record_type_max_reps">最大回数</string>
+    <string name="record_type_max_volume">最大ボリューム</string>
+    <string name="record_type_max_e1rm">最高 e1RM</string>
+</resources>

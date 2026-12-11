@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_plate_calc_reachable">Possível: %1$s por lado</string>
+    <string name="workout_plate_calc_target">Meta: %1$s por lado</string>
+    <string name="workout_plate_calc_no_fit">Nenhuma combinação de anilhas disponível.</string>
+    <string name="workout_plate_calc_unmatched_deficit">Faltam: %1$s por lado</string>
+</resources>

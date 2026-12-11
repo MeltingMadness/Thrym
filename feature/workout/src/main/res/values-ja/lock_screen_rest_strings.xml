@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rest_lock_channel_name">休憩タイマー</string>
+    <string name="rest_lock_channel_description">進行中の休憩をロック画面に表示します。</string>
+    <string name="rest_lock_end_channel_name">休憩終了</string>
+    <string name="rest_lock_end_channel_description">休憩が終わったときの音とバイブレーション。</string>
+    <string name="rest_lock_title_countdown">休憩</string>
+    <string name="rest_lock_title_count_up">休憩中</string>
+    <string name="rest_lock_title_finished">休憩終了</string>
+    <string name="rest_lock_next_set">次：%1$s · セット %2$d</string>
+</resources>

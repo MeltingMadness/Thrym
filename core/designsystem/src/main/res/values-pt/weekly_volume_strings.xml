@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_weekly_volume_week_current">Semana atual · dados até hoje</string>
+    <string name="stats_weekly_volume_week_complete">Semana concluída</string>
+    <string name="stats_weekly_volume_previous_week">Semana anterior</string>
+    <string name="stats_weekly_volume_next_week">Próxima semana</string>
+    <string name="stats_weekly_volume_summary">%1$s · %2$s</string>
+    <plurals name="stats_weekly_volume_sets">
+        <item quantity="one">%1$s série válida ponderada</item>
+        <item quantity="many">%1$s séries válidas ponderadas</item>
+        <item quantity="other">%1$s séries válidas ponderadas</item>
+    </plurals>
+    <plurals name="stats_weekly_volume_workouts">
+        <item quantity="one">%1$d treino</item>
+        <item quantity="many">%1$d treinos</item>
+        <item quantity="other">%1$d treinos</item>
+    </plurals>
+    <string name="stats_weekly_volume_orientation_hint">MEV, MAV e MRV são valores de referência, contados em séries válidas ponderadas. Esta avaliação não substitui um planejamento individual.</string>
+    <string name="stats_weekly_volume_error">Não foi possível carregar o resumo semanal.</string>
+    <string name="stats_weekly_volume_retry">Recarregar</string>
+    <string name="stats_weekly_volume_expand">Mostrar grupos musculares</string>
+    <string name="stats_weekly_volume_collapse">Ocultar grupos musculares</string>
+    <string name="stats_weekly_volume_expanded">Expandido</string>
+    <string name="stats_weekly_volume_collapsed">Recolhido</string>
+    <string name="stats_volume_sets_progress">%1$s / MAV %2$s séries</string>
+    <string name="stats_volume_status_no_sets">Ainda sem séries</string>
+    <string name="stats_volume_status_below_mev">Abaixo do MEV · referência</string>
+    <string name="stats_volume_status_in_orientation">Dentro da faixa de referência</string>
+    <string name="stats_volume_status_above_mrv">Acima do MRV · referência</string>
+</resources>

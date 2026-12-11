@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="muscle_group_brust">Pecho</string>
+    <string name="muscle_group_ruecken">Espalda</string>
+    <string name="muscle_group_beine">Piernas</string>
+    <string name="muscle_group_schultern">Hombros</string>
+    <string name="muscle_group_bizeps">Bíceps</string>
+    <string name="muscle_group_trizeps">Tríceps</string>
+    <string name="muscle_group_gesaess">Glúteos</string>
+    <string name="muscle_group_core">Core</string>
+    <string name="muscle_group_unterarme">Antebrazos</string>
+    <string name="muscle_group_waden">Gemelos</string>
+    <string name="muscle_group_quadrizeps">Cuádriceps</string>
+    <string name="muscle_group_beinbizeps">Isquiotibiales</string>
+    <string name="exercise_category_langhantel">Barra</string>
+    <string name="exercise_category_kurzhantel">Mancuerna</string>
+    <string name="exercise_category_maschine">Máquina</string>
+    <string name="exercise_category_kabel">Polea</string>
+    <string name="exercise_category_eigengewicht">Peso corporal</string>
+    <string name="record_type_max_weight">Peso máximo</string>
+    <string name="record_type_max_reps">Repeticiones máximas</string>
+    <string name="record_type_max_volume">Volumen máximo</string>
+    <string name="record_type_max_e1rm">Mejor e1RM</string>
+</resources>

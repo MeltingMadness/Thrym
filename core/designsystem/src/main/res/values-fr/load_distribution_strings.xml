@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="load_distribution_title">Répartition de la charge</string>
+    <string name="load_distribution_hint">Pour les machines à plusieurs bras de levier : saisis le poids séparément en charge haute, médiane et basse.</string>
+    <string name="load_position_top">Charge haute</string>
+    <string name="load_position_mid">Charge médiane</string>
+    <string name="load_position_bottom">Charge basse</string>
+    <string name="load_distribution_total">Total %1$s</string>
+    <string name="load_distribution_content_description">%1$s : charge haute %2$s, charge médiane %3$s, charge basse %4$s</string>
+    <string name="load_distribution_field_cd">%1$s en %2$s</string>
+</resources>

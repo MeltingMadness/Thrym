@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_mode_workouts">训练</string>
+    <string name="history_mode_achievements">成就</string>
+    <string name="achievements_error">无法计算你的成就。</string>
+    <string name="achievements_total_xp">共 %1$s XP</string>
+    <string name="achievements_journey_title">英雄之旅</string>
+    <string name="achievements_journey_intro">索列姆把托尔的锤子藏在地下八里深处。每完成一章，锤子就上升一里。</string>
+    <string name="achievements_chapter_label">第 %1$d 章</string>
+    <string name="achievements_chapter_done">已完成</string>
+    <string name="achievements_chapter_tier">第 %1$s 阶，共 %2$s 阶</string>
+    <string name="achievements_chapter_from">%1$s XP 起</string>
+    <string name="achievements_further_deeds">更多功绩</string>
+    <string name="achievements_xp_title">如何获得 XP</string>
+    <string name="achievements_source_training">训练</string>
+    <string name="achievements_source_record">纪录</string>
+    <string name="achievements_source_mark">里程碑</string>
+    <string name="achievements_source_increase">提升</string>
+    <string name="achievements_source_weekly_goal">每周目标</string>
+    <string name="achievements_source_comeback">回归</string>
+    <string name="achievements_rule_training">每次训练 %1$d XP，同一天的其他训练 %2$d XP</string>
+    <string name="achievements_rule_record">每项纪录 %1$d XP，每次训练最多 %2$d 个动作</string>
+    <string name="achievements_rule_mark">每个新里程碑 %1$d XP</string>
+    <string name="achievements_rule_increase">每次接受的提升 %1$d XP，每次训练最多 %2$d 次</string>
+    <string name="achievements_rule_weekly_goal">达成每周目标时获得 %1$d XP</string>
+    <string name="achievements_rule_comeback">休息 %2$d 天后的首次训练获得 %1$d XP</string>
+    <string name="achievements_xp_footer">每次训练最多 %1$d XP。多练几组不会得到 XP，更多进步才会。</string>
+</resources>

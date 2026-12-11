@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_audit_analysis_title">負荷の分析</string>
+    <string name="dashboard_audit_analysis_unavailable">分析を利用できません</string>
+    <string name="dashboard_audit_analysis_unavailable_detail">トレーニングデータの推定を読み込めませんでした。</string>
+    <string name="dashboard_audit_analysis_insufficient">まだデータが足りません</string>
+    <string name="dashboard_audit_analysis_no_notable_strain">目立った傾向や負荷のサインはありません</string>
+    <string name="dashboard_audit_analysis_signals_present">目立った負荷のサイン</string>
+    <string name="dashboard_audit_analysis_score">推定負荷スコア：%1$d/100</string>
+    <string name="dashboard_audit_analysis_window">期間：%1$s – %2$s</string>
+    <string name="dashboard_audit_analysis_heuristic">トレーニングデータからの推定であり、医学的な評価ではありません。</string>
+    <string name="dashboard_audit_deload_title_recommended">データに基づくディロードの選択肢</string>
+    <string name="dashboard_audit_deload_title_active">ディロード週が有効</string>
+    <string name="dashboard_audit_deload_body">分析期間内に目立った負荷のサインが見つかりました。この推奨はトレーニング上の推定であり、医学的な評価ではありません。</string>
+    <string name="dashboard_audit_deload_score">推定負荷スコア：%1$d/100</string>
+    <string name="dashboard_welcome_back">おかえりなさい</string>
+    <string name="dashboard_weekly_volume_failed">週の集計を読み込めませんでした。</string>
+    <string name="dashboard_readiness_failed">トレーニングの傾向を計算できませんでした。</string>
+    <string name="dashboard_check_in_failed">今日のコンディションを保存できませんでした。</string>
+    <string name="dashboard_unknown_exercise">不明</string>
+    <string name="dashboard_load_failed">ダッシュボードを読み込めませんでした。</string>
+    <string name="dashboard_workout_already_active">別のトレーニングがすでに進行中です。先に再開するか終了してください。</string>
+    <string name="dashboard_plan_changed">提案されたプランが変わりました。もう一度お試しください。</string>
+    <string name="dashboard_skip_failed">サブプランをスキップできませんでした：%1$s</string>
+    <string name="dashboard_meta_plan_invalid">メタプランが不完全か、有効なサブプランがありません。</string>
+    <string name="dashboard_meta_start_failed">メタプランのトレーニングを開始できませんでした：%1$s</string>
+    <string name="dashboard_workout_auto_name">トレーニング %1$s</string>
+    <string name="dashboard_start_failed">トレーニングを開始できませんでした：%1$s</string>
+    <string name="dashboard_plan_start_failed">プランのトレーニングを開始できませんでした：%1$s</string>
+    <string name="dashboard_deload_end_failed">ディロードモードを終了できませんでした。</string>
+    <string name="dashboard_deload_start_failed">ディロードモードを有効にできませんでした。</string>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_chapter_1">O chamado</string>
+    <string name="gamification_chapter_2">O manto de penas</string>
+    <string name="gamification_chapter_3">A trilha</string>
+    <string name="gamification_chapter_4">O ardil</string>
+    <string name="gamification_chapter_5">A carruagem</string>
+    <string name="gamification_chapter_6">Jötunheim</string>
+    <string name="gamification_chapter_7">O banquete</string>
+    <string name="gamification_chapter_8">O martelo</string>
+    <string name="gamification_scene_1">Thor acorda e o martelo sumiu.</string>
+    <string name="gamification_scene_2">Loki pega emprestado o manto de penas de Freyja e procura.</string>
+    <string name="gamification_scene_3">Thrym revela: oito léguas abaixo da terra, e só em troca de Freyja como noiva.</string>
+    <string name="gamification_scene_4">Thor viaja disfarçado de noiva.</string>
+    <string name="gamification_scene_5">Os bodes puxam a carruagem e as montanhas se partem.</string>
+    <string name="gamification_scene_6">No salão do rei dos gigantes.</string>
+    <string name="gamification_scene_7">Um boi, oito salmões, três barris de hidromel.</string>
+    <string name="gamification_scene_8">O martelo está no colo da noiva e Thor o agarra.</string>
+    <string name="gamification_chapter_of">Capítulo %1$d de %2$d</string>
+    <plurals name="gamification_hammer_depth">
+        <item quantity="one">Martelo ainda a %d légua de profundidade</item>
+        <item quantity="many">Martelo ainda a %d léguas de profundidade</item>
+        <item quantity="other">Martelo ainda a %d léguas de profundidade</item>
+    </plurals>
+    <string name="gamification_hammer_home">Martelo recuperado</string>
+    <string name="gamification_xp_to_tier">%1$s XP até o patamar %2$s</string>
+    <string name="gamification_xp_to_chapter">%1$s XP até o capítulo %2$d</string>
+    <string name="gamification_xp_to_star">%1$s XP até o próximo feito</string>
+    <string name="gamification_emblem_cd">Emblema %1$s</string>
+    <string name="gamification_open_achievements">Abrir conquistas</string>
+    <string name="settings_gamification">Conquistas</string>
+    <string name="settings_gamification_show">Mostrar elementos de jogo</string>
+    <string name="settings_gamification_hint">Nível, XP e a comemoração depois do treino. As marcas de recorde nas suas séries continuam.</string>
+</resources>

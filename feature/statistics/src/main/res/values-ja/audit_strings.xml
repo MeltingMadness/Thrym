@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_comparison_title">前回の同じトレーニングとの比較</string>
+    <string name="stats_comparison_previous">前回 · %1$s</string>
+    <string name="stats_comparison_latest">最新 · %1$s</string>
+    <string name="stats_comparison_delta">変化：%1$s</string>
+    <string name="stats_recent_sets_title">最近のセット</string>
+    <string name="stats_set_type_normal">本セット</string>
+    <string name="stats_set_type_warmup">ウォームアップ</string>
+    <string name="stats_set_type_drop">ドロップセット</string>
+    <string name="stats_set_type_failure">限界セット</string>
+    <string name="stats_glass_metric_weight">重量</string>
+    <string name="stats_glass_metric_volume">ボリューム</string>
+    <string name="stats_glass_chart_cd">%1$s の推移：%2$s から %3$s</string>
+    <string name="stats_action_load">統計を読み込み中</string>
+    <string name="stats_action_change_metric">指標を切り替え中</string>
+    <string name="stats_set_type_backoff">バックオフ</string>
+</resources>

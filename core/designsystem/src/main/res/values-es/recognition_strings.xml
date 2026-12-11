@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recognition_week_progress">%1$d de %2$d</string>
+    <plurals name="recognition_week_progress_cd">
+        <item quantity="one">%1$d de %2$d entrenamiento esta semana</item>
+        <item quantity="many">%1$d de %2$d entrenamientos esta semana</item>
+        <item quantity="other">%1$d de %2$d entrenamientos esta semana</item>
+    </plurals>
+    <plurals name="recognition_streak_weeks">
+        <item quantity="one">%d semana seguida</item>
+        <item quantity="many">%d semanas seguidas</item>
+        <item quantity="other">%d semanas seguidas</item>
+    </plurals>
+    <plurals name="recognition_buffer_weeks">
+        <item quantity="one">%d semana de margen</item>
+        <item quantity="many">%d semanas de margen</item>
+        <item quantity="other">%d semanas de margen</item>
+    </plurals>
+    <string name="recognition_weekly_goal_met">Objetivo semanal cumplido</string>
+    <string name="recognition_training_number">Entrenamiento %1$d</string>
+    <string name="recognition_jubilee_title">Tu entrenamiento n.º %1$d</string>
+    <string name="recognition_jubilee_since">Desde el %1$s</string>
+    <string name="recognition_comeback_title">De vuelta</string>
+    <plurals name="recognition_comeback_pause">
+        <item quantity="one">Tras %d día de descanso</item>
+        <item quantity="many">Tras %d días de descanso</item>
+        <item quantity="other">Tras %d días de descanso</item>
+    </plurals>
+    <string name="recognition_comeback_offer">Después de una pausa, el modo descarga hace tus entrenamientos más ligeros durante un tiempo. Puedes terminarlo cuando quieras.</string>
+    <string name="recognition_comeback_action">Volver con calma</string>
+    <string name="recognition_mark_load">Hito de %1$d %2$s</string>
+    <string name="recognition_mark_added_load">Hito de +%1$d %2$s</string>
+    <string name="recognition_mark_reps">Hito de %1$d reps</string>
+    <string name="recognition_mark_label">Hito</string>
+    <string name="recognition_mark_value_added_load">+%1$d %2$s</string>
+    <string name="recognition_mark_row_cd">%1$s, alcanzado por primera vez</string>
+    <string name="recognition_marks_title">Hitos · %1$s</string>
+    <string name="recognition_marks_reps_unit">reps</string>
+    <string name="recognition_marks_next">siguiente</string>
+    <string name="recognition_marks_last">Última vez el %1$s</string>
+    <string name="recognition_marks_footnote">Un hito cuenta con la primera serie efectiva que lo alcanza. Las series de calentamiento no cuentan.</string>
+    <string name="recognition_marks_reached_cd">%1$s, alcanzado el %2$s</string>
+    <string name="recognition_marks_next_cd">Siguiente: %1$s</string>
+    <string name="settings_weekly_goal">Objetivo semanal</string>
+    <string name="settings_weekly_goal_show">Mostrar objetivo semanal</string>
+    <string name="settings_weekly_goal_hint">Cuenta los entrenamientos completados por semana. Una semana de descarga mantiene la racha, y cada cuatro semanas cumplidas ganas una semana de margen.</string>
+    <plurals name="settings_weekly_goal_value">
+        <item quantity="one">%d entrenamiento por semana</item>
+        <item quantity="many">%d entrenamientos por semana</item>
+        <item quantity="other">%d entrenamientos por semana</item>
+    </plurals>
+</resources>

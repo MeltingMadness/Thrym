@@ -114,10 +114,12 @@ object BuiltInExerciseNames {
         if (isCustom) null else resByCanonicalName[name]
 
     /**
-     * UI languages the app ships: `values/` (English) and `values-de/`. Keep in sync with
-     * `res/xml/locales_config.xml` and `localeFilters` in the app module.
+     * UI languages the app ships: `values/` (English) plus `values-de/`, `values-fr/`,
+     * `values-es/`, `values-pt/`, `values-ru/`, `values-b+zh+Hans/` and `values-ja/`. Keep in
+     * sync with `res/xml/locales_config.xml` and `localeFilters` in the app module.
      */
-    val shippedLanguages: List<Locale> = listOf(Locale.ENGLISH, Locale.GERMAN)
+    val shippedLanguages: List<Locale> = listOf("en", "de", "fr", "es", "pt", "ru", "zh-Hans", "ja")
+        .map(Locale::forLanguageTag)
 
     /** Localized names of all built-ins in the language of [strings]. */
     fun localizedNames(strings: UiStrings): List<String> = resByCanonicalName.values.map { strings.get(it) }

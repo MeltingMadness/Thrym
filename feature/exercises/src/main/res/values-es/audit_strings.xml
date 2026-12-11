@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exercises_load_failed">No se pudieron cargar los ejercicios: %1$s</string>
+    <string name="exercises_save_failed">No se pudo guardar el ejercicio: %1$s</string>
+    <string name="exercises_delete_failed">No se pudo eliminar el ejercicio: %1$s</string>
+</resources>

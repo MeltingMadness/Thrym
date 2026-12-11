@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_filter_time_label">时间范围</string>
+    <string name="history_filter_time_all">全部</string>
+    <string name="history_filter_time_30_days">30 天</string>
+    <string name="history_filter_time_90_days">90 天</string>
+    <string name="history_filter_time_this_year">今年</string>
+    <string name="history_filter_plan_label">计划</string>
+    <string name="history_filter_plan_all">所有计划</string>
+    <string name="history_filter_empty_title">没有匹配的训练</string>
+    <string name="history_filter_empty_subtitle">请更改搜索、计划或时间范围。</string>
+    <string name="history_search_placeholder">搜索训练、备注或动作</string>
+    <string name="history_search_clear">清除搜索</string>
+    <string name="history_set_drop">递减组 %1$d</string>
+    <string name="history_set_failure">力竭组 %1$d</string>
+    <string name="history_glass_week_current">本周</string>
+    <string name="history_glass_week_last">上周</string>
+    <string name="history_glass_week_number">第 %1$d 周</string>
+    <plurals name="history_glass_week_workouts">
+        <item quantity="other">%d 次训练</item>
+    </plurals>
+    <plurals name="history_glass_exercises">
+        <item quantity="other">%d 个动作</item>
+    </plurals>
+    <string name="history_intentions_load_failed">无法加载组意图。</string>
+    <string name="history_set_save_failed">无法保存组</string>
+    <string name="history_set_delete_failed">无法删除组</string>
+    <string name="history_note_save_failed">无法保存备注</string>
+    <string name="history_edit_failed">%1$s。请检查数值。</string>
+    <string name="history_unknown_exercise">未知</string>
+    <string name="history_action_load_detail">正在加载训练详情</string>
+    <string name="history_action_load_plans">正在加载计划</string>
+    <string name="history_action_delete_workout">正在删除训练</string>
+    <string name="history_set_backoff">回退组 %1$d</string>
+</resources>

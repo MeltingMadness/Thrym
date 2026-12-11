@@ -39,9 +39,9 @@ jobs:
       - name: Self-test translation check
         run: python3 .github/scripts/check-translations.py --selftest
 
-      # Every key in iosApp/ThrymIOS/*.xcstrings needs "de" and "en" with
+      # Every key in iosApp/ThrymIOS/*.xcstrings needs every shipped language with
       # matching format specifiers. Cheap, so it runs before the build.
-      - name: Check translations (string catalogs de/en)
+      - name: Check translations (string catalogs, all languages)
         run: python3 .github/scripts/check-translations.py --platform ios
 
       # The Xcode project is generated; a stale committed project fails here.

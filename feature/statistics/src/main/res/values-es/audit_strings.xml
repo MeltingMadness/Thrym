@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_comparison_title">Comparación con el entrenamiento equivalente anterior</string>
+    <string name="stats_comparison_previous">Anterior · %1$s</string>
+    <string name="stats_comparison_latest">Último · %1$s</string>
+    <string name="stats_comparison_delta">Cambio: %1$s</string>
+    <string name="stats_recent_sets_title">Series recientes</string>
+    <string name="stats_set_type_normal">Serie efectiva</string>
+    <string name="stats_set_type_warmup">Calentamiento</string>
+    <string name="stats_set_type_drop">Drop set</string>
+    <string name="stats_set_type_failure">Serie al fallo</string>
+    <string name="stats_glass_metric_weight">Peso</string>
+    <string name="stats_glass_metric_volume">Volumen</string>
+    <string name="stats_glass_chart_cd">Evolución de %1$s de %2$s a %3$s</string>
+    <string name="stats_action_load">Cargando estadísticas</string>
+    <string name="stats_action_change_metric">Cambiando métrica</string>
+    <string name="stats_set_type_backoff">Back-off</string>
+</resources>

@@ -1,0 +1,38 @@
+Thrym é um registro de treino de força que funciona totalmente offline. Planeje seu treino, registre suas séries rapidamente na academia e acompanhe sua evolução ao longo do tempo. Seus dados ficam no seu aparelho: sem conta, sem anúncios, sem rastreamento, e o app não pede acesso à internet.
+
+<b>Treinos</b>
+• Inicie um treino a partir de um plano, de um metaplano ou como treino livre
+• As séries vêm preenchidas com peso e repetições: você só confirma ou ajusta
+• Detalhes opcionais por série: RPE ou RIR, tipo de série (aquecimento, drop, falha), intenção e calculadora de anilhas
+• Timer de descanso, supersets e adicionar vários exercícios de uma vez
+• Novos recordes pessoais são detectados enquanto você treina
+• Encerre antes com séries em aberto e receba um resumo do que você realmente fez
+
+<b>Planos e metaplanos</b>
+• Planos com séries, repetições e peso alvo, ou uma meta para cada série
+• Metaplanos alternam vários planos (por exemplo Push, Pull, Legs) e sugerem o próximo; você pode pular uma sugestão
+• Um esquema de progressão por exercício: linear, dupla progressão, total de repetições ou RPE/RIR
+
+<b>Coach de progressão</b>
+• Depois do treino, o coach sugere novas metas e mostra o motivo de cada sugestão
+• Seu plano só muda depois que você confirma: aceite, edite ou descarte cada sugestão
+• Uma meta não atingida é repetida; falhas repetidas levam a uma sugestão de back-off
+
+<b>Recuperação e volume</b>
+• Check-in diário opcional de sono, energia, estresse e dor muscular
+• Dicas de prontidão e de deload com base nos seus treinos recentes
+• Modo deload com metade das séries ou 15 % menos peso
+• Volume semanal por grupo muscular com faixas MEV/MAV e tendência de 8 semanas
+
+<b>Histórico e estatísticas</b>
+• Todos os treinos com busca e filtros por período e plano
+• Corrija ou exclua séries depois e adicione uma nota ao treino
+• Biblioteca de exercícios com busca, filtro muscular, exercícios próprios e arquivamento
+• Por exercício: recordes pessoais, 1RM estimado (e1RM) e gráfico de evolução
+
+<b>Ajustes e dados</b>
+• kg ou lb, primeiro dia da semana, vários estilos e paletas de cores, tema claro, escuro ou do sistema e cores dinâmicas
+• Anilhas e peso da barra para a calculadora, timer de descanso e lembretes de treino
+• Exporte e importe backups como arquivo local, com lembrete opcional; um backup interno de segurança é criado antes de cada importação
+
+Thrym está disponível em português, inglês, alemão, francês, espanhol, russo, chinês e japonês. Uma versão nativa para iOS é gerada a partir do mesmo código-fonte, publicado sob a licença Apache 2.0.

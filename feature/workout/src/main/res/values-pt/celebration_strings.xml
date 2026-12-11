@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_celebration_skip">Pular</string>
+    <string name="workout_celebration_next">Próximo</string>
+    <string name="workout_celebration_to_summary">Para o resumo</string>
+    <string name="workout_celebration_step_cd">Passo %1$d de %2$d</string>
+    <string name="workout_celebration_done_title">Feito!</string>
+    <string name="workout_celebration_highlights_title">Destaques</string>
+    <string name="workout_celebration_record_title">Novo recorde</string>
+    <plurals name="workout_celebration_more">
+        <item quantity="one">Mais %1$d no resumo</item>
+        <item quantity="many">Mais %1$d no resumo</item>
+        <item quantity="other">Mais %1$d no resumo</item>
+    </plurals>
+    <string name="workout_celebration_xp_label">EXPERIÊNCIA</string>
+    <string name="workout_celebration_xp_left">faltam %1$s XP</string>
+    <string name="workout_celebration_xp_training">Treino</string>
+    <string name="workout_celebration_xp_comeback">Retorno</string>
+    <string name="workout_celebration_xp_weekly_goal">Meta semanal atingida</string>
+    <plurals name="workout_celebration_xp_marks">
+        <item quantity="one">%d marco</item>
+        <item quantity="many">%d marcos</item>
+        <item quantity="other">%d marcos</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_records">
+        <item quantity="one">%d recorde</item>
+        <item quantity="many">%d recordes</item>
+        <item quantity="other">%d recordes</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_increases">
+        <item quantity="one">%d aumento</item>
+        <item quantity="many">%d aumentos</item>
+        <item quantity="other">%d aumentos</item>
+    </plurals>
+    <string name="workout_celebration_level_tier">NOVO PATAMAR</string>
+    <string name="workout_celebration_level_chapter">NOVO CAPÍTULO</string>
+    <string name="workout_celebration_level_star">MAIS UM FEITO</string>
+    <plurals name="workout_celebration_hammer_rising">
+        <item quantity="one">O martelo está a só %d légua de profundidade agora.</item>
+        <item quantity="many">O martelo está a só %d léguas de profundidade agora.</item>
+        <item quantity="other">O martelo está a só %d léguas de profundidade agora.</item>
+    </plurals>
+    <string name="workout_celebration_hammer_home">O martelo voltou.</string>
+    <string name="workout_celebration_star_line">O martelo está em casa e os feitos continuam.</string>
+    <plurals name="workout_celebration_trainings_so_far">
+        <item quantity="one">%d treino até agora</item>
+        <item quantity="many">%d treinos até agora</item>
+        <item quantity="other">%d treinos até agora</item>
+    </plurals>
+</resources>

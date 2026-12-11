@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_trend_title">Тренд тренировок</string>
+    <string name="dashboard_trend_subtitle">Сравнение твоих упражнений за несколько недель</string>
+    <string name="dashboard_trend_index_label">Индекс тренировок</string>
+    <string name="dashboard_trend_index_unit">из 100</string>
+    <string name="dashboard_trend_no_index">Нет индекса</string>
+    <string name="dashboard_trend_status_insufficient">Пока мало сопоставимых тренировок</string>
+    <string name="dashboard_trend_status_no_strain">Повторного спада не обнаружено</string>
+    <string name="dashboard_trend_status_single">Одно упражнение несколько раз шло на спад</string>
+    <string name="dashboard_trend_status_multiple">Несколько упражнений несколько раз шли на спад</string>
+    <string name="dashboard_trend_evidence">%1$s · %2$d с достаточной историей · %3$s</string>
+    <string name="dashboard_trend_confidence">Надёжность данных: %1$s</string>
+    <string name="dashboard_trend_confidence_none">нет</string>
+    <string name="dashboard_trend_confidence_low">низкая</string>
+    <string name="dashboard_trend_confidence_moderate">средняя</string>
+    <string name="dashboard_trend_confidence_high">высокая</string>
+    <string name="dashboard_trend_no_number">Без достаточных данных приложение намеренно не показывает процент.</string>
+    <string name="dashboard_trend_loading">Рассчитываем тренд тренировок…</string>
+    <string name="dashboard_trend_retry">Пересчитать</string>
+    <string name="dashboard_trend_show_details">Показать подробности</string>
+    <string name="dashboard_trend_hide_details">Скрыть подробности</string>
+    <string name="dashboard_trend_deload_suggested">Несколько упражнений показывают повторный спад. Разгрузка — один из вариантов: приложение не меняет твой план автоматически.</string>
+    <string name="dashboard_trend_deload_active">Тренировки разгрузки исключены из сравнения.</string>
+    <string name="dashboard_trend_exercises_title">Тренд упражнений</string>
+    <string name="dashboard_trend_no_exercise_decline">Нет упражнений с повторным спадом.</string>
+    <string name="dashboard_trend_exercise_change">%1$s к твоей базе</string>
+    <string name="dashboard_trend_quality_title">Качество данных</string>
+    <string name="dashboard_trend_footer">Эвристика на основе твоих данных · не медицинская оценка</string>
+    <string name="dashboard_trend_ex_status_improving">растёт</string>
+    <string name="dashboard_trend_ex_status_stable">стабильно</string>
+    <string name="dashboard_trend_ex_status_declining">снижается</string>
+    <string name="dashboard_trend_ex_status_insufficient">мало данных</string>
+    <string name="dashboard_trend_ex_status_excluded">исключено</string>
+    <string name="dashboard_reason_insufficient_history">Для тренда пока не хватает сопоставимых тренировок.</string>
+    <string name="dashboard_reason_no_notable_strain">Повторного спада не найдено.</string>
+    <string name="dashboard_reason_single_decline">Одно упражнение несколько раз шло на спад.</string>
+    <string name="dashboard_reason_multiple_declines">Несколько упражнений несколько раз шли на спад.</string>
+    <string name="dashboard_reason_deload_in_progress">Идёт фаза разгрузки.</string>
+    <string name="dashboard_reason_deload_suggested">Разгрузка — вариант, а не автоматическое изменение.</string>
+    <string name="dashboard_reason_stagnation_neutral">Одна лишь стагнация не считается усталостью.</string>
+    <string name="dashboard_reason_planned_failure_neutral">Запланированный отказ мышц не считается спадом.</string>
+    <string name="dashboard_reason_deload_context_neutral">Тренировки разгрузки не считаются спадом.</string>
+    <string name="dashboard_reason_missing_rpe_neutral">Отсутствующий RPE считается нейтральным и лишь снижает надёжность.</string>
+    <string name="dashboard_reason_unknown_intention">Подходы без указанного намерения считаются нейтральными.</string>
+    <string name="dashboard_reason_unexpected_target_miss">В некоторых подходах запланированная цель не достигнута.</string>
+    <string name="dashboard_reason_muscle_trained_today">Уже нагружалась сегодня.</string>
+    <string name="dashboard_reason_muscle_high_soreness">Указана сильная крепатура.</string>
+    <string name="dashboard_reason_muscle_high_volume">Большой объём за последние 7 дней.</string>
+    <string name="dashboard_reason_muscle_low_volume">Малый объём за последние 7 дней.</string>
+    <string name="dashboard_reason_muscle_no_load">Не нагружалась последние 7 дней.</string>
+    <string name="dashboard_reason_sleep_below">Указано плохое качество сна.</string>
+    <string name="dashboard_reason_energy_below">Указана низкая энергия.</string>
+    <string name="dashboard_reason_stress_above">Указан высокий стресс.</string>
+    <string name="dashboard_reason_soreness_above">Указана сильная крепатура.</string>
+    <string name="dashboard_reason_no_check_in">Сегодня нет отметки самочувствия.</string>
+    <string name="dashboard_reason_partial_check_in">Самочувствие заполнено лишь частично.</string>
+    <string name="dashboard_reason_check_in_neutral">В самочувствии нет ничего необычного.</string>
+    <string name="dashboard_reason_unknown">Подсказка на основе твоих тренировок.</string>
+    <string name="dashboard_checkin_title">Самочувствие (необязательно)</string>
+    <string name="dashboard_checkin_subtitle">Твои собственные данные. Ничего обязательного, без общей оценки.</string>
+    <string name="dashboard_checkin_sleep">Качество сна</string>
+    <string name="dashboard_checkin_energy">Энергия</string>
+    <string name="dashboard_checkin_stress">Стресс</string>
+    <string name="dashboard_checkin_soreness_title">Крепатура по группам мышц</string>
+    <string name="dashboard_checkin_scale_hint">1 = низкий · 5 = высокий</string>
+    <string name="dashboard_checkin_sleep_hint">1 = плохое · 5 = очень хорошее</string>
+    <string name="dashboard_checkin_energy_hint">1 = низкая · 5 = очень высокая</string>
+    <string name="dashboard_checkin_stress_hint">1 = низкая · 5 = очень высокая</string>
+    <string name="dashboard_checkin_skip">Пропустить</string>
+    <string name="dashboard_checkin_save">Сохранить</string>
+    <string name="dashboard_checkin_edit">Изменить</string>
+    <string name="dashboard_checkin_add">Внести</string>
+    <string name="dashboard_checkin_delete">Удалить</string>
+    <string name="dashboard_checkin_saved">Самочувствие сохранено.</string>
+    <string name="dashboard_checkin_deleted">Самочувствие удалено.</string>
+    <string name="dashboard_checkin_error">Не удалось сохранить самочувствие.</string>
+    <string name="dashboard_checkin_none_stored">На сегодня ещё ничего не внесено.</string>
+    <string name="dashboard_checkin_answers_required">Внеси хотя бы одно значение или отмени.</string>
+    <string name="dashboard_checkin_clear_answer">Очистить ответ</string>
+    <string name="dashboard_checkin_no_soreness">Крепатура не указана.</string>
+    <string name="dashboard_muscles_title">Группы мышц под контролем</string>
+    <string name="dashboard_muscles_planned_marker">в плане</string>
+    <string name="dashboard_muscles_last_trained">Последняя нагрузка: %1$s</string>
+    <string name="dashboard_muscles_trained_today">сегодня</string>
+    <string name="dashboard_muscles_never">Нагрузка не записана</string>
+    <string name="dashboard_muscles_soreness">Крепатура %1$d/5</string>
+    <plurals name="dashboard_trend_evidence_exercises">
+        <item quantity="one">Проанализировано %1$d упражнение</item>
+        <item quantity="few">Проанализировано %1$d упражнения</item>
+        <item quantity="many">Проанализировано %1$d упражнений</item>
+        <item quantity="other">Проанализировано %1$d упражнения</item>
+    </plurals>
+    <plurals name="dashboard_trend_evidence_sessions">
+        <item quantity="one">%1$d сопоставимая тренировка</item>
+        <item quantity="few">%1$d сопоставимые тренировки</item>
+        <item quantity="many">%1$d сопоставимых тренировок</item>
+        <item quantity="other">%1$d сопоставимые тренировки</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_rpe">
+        <item quantity="one">%1$d подход без RPE (считается нейтральным)</item>
+        <item quantity="few">%1$d подхода без RPE (считаются нейтральными)</item>
+        <item quantity="many">%1$d подходов без RPE (считаются нейтральными)</item>
+        <item quantity="other">%1$d подхода без RPE (считаются нейтральными)</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_intention">
+        <item quantity="one">%1$d подход без намерения (считается нейтральным)</item>
+        <item quantity="few">%1$d подхода без намерения (считаются нейтральными)</item>
+        <item quantity="many">%1$d подходов без намерения (считаются нейтральными)</item>
+        <item quantity="other">%1$d подхода без намерения (считаются нейтральными)</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_deload">
+        <item quantity="one">Исключена %1$d тренировка разгрузки</item>
+        <item quantity="few">Исключены %1$d тренировки разгрузки</item>
+        <item quantity="many">Исключено %1$d тренировок разгрузки</item>
+        <item quantity="other">Исключены %1$d тренировки разгрузки</item>
+    </plurals>
+    <plurals name="dashboard_muscles_trained_days_ago">
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
+    </plurals>
+    <plurals name="dashboard_muscles_window">
+        <item quantity="one">%1$s подход за 7 дней</item>
+        <item quantity="few">%1$s подхода за 7 дней</item>
+        <item quantity="many">%1$s подходов за 7 дней</item>
+        <item quantity="other">%1$s подхода за 7 дней</item>
+    </plurals>
+    <plurals name="dashboard_muscles_today">
+        <item quantity="one">%1$s подход сегодня</item>
+        <item quantity="few">%1$s подхода сегодня</item>
+        <item quantity="many">%1$s подходов сегодня</item>
+        <item quantity="other">%1$s подхода сегодня</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_error_unknown">erreur inattendue</string>
+    <string name="error_exercise_not_saved">Seuls les exercices enregistrés peuvent être modifiés</string>
+    <string name="error_exercise_not_found">Exercice introuvable</string>
+    <string name="error_exercise_not_custom_edit">Seuls les exercices personnalisés peuvent être modifiés</string>
+    <string name="error_exercise_not_custom_delete">Seuls les exercices personnalisés peuvent être supprimés</string>
+    <string name="error_exercise_duplicate_name">Un exercice portant ce nom existe déjà</string>
+    <string name="error_exercise_name_length">Le nom doit comporter entre %1$d et %2$d caractères</string>
+    <string name="error_exercise_notes_too_long">La note peut comporter au maximum %1$d caractères</string>
+    <string name="error_exercise_too_many_secondary">Trois groupes musculaires secondaires au maximum</string>
+    <string name="error_exercise_primary_also_secondary">Le groupe musculaire principal ne peut pas être aussi secondaire</string>
+    <string name="error_intensity_rpe_range">Le RPE doit être compris entre %1$d et %2$d</string>
+    <string name="error_intensity_rir_range">Le RIR doit être compris entre %1$d et %2$d</string>
+    <string name="error_plan_apply_session_not_found">Séance introuvable</string>
+    <string name="error_plan_apply_session_not_finished">Termine d\'abord la séance</string>
+    <string name="error_plan_apply_no_plan">Cette séance n\'a pas de plan</string>
+    <string name="error_plan_apply_plan_exercise_missing">Le plan a été modifié. Vérifie-le dans l\'éditeur.</string>
+    <string name="error_plan_apply_plan_changed">Le plan a été modifié après la séance. Vérifie-le dans l\'éditeur.</string>
+</resources>

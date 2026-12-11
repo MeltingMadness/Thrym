@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_chapter_1">L\'Appel</string>
+    <string name="gamification_chapter_2">Le Manteau de plumes</string>
+    <string name="gamification_chapter_3">La Piste</string>
+    <string name="gamification_chapter_4">La Ruse</string>
+    <string name="gamification_chapter_5">Le Char</string>
+    <string name="gamification_chapter_6">Jötunheim</string>
+    <string name="gamification_chapter_7">Le Festin</string>
+    <string name="gamification_chapter_8">Le Marteau</string>
+    <string name="gamification_scene_1">Thor se réveille et son marteau a disparu.</string>
+    <string name="gamification_scene_2">Loki emprunte le manteau de plumes de Freyja et part à sa recherche.</string>
+    <string name="gamification_scene_3">Thrym l\'avoue : huit lieues sous terre, et seulement contre Freyja pour épouse.</string>
+    <string name="gamification_scene_4">Thor part déguisé en mariée.</string>
+    <string name="gamification_scene_5">Les boucs tirent le char et les montagnes éclatent.</string>
+    <string name="gamification_scene_6">Dans la halle du roi des géants.</string>
+    <string name="gamification_scene_7">Un bœuf, huit saumons, trois tonneaux d\'hydromel.</string>
+    <string name="gamification_scene_8">Le marteau repose sur les genoux de la mariée, et Thor s\'en empare.</string>
+    <string name="gamification_chapter_of">Chapitre %1$d sur %2$d</string>
+    <plurals name="gamification_hammer_depth">
+        <item quantity="one">Marteau encore à %d lieue de profondeur</item>
+        <item quantity="many">Marteau encore à %d lieues de profondeur</item>
+        <item quantity="other">Marteau encore à %d lieues de profondeur</item>
+    </plurals>
+    <string name="gamification_hammer_home">Marteau récupéré</string>
+    <string name="gamification_xp_to_tier">%1$s XP jusqu\'au palier %2$s</string>
+    <string name="gamification_xp_to_chapter">%1$s XP jusqu\'au chapitre %2$d</string>
+    <string name="gamification_xp_to_star">%1$s XP jusqu\'au prochain exploit</string>
+    <string name="gamification_emblem_cd">Emblème %1$s</string>
+    <string name="gamification_open_achievements">Ouvrir les succès</string>
+    <string name="settings_gamification">Succès</string>
+    <string name="settings_gamification_show">Afficher les éléments de jeu</string>
+    <string name="settings_gamification_hint">Niveau, XP et la célébration après une séance. Les marqueurs de record sur tes séries restent.</string>
+</resources>

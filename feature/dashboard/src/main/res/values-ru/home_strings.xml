@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_statistics_title">Статистика</string>
+    <string name="dashboard_view_statistics">Открыть статистику</string>
+    <string name="dashboard_statistics_subtitle">Тренд, объём и рекорды</string>
+    <string name="dashboard_todo">Осталось</string>
+    <string name="dashboard_today">Сегодня</string>
+    <string name="dashboard_progression_review">Проверить прогрессию</string>
+    <string name="dashboard_other_plan">Другой план</string>
+    <string name="dashboard_more">Ещё</string>
+    <string name="dashboard_skip_subplan">Пропустить подплан</string>
+    <string name="dashboard_skip_confirm">Пропустить %1$s в ротации?</string>
+    <string name="dashboard_checkin_today">Отметиться сегодня</string>
+    <string name="dashboard_daily_form">Самочувствие</string>
+    <string name="dashboard_checkin_optional">Необязательно · 20 секунд</string>
+    <string name="dashboard_muscles_show_all">Показать все (%1$d)</string>
+    <plurals name="dashboard_suggestions_waiting">
+        <item quantity="one">%1$d предложение ждёт</item>
+        <item quantity="few">%1$d предложения ждут</item>
+        <item quantity="many">%1$d предложений ждут</item>
+        <item quantity="other">%1$d предложения ждут</item>
+    </plurals>
+    <string name="dashboard_deload_suggested">Предложена разгрузка</string>
+    <string name="dashboard_deload_active">Разгрузка активна</string>
+</resources>

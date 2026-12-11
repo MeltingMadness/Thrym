@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_statistics_title">統計</string>
+    <string name="dashboard_view_statistics">統計を見る</string>
+    <string name="dashboard_statistics_subtitle">傾向、ボリューム、自己ベスト</string>
+    <string name="dashboard_todo">未完了</string>
+    <string name="dashboard_today">今日</string>
+    <string name="dashboard_progression_review">プログレッションを確認</string>
+    <string name="dashboard_other_plan">別のプラン</string>
+    <string name="dashboard_more">その他</string>
+    <string name="dashboard_skip_subplan">サブプランをスキップ</string>
+    <string name="dashboard_skip_confirm">ローテーションで %1$s をスキップしますか？</string>
+    <string name="dashboard_checkin_today">今日のチェックイン</string>
+    <string name="dashboard_daily_form">今日のコンディション</string>
+    <string name="dashboard_checkin_optional">任意 · 20 秒</string>
+    <string name="dashboard_muscles_show_all">%1$d 件すべて表示</string>
+    <plurals name="dashboard_suggestions_waiting">
+        <item quantity="other">提案 %1$d 件が確認待ち</item>
+    </plurals>
+    <string name="dashboard_deload_suggested">ディロードを提案</string>
+    <string name="dashboard_deload_active">ディロード中</string>
+</resources>

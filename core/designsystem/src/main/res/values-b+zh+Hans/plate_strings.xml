@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_plate_calc_reachable">可实现：每侧 %1$s</string>
+    <string name="workout_plate_calc_target">目标：每侧 %1$s</string>
+    <string name="workout_plate_calc_no_fit">没有合适的杠铃片组合。</string>
+    <string name="workout_plate_calc_unmatched_deficit">缺少：每侧 %1$s</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_weekly_volume_week_current">Semaine en cours · données jusqu\'à aujourd\'hui</string>
+    <string name="stats_weekly_volume_week_complete">Semaine terminée</string>
+    <string name="stats_weekly_volume_previous_week">Semaine précédente</string>
+    <string name="stats_weekly_volume_next_week">Semaine suivante</string>
+    <string name="stats_weekly_volume_summary">%1$s · %2$s</string>
+    <plurals name="stats_weekly_volume_sets">
+        <item quantity="one">%1$s série de travail pondérée</item>
+        <item quantity="many">%1$s séries de travail pondérées</item>
+        <item quantity="other">%1$s séries de travail pondérées</item>
+    </plurals>
+    <plurals name="stats_weekly_volume_workouts">
+        <item quantity="one">%1$d séance</item>
+        <item quantity="many">%1$d séances</item>
+        <item quantity="other">%1$d séances</item>
+    </plurals>
+    <string name="stats_weekly_volume_orientation_hint">MEV, MAV et MRV sont des repères, comptés en séries de travail pondérées. Cette évaluation ne remplace pas une planification individuelle.</string>
+    <string name="stats_weekly_volume_error">Le bilan de la semaine n\'a pas pu être chargé.</string>
+    <string name="stats_weekly_volume_retry">Recharger</string>
+    <string name="stats_weekly_volume_expand">Afficher les groupes musculaires</string>
+    <string name="stats_weekly_volume_collapse">Masquer les groupes musculaires</string>
+    <string name="stats_weekly_volume_expanded">Déplié</string>
+    <string name="stats_weekly_volume_collapsed">Replié</string>
+    <string name="stats_volume_sets_progress">%1$s / MAV %2$s séries</string>
+    <string name="stats_volume_status_no_sets">Pas encore de séries</string>
+    <string name="stats_volume_status_below_mev">Sous le MEV · repère</string>
+    <string name="stats_volume_status_in_orientation">Dans la plage de repère</string>
+    <string name="stats_volume_status_above_mrv">Au-dessus du MRV · repère</string>
+</resources>

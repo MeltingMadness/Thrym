@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_audit_analysis_title">负荷分析</string>
+    <string name="dashboard_audit_analysis_unavailable">分析不可用</string>
+    <string name="dashboard_audit_analysis_unavailable_detail">无法加载训练数据启发式分析。</string>
+    <string name="dashboard_audit_analysis_insufficient">数据还不够</string>
+    <string name="dashboard_audit_analysis_no_notable_strain">没有明显的趋势或负荷信号</string>
+    <string name="dashboard_audit_analysis_signals_present">明显的负荷信号</string>
+    <string name="dashboard_audit_analysis_score">启发式负荷分：%1$d/100</string>
+    <string name="dashboard_audit_analysis_window">时间窗口：%1$s – %2$s</string>
+    <string name="dashboard_audit_analysis_heuristic">基于训练数据的启发式分析，并非医学评估。</string>
+    <string name="dashboard_audit_deload_title_recommended">根据训练数据的减量选项</string>
+    <string name="dashboard_audit_deload_title_active">减量周进行中</string>
+    <string name="dashboard_audit_deload_body">在分析时间窗口内发现了明显的负荷信号。此建议是训练启发式分析，并非医学评估。</string>
+    <string name="dashboard_audit_deload_score">启发式负荷分：%1$d/100</string>
+    <string name="dashboard_welcome_back">欢迎回来</string>
+    <string name="dashboard_weekly_volume_failed">无法加载本周统计。</string>
+    <string name="dashboard_readiness_failed">无法计算训练趋势。</string>
+    <string name="dashboard_check_in_failed">无法保存今日状态。</string>
+    <string name="dashboard_unknown_exercise">未知</string>
+    <string name="dashboard_load_failed">无法加载首页。</string>
+    <string name="dashboard_workout_already_active">已有其他训练正在进行。请先继续或结束它。</string>
+    <string name="dashboard_plan_changed">建议的计划已更改，请重试。</string>
+    <string name="dashboard_skip_failed">无法跳过子计划：%1$s</string>
+    <string name="dashboard_meta_plan_invalid">元计划不完整或不包含有效的子计划。</string>
+    <string name="dashboard_meta_start_failed">无法开始元计划训练：%1$s</string>
+    <string name="dashboard_workout_auto_name">训练 %1$s</string>
+    <string name="dashboard_start_failed">无法开始训练：%1$s</string>
+    <string name="dashboard_plan_start_failed">无法开始计划训练：%1$s</string>
+    <string name="dashboard_deload_end_failed">无法结束减量模式。</string>
+    <string name="dashboard_deload_start_failed">无法启用减量模式。</string>
+</resources>

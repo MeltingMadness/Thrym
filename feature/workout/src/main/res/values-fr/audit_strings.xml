@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="workout_audit_plan_target_with_weight">Objectif du plan : %1$d × %2$d @ %3$s</string>
+    <string name="workout_audit_plan_target_no_weight">Objectif du plan : %1$d × %2$d</string>
+    <string name="workout_audit_previous_session_title">Séance précédente (%1$s)</string>
+    <string name="workout_audit_coach_suggestion">Suggestion du coach : %1$s</string>
+    <string name="workout_audit_apply_coach_weight">Appliquer</string>
+    <string name="workout_audit_warmup_set">⚡ Série d\'échauffement %1$d</string>
+    <string name="workout_audit_drop_set">⚡ Dropset %1$d</string>
+    <string name="workout_audit_failure_set">⚡ Série à l\'échec %1$d</string>
+    <string name="workout_glass_weight">Charge</string>
+    <string name="workout_glass_reps">Répétitions</string>
+    <string name="workout_glass_weight_decrease">Diminuer la charge de %1$s %2$s</string>
+    <string name="workout_glass_weight_increase">Augmenter la charge de %1$s %2$s</string>
+    <string name="workout_glass_reps_decrease">Diminuer les répétitions</string>
+    <string name="workout_glass_reps_increase">Augmenter les répétitions</string>
+    <string name="workout_glass_intensity_label">Effort · %1$s</string>
+    <string name="workout_glass_exercise_position">%1$s · Exercice %2$d sur %3$d</string>
+    <string name="workout_glass_rail_done">fait</string>
+    <string name="workout_glass_rail_current">en cours</string>
+    <string name="workout_glass_pause">Repos</string>
+    <string name="workout_glass_pause_open">Ouvrir le minuteur de repos</string>
+    <string name="workout_glass_pause_close">Retour à la séance</string>
+    <string name="workout_glass_pause_minus_cd">Raccourcir le repos de 15 secondes</string>
+    <string name="workout_glass_pause_plus_cd">Prolonger le repos de 30 secondes</string>
+    <string name="workout_glass_pause_next">Au programme</string>
+    <string name="workout_glass_pause_next_set">%1$s · Série %2$d</string>
+    <string name="workout_glass_pause_of_total">sur %1$s</string>
+    <string name="workout_glass_pause_skip">Passer le repos</string>
+    <string name="workout_glass_pause_skip_short">Passer</string>
+    <string name="workout_glass_pause_remaining_cd">Encore %1$s %2$s de repos</string>
+    <string name="workout_glass_done_headline">Terminé.</string>
+    <string name="workout_glass_exercises_label">Exercices</string>
+    <plurals name="workout_glass_exercise_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">exercice</item>
+        <item quantity="many">exercices</item>
+        <item quantity="other">exercices</item>
+    </plurals>
+    <string name="workout_glass_rail_upcoming">ensuite</string>
+    <string name="workout_picker_selected_count">%1$d sélectionné(s)</string>
+    <string name="workout_picker_clear_selection">Effacer la sélection</string>
+    <string name="workout_reps_short">Répétitions</string>
+    <string name="workout_set_save_failed">Impossible d\'enregistrer la série : %1$s</string>
+    <string name="workout_set_delete_failed">Impossible de supprimer la série : %1$s</string>
+    <string name="workout_set_restore_failed">Impossible de restaurer la série : %1$s</string>
+    <string name="workout_set_update_failed">Impossible de mettre à jour la série : %1$s</string>
+    <string name="workout_finish_failed">Impossible de terminer la séance : %1$s</string>
+    <string name="workout_intensity_invalid">Valeur %1$s invalide</string>
+    <string name="workout_reps_invalid">Les répétitions doivent être supérieures à 0</string>
+    <string name="workout_weight_invalid">La charge doit être un nombre valide, 0 ou plus</string>
+    <string name="workout_picker_load_failed">Impossible de charger les exercices : %1$s</string>
+    <string name="workout_picker_unknown_error">Erreur inconnue</string>
+    <string name="workout_picker_create_failed">Impossible de créer l\'exercice</string>
+    <string name="workout_set_badge_warmup">É%1$d</string>
+    <string name="workout_set_badge_drop_set">D%1$d</string>
+    <string name="workout_set_badge_failure">É%1$d</string>
+    <string name="workout_set_badge_backoff">B%1$d</string>
+    <plurals name="workout_glass_pause_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="workout_glass_pause_seconds">
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
+        <item quantity="other">%1$d secondes</item>
+    </plurals>
+    <plurals name="workout_picker_add_selected">
+        <item quantity="one">Ajouter %1$d exercice</item>
+        <item quantity="many">Ajouter %1$d exercices</item>
+        <item quantity="other">Ajouter %1$d exercices</item>
+    </plurals>
+</resources>

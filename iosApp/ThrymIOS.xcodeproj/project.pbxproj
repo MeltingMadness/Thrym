@@ -665,6 +665,12 @@
 			knownRegions = (
 				en,
 				de,
+				fr,
+				es,
+				pt,
+				ru,
+				zh-Hans,
+				ja,
 				Base,
 			);
 			mainGroup = D60ADEB63C860AFBC2C3F9EF /* ThrymIOS */;

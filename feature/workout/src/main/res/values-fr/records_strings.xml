@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="workout_records_count">
+        <item quantity="one">%1$d nouveau record</item>
+        <item quantity="many">%1$d nouveaux records</item>
+        <item quantity="other">%1$d nouveaux records</item>
+    </plurals>
+    <plurals name="workout_records_exercise_count">
+        <item quantity="one">sur %1$d exercice</item>
+        <item quantity="many">sur %1$d exercices</item>
+        <item quantity="other">sur %1$d exercices</item>
+    </plurals>
+    <string name="workout_records_label_weight">Charge</string>
+    <string name="workout_records_label_reps">Répétitions</string>
+    <string name="workout_records_label_volume">Volume</string>
+    <string name="workout_records_first_type">Première fois</string>
+    <string name="workout_records_context_weight">à %1$s</string>
+    <string name="workout_records_first_title">Premières meilleures performances</string>
+    <string name="workout_records_first_subtitle">Ta prochaine séance se mesurera à celles-ci.</string>
+    <string name="workout_records_first_footer">Premières meilleures performances : %1$s</string>
+    <string name="workout_records_row_cd">%1$s %2$s, %3$s de plus qu\'avant</string>
+    <string name="workout_records_row_first_cd">%1$s %2$s, première fois</string>
+    <plurals name="workout_records_reps_cd">
+        <item quantity="one">%1$d rép.</item>
+        <item quantity="many">%1$d rép.</item>
+        <item quantity="other">%1$d rép.</item>
+    </plurals>
+    <plurals name="workout_records_reps_row_cd">
+        <item quantity="one">%1$s, %2$d de plus qu\'avant</item>
+        <item quantity="many">%1$s, %2$d de plus qu\'avant</item>
+        <item quantity="other">%1$s, %2$d de plus qu\'avant</item>
+    </plurals>
+    <string name="workout_records_reps_row_first_cd">%1$s, première fois</string>
+    <plurals name="workout_record_live_title">
+        <item quantity="one">%1$d nouveau record · %2$s</item>
+        <item quantity="many">%1$d nouveaux records · %2$s</item>
+        <item quantity="other">%1$d nouveaux records · %2$s</item>
+    </plurals>
+    <string name="workout_record_marker_cd">nouveau record</string>
+</resources>

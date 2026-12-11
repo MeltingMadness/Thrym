@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_chapter_1">呼び声</string>
+    <string name="gamification_chapter_2">羽衣</string>
+    <string name="gamification_chapter_3">足跡</string>
+    <string name="gamification_chapter_4">策略</string>
+    <string name="gamification_chapter_5">戦車</string>
+    <string name="gamification_chapter_6">ヨトゥンヘイム</string>
+    <string name="gamification_chapter_7">宴</string>
+    <string name="gamification_chapter_8">槌</string>
+    <string name="gamification_scene_1">トールが目覚めると、槌が消えていた。</string>
+    <string name="gamification_scene_2">ロキはフレイヤの羽衣を借りて探しに出る。</string>
+    <string name="gamification_scene_3">スリュムは明かす。槌は地下八里の深さにあり、フレイヤを花嫁にくれなければ返さない、と。</string>
+    <string name="gamification_scene_4">トールは花嫁に変装して旅立つ。</string>
+    <string name="gamification_scene_5">ヤギが戦車を引き、山々が裂ける。</string>
+    <string name="gamification_scene_6">巨人の王の館にて。</string>
+    <string name="gamification_scene_7">牛一頭、鮭八尾、蜂蜜酒三樽。</string>
+    <string name="gamification_scene_8">槌が花嫁の膝に置かれ、トールはそれをつかむ。</string>
+    <string name="gamification_chapter_of">第 %1$d 章 / 全 %2$d 章</string>
+    <plurals name="gamification_hammer_depth">
+        <item quantity="other">槌はまだ地下 %d 里</item>
+    </plurals>
+    <string name="gamification_hammer_home">槌を取り戻した</string>
+    <string name="gamification_xp_to_tier">ランク %2$s まであと %1$s XP</string>
+    <string name="gamification_xp_to_chapter">第 %2$d 章まであと %1$s XP</string>
+    <string name="gamification_xp_to_star">次の偉業まであと %1$s XP</string>
+    <string name="gamification_emblem_cd">エンブレム %1$s</string>
+    <string name="gamification_open_achievements">実績を開く</string>
+    <string name="settings_gamification">実績</string>
+    <string name="settings_gamification_show">ゲーム要素を表示</string>
+    <string name="settings_gamification_hint">レベル、XP、トレーニング後のお祝い。セットの記録マーカーは残ります。</string>
+</resources>

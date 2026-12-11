@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recognition_week_progress">%1$d / %2$d</string>
+    <plurals name="recognition_week_progress_cd">
+        <item quantity="other">今週のトレーニング %1$d / %2$d 回</item>
+    </plurals>
+    <plurals name="recognition_streak_weeks">
+        <item quantity="other">%d 週連続</item>
+    </plurals>
+    <plurals name="recognition_buffer_weeks">
+        <item quantity="other">猶予 %d 週</item>
+    </plurals>
+    <string name="recognition_weekly_goal_met">週間目標を達成</string>
+    <string name="recognition_training_number">トレーニング %1$d</string>
+    <string name="recognition_jubilee_title">%1$d 回目のトレーニング</string>
+    <string name="recognition_jubilee_since">%1$s から</string>
+    <string name="recognition_comeback_title">おかえりなさい</string>
+    <plurals name="recognition_comeback_pause">
+        <item quantity="other">%d 日の休みの後</item>
+    </plurals>
+    <string name="recognition_comeback_offer">休みの後は、ディロードモードでしばらくトレーニングを軽くできます。いつでも終了できます。</string>
+    <string name="recognition_comeback_action">軽めに再開</string>
+    <string name="recognition_mark_load">%1$d %2$s のマイルストーン</string>
+    <string name="recognition_mark_added_load">+%1$d %2$s のマイルストーン</string>
+    <string name="recognition_mark_reps">%1$d 回のマイルストーン</string>
+    <string name="recognition_mark_label">マイルストーン</string>
+    <string name="recognition_mark_value_added_load">+%1$d %2$s</string>
+    <string name="recognition_mark_row_cd">%1$s、初めて達成</string>
+    <string name="recognition_marks_title">マイルストーン · %1$s</string>
+    <string name="recognition_marks_reps_unit">回</string>
+    <string name="recognition_marks_next">次</string>
+    <string name="recognition_marks_last">前回：%1$s</string>
+    <string name="recognition_marks_footnote">マイルストーンは、それに初めて届いた本セットで達成となります。ウォームアップセットは数えません。</string>
+    <string name="recognition_marks_reached_cd">%1$s、%2$s に達成</string>
+    <string name="recognition_marks_next_cd">次：%1$s</string>
+    <string name="settings_weekly_goal">週間目標</string>
+    <string name="settings_weekly_goal_show">週間目標を表示</string>
+    <string name="settings_weekly_goal_hint">週ごとの完了したトレーニングを数えます。ディロード週は連続記録を保ち、4 週続けるごとに猶予週が 1 週もらえます。</string>
+    <plurals name="settings_weekly_goal_value">
+        <item quantity="other">週 %d 回</item>
+    </plurals>
+</resources>

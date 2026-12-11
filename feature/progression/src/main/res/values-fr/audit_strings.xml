@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_finish_edit_first">Applique ou abandonne d\'abord ta modification en cours.</string>
+    <string name="review_loading">Chargement du bilan de la séance…</string>
+    <string name="review_empty_session">Il n\'y a pas de bilan pour cette séance. Les suggestions sont créées après une séance terminée dont le plan a une règle de progression activée.</string>
+    <string name="review_empty_all">Aucun bilan en attente. Après une séance avec une règle de progression activée, tes prochaines suggestions apparaîtront ici.</string>
+    <string name="review_plan">Plan : %1$s</string>
+    <string name="review_plan_unavailable">Le plan associé n\'est plus disponible.</string>
+    <string name="review_training_date">Données de la séance du %1$s</string>
+    <string name="review_created_date">Évalué le %1$s</string>
+    <string name="review_trained_weight">Charge soulevée : %1$s</string>
+    <string name="review_stored_plan_weight">Objectif du plan à ce moment : %1$s</string>
+    <string name="review_legacy_weight_comparison">Cet ancien bilan comparait l\'objectif du plan à ce moment (%1$s) à la charge soulevée (%2$s). Cela ne signifie pas que tes séries avaient des charges différentes.</string>
+    <string name="review_success_confirmation">%1$d réussites comparables sur %2$d atteintes. L\'objectif reste inchangé jusqu\'à confirmation.</string>
+    <string name="review_mixed_loads">Tes séries de travail ont utilisé des charges différentes, elles ne confirment donc pas encore l\'objectif ensemble. Objectif conservé ; cette séance ne compte pas comme un échec comparable.</string>
+    <string name="review_failure_count">Échecs comparables : %1$d sur %2$d avant le back-off.</string>
+    <string name="review_mixed_confirmed">Toutes les séries prises en compte confirment au moins %1$s. Cette charge sert de base à la suggestion.</string>
+    <plurals name="review_evidence_counted">
+        <item quantity="one">Prise en compte : %1$d série de travail, dont %2$d jusqu\'à l\'échec.</item>
+        <item quantity="many">Prises en compte : %1$d séries de travail, dont %2$d jusqu\'à l\'échec.</item>
+        <item quantity="other">Prises en compte : %1$d séries de travail, dont %2$d jusqu\'à l\'échec.</item>
+    </plurals>
+    <plurals name="review_evidence_excluded">
+        <item quantity="one">Exclues : %1$d d\'échauffement, %2$d dropset, %3$d de back-off et %4$d série de travail supplémentaire.</item>
+        <item quantity="many">Exclues : %1$d d\'échauffement, %2$d dropset, %3$d de back-off et %4$d séries de travail supplémentaires.</item>
+        <item quantity="other">Exclues : %1$d d\'échauffement, %2$d dropset, %3$d de back-off et %4$d séries de travail supplémentaires.</item>
+    </plurals>
+    <plurals name="review_success_count">
+        <item quantity="one">Confirmation : %1$d réussite comparable sur %2$d.</item>
+        <item quantity="many">Confirmation : %1$d réussites comparables sur %2$d.</item>
+        <item quantity="other">Confirmation : %1$d réussites comparables sur %2$d.</item>
+    </plurals>
+</resources>

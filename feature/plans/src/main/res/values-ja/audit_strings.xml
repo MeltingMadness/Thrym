@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_editor_target_sets_error">有効なセット数を入力してください（1 以上）。</string>
+    <string name="plan_editor_target_reps_error">有効な回数を入力してください（1 以上）。</string>
+    <string name="plan_editor_target_weight_error">有効な重量を入力してください（0 以上）。</string>
+    <string name="plan_editor_discard_title">変更を破棄しますか？</string>
+    <string name="plan_editor_discard_text">エディタを離れると変更は失われます。</string>
+    <string name="plan_editor_discard_confirm">破棄</string>
+    <string name="plan_editor_discard_cancel">編集を続ける</string>
+    <string name="meta_plan_editor_discard_title">変更を破棄しますか？</string>
+    <string name="meta_plan_editor_discard_text">エディタを離れると変更は失われます。</string>
+    <string name="meta_plan_editor_discard_confirm">破棄</string>
+    <string name="meta_plan_editor_discard_cancel">編集を続ける</string>
+    <string name="meta_plans_last_done_today">最後の実施：今日</string>
+    <string name="meta_plans_last_done_yesterday">最後の実施：昨日</string>
+    <string name="meta_plans_last_done_never">このローテーションではまだトレーニングしていません</string>
+    <string name="plan_editor_progression_choice_hint">タップで選択を反映します。その後、上部でプランを保存してください。</string>
+    <string name="plan_editor_progression_details">詳細を調整</string>
+    <string name="plan_targets_simple">シンプル</string>
+    <string name="plan_targets_individual">セットごと</string>
+    <string name="plan_targets_edit">セットの目標を編集</string>
+    <string name="plan_targets_manual_hint">セットごとの目標は手動で増やします。</string>
+    <string name="plan_set_warmup">ウォームアップ</string>
+    <string name="plan_set_backoff">バックオフ</string>
+    <string name="plan_set_work">本セット</string>
+    <string name="plan_targets_title">セットの目標</string>
+    <string name="plan_targets_set_type">セット / 種類</string>
+    <string name="plan_targets_reps_header">回数</string>
+    <string name="plan_targets_remove">削除</string>
+    <string name="plan_targets_reps_short">回数</string>
+    <string name="plan_targets_add_work">+ 本セット</string>
+    <string name="plan_targets_add_warmup">+ ウォームアップセット</string>
+    <string name="plan_targets_progression_hint">プログレッション：手動 · 各行を個別に編集できます。</string>
+    <string name="plan_targets_apply">セットの目標を反映</string>
+    <string name="plan_targets_invalid">有効な値と、少なくとも 1 つの本セットを入力してください。</string>
+    <string name="plan_unknown_exercise">不明</string>
+    <string name="plan_load_failed">プランを読み込めませんでした：%1$s</string>
+    <string name="plan_progression_incomplete">%1$s のプログレッション設定が不完全です</string>
+    <string name="plan_name_required">名前を入力してください</string>
+    <string name="plan_exercise_required">種目を 1 つ以上追加してください。</string>
+    <string name="plan_targets_fix_required">マークされた目標を修正してください。</string>
+    <string name="plan_save_failed">プランを保存できませんでした：%1$s</string>
+    <string name="meta_plan_load_failed">メタプランを読み込めませんでした。</string>
+    <string name="meta_plan_load_failed_detail">メタプランを読み込めませんでした：%1$s</string>
+    <string name="meta_plan_children_load_failed">サブプランを読み込めませんでした：%1$s</string>
+    <string name="meta_plan_name_required">名前を入力してください。</string>
+    <string name="meta_plan_children_required">サブプランを 1 つ以上選んでください。</string>
+    <string name="meta_plan_save_failed">メタプランを保存できませんでした：%1$s</string>
+    <string name="meta_plans_load_failed">メタプランを読み込めませんでした：%1$s</string>
+    <string name="meta_plan_delete_failed">メタプランを削除できませんでした：%1$s</string>
+    <string name="plan_action_delete">プランを削除中</string>
+    <string name="plan_action_start">トレーニングを開始中</string>
+    <string name="plan_workout_already_active">別のトレーニングがすでに進行中です。先に再開するか終了してください。</string>
+    <plurals name="meta_plans_last_done_days">
+        <item quantity="other">最後の実施：%1$d 日前</item>
+    </plurals>
+    <plurals name="plan_target_summary">
+        <item quantity="other">%1$d · %2$s · %3$s · %4$d 回</item>
+    </plurals>
+    <string name="plan_rest_label">休憩：%1$s</string>
+    <string name="plan_rest_default_countdown">既定（%1$s）</string>
+    <string name="plan_rest_default_count_up">既定（カウントアップ）</string>
+    <string name="plan_rest_sheet_title">この種目の休憩</string>
+    <string name="plan_rest_sheet_hint">各本セットの後に適用されます。ここで設定した値は、設定で休憩時間を固定していなくても常にカウントダウンします。「既定」は設定の値を使います。</string>
+</resources>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <plurals name="dashboard_last_workout_meta">
+        <item quantity="one">Durée : %1$d min · %2$d exercice</item>
+        <item quantity="many">Durée : %1$d min · %2$d exercices</item>
+        <item quantity="other">Durée : %1$d min · %2$d exercices</item>
+    </plurals>
+    <plurals name="workout_superset_header">
+        <item quantity="one">Superset S%1$d (%2$d exercice)</item>
+        <item quantity="many">Superset S%1$d (%2$d exercices)</item>
+        <item quantity="other">Superset S%1$d (%2$d exercices)</item>
+    </plurals>
+    <plurals name="plans_exercise_count">
+        <item quantity="one">%1$d exercice</item>
+        <item quantity="many">%1$d exercices</item>
+        <item quantity="other">%1$d exercices</item>
+    </plurals>
+    <plurals name="plan_selection_meta_last_done_days_ago">
+        <item quantity="one">il y a %1$d jour</item>
+        <item quantity="many">il y a %1$d jours</item>
+        <item quantity="other">il y a %1$d jours</item>
+    </plurals>
+    <plurals name="meta_plans_subplan_count">
+        <item quantity="one">%1$d sous-plan</item>
+        <item quantity="many">%1$d sous-plans</item>
+        <item quantity="other">%1$d sous-plans</item>
+    </plurals>
+    <plurals name="workout_finish_remaining">
+        <item quantity="one">%1$d série prévue restante. %2$d sur %3$d effectuées.</item>
+        <item quantity="many">%1$d séries prévues restantes. %2$d sur %3$d effectuées.</item>
+        <item quantity="other">%1$d séries prévues restantes. %2$d sur %3$d effectuées.</item>
+    </plurals>
+    <plurals name="workout_finish_confirmed">
+        <item quantity="one">%1$d série confirmée sera enregistrée.</item>
+        <item quantity="many">%1$d séries confirmées seront enregistrées.</item>
+        <item quantity="other">%1$d séries confirmées seront enregistrées.</item>
+    </plurals>
+    <plurals name="workout_summary_partial_subtitle">
+        <item quantity="one">Terminée plus tôt · %1$d série confirmée</item>
+        <item quantity="many">Terminée plus tôt · %1$d séries confirmées</item>
+        <item quantity="other">Terminée plus tôt · %1$d séries confirmées</item>
+    </plurals>
+    <plurals name="workout_header_progress_free">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <plurals name="dashboard_hero_last_done_days">
+        <item quantity="one">dernière fois il y a %1$d jour</item>
+        <item quantity="many">dernière fois il y a %1$d jours</item>
+        <item quantity="other">dernière fois il y a %1$d jours</item>
+    </plurals>
+    <plurals name="workout_summary_set_line">
+        <item quantity="one">Série %1$d · %2$s × %3$d rép.</item>
+        <item quantity="many">Série %1$d · %2$s × %3$d rép.</item>
+        <item quantity="other">Série %1$d · %2$s × %3$d rép.</item>
+    </plurals>
+    <plurals name="common_record_reps">
+        <item quantity="one">%1$d rép.</item>
+        <item quantity="many">%1$d rép.</item>
+        <item quantity="other">%1$d rép.</item>
+    </plurals>
+    <plurals name="workout_log_set_button">
+        <item quantity="one">Enregistrer la série %1$d — %2$s %3$s × %4$d rép.</item>
+        <item quantity="many">Enregistrer la série %1$d — %2$s %3$s × %4$d rép.</item>
+        <item quantity="other">Enregistrer la série %1$d — %2$s %3$s × %4$d rép.</item>
+    </plurals>
+    <plurals name="workout_log_set_button_bodyweight">
+        <item quantity="one">Enregistrer la série %1$d — %2$s × %3$d rép.</item>
+        <item quantity="many">Enregistrer la série %1$d — %2$s × %3$d rép.</item>
+        <item quantity="other">Enregistrer la série %1$d — %2$s × %3$d rép.</item>
+    </plurals>
+    <plurals name="workout_header_progress_planned">
+        <item quantity="one">%1$d / %2$d série</item>
+        <item quantity="many">%1$d / %2$d séries</item>
+        <item quantity="other">%1$d / %2$d séries</item>
+    </plurals>
+    <plurals name="progression_review_reason_too_few_sets">
+        <item quantity="one">L\'évaluation nécessitait %1$d série de travail ; seulement %2$d disponible(s).</item>
+        <item quantity="many">L\'évaluation nécessitait %1$d séries de travail ; seulement %2$d disponible(s).</item>
+        <item quantity="other">L\'évaluation nécessitait %1$d séries de travail ; seulement %2$d disponible(s).</item>
+    </plurals>
+    <plurals name="progression_review_reason_repeat_reps">
+        <item quantity="one">Au moins %1$d répétition était attendue ; tu en as fait %2$d. L\'objectif de répétitions reste le même ; la charge utilisée est conservée.</item>
+        <item quantity="many">Au moins %1$d répétitions étaient attendues ; tu en as fait %2$d. L\'objectif de répétitions reste le même ; la charge utilisée est conservée.</item>
+        <item quantity="other">Au moins %1$d répétitions étaient attendues ; tu en as fait %2$d. L\'objectif de répétitions reste le même ; la charge utilisée est conservée.</item>
+    </plurals>
+    <plurals name="common_reps_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">rép.</item>
+        <item quantity="many">rép.</item>
+        <item quantity="other">rép.</item>
+    </plurals>
+</resources>

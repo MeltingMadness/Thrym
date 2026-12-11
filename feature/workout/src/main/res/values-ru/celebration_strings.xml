@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_celebration_skip">Пропустить</string>
+    <string name="workout_celebration_next">Далее</string>
+    <string name="workout_celebration_to_summary">К итогам</string>
+    <string name="workout_celebration_step_cd">Шаг %1$d из %2$d</string>
+    <string name="workout_celebration_done_title">Готово!</string>
+    <string name="workout_celebration_highlights_title">Главное</string>
+    <string name="workout_celebration_record_title">Новый рекорд</string>
+    <plurals name="workout_celebration_more">
+        <item quantity="one">Ещё %1$d в итогах</item>
+        <item quantity="few">Ещё %1$d в итогах</item>
+        <item quantity="many">Ещё %1$d в итогах</item>
+        <item quantity="other">Ещё %1$d в итогах</item>
+    </plurals>
+    <string name="workout_celebration_xp_label">ОПЫТ</string>
+    <string name="workout_celebration_xp_left">ещё %1$s XP</string>
+    <string name="workout_celebration_xp_training">Тренировка</string>
+    <string name="workout_celebration_xp_comeback">Возвращение</string>
+    <string name="workout_celebration_xp_weekly_goal">Цель недели выполнена</string>
+    <plurals name="workout_celebration_xp_marks">
+        <item quantity="one">%d рубеж</item>
+        <item quantity="few">%d рубежа</item>
+        <item quantity="many">%d рубежей</item>
+        <item quantity="other">%d рубежа</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_records">
+        <item quantity="one">%d рекорд</item>
+        <item quantity="few">%d рекорда</item>
+        <item quantity="many">%d рекордов</item>
+        <item quantity="other">%d рекорда</item>
+    </plurals>
+    <plurals name="workout_celebration_xp_increases">
+        <item quantity="one">%d повышение</item>
+        <item quantity="few">%d повышения</item>
+        <item quantity="many">%d повышений</item>
+        <item quantity="other">%d повышения</item>
+    </plurals>
+    <string name="workout_celebration_level_tier">НОВАЯ СТУПЕНЬ</string>
+    <string name="workout_celebration_level_chapter">НОВАЯ ГЛАВА</string>
+    <string name="workout_celebration_level_star">ЕЩЁ ОДИН ПОДВИГ</string>
+    <plurals name="workout_celebration_hammer_rising">
+        <item quantity="one">Молот теперь всего на глубине %d поприща.</item>
+        <item quantity="few">Молот теперь всего на глубине %d поприщ.</item>
+        <item quantity="many">Молот теперь всего на глубине %d поприщ.</item>
+        <item quantity="other">Молот теперь всего на глубине %d поприщ.</item>
+    </plurals>
+    <string name="workout_celebration_hammer_home">Молот вернулся.</string>
+    <string name="workout_celebration_star_line">Молот дома, а подвиги продолжаются.</string>
+    <plurals name="workout_celebration_trainings_so_far">
+        <item quantity="one">%d тренировка на данный момент</item>
+        <item quantity="few">%d тренировки на данный момент</item>
+        <item quantity="many">%d тренировок на данный момент</item>
+        <item quantity="other">%d тренировки на данный момент</item>
+    </plurals>
+</resources>

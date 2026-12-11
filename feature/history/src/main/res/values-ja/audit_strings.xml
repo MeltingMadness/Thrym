@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_filter_time_label">期間</string>
+    <string name="history_filter_time_all">すべて</string>
+    <string name="history_filter_time_30_days">30 日</string>
+    <string name="history_filter_time_90_days">90 日</string>
+    <string name="history_filter_time_this_year">今年</string>
+    <string name="history_filter_plan_label">プラン</string>
+    <string name="history_filter_plan_all">すべてのプラン</string>
+    <string name="history_filter_empty_title">一致するトレーニングはありません</string>
+    <string name="history_filter_empty_subtitle">検索、プラン、期間を変更してください。</string>
+    <string name="history_search_placeholder">トレーニング、メモ、種目を検索</string>
+    <string name="history_search_clear">検索をクリア</string>
+    <string name="history_set_drop">ドロップセット %1$d</string>
+    <string name="history_set_failure">限界セット %1$d</string>
+    <string name="history_glass_week_current">今週</string>
+    <string name="history_glass_week_last">先週</string>
+    <string name="history_glass_week_number">第 %1$d 週</string>
+    <plurals name="history_glass_week_workouts">
+        <item quantity="other">%d 回のトレーニング</item>
+    </plurals>
+    <plurals name="history_glass_exercises">
+        <item quantity="other">%d 種目</item>
+    </plurals>
+    <string name="history_intentions_load_failed">セットの意図を読み込めませんでした。</string>
+    <string name="history_set_save_failed">セットを保存できませんでした</string>
+    <string name="history_set_delete_failed">セットを削除できませんでした</string>
+    <string name="history_note_save_failed">メモを保存できませんでした</string>
+    <string name="history_edit_failed">%1$s。値を確認してください。</string>
+    <string name="history_unknown_exercise">不明</string>
+    <string name="history_action_load_detail">トレーニングの詳細を読み込み中</string>
+    <string name="history_action_load_plans">プランを読み込み中</string>
+    <string name="history_action_delete_workout">トレーニングを削除中</string>
+    <string name="history_set_backoff">バックオフセット %1$d</string>
+</resources>

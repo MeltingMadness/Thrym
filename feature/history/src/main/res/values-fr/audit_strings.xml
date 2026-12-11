@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_filter_time_label">Période</string>
+    <string name="history_filter_time_all">Tous</string>
+    <string name="history_filter_time_30_days">30 jours</string>
+    <string name="history_filter_time_90_days">90 jours</string>
+    <string name="history_filter_time_this_year">Cette année</string>
+    <string name="history_filter_plan_label">Plan</string>
+    <string name="history_filter_plan_all">Tous les plans</string>
+    <string name="history_filter_empty_title">Aucune séance correspondante</string>
+    <string name="history_filter_empty_subtitle">Modifie ta recherche, le plan ou la période.</string>
+    <string name="history_search_placeholder">Rechercher une séance, une note ou un exercice</string>
+    <string name="history_search_clear">Effacer la recherche</string>
+    <string name="history_set_drop">Dropset %1$d</string>
+    <string name="history_set_failure">Série à l\'échec %1$d</string>
+    <string name="history_glass_week_current">Cette semaine</string>
+    <string name="history_glass_week_last">Semaine dernière</string>
+    <string name="history_glass_week_number">Sem. %1$d</string>
+    <plurals name="history_glass_week_workouts">
+        <item quantity="one">%d séance</item>
+        <item quantity="many">%d séances</item>
+        <item quantity="other">%d séances</item>
+    </plurals>
+    <plurals name="history_glass_exercises">
+        <item quantity="one">%d exercice</item>
+        <item quantity="many">%d exercices</item>
+        <item quantity="other">%d exercices</item>
+    </plurals>
+    <string name="history_intentions_load_failed">Impossible de charger les intentions des séries.</string>
+    <string name="history_set_save_failed">Impossible d\'enregistrer la série</string>
+    <string name="history_set_delete_failed">Impossible de supprimer la série</string>
+    <string name="history_note_save_failed">Impossible d\'enregistrer la note</string>
+    <string name="history_edit_failed">%1$s. Vérifie les valeurs.</string>
+    <string name="history_unknown_exercise">Inconnu</string>
+    <string name="history_action_load_detail">Chargement du détail de la séance</string>
+    <string name="history_action_load_plans">Chargement des plans</string>
+    <string name="history_action_delete_workout">Suppression de la séance</string>
+    <string name="history_set_backoff">Série de back-off %1$d</string>
+</resources>

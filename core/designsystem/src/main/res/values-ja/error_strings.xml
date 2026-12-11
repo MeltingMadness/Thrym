@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_error_unknown">予期しないエラー</string>
+    <string name="error_exercise_not_saved">編集できるのは保存済みの種目だけです</string>
+    <string name="error_exercise_not_found">種目が見つかりません</string>
+    <string name="error_exercise_not_custom_edit">編集できるのはカスタム種目だけです</string>
+    <string name="error_exercise_not_custom_delete">削除できるのはカスタム種目だけです</string>
+    <string name="error_exercise_duplicate_name">同じ名前の種目がすでにあります</string>
+    <string name="error_exercise_name_length">名前は %1$d〜%2$d 文字にしてください</string>
+    <string name="error_exercise_notes_too_long">メモは最大 %1$d 文字です</string>
+    <string name="error_exercise_too_many_secondary">補助の筋群は最大 3 つまでです</string>
+    <string name="error_exercise_primary_also_secondary">主な筋群を補助の筋群にすることはできません</string>
+    <string name="error_intensity_rpe_range">RPE は %1$d〜%2$d の範囲で入力してください</string>
+    <string name="error_intensity_rir_range">RIR は %1$d〜%2$d の範囲で入力してください</string>
+    <string name="error_plan_apply_session_not_found">トレーニングが見つかりません</string>
+    <string name="error_plan_apply_session_not_finished">先にトレーニングを終了してください</string>
+    <string name="error_plan_apply_no_plan">このトレーニングにはプランがありません</string>
+    <string name="error_plan_apply_plan_exercise_missing">プランが変更されました。エディタで確認してください。</string>
+    <string name="error_plan_apply_plan_changed">トレーニング後にプランが変更されました。エディタで確認してください。</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_weekly_volume_week_current">今週 · 今日までのデータ</string>
+    <string name="stats_weekly_volume_week_complete">完了した週</string>
+    <string name="stats_weekly_volume_previous_week">前の週</string>
+    <string name="stats_weekly_volume_next_week">次の週</string>
+    <string name="stats_weekly_volume_summary">%1$s · %2$s</string>
+    <plurals name="stats_weekly_volume_sets">
+        <item quantity="other">重み付き本セット %1$s</item>
+    </plurals>
+    <plurals name="stats_weekly_volume_workouts">
+        <item quantity="other">%1$d 回のトレーニング</item>
+    </plurals>
+    <string name="stats_weekly_volume_orientation_hint">MEV、MAV、MRV は重み付き本セットで数えた目安です。この評価は個別のトレーニング計画の代わりにはなりません。</string>
+    <string name="stats_weekly_volume_error">週の集計を読み込めませんでした。</string>
+    <string name="stats_weekly_volume_retry">再読み込み</string>
+    <string name="stats_weekly_volume_expand">筋群を表示</string>
+    <string name="stats_weekly_volume_collapse">筋群を隠す</string>
+    <string name="stats_weekly_volume_expanded">展開中</string>
+    <string name="stats_weekly_volume_collapsed">折りたたみ中</string>
+    <string name="stats_volume_sets_progress">%1$s / MAV %2$s セット</string>
+    <string name="stats_volume_status_no_sets">まだセットはありません</string>
+    <string name="stats_volume_status_below_mev">MEV 未満 · 目安</string>
+    <string name="stats_volume_status_in_orientation">目安の範囲内</string>
+    <string name="stats_volume_status_above_mrv">MRV 超過 · 目安</string>
+</resources>

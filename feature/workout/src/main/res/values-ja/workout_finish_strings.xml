@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="workout_finish_card_title">
+        <item quantity="other">予定の %1$d セットをすべて完了</item>
+    </plurals>
+</resources>

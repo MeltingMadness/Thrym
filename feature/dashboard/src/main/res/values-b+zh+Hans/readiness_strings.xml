@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_trend_title">训练趋势</string>
+    <string name="dashboard_trend_subtitle">多周对比你的动作表现</string>
+    <string name="dashboard_trend_index_label">训练指数</string>
+    <string name="dashboard_trend_index_unit">/ 100</string>
+    <string name="dashboard_trend_no_index">无指数</string>
+    <string name="dashboard_trend_status_insufficient">可比较的训练还不够</string>
+    <string name="dashboard_trend_status_no_strain">未发现反复下降</string>
+    <string name="dashboard_trend_status_single">有一个动作反复下降</string>
+    <string name="dashboard_trend_status_multiple">有多个动作反复下降</string>
+    <string name="dashboard_trend_evidence">%1$s · %2$d 个有足够历史 · %3$s</string>
+    <string name="dashboard_trend_confidence">数据可信度：%1$s</string>
+    <string name="dashboard_trend_confidence_none">无</string>
+    <string name="dashboard_trend_confidence_low">低</string>
+    <string name="dashboard_trend_confidence_moderate">中</string>
+    <string name="dashboard_trend_confidence_high">高</string>
+    <string name="dashboard_trend_no_number">证据不足时，应用会刻意不显示百分比。</string>
+    <string name="dashboard_trend_loading">正在计算训练趋势…</string>
+    <string name="dashboard_trend_retry">重新计算</string>
+    <string name="dashboard_trend_show_details">显示详情</string>
+    <string name="dashboard_trend_hide_details">隐藏详情</string>
+    <string name="dashboard_trend_deload_suggested">多个动作出现反复下降。减量是一个选项——应用不会自动更改你的计划。</string>
+    <string name="dashboard_trend_deload_active">减量训练不参与对比。</string>
+    <string name="dashboard_trend_exercises_title">动作趋势</string>
+    <string name="dashboard_trend_no_exercise_decline">没有反复下降的动作。</string>
+    <string name="dashboard_trend_exercise_change">%1$s（相对于你的基准）</string>
+    <string name="dashboard_trend_quality_title">数据质量</string>
+    <string name="dashboard_trend_footer">基于你的训练数据的启发式分析 · 并非医学评估</string>
+    <string name="dashboard_trend_ex_status_improving">进步中</string>
+    <string name="dashboard_trend_ex_status_stable">稳定</string>
+    <string name="dashboard_trend_ex_status_declining">下降中</string>
+    <string name="dashboard_trend_ex_status_insufficient">数据不足</string>
+    <string name="dashboard_trend_ex_status_excluded">已排除</string>
+    <string name="dashboard_reason_insufficient_history">可比较的训练还不够，无法得出趋势。</string>
+    <string name="dashboard_reason_no_notable_strain">未发现反复下降。</string>
+    <string name="dashboard_reason_single_decline">有一个动作反复下降。</string>
+    <string name="dashboard_reason_multiple_declines">有多个动作反复下降。</string>
+    <string name="dashboard_reason_deload_in_progress">减量阶段进行中。</string>
+    <string name="dashboard_reason_deload_suggested">减量只是一个选项，不会自动更改。</string>
+    <string name="dashboard_reason_stagnation_neutral">单纯停滞不算疲劳。</string>
+    <string name="dashboard_reason_planned_failure_neutral">计划中的肌肉力竭不算下降。</string>
+    <string name="dashboard_reason_deload_context_neutral">减量训练不算下降。</string>
+    <string name="dashboard_reason_missing_rpe_neutral">缺少 RPE 视为中性，只会降低可信度。</string>
+    <string name="dashboard_reason_unknown_intention">未注明意图的组视为中性。</string>
+    <string name="dashboard_reason_unexpected_target_miss">有些组未达到计划目标。</string>
+    <string name="dashboard_reason_muscle_trained_today">今天已经练过。</string>
+    <string name="dashboard_reason_muscle_high_soreness">报告了严重的肌肉酸痛。</string>
+    <string name="dashboard_reason_muscle_high_volume">最近 7 天训练量较高。</string>
+    <string name="dashboard_reason_muscle_low_volume">最近 7 天训练量较低。</string>
+    <string name="dashboard_reason_muscle_no_load">最近 7 天没有练过。</string>
+    <string name="dashboard_reason_sleep_below">报告睡眠质量较差。</string>
+    <string name="dashboard_reason_energy_below">报告精力较低。</string>
+    <string name="dashboard_reason_stress_above">报告压力较大。</string>
+    <string name="dashboard_reason_soreness_above">报告了严重的肌肉酸痛。</string>
+    <string name="dashboard_reason_no_check_in">今天还没有签到。</string>
+    <string name="dashboard_reason_partial_check_in">签到只填写了一部分。</string>
+    <string name="dashboard_reason_check_in_neutral">签到没有异常。</string>
+    <string name="dashboard_reason_unknown">来自训练数据的提示。</string>
+    <string name="dashboard_checkin_title">今日状态（可选）</string>
+    <string name="dashboard_checkin_subtitle">你自己填写的数据。不是必填，也没有总分。</string>
+    <string name="dashboard_checkin_sleep">睡眠质量</string>
+    <string name="dashboard_checkin_energy">精力</string>
+    <string name="dashboard_checkin_stress">压力</string>
+    <string name="dashboard_checkin_soreness_title">各肌群酸痛程度</string>
+    <string name="dashboard_checkin_scale_hint">1 = 低 · 5 = 高</string>
+    <string name="dashboard_checkin_sleep_hint">1 = 差 · 5 = 很好</string>
+    <string name="dashboard_checkin_energy_hint">1 = 低 · 5 = 很高</string>
+    <string name="dashboard_checkin_stress_hint">1 = 低 · 5 = 很高</string>
+    <string name="dashboard_checkin_skip">跳过</string>
+    <string name="dashboard_checkin_save">保存</string>
+    <string name="dashboard_checkin_edit">编辑</string>
+    <string name="dashboard_checkin_add">填写</string>
+    <string name="dashboard_checkin_delete">删除</string>
+    <string name="dashboard_checkin_saved">今日状态已保存。</string>
+    <string name="dashboard_checkin_deleted">今日状态已删除。</string>
+    <string name="dashboard_checkin_error">无法保存今日状态。</string>
+    <string name="dashboard_checkin_none_stored">今天还没有填写任何内容。</string>
+    <string name="dashboard_checkin_answers_required">请至少填写一项，或者取消。</string>
+    <string name="dashboard_checkin_clear_answer">清除回答</string>
+    <string name="dashboard_checkin_no_soreness">未填写肌肉酸痛。</string>
+    <string name="dashboard_muscles_title">肌群一览</string>
+    <string name="dashboard_muscles_planned_marker">计划中</string>
+    <string name="dashboard_muscles_last_trained">上次训练：%1$s</string>
+    <string name="dashboard_muscles_trained_today">今天</string>
+    <string name="dashboard_muscles_never">没有训练记录</string>
+    <string name="dashboard_muscles_soreness">酸痛 %1$d/5</string>
+    <plurals name="dashboard_trend_evidence_exercises">
+        <item quantity="other">已分析 %1$d 个动作</item>
+    </plurals>
+    <plurals name="dashboard_trend_evidence_sessions">
+        <item quantity="other">%1$d 次可比较的训练</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_rpe">
+        <item quantity="other">%1$d 组没有 RPE（视为中性）</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_intention">
+        <item quantity="other">%1$d 组未注明意图（视为中性）</item>
+    </plurals>
+    <plurals name="dashboard_trend_quality_deload">
+        <item quantity="other">已排除 %1$d 次减量训练</item>
+    </plurals>
+    <plurals name="dashboard_muscles_trained_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <plurals name="dashboard_muscles_window">
+        <item quantity="other">7 天内 %1$s 组</item>
+    </plurals>
+    <plurals name="dashboard_muscles_today">
+        <item quantity="other">今天 %1$s 组</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_error_unknown">erro inesperado</string>
+    <string name="error_exercise_not_saved">Só é possível editar exercícios salvos</string>
+    <string name="error_exercise_not_found">Exercício não encontrado</string>
+    <string name="error_exercise_not_custom_edit">Só é possível editar exercícios próprios</string>
+    <string name="error_exercise_not_custom_delete">Só é possível excluir exercícios próprios</string>
+    <string name="error_exercise_duplicate_name">Já existe um exercício com este nome</string>
+    <string name="error_exercise_name_length">O nome deve ter entre %1$d e %2$d caracteres</string>
+    <string name="error_exercise_notes_too_long">A nota pode ter no máximo %1$d caracteres</string>
+    <string name="error_exercise_too_many_secondary">São permitidos no máximo três grupos musculares secundários</string>
+    <string name="error_exercise_primary_also_secondary">O grupo muscular principal não pode ser também secundário</string>
+    <string name="error_intensity_rpe_range">O RPE deve estar entre %1$d e %2$d</string>
+    <string name="error_intensity_rir_range">O RIR deve estar entre %1$d e %2$d</string>
+    <string name="error_plan_apply_session_not_found">Treino não encontrado</string>
+    <string name="error_plan_apply_session_not_finished">Termine o treino primeiro</string>
+    <string name="error_plan_apply_no_plan">Este treino não tem plano</string>
+    <string name="error_plan_apply_plan_exercise_missing">O plano foi alterado. Confira no editor.</string>
+    <string name="error_plan_apply_plan_changed">O plano foi alterado depois do treino. Confira no editor.</string>
+</resources>

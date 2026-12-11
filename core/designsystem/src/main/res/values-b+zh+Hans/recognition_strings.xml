@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recognition_week_progress">%1$d / %2$d</string>
+    <plurals name="recognition_week_progress_cd">
+        <item quantity="other">本周已完成 %1$d / %2$d 次训练</item>
+    </plurals>
+    <plurals name="recognition_streak_weeks">
+        <item quantity="other">连续 %d 周</item>
+    </plurals>
+    <plurals name="recognition_buffer_weeks">
+        <item quantity="other">%d 周缓冲</item>
+    </plurals>
+    <string name="recognition_weekly_goal_met">已达成每周目标</string>
+    <string name="recognition_training_number">第 %1$d 次训练</string>
+    <string name="recognition_jubilee_title">你的第 %1$d 次训练</string>
+    <string name="recognition_jubilee_since">自 %1$s 起</string>
+    <string name="recognition_comeback_title">欢迎回来</string>
+    <plurals name="recognition_comeback_pause">
+        <item quantity="other">休息了 %d 天后</item>
+    </plurals>
+    <string name="recognition_comeback_offer">休息之后，减量模式会让你的训练在一段时间内更轻松。你可以随时结束它。</string>
+    <string name="recognition_comeback_action">轻松回归</string>
+    <string name="recognition_mark_load">%1$d %2$s 里程碑</string>
+    <string name="recognition_mark_added_load">+%1$d %2$s 里程碑</string>
+    <string name="recognition_mark_reps">%1$d 次里程碑</string>
+    <string name="recognition_mark_label">里程碑</string>
+    <string name="recognition_mark_value_added_load">+%1$d %2$s</string>
+    <string name="recognition_mark_row_cd">%1$s，首次达成</string>
+    <string name="recognition_marks_title">里程碑 · %1$s</string>
+    <string name="recognition_marks_reps_unit">次</string>
+    <string name="recognition_marks_next">下一个</string>
+    <string name="recognition_marks_last">上次：%1$s</string>
+    <string name="recognition_marks_footnote">里程碑在第一次达到它的正式组时计入。热身组不计。</string>
+    <string name="recognition_marks_reached_cd">%1$s，达成于 %2$s</string>
+    <string name="recognition_marks_next_cd">下一个：%1$s</string>
+    <string name="settings_weekly_goal">每周目标</string>
+    <string name="settings_weekly_goal_show">显示每周目标</string>
+    <string name="settings_weekly_goal_hint">统计每周完成的训练次数。减量周不会中断连续记录，每坚持四周可获得一周缓冲。</string>
+    <plurals name="settings_weekly_goal_value">
+        <item quantity="other">每周 %d 次训练</item>
+    </plurals>
+</resources>
