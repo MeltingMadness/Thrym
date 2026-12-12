@@ -4,7 +4,7 @@ Hier steht, woraus die Einträge von Thrym im App Store, bei Google Play und bei
 
 ## Kernaussagen
 
-Store-Texte, Bilder und Website tragen dieselben fünf Aussagen, in dieser Reihenfolge der Wichtigkeit. Ausnahme: Auf Bildern steht nichts zum Preis, also auch kein „kostenlos“. Apples App-Review-Richtlinie 2.3.7 nennt Screenshots ausdrücklich unter den Metadaten, die keine Preise enthalten sollen.
+Store-Texte, Bilder und Website tragen dieselben fünf Aussagen, in dieser Reihenfolge der Wichtigkeit. Ausnahme: Auf Bildern und im App-Store-Untertitel steht nichts zum Preis, also auch kein „kostenlos“. Apples App-Review-Richtlinie 2.3.7 nennt Name, Untertitel und Screenshots ausdrücklich unter den Metadaten, die keine Preise enthalten sollen.
 
 1. **Für immer kostenlos.** Kein Abo, keine In-App-Käufe.
 2. **Open Source** unter der Apache License 2.0.
@@ -73,7 +73,7 @@ So aufnehmen:
 - Rohbilder als PNG nach `tools/store-screenshots/raw/ios/en/1.png` … `5.png` und `raw/android/en/1.png` … `5.png`.
 - Rohbilder, `fastlane/screenshots/` und `fastlane/store-assets/` sind git-ignoriert, weil sie zusammen über 150 MB groß sind. Sie liegen nur lokal und werden von Hand in App Store Connect geladen.
 
-Dann aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1320 × 2868 (6,9 Zoll; App Store Connect verkleinert für kleinere iPhones selbst), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch, ein `\u00a0` hält zwei Wörter zusammen.
+Dann aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1206 × 2622 (6,3 Zoll, Pflichtgröße) und 1320 × 2868 (6,9 Zoll, optional, damit große iPhones keine hochskalierten Bilder zeigen), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch, ein `\u00a0` hält zwei Wörter zusammen.
 
 Stil: dunkler Grund `#0C0806` mit Amber-Glut oben und schwachem Türkis und Violett wie der Liquid-Glass-Hintergrund der App, Überschrift in Geist ExtraBold, Gerät als schlichter dunkler Rahmen ohne Hersteller-Hardware. Das iPhone ist ganz zu sehen; im kürzeren Android-Format läuft das Gerät unten aus dem Bild. Die CJK-Schrift hängt an der Sprache (Japanisch Hiragino Sans, Chinesisch PingFang SC), damit eine Überschrift nicht zwei Schriften mischt. Keine Emojis, keine Badges wie „Nr. 1“.
 
@@ -99,7 +99,7 @@ Der App-Eintrag „Thrym“ (`com.thrym.ios`, Primärsprache Deutsch) existiert 
 3. **App-Datenschutz:** Datenschutz-URL eintragen, dann „Erfasst ihr Daten von dieser App?“ → **Nein, wir erfassen keine Daten**. Apples eigene Absturzberichte und Analysen, denen Nutzer in iOS zustimmen, zählen nicht dazu.
 4. **Preise und Verfügbarkeit:** kostenlos. Länder: alle außer China (Festland). Dort verlangt Apple eine ICP-Registrierung; die chinesischen Texte gelten trotzdem in Singapur, Malaysia, Taiwan u. a.
 5. **EU-Händlerstatus (DSA):** unter Business angeben, ob du als Händler auftrittst. Als Händler zeigt der App Store in der EU Adresse, Telefon und E-Mail öffentlich an; als Nicht-Händler nicht. Für eine kostenlose Hobby-App ohne Einnahmen ist „kein Händler“ naheliegend, die Entscheidung liegt bei dir.
-6. **Version 1.5.0 vorbereiten:** Screenshots (6,9 Zoll reicht), Kopfzeile und Suchergebnis (optional, siehe oben), Werbetext, Beschreibung, Keywords, Support-URL, Marketing-URL aus den Dateien; Copyright „2026 Martin …“. „Neue Funktionen“ gibt es erst ab der zweiten Version.
+6. **Version 1.5.0 vorbereiten:** Screenshots (6,3 Zoll ist Pflicht, 6,9 Zoll optional; beide Größen über „Alle Größen in Medienverwaltung anzeigen“), App-Vorschauvideo (Deutsch eigenes, alle anderen Sprachen das englische, sonst erben sie das deutsche), Kopfzeile und Suchergebnis (optional, siehe oben), Werbetext, Beschreibung, Keywords, Support-URL, Marketing-URL aus den Dateien; Copyright „2026 Martin …“. „Neue Funktionen“ gibt es erst ab der zweiten Version.
 7. **App-Review-Informationen:** keine Anmeldung nötig; Kontakt (Name, Telefon, E-Mail) ist nur für Apple sichtbar. Notiz an die Prüfer, Vorschlag: „Thrym works fully offline and needs no account. To see a workout, open the Workout tab, start a free workout and add an exercise.“
 8. **Build** aus TestFlight auswählen, Exportkonformität ist schon beantwortet (`ITSAppUsesNonExemptEncryption` = `false`). Veröffentlichung: manuell nach Freigabe, phasenweise Veröffentlichung optional.
 
