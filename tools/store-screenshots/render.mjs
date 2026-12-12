@@ -2,7 +2,7 @@
 //
 // Input:  tools/store-screenshots/raw/<ios|android>/<lang>/<1-5>.png  (falls back to raw/<platform>/en/)
 // Text:   tools/store-screenshots/captions.json (title and line per screenshot and language)
-// Output: fastlane/screenshots/<ios-locale>/  (App Store, 6.9" iPhone, 1320 x 2868)
+// Output: fastlane/screenshots/<ios-locale>/  (App Store, iPhone 6.3" 1206 x 2622 and 6.9" 1320 x 2868)
 //         fastlane/metadata/android/<locale>/images/phoneScreenshots/  (1080 x 2160)
 //         fastlane/metadata/android/<locale>/images/featureGraphic.jpg  (1024 x 500)
 //
@@ -32,6 +32,8 @@ const FONTS = (l) => `Geist,${l === "ja" ? `"Hiragino Sans","Noto Sans CJK JP"` 
 // phone: width and top as a share of the image. The iPhone fits completely; the Android image is shorter (2 : 1),
 // there the phone runs out of the bottom edge behind a fade.
 const PLATFORMS = {
+  // App Store Connect requires the 6.3" size; the 6.9" one is optional and keeps large phones sharp.
+  ios63: { raw: "ios", w: 1206, h: 2622, phone: { w: 0.76, top: 0.236 }, out: (l) => path.join(repo, "fastlane/screenshots", IOS_LOCALE[l]), name: (k) => `0${k}_iphone63.jpg` },
   ios: { w: 1320, h: 2868, phone: { w: 0.76, top: 0.236 }, out: (l) => path.join(repo, "fastlane/screenshots", IOS_LOCALE[l]), name: (k) => `0${k}_iphone69.jpg` },
   android: { w: 1080, h: 2160, phone: { w: 0.8, top: 0.27, fade: true }, out: (l) => path.join(repo, "fastlane/metadata/android", ANDROID_LOCALE[l], "images/phoneScreenshots"), name: (k) => `${k}.jpg` },
 };
@@ -107,7 +109,7 @@ function featureHtml(lang, cap) {
 
 function rawFor(platform, lang, key) {
   for (const l of [lang, "en"]) {
-    const f = path.join(here, "raw", platform, l, `${key}.png`);
+    const f = path.join(here, "raw", PLATFORMS[platform].raw ?? platform, l, `${key}.png`);
     if (fs.existsSync(f)) return f;
   }
   return null;
