@@ -1,9 +1,9 @@
 {
-  "_comment": "Headline (title) and line below (sub) for each store screenshot. Keys 1-6 match raw/<platform>/<lang>/<key>.png; 6 is a text panel without a screenshot. A line break (\\n) in a title forces a new line, useful for Chinese and Japanese.",
+  "_comment": "Headline (title) and line below (sub) for each store screenshot. Keys 1-6 match raw/<platform>/<lang>/<key>.png; 6 is a text panel without a screenshot. A line break (\\n) forces a new line, useful for Chinese and Japanese; \\u00a0 keeps two words together. art replaces the title in the store art of header.mjs.",
   "en": {
     "1": {
       "title": "Log sets in seconds",
-      "sub": "Weight and reps are ready from last time."
+      "sub": "Weight and reps are already filled in."
     },
     "2": {
       "title": "Your next workout, ready",
@@ -15,28 +15,28 @@
     },
     "4": {
       "title": "See your strength grow",
-      "sub": "Records, estimated 1RM and volume per muscle."
+      "sub": "Records, estimated 1RM and volume per exercise."
     },
     "5": {
       "title": "Rest timer, always in view",
       "sub": "Right on your lock screen."
     },
     "6": {
-      "title": "Free. Open source. Yours.",
+      "title": "Open\u00a0source. Private. Yours.",
       "sub": "",
       "points": [
-        "Free forever",
         "No account",
         "No ads",
         "No tracking",
-        "Works offline"
+        "Works offline",
+        "All data on your phone"
       ]
     }
   },
   "de": {
     "1": {
       "title": "Sätze in Sekunden geloggt",
-      "sub": "Gewicht und Wiederholungen vom letzten Mal."
+      "sub": "Gewicht und Wiederholungen sind schon eingetragen."
     },
     "2": {
       "title": "Dein nächstes Training",
@@ -44,32 +44,32 @@
     },
     "3": {
       "title": "Ein Coach, der sich erklärt",
-      "sub": "Neue Ziele nach jedem Training, mit Grund."
+      "sub": "Neue Ziele nach jedem Training, mit Begründung."
     },
     "4": {
       "title": "Sieh, wie du stärker wirst",
-      "sub": "Rekorde, geschätztes 1RM und Volumen je Muskel."
+      "sub": "Rekorde, geschätztes 1RM und Volumen je Übung."
     },
     "5": {
       "title": "Pause immer im Blick",
       "sub": "Direkt auf dem Sperrbildschirm."
     },
     "6": {
-      "title": "Kostenlos. Open Source. Deins.",
+      "title": "Open\u00a0Source. Privat. Deins.",
       "sub": "",
       "points": [
-        "Für immer kostenlos",
         "Kein Konto",
         "Keine Werbung",
         "Kein Tracking",
-        "Funktioniert offline"
+        "Funktioniert offline",
+        "Alle Daten auf deinem Handy"
       ]
     }
   },
   "fr": {
     "1": {
       "title": "Tes séries en quelques secondes",
-      "sub": "Poids et répétitions repris de la dernière fois."
+      "sub": "Poids et répétitions sont préremplis."
     },
     "2": {
       "title": "Ta prochaine séance, prête",
@@ -77,32 +77,32 @@
     },
     "3": {
       "title": "Un coach qui s’explique",
-      "sub": "De nouveaux objectifs après chaque séance, avec la raison."
+      "sub": "De nouveaux objectifs après chaque séance, avec l’explication."
     },
     "4": {
       "title": "Regarde ta force progresser",
-      "sub": "Records, 1RM estimé et volume par muscle."
+      "sub": "Records, 1RM estimé et volume par exercice."
     },
     "5": {
       "title": "Le repos toujours en vue",
       "sub": "Directement sur l’écran de verrouillage."
     },
     "6": {
-      "title": "Gratuit. Open source. À toi.",
+      "title": "Open\u00a0source. Privé. À\u00a0toi.",
       "sub": "",
       "points": [
-        "Gratuit pour toujours",
         "Pas de compte",
         "Pas de pub",
         "Pas de pistage",
-        "Fonctionne hors ligne"
+        "Fonctionne hors ligne",
+        "Données sur ton téléphone"
       ]
     }
   },
   "es": {
     "1": {
       "title": "Registra series en segundos",
-      "sub": "Peso y repeticiones de la última vez."
+      "sub": "El peso y las repeticiones ya vienen puestos."
     },
     "2": {
       "title": "Tu próximo entrenamiento",
@@ -113,29 +113,29 @@
       "sub": "Nuevos objetivos tras cada entrenamiento, con el motivo."
     },
     "4": {
-      "title": "Mira cómo creces en fuerza",
-      "sub": "Récords, 1RM estimado y volumen por músculo."
+      "title": "Mira cómo aumenta tu fuerza",
+      "sub": "Récords, 1RM estimado y volumen por ejercicio."
     },
     "5": {
       "title": "El descanso, siempre a la vista",
       "sub": "En la pantalla de bloqueo."
     },
     "6": {
-      "title": "Gratis. Open source. Tuyo.",
+      "title": "Open\u00a0source. Privado. Tuyo.",
       "sub": "",
       "points": [
-        "Gratis para siempre",
         "Sin cuenta",
         "Sin anuncios",
         "Sin rastreo",
-        "Funciona sin conexión"
+        "Funciona sin conexión",
+        "Tus datos, solo en tu móvil"
       ]
     }
   },
   "pt": {
     "1": {
       "title": "Registre séries em segundos",
-      "sub": "Peso e repetições da última vez."
+      "sub": "Peso e repetições já vêm preenchidos."
     },
     "2": {
       "title": "Seu próximo treino, pronto",
@@ -147,28 +147,28 @@
     },
     "4": {
       "title": "Veja sua força crescer",
-      "sub": "Recordes, 1RM estimado e volume por músculo."
+      "sub": "Recordes, 1RM estimado e volume por exercício."
     },
     "5": {
       "title": "O descanso sempre à vista",
       "sub": "Direto na tela de bloqueio."
     },
     "6": {
-      "title": "Grátis. Open source. Seu.",
+      "title": "Open\u00a0source. Privado. Seu.",
       "sub": "",
       "points": [
-        "Grátis para sempre",
         "Sem conta",
         "Sem anúncios",
         "Sem rastreamento",
-        "Funciona offline"
+        "Funciona offline",
+        "Dados só no seu celular"
       ]
     }
   },
   "ru": {
     "1": {
       "title": "Подходы за секунды",
-      "sub": "Вес и повторения из прошлого раза."
+      "sub": "Вес и повторения уже заполнены."
     },
     "2": {
       "title": "Следующая тренировка готова",
@@ -176,32 +176,33 @@
     },
     "3": {
       "title": "Тренер, который объясняет",
-      "sub": "Новые цели после каждой тренировки и причина."
+      "sub": "Новые цели после каждой тренировки — с объяснением."
     },
     "4": {
       "title": "Смотри, как растёт сила",
-      "sub": "Рекорды, расчётный 1ПМ и объём по мышцам."
+      "sub": "Рекорды, расчётный 1ПМ и объём по упражнениям."
     },
     "5": {
       "title": "Отдых всегда перед глазами",
       "sub": "Прямо на экране блокировки."
     },
     "6": {
-      "title": "Бесплатно. Открыто. Твоё.",
+      "title": "Открытый\u00a0код. Приватно. Твоё.",
       "sub": "",
       "points": [
-        "Бесплатно навсегда",
         "Без аккаунта",
         "Без рекламы",
         "Без слежки",
-        "Работает офлайн"
+        "Работает офлайн",
+        "Данные только на телефоне"
       ]
     }
   },
   "zh": {
     "1": {
       "title": "几秒记录一组",
-      "sub": "重量和次数自动沿用上次。"
+      "art": "几秒\n记录一组",
+      "sub": "重量和次数已自动填好。"
     },
     "2": {
       "title": "下一次训练，已就绪",
@@ -213,54 +214,55 @@
     },
     "4": {
       "title": "看见自己变强",
-      "sub": "纪录、估算 1RM 和各肌群训练量。"
+      "sub": "每个动作的纪录、估算 1RM 和训练量。"
     },
     "5": {
       "title": "休息时间，一目了然",
       "sub": "直接显示在锁屏上。"
     },
     "6": {
-      "title": "免费。开源。\n属于你。",
+      "title": "开源、私密\n数据属于你",
       "sub": "",
       "points": [
-        "永久免费",
         "无需账号",
         "没有广告",
         "没有追踪",
-        "离线可用"
+        "离线可用",
+        "数据只保存在手机上"
       ]
     }
   },
   "ja": {
     "1": {
       "title": "セットを数秒で記録",
-      "sub": "重量と回数は前回の値を入力済み。"
+      "art": "セットを\n数秒で記録",
+      "sub": "重量と回数は入力済み。"
     },
     "2": {
-      "title": "次のトレーニングを準備済み",
+      "title": "次のトレーニングは\n準備済み",
       "sub": "プランとメタプランが自動でローテーション。"
     },
     "3": {
       "title": "理由を説明するコーチ",
-      "sub": "毎回のトレーニング後に新しい目標と理由を提示。"
+      "sub": "毎回のトレーニング後に\n新しい目標と理由を提示。"
     },
     "4": {
       "title": "強くなる自分が見える",
-      "sub": "自己ベスト、推定 1RM、筋肉ごとのボリューム。"
+      "sub": "種目ごとの自己ベスト、推定 1RM、ボリューム。"
     },
     "5": {
-      "title": "休憩タイマーをいつでも確認",
+      "title": "休憩タイマーを\nいつでも確認",
       "sub": "ロック画面にそのまま表示。"
     },
     "6": {
-      "title": "無料。オープンソース。\nあなたのもの。",
+      "title": "オープンソース\nデータはあなたのもの",
       "sub": "",
       "points": [
-        "ずっと無料",
         "アカウント不要",
         "広告なし",
         "追跡なし",
-        "オフラインで使える"
+        "オフラインで使える",
+        "データはスマホの中だけ"
       ]
     }
   }
