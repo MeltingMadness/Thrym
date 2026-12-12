@@ -80,12 +80,12 @@ Stil: dunkler Grund `#0C0806` mit Amber-Glut oben und schwachem Türkis und Viol
 Der App-Eintrag „Thrym“ (`com.thrym.ios`, Primärsprache Deutsch) existiert seit TestFlight.
 
 1. **App-Informationen:** Name und Untertitel je Sprache aus `fastlane/metadata/ios/<locale>/`. Für jede der acht Sprachen eine Lokalisierung anlegen. Kategorie: primär „Gesundheit und Fitness“, sekundär „Sport“. Inhaltsrechte: keine Inhalte Dritter.
-2. **Altersfreigabe:** Fragebogen überall „Nein“ bzw. „Keine“ → 4+.
+2. **Altersfreigabe:** „Gesundheits- oder Wellness-Themen“ → **Ja**, denn Apple zählt dazu ausdrücklich Übungsempfehlungen, und der Progressions-Coach gibt welche. Sonst überall „Nein“ bzw. „Nie“ → 9+. Unter „App-Prüfungsrichtlinien“ zusätzlich: kein reguliertes Medizinprodukt.
 3. **App-Datenschutz:** Datenschutz-URL eintragen, dann „Erfasst ihr Daten von dieser App?“ → **Nein, wir erfassen keine Daten**. Apples eigene Absturzberichte und Analysen, denen Nutzer in iOS zustimmen, zählen nicht dazu.
 4. **Preise und Verfügbarkeit:** kostenlos. Länder: alle außer China (Festland). Dort verlangt Apple eine ICP-Registrierung; die chinesischen Texte gelten trotzdem in Singapur, Malaysia, Taiwan u. a.
 5. **EU-Händlerstatus (DSA):** unter Business angeben, ob du als Händler auftrittst. Als Händler zeigt der App Store in der EU Adresse, Telefon und E-Mail öffentlich an; als Nicht-Händler nicht. Für eine kostenlose Hobby-App ohne Einnahmen ist „kein Händler“ naheliegend, die Entscheidung liegt bei dir.
 6. **Version 1.5.0 vorbereiten:** Screenshots (6,9 Zoll reicht), Werbetext, Beschreibung, Keywords, Support-URL, Marketing-URL aus den Dateien; Copyright „2026 Martin …“. „Neue Funktionen“ gibt es erst ab der zweiten Version.
-7. **App-Review-Informationen:** keine Anmeldung nötig; Kontakt (Name, Telefon, E-Mail) ist nur für Apple sichtbar. Notiz an die Prüfer, Vorschlag: „Thrym works fully offline and needs no account. To see a workout, open the Training tab, choose Free workout and add an exercise.“
+7. **App-Review-Informationen:** keine Anmeldung nötig; Kontakt (Name, Telefon, E-Mail) ist nur für Apple sichtbar. Notiz an die Prüfer, Vorschlag: „Thrym works fully offline and needs no account. To see a workout, open the Workout tab, start a free workout and add an exercise.“
 8. **Build** aus TestFlight auswählen, Exportkonformität ist schon beantwortet (`ITSAppUsesNonExemptEncryption` = `false`). Veröffentlichung: manuell nach Freigabe, phasenweise Veröffentlichung optional.
 
 Mit fastlane statt von Hand (Texte und Bilder, ohne Binary):
