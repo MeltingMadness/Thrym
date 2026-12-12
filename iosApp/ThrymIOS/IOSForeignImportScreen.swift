@@ -37,6 +37,7 @@ struct IOSForeignImportReviewScreen: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") { viewModel.cancel() }
+                        .thrymToolbarDismiss()
                         .disabled(viewModel.isBusy)
                 }
                 ToolbarItem(placement: .confirmationAction) {

@@ -1608,6 +1608,7 @@ private struct IOSWorkoutNotesSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") { dismiss() }
+                        .thrymToolbarDismiss()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") {

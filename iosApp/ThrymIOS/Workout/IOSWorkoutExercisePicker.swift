@@ -77,7 +77,7 @@ struct IOSWorkoutExercisePicker: View {
             .thrymScreenBackground()
             .navigationTitle("Übungen wählen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() } }
             // Only with a selection: a disabled "0 Übungen hinzufügen" did nothing and showed
             // as an unreadable dark bar above the search field.
             .safeAreaInset(edge: .bottom) {

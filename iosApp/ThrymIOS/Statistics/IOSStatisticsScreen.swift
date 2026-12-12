@@ -45,6 +45,7 @@ struct IOSStatisticsScreen: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Schließen") { dismiss() }
+                        .thrymToolbarDismiss()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     filterMenu

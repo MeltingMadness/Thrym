@@ -257,3 +257,27 @@ extension View {
         modifier(ThrymListRowsModifier(tint: tint))
     }
 }
+
+/// Text of the close and cancel buttons in a navigation bar. The bar's glass takes on the
+/// backdrop behind it, which is brightest in the accent color at the top leading corner, so
+/// accent-colored text disappears there. Liquid Glass uses the neutral label color instead.
+private struct ThrymToolbarDismissModifier: ViewModifier {
+    @Environment(\.thrymAppearance) private var appearance
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch appearance {
+        case .liquidGlass:
+            content.tint(.primary)
+        case .ember:
+            content
+        }
+    }
+}
+
+extension View {
+    /// Keeps a close or cancel button readable on the navigation bar's glass.
+    func thrymToolbarDismiss() -> some View {
+        modifier(ThrymToolbarDismissModifier())
+    }
+}

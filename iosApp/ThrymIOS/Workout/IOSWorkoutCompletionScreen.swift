@@ -408,7 +408,7 @@ private struct IOSWorkoutPlanChangesSheet: View {
                 }.padding(20)
             }
             .navigationTitle("Planänderungen").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Später") { dismiss() }.disabled(busy) } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Später") { dismiss() }.disabled(busy).thrymToolbarDismiss() } }
             .safeAreaInset(edge: .bottom) {
                 Button {
                     switch choice {

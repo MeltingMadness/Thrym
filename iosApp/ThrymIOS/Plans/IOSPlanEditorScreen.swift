@@ -100,6 +100,7 @@ struct IOSPlanEditorScreen: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Abbrechen") { dismiss() }
+                    .thrymToolbarDismiss()
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {
@@ -571,6 +572,7 @@ private struct IOSProgressionEditorSheet: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Abbrechen") { dismiss() }
+                    .thrymToolbarDismiss()
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Übernehmen") {
@@ -628,7 +630,7 @@ private struct IOSIndividualSetTargetsEditor: View {
             .thrymScreenBackground()
             .navigationTitle("Satzvorgaben")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() }
                 ToolbarItem(placement: .confirmationAction) { Button("Übernehmen", action: apply) }
             }
             .onAppear {

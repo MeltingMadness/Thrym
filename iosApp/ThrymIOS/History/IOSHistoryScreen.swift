@@ -938,6 +938,7 @@ private struct IOSHistorySetEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", action: onCancel)
+                        .thrymToolbarDismiss()
                         .disabled(isWorking)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -1016,6 +1017,7 @@ private struct IOSSessionNotesEditor: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Abbrechen", action: onCancel)
+                            .thrymToolbarDismiss()
                             .disabled(isWorking)
                     }
                     ToolbarItem(placement: .confirmationAction) {
