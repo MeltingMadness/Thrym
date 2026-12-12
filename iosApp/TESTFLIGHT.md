@@ -1,6 +1,6 @@
 # Thrym über TestFlight testen
 
-Stand der Verteilung: Seit 2026-12-07 gibt es in App Store Connect den App-Eintrag „Thrym“ (Bundle-ID `com.thrym.ios`, SKU `thrym-ios`, Primärsprache Deutsch). Der erste Build 1.5.0 (4) ist hochgeladen. Die interne Testgruppe „Intern“ bekommt neue Builds automatisch; externe Tester gibt es noch nicht. Unter der früheren Bundle-ID `com.ironlog.ios` wurde nie ein Build hochgeladen.
+Stand der Verteilung: Seit 2026-12-07 gibt es in App Store Connect den App-Eintrag „Thrym“ (Bundle-ID `com.thrym.ios`, SKU `thrym-ios`, Primärsprache Deutsch). Der erste Build war 1.5.0 (4). Die interne Testgruppe „Intern“ bekommt neue Builds automatisch; der externen Gruppe „Extern“ wird jeder neue Build von Hand zugeordnet. Unter der früheren Bundle-ID `com.ironlog.ios` wurde nie ein Build hochgeladen.
 
 ## Weitere Builds hochladen
 
@@ -19,7 +19,7 @@ Voraussetzung: In Xcode → Settings → Apple Accounts ist das Konto des bezahl
 - Mindestversion: iOS 17; native SwiftUI-App mit gemeinsamem Kotlin-Kern.
 - Version und Build: `CFBundleShortVersionString` und `CFBundleVersion` in `iosApp/ThrymIOS/Info.plist` und gleichlautend in `iosApp/ThrymWidgets/Info.plist`. Jeder Upload braucht eine höhere Build-Nummer als der vorige.
 - Widget-Extension `ThrymWidgets` (Bundle-ID `com.thrym.ios.widgets`, aus `$(THRYM_BUNDLE_ID).widgets`) für den Pausentimer auf dem Sperrbildschirm. Mit automatischer Signierung und `-allowProvisioningUpdates` legt Xcode die App-ID und das Profil beim Archivieren selbst an.
-- Sprachen: Englisch und Deutsch.
+- Sprachen: Englisch, Deutsch, Französisch, Spanisch, Portugiesisch (Brasilien), Russisch, vereinfachtes Chinesisch und Japanisch (seit Build 8).
 - Export-Compliance: `ITSAppUsesNonExemptEncryption` ist in `Info.plist` auf `false` gesetzt. Thrym nutzt keine eigene Verschlüsselung, nur die von iOS; App Store Connect fragt deshalb nicht bei jedem Build nach.
 - Privacy-Manifest (`iosApp/ThrymIOS/PrivacyInfo.xcprivacy`) beschreibt app-eigene UserDefaults für Einstellungen und Timer mit `CA92.1`.
 - Simulator-Builds sind keine auf iPhones installierbaren TestFlight-Builds. Ein unsigniertes Gerätearchiv ist ebenfalls noch kein hochladbarer TestFlight-Build.
@@ -38,7 +38,7 @@ Keine erfundenen Kontaktdaten oder pauschalen Compliance-Antworten eintragen. Di
 
 ## Entwurf für „Was soll getestet werden?“
 
-Bitte testet Trainingspläne und Meta-Rotationen, Satzlogging und RPE-Eingabe, Pausentimer einschließlich Deload, Verlauf und Muskelgruppen-Wochenvolumen sowie Progressionsvorschläge. Achtet besonders auf die Gewichtsreihe 4 / 5,5 / 7 / 8,5 kg und das gezielte Steigern des Gewichts. Die App gibt es auf Englisch und Deutsch; meldet fehlende oder falsche Übersetzungen. Bei Problemen bitte Bildschirm, Schritte und erwartetes Ergebnis nennen. Für Import-/Wiederherstellungstests zunächst ein Backup erstellen und möglichst Testdaten verwenden. Wer IronLog genutzt hat: dort ein Backup exportieren und in Thrym importieren. Einstellungen sind nicht im Backup und müssen neu gesetzt werden.
+Bitte testet Trainingspläne und Meta-Rotationen, Satzlogging und RPE-Eingabe, Pausentimer einschließlich Deload, Verlauf und Muskelgruppen-Wochenvolumen sowie Progressionsvorschläge. Achtet besonders auf die Gewichtsreihe 4 / 5,5 / 7 / 8,5 kg und das gezielte Steigern des Gewichts. Die App gibt es in acht Sprachen (Englisch, Deutsch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch, Japanisch); meldet fehlende oder falsche Übersetzungen. Bei Problemen bitte Bildschirm, Schritte und erwartetes Ergebnis nennen. Für Import-/Wiederherstellungstests zunächst ein Backup erstellen und möglichst Testdaten verwenden. Wer IronLog genutzt hat: dort ein Backup exportieren und in Thrym importieren. Einstellungen sind nicht im Backup und müssen neu gesetzt werden.
 
 ## Apple-Quellen
 
