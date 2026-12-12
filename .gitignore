@@ -58,3 +58,7 @@ __pycache__/
 docs/validation/2026-09-13-competitor-audit/
 site/_build/
 tools/store-screenshots/preview/
+# Große erzeugte Store-Bilder, siehe docs/store/README.md
+tools/store-screenshots/raw/**/*.png
+fastlane/screenshots/
+fastlane/store-assets/

@@ -4,7 +4,7 @@ Hier steht, woraus die Einträge von Thrym im App Store, bei Google Play und bei
 
 ## Kernaussagen
 
-Jeder Store-Text, jedes Bild und die Website tragen dieselben fünf Aussagen, in dieser Reihenfolge der Wichtigkeit:
+Store-Texte, Bilder und Website tragen dieselben fünf Aussagen, in dieser Reihenfolge der Wichtigkeit. Ausnahme: Auf Bildern steht nichts zum Preis, also auch kein „kostenlos“. Apples App-Review-Richtlinie 2.3.7 nennt Screenshots ausdrücklich unter den Metadaten, die keine Preise enthalten sollen.
 
 1. **Für immer kostenlos.** Kein Abo, keine In-App-Käufe.
 2. **Open Source** unter der Apache License 2.0.
@@ -22,7 +22,8 @@ Danach kommen die Funktionen: schnelles Loggen, Pläne und Meta-Pläne, Progress
 | Android-Bilder | `fastlane/metadata/android/<locale>/images/` (`icon.png` nur `en-US`, `featureGraphic.jpg`, `phoneScreenshots/`) | F-Droid und Google Play |
 | iOS-Texte | `fastlane/metadata/ios/<locale>/` (`name.txt`, `subtitle.txt`, `promotional_text.txt`, `description.txt`, `keywords.txt`, `release_notes.txt`, URLs) | App Store Connect (fastlane `deliver` oder von Hand) |
 | iOS-Screenshots | `fastlane/screenshots/<locale>/` | App Store Connect |
-| Screenshot-Rahmen | `tools/store-screenshots/` (`captions.json`, `render.mjs`, `raw/`) | erzeugt die Bilder oben |
+| iOS-Kopfzeile und Suchergebnis | `fastlane/store-assets/ios/<locale>/` | App Store Connect, von Hand |
+| Screenshot-Rahmen | `tools/store-screenshots/` (`captions.json`, `render.mjs`, `header.mjs`, `raw/`) | erzeugt die Bilder oben |
 | Website | `site/` (`i18n/<lang>.json`, `config.json`, `build.py`), Workflow `.github/workflows/pages.yml` | Datenschutzerklärung, Support-URL, Marketing-URL |
 
 Sprachordner: Android `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, `zh-CN`, `ja-JP`; iOS `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru`, `zh-Hans`, `ja`; Website und Bildtexte `en`, `de`, `fr`, `es`, `pt`, `ru`, `zh`, `ja`.
@@ -60,20 +61,34 @@ Sechs Motive je Plattform. 1 bis 5 sind echte Bildschirme im Rahmen, 6 ist eine 
 | 3 | A coach that explains | „Progression prüfen“ | Eine Karte „100 kg → 102,5 kg“ mit Begründung, darunter weitere |
 | 4 | See your strength grow | Übungsstatistik | Kniebeuge mit Verlaufskurve über einige Monate, Rekord-Kacheln |
 | 5 | Rest timer, always in view | Sperrbildschirm | iOS: Live Activity mit Countdown; Android: Benachrichtigung mit −15 s / +30 s |
-| 6 | Free. Open source. Yours. | – | Texttafel mit Icon und fünf Punkten |
+| 6 | Open source. Private. Yours. | – | Texttafel mit Icon und fünf Punkten, ohne Preisangabe |
 
 So aufnehmen:
 
 - Darstellung **Liquid Glass**, Farbschema **Amber**, **dunkel**. Spielelemente aus.
-- App-Sprache **Englisch**. Die Rahmen-Texte gibt es in allen acht Sprachen; die Bildschirme selbst dürfen englisch bleiben. Wer mag, legt deutsche Aufnahmen unter `raw/<plattform>/de/` dazu; jede Sprache ohne eigene Aufnahme nimmt die englische.
+- App-Sprache: iOS-Aufnahmen gehören in allen acht Sprachen nach `raw/ios/<sprache>/`. Für Android gibt es noch keine Rohbilder, deshalb entstehen dort bisher nur die Feature-Grafiken. Jede Sprache ohne eigene Aufnahme nimmt die englische.
 - Glaubwürdige Daten: ein paar Monate Verlauf, runde, realistische Gewichte, keine Testnamen wie „asdf“.
 - Saubere Statusleiste: iOS-Simulator `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; Android im Demo-Modus (Entwickleroptionen → „System UI-Demo-Modus“).
 - iOS: iPhone 17 Pro Max (Simulator oder Gerät), ergibt 1320 × 2868. Android: ein Gerät mit 1080 px Breite.
 - Rohbilder als PNG nach `tools/store-screenshots/raw/ios/en/1.png` … `5.png` und `raw/android/en/1.png` … `5.png`.
+- Rohbilder, `fastlane/screenshots/` und `fastlane/store-assets/` sind git-ignoriert, weil sie zusammen über 150 MB groß sind. Sie liegen nur lokal und werden von Hand in App Store Connect geladen.
 
-Dann aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1320 × 2868 (6,9 Zoll; App Store Connect verkleinert für kleinere iPhones selbst), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch.
+Dann aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1320 × 2868 (6,9 Zoll; App Store Connect verkleinert für kleinere iPhones selbst), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch, ein `\u00a0` hält zwei Wörter zusammen.
 
-Stil: dunkler Grund `#0C0806` mit Amber-Glut oben und schwachem Türkis und Violett wie der Liquid-Glass-Hintergrund der App, Überschrift in Geist ExtraBold, Gerät als schlichter dunkler Rahmen ohne Hersteller-Hardware, unten angeschnitten. Keine Emojis, keine Badges wie „Nr. 1“.
+Stil: dunkler Grund `#0C0806` mit Amber-Glut oben und schwachem Türkis und Violett wie der Liquid-Glass-Hintergrund der App, Überschrift in Geist ExtraBold, Gerät als schlichter dunkler Rahmen ohne Hersteller-Hardware. Das iPhone ist ganz zu sehen; im kürzeren Android-Format läuft das Gerät unten aus dem Bild. Die CJK-Schrift hängt an der Sprache (Japanisch Hiragino Sans, Chinesisch PingFang SC), damit eine Überschrift nicht zwei Schriften mischt. Keine Emojis, keine Badges wie „Nr. 1“.
+
+### Kopfzeile und Suchergebnis (App Store, ab iOS 27)
+
+`node tools/store-screenshots/header.mjs` erzeugt je Sprache zwei PNGs ohne Transparenz nach `fastlane/store-assets/ios/<locale>/`, aus den iOS-Rohbildern und den vorhandenen Überschriften:
+
+| Datei | Platz in App Store Connect | Sicherer Bereich laut Apple | Motiv |
+|---|---|---|---|
+| `header_3840x1646.png` | nur Kopfzeile (21 : 9) | 1646 × 661 ab (1097, 493) | Überschrift 4, Übungsstatistik |
+| `universal_5244x2950.png` | Kopfzeile und Suchergebnisse (16 : 9) | 1402 × 962 ab (1921, 660) | Überschrift 1 links, Satzeingabe rechts |
+
+Im sicheren Bereich liegen die Überschrift und der Teil des Hauptgeräts, um den es geht (Kurve bzw. geloggte Sätze mit Gewicht und Wiederholungen), alles andere darf beschnitten werden. `art` in `captions.json` ersetzt dort die Überschrift, wenn sie eigene Umbrüche braucht. `--guides` zeichnet den sicheren Bereich ein und schreibt nach `tools/store-screenshots/preview/header/` (git-ignoriert). Vor dem Einreichen die Vorschau in App Store Connect ansehen. Ein eigenes Suchergebnis-Bild wäre 3 : 2 (1920 × 1280 bis 3840 × 2560) und ist mit der Universaldatei nicht nötig. Apple rät in diesen Bildern von Preisen, Rabatten, Web-Adressen, unbelegten Auszeichnungen und fremden Logos ab; kurzer Text ist erlaubt und soll in allen Sprachen der App vorliegen.
+
+Quellen: [Maße](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/), [Gestaltung](https://developer.apple.com/app-store/asset-best-practices/). Für ein App-Vorschauvideo (6,9 Zoll: 886 × 1920, 15 bis 30 s, höchstens 30 fps, H.264, Stereo-Tonspur, nur Aufnahmen aus der App) gelten [diese Vorgaben](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/); es liegt nicht im Repository.
 
 ## Checkliste App Store Connect
 
@@ -84,7 +99,7 @@ Der App-Eintrag „Thrym“ (`com.thrym.ios`, Primärsprache Deutsch) existiert 
 3. **App-Datenschutz:** Datenschutz-URL eintragen, dann „Erfasst ihr Daten von dieser App?“ → **Nein, wir erfassen keine Daten**. Apples eigene Absturzberichte und Analysen, denen Nutzer in iOS zustimmen, zählen nicht dazu.
 4. **Preise und Verfügbarkeit:** kostenlos. Länder: alle außer China (Festland). Dort verlangt Apple eine ICP-Registrierung; die chinesischen Texte gelten trotzdem in Singapur, Malaysia, Taiwan u. a.
 5. **EU-Händlerstatus (DSA):** unter Business angeben, ob du als Händler auftrittst. Als Händler zeigt der App Store in der EU Adresse, Telefon und E-Mail öffentlich an; als Nicht-Händler nicht. Für eine kostenlose Hobby-App ohne Einnahmen ist „kein Händler“ naheliegend, die Entscheidung liegt bei dir.
-6. **Version 1.5.0 vorbereiten:** Screenshots (6,9 Zoll reicht), Werbetext, Beschreibung, Keywords, Support-URL, Marketing-URL aus den Dateien; Copyright „2026 Martin …“. „Neue Funktionen“ gibt es erst ab der zweiten Version.
+6. **Version 1.5.0 vorbereiten:** Screenshots (6,9 Zoll reicht), Kopfzeile und Suchergebnis (optional, siehe oben), Werbetext, Beschreibung, Keywords, Support-URL, Marketing-URL aus den Dateien; Copyright „2026 Martin …“. „Neue Funktionen“ gibt es erst ab der zweiten Version.
 7. **App-Review-Informationen:** keine Anmeldung nötig; Kontakt (Name, Telefon, E-Mail) ist nur für Apple sichtbar. Notiz an die Prüfer, Vorschlag: „Thrym works fully offline and needs no account. To see a workout, open the Workout tab, start a free workout and add an exercise.“
 8. **Build** aus TestFlight auswählen, Exportkonformität ist schon beantwortet (`ITSAppUsesNonExemptEncryption` = `false`). Veröffentlichung: manuell nach Freigabe, phasenweise Veröffentlichung optional.
 

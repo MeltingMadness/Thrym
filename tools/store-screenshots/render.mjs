@@ -27,9 +27,13 @@ const LANGS = ["en", "de", "fr", "es", "pt", "ru", "zh", "ja"];
 const IOS_LOCALE = { en: "en-US", de: "de-DE", fr: "fr-FR", es: "es-ES", pt: "pt-BR", ru: "ru", zh: "zh-Hans", ja: "ja" };
 const ANDROID_LOCALE = { en: "en-US", de: "de-DE", fr: "fr-FR", es: "es-ES", pt: "pt-BR", ru: "ru-RU", zh: "zh-CN", ja: "ja-JP" };
 const HTML_LANG = { en: "en", de: "de", fr: "fr", es: "es", pt: "pt-BR", ru: "ru", zh: "zh-Hans", ja: "ja" };
+// CJK font by language: Chinese and Japanese share code points but not glyph shapes, and one headline must not mix two fonts.
+const FONTS = (l) => `Geist,${l === "ja" ? `"Hiragino Sans","Noto Sans CJK JP"` : `"PingFang SC","Noto Sans CJK SC"`},system-ui,sans-serif`;
+// phone: width and top as a share of the image. The iPhone fits completely; the Android image is shorter (2 : 1),
+// there the phone runs out of the bottom edge behind a fade.
 const PLATFORMS = {
-  ios: { w: 1320, h: 2868, out: (l) => path.join(repo, "fastlane/screenshots", IOS_LOCALE[l]), name: (k) => `0${k}_iphone69.jpg` },
-  android: { w: 1080, h: 2160, out: (l) => path.join(repo, "fastlane/metadata/android", ANDROID_LOCALE[l], "images/phoneScreenshots"), name: (k) => `${k}.jpg` },
+  ios: { w: 1320, h: 2868, phone: { w: 0.76, top: 0.236 }, out: (l) => path.join(repo, "fastlane/screenshots", IOS_LOCALE[l]), name: (k) => `0${k}_iphone69.jpg` },
+  android: { w: 1080, h: 2160, phone: { w: 0.8, top: 0.27, fade: true }, out: (l) => path.join(repo, "fastlane/metadata/android", ANDROID_LOCALE[l], "images/phoneScreenshots"), name: (k) => `${k}.jpg` },
 };
 const KEYS = ["1", "2", "3", "4", "5", "6"];
 
@@ -40,11 +44,11 @@ const fontFace = ["regular:400", "medium:500", "bold:700", "extrabold:800"]
   .map(([n, w]) => `@font-face{font-family:Geist;font-weight:${w};src:url("file://${fontDir}/geist_${n}.ttf")}`)
   .join("");
 
-function css(W, H) {
+function css(lang, { w: W, h: H, phone }) {
   return `${fontFace}
   *{box-sizing:border-box;margin:0}
   html,body{width:${W}px;height:${H}px;overflow:hidden;background:#0C0806;color:#FFF8F0;
-    font-family:Geist,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Noto Sans CJK JP",system-ui,sans-serif}
+    font-family:${FONTS(lang)}}
   body{position:relative;
     background:
       radial-gradient(${W * 0.85}px ${H * 0.28}px at 50% ${H * 0.02}px, rgba(255,122,26,.42), transparent 70%),
@@ -54,11 +58,12 @@ function css(W, H) {
   .head{position:absolute;left:${W * 0.08}px;right:${W * 0.08}px;top:${H * 0.065}px;text-align:center}
   h1{word-break:keep-all;overflow-wrap:anywhere;font-weight:800;font-size:${W * 0.078}px;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
   p.sub{margin-top:${W * 0.03}px;font-weight:500;font-size:${W * 0.04}px;line-height:1.3;color:#BCC2CC;text-wrap:balance}
-  .phone{position:absolute;left:50%;transform:translateX(-50%);top:${H * 0.27}px;width:${W * 0.8}px;
+  .phone{position:absolute;left:50%;transform:translateX(-50%);top:${H * phone.top}px;width:${W * phone.w}px;
     padding:${W * 0.018}px;border-radius:${W * 0.1}px;
     background:linear-gradient(160deg,#3a322c,#16110e 45%,#0f0b09);
     box-shadow:0 0 0 2px rgba(255,248,240,.10) inset,0 ${W * 0.04}px ${W * 0.12}px rgba(0,0,0,.65),0 0 ${W * 0.22}px rgba(255,107,0,.22)}
   .phone img{display:block}
+  .fade{position:absolute;left:0;right:0;bottom:0;height:${H * 0.027}px;background:linear-gradient(transparent,#0C0806)}
   .phone img,.phone .ph{width:100%;border-radius:${W * 0.083}px}
   .ph{aspect-ratio:9/19.5;background:linear-gradient(180deg,#1b1511,#0f0c0a);display:flex;align-items:center;justify-content:center;
     color:#5d534c;font-size:${W * 0.04}px;font-weight:700;border:2px dashed #3a322c}
@@ -67,21 +72,21 @@ function css(W, H) {
   .panel .icon svg{width:100%;height:100%;display:block}
   .panel h1{margin-top:${W * 0.08}px}
   .panel ul{list-style:none;padding:0;margin-top:${W * 0.08}px;display:flex;flex-direction:column;gap:${W * 0.03}px;align-items:flex-start}
-  .panel li{font-size:${W * 0.056}px;font-weight:700;display:flex;align-items:center;gap:${W * 0.04}px}
+  .panel li{font-size:${W * 0.053}px;white-space:nowrap;font-weight:700;display:flex;align-items:center;gap:${W * 0.04}px}
   .panel li::before{content:"";width:${W * 0.024}px;height:${W * 0.024}px;border-radius:${W * 0.005}px;background:#F58B20;transform:rotate(45deg);flex:none}
   .panel .foot{position:absolute;bottom:${H * 0.05}px;font-size:${W * 0.032}px;color:#BCC2CC;font-weight:500}`;
 }
 
-function shotHtml(lang, W, H, cap, raw) {
+function shotHtml(lang, spec, cap, raw) {
   const screen = raw ? `<img src="${dataUri(raw)}">` : `<div class="ph">Screenshot</div>`;
-  return `<!DOCTYPE html><html lang="${HTML_LANG[lang]}"><head><meta charset="utf-8"><style>${css(W, H)}</style></head><body>
+  return `<!DOCTYPE html><html lang="${HTML_LANG[lang]}"><head><meta charset="utf-8"><style>${css(lang, spec)}</style></head><body>
     <div class="head"><h1>${esc(cap.title)}</h1>${cap.sub ? `<p class="sub">${esc(cap.sub)}</p>` : ""}</div>
-    <div class="phone">${screen}</div></body></html>`;
+    <div class="phone">${screen}</div>${spec.phone.fade ? `<div class="fade"></div>` : ""}</body></html>`;
 }
 
-function panelHtml(lang, W, H, cap) {
+function panelHtml(lang, spec, cap) {
   const items = cap.points.map((p) => `<li>${esc(p)}</li>`).join("");
-  return `<!DOCTYPE html><html lang="${HTML_LANG[lang]}"><head><meta charset="utf-8"><style>${css(W, H)}</style></head><body>
+  return `<!DOCTYPE html><html lang="${HTML_LANG[lang]}"><head><meta charset="utf-8"><style>${css(lang, spec)}</style></head><body>
     <div class="panel"><div class="icon">${iconSvg}</div><h1>${esc(cap.title)}</h1><ul>${items}</ul>
     <p class="foot">Apache License 2.0</p></div></body></html>`;
 }
@@ -91,13 +96,13 @@ function featureHtml(lang, cap) {
   return `<!DOCTYPE html><html lang="${HTML_LANG[lang]}"><head><meta charset="utf-8"><style>${fontFace}
     *{margin:0;box-sizing:border-box}
     body{width:${W}px;height:${H}px;overflow:hidden;color:#FFF8F0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;
-      font-family:Geist,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Noto Sans CJK JP",system-ui,sans-serif;
+      font-family:${FONTS(lang)};
       background:radial-gradient(560px 300px at 50% 0%, rgba(255,122,26,.45), transparent 70%),
         radial-gradient(380px 260px at 100% 100%, rgba(13,148,136,.16), transparent 70%),
         radial-gradient(380px 260px at 0% 100%, rgba(124,58,237,.14), transparent 70%),#0C0806}
     .lockup svg{height:110px;width:auto;display:block}
     p{font-size:40px;font-weight:800;letter-spacing:-.01em}</style></head>
-    <body><div class="lockup">${lockupSvg}</div><p>${esc(cap.title.replace(/\n/g, ""))}</p></body></html>`;
+    <body><div class="lockup">${lockupSvg}</div><p>${esc(cap.title.replace(/\n/g, "\u3000"))}</p></body></html>`;
 }
 
 function rawFor(platform, lang, key) {
@@ -119,11 +124,11 @@ for (const lang of LANGS) {
     for (const key of KEYS) {
       const cap = captions[lang][key];
       let html;
-      if (key === "6") html = panelHtml(lang, spec.w, spec.h, cap);
+      if (key === "6") html = panelHtml(lang, spec, cap);
       else {
         const raw = rawFor(platform, lang, key);
         if (!raw && !preview) { missing++; continue; }
-        html = shotHtml(lang, spec.w, spec.h, cap, raw);
+        html = shotHtml(lang, spec, cap, raw);
       }
       await page.setViewportSize({ width: spec.w, height: spec.h });
       await page.setContent(html, { waitUntil: "load" });
