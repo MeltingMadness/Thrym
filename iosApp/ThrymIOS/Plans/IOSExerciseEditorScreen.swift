@@ -256,6 +256,7 @@ struct IOSExerciseEditorScreen: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Abbrechen") { dismiss() }
+                    .thrymToolbarDismiss()
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {

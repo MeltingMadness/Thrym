@@ -76,6 +76,7 @@ Standard-Darstellung (`AppearanceStyle.LIQUID_GLASS`, iOS `ThrymAppearance.liqui
 - Sheets, Dialoge und Menüs (Android) nutzen in Liquid Glass die neutralen Glastöne des Themes (`withLiquidGlassContainers` in `theme/Theme.kt`). Ausgewählte Chips, Segmente und Tonal-Buttons sind dort weiß auf dunklem bzw. fast schwarz auf hellem Glas. Lade-Platzhalter nutzen eine schwache neutrale Tönung statt der Ember-Fläche.
 - Hell: Liquid Glass folgt der Einstellung Hell/Dunkel/System. Auf hellem Grund ist das Glas Milchglas, aktive Elemente (Tab, Start-Knopf, Auswahl) sind dunkel.
 - iOS-Screens setzen ihren Hintergrund über `.thrymScreenBackground(ember:emberNavigationBar:)` innerhalb des obersten `NavigationStack`. In Liquid Glass blendet der Modifier die System-Hintergründe von Listen und Formularen aus, zeichnet `ThrymLiquidBackground` und macht Navigations- und Tableiste zu Material; in Ember bleiben die bisherigen Farben.
+- iOS: Knöpfe zum Schließen oder Abbrechen in der Titelleiste bekommen `.thrymToolbarDismiss()`. In Liquid Glass stehen sie damit in der neutralen Schriftfarbe; in der Akzentfarbe verschwanden sie auf dem Glas, weil der Hintergrund oben links am stärksten leuchtet. Ember bleibt unverändert.
 
 ## Trainingsende und Rekorde
 

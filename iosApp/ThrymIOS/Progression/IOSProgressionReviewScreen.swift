@@ -85,6 +85,7 @@ struct IOSProgressionReviewScreen: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Schließen") { dismiss() }
+                        .thrymToolbarDismiss()
                         .disabled(store.isBusy)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -643,6 +644,7 @@ private struct IOSProgressionEditSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", action: onCancel)
+                        .thrymToolbarDismiss()
                         .disabled(isWorking)
                 }
                 ToolbarItem(placement: .confirmationAction) {

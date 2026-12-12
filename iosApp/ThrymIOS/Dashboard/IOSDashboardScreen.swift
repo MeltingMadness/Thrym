@@ -484,6 +484,7 @@ private struct IOSDashboardCheckInSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") { dismiss() }
+                        .thrymToolbarDismiss()
                         .disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {

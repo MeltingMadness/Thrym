@@ -210,6 +210,7 @@ struct IOSWorkoutSetEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") { dismiss() }
+                        .thrymToolbarDismiss()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isSaving ? String(localized: "Speichern …") : String(localized: "Speichern")) {
