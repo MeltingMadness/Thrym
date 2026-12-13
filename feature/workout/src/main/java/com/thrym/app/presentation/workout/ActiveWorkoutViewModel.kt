@@ -410,16 +410,17 @@ class ActiveWorkoutViewModel(
 
     val uiState: StateFlow<ActiveWorkoutUiState> = combine(
         sessionPhase,
-        combine(exerciseGroups, intentions) { groups, snapshot -> groups to snapshot },
+        combine(exerciseGroups, intentions, addedExercises, ::Triple),
         nextSetRecommendations,
         chromeState,
         operationState
-    ) { phase, groupsAndIntentions, recommendations, chrome, operation ->
-        val (groups, intentionSnapshot) = groupsAndIntentions
+    ) { phase, exerciseState, recommendations, chrome, operation ->
+        val (groups, intentionSnapshot, added) = exerciseState
         ActiveWorkoutUiState(
             sessionPhase = phase,
             exercisesWithSets = groups.flatMap { it.exercises },
             exerciseGroups = groups,
+            lastAddedExerciseKey = added.lastOrNull()?.let { WorkoutExerciseKey.AdHoc(it.id).stableListKey() },
             nextSetRecommendations = recommendations,
             showExercisePicker = chrome.showExercisePicker,
             showFinishDialog = chrome.showFinishDialog,
@@ -812,6 +813,10 @@ class ActiveWorkoutViewModel(
 
                 operationState.update {
                     it.copy(logSuccessSubmissions = it.logSuccessSubmissions + submissionId)
+                }
+                // Logged again by hand after a failure: the offered retry would store it twice.
+                _error.update { error ->
+                    error?.takeUnless { (it.retry as? WorkoutRetryDescriptor.LogSet)?.key == key }
                 }
             } catch (e: Exception) {
                 setError(

@@ -330,6 +330,10 @@
     <string name="settings_week_start_monday">Montag</string>
     <string name="settings_week_start_sunday">Sonntag</string>
 
+    <string name="settings_workout_logging_style_title">Trainingsansicht</string>
+    <string name="settings_workout_logging_style_simple">Einfach</string>
+    <string name="settings_workout_logging_style_detailed">Ausführlich</string>
+    <string name="settings_workout_logging_style_hint">„Einfach“ zeigt nur Satz, Gewicht und Wiederholungen. Ohne RPE- oder RIR-Angaben entfallen die Gewichtsvorschläge im Training.</string>
     <string name="settings_default_warmup_title">Standard-Aufwärmsatz</string>
     <string name="settings_default_warmup_subtitle">Neue Satz-Eingaben starten als Aufwärmsatz</string>
 

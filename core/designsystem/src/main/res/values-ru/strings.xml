@@ -317,6 +317,10 @@
     <string name="settings_week_start_title">Начало недели</string>
     <string name="settings_week_start_monday">Понедельник</string>
     <string name="settings_week_start_sunday">Воскресенье</string>
+    <string name="settings_workout_logging_style_title">Экран тренировки</string>
+    <string name="settings_workout_logging_style_simple">Простой</string>
+    <string name="settings_workout_logging_style_detailed">Подробный</string>
+    <string name="settings_workout_logging_style_hint">«Простой» показывает только подход, вес и повторения. Если не указывать RPE или RIR, подсказок по весу во время тренировки не будет.</string>
     <string name="settings_default_warmup_title">Разминочный подход по умолчанию</string>
     <string name="settings_default_warmup_subtitle">Новые подходы начинаются как разминочные</string>
     <string name="settings_keep_screen_on_title">Не выключать экран во время тренировки</string>

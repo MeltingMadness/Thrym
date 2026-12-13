@@ -315,6 +315,10 @@
     <string name="settings_week_start_title">Início da semana</string>
     <string name="settings_week_start_monday">Segunda-feira</string>
     <string name="settings_week_start_sunday">Domingo</string>
+    <string name="settings_workout_logging_style_title">Visualização do treino</string>
+    <string name="settings_workout_logging_style_simple">Simples</string>
+    <string name="settings_workout_logging_style_detailed">Detalhada</string>
+    <string name="settings_workout_logging_style_hint">“Simples” mostra só a série, a carga e as repetições. Sem RPE ou RIR informados, não há sugestões de carga durante o treino.</string>
     <string name="settings_default_warmup_title">Série de aquecimento por padrão</string>
     <string name="settings_default_warmup_subtitle">Novas séries começam como aquecimento</string>
     <string name="settings_keep_screen_on_title">Manter a tela ligada no treino</string>

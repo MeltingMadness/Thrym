@@ -41,6 +41,19 @@ enum class AppearanceStyle {
     LIQUID_GLASS
 }
 
+/** How the active workout logs sets: every detail, or only set, weight and reps. */
+@Serializable
+enum class WorkoutLoggingStyle {
+    DETAILED,
+    SIMPLE;
+
+    companion object {
+        /** Reads a persisted name; a missing or unknown value means [DETAILED]. */
+        fun fromStored(value: String?): WorkoutLoggingStyle =
+            entries.firstOrNull { it.name == value } ?: DETAILED
+    }
+}
+
 @Serializable
 enum class ThemeScheme {
     AMBER,
@@ -89,6 +102,7 @@ data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val themeScheme: ThemeScheme = ThemeScheme.AMBER,
     val appearanceStyle: AppearanceStyle = AppearanceStyle.LIQUID_GLASS,
+    val workoutLoggingStyle: WorkoutLoggingStyle = WorkoutLoggingStyle.DETAILED,
     val useDynamicColor: Boolean = false,
     val reducedMotion: Boolean = false,
     val defaultWarmupFlag: Boolean = false,

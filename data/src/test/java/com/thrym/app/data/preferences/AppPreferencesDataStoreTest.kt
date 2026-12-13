@@ -1,12 +1,14 @@
 package com.thrym.app.data.preferences
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
 import com.thrym.app.domain.model.DeloadMode
 import com.thrym.app.domain.model.ReminderConfig
 import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -79,6 +81,21 @@ class AppPreferencesDataStoreTest {
         repository.updateAppearanceStyle(com.thrym.app.domain.model.AppearanceStyle.EMBER)
 
         assertEquals(com.thrym.app.domain.model.AppearanceStyle.EMBER, repository.preferences.first().appearanceStyle)
+    }
+
+    @Test
+    fun `workout logging style defaults to detailed, persists simple and drops unknown values`() = runTest {
+        val context = createContextWithTempDataStore()
+        val repository = AppPreferencesRepositoryImpl(context)
+
+        assertEquals(WorkoutLoggingStyle.DETAILED, repository.preferences.first().workoutLoggingStyle)
+        repository.updateWorkoutLoggingStyle(WorkoutLoggingStyle.SIMPLE)
+
+        assertEquals(WorkoutLoggingStyle.SIMPLE, repository.preferences.first().workoutLoggingStyle)
+
+        context.appPreferencesDataStore.edit { it[AppPreferenceKeys.WORKOUT_LOGGING_STYLE] = "COMPACT" }
+
+        assertEquals(WorkoutLoggingStyle.DETAILED, repository.preferences.first().workoutLoggingStyle)
     }
 
     @Test

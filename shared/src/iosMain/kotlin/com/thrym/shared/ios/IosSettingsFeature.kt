@@ -19,6 +19,7 @@ import com.thrym.shared.model.ThemeScheme
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.model.WeekStart
 import com.thrym.shared.model.Weekday
+import com.thrym.shared.model.WorkoutLoggingStyle
 import com.thrym.shared.repository.SharedBackupRepository
 import com.thrym.shared.repository.SharedIncidentReportRepository
 import com.thrym.shared.settings.SettingsPreferencesController
@@ -111,6 +112,11 @@ class IosSettingsFeature {
     fun themeModeOptions(): List<String> = ThemeMode.entries.map { it.name }
     fun themeSchemeOptions(): List<String> = ThemeScheme.entries.map { it.name }
     fun appearanceStyleOptions(): List<String> = AppearanceStyle.entries.map { it.name }
+
+    /** Simple first, the order both settings screens show. */
+    fun workoutLoggingStyleOptions(): List<String> =
+        listOf(WorkoutLoggingStyle.SIMPLE, WorkoutLoggingStyle.DETAILED).map { it.name }
+
     fun intensitySystemOptions(): List<String> = IntensitySystem.entries.map { it.name }
     fun deloadModeOptions(): List<String> = DeloadMode.entries.map { it.name }
     fun weekdayOptions(): List<String> = Weekday.entries.map { it.name }
@@ -133,6 +139,10 @@ class IosSettingsFeature {
 
     fun updateAppearanceStyle(value: String) {
         controller.updateAppearanceStyle(AppearanceStyle.entries.firstOrNull { it.name == value } ?: AppearanceStyle.LIQUID_GLASS)
+    }
+
+    fun updateWorkoutLoggingStyle(value: String) {
+        controller.updateWorkoutLoggingStyle(WorkoutLoggingStyle.fromStored(value))
     }
 
     fun updateIntensitySystem(value: String) {
@@ -379,6 +389,7 @@ class IosSettingsState(
     val themeMode: String,
     val themeScheme: String,
     val appearanceStyle: String,
+    val workoutLoggingStyle: String,
     val useDynamicColor: Boolean,
     val reducedMotion: Boolean,
     val defaultWarmupFlag: Boolean,
@@ -432,6 +443,8 @@ internal class IosAppPreferencesRepository(
     override suspend fun updateThemeMode(themeMode: ThemeMode) = persist { it.copy(themeMode = themeMode) }
     override suspend fun updateThemeScheme(themeScheme: ThemeScheme) = persist { it.copy(themeScheme = themeScheme) }
     override suspend fun updateAppearanceStyle(appearanceStyle: AppearanceStyle) = persist { it.copy(appearanceStyle = appearanceStyle) }
+    override suspend fun updateWorkoutLoggingStyle(workoutLoggingStyle: WorkoutLoggingStyle) =
+        persist { it.copy(workoutLoggingStyle = workoutLoggingStyle) }
     override suspend fun updateUseDynamicColor(enabled: Boolean) = persist { it.copy(useDynamicColor = enabled) }
     override suspend fun updateReducedMotion(enabled: Boolean) = persist { it.copy(reducedMotion = enabled) }
     override suspend fun updateDefaultWarmupFlag(enabled: Boolean) = persist { it.copy(defaultWarmupFlag = enabled) }
@@ -493,6 +506,7 @@ internal class IosAppPreferencesRepository(
             appearanceStyle = userDefaults.stringForKey(Keys.appearanceStyle)
                 ?.let { value -> AppearanceStyle.entries.firstOrNull { it.name == value } }
                 ?: defaults.appearanceStyle,
+            workoutLoggingStyle = WorkoutLoggingStyle.fromStored(userDefaults.stringForKey(Keys.workoutLoggingStyle)),
             useDynamicColor = userDefaults.boolOrDefault(Keys.useDynamicColor, defaults.useDynamicColor),
             reducedMotion = userDefaults.boolOrDefault(Keys.reducedMotion, defaults.reducedMotion),
             defaultWarmupFlag = userDefaults.boolOrDefault(Keys.defaultWarmupFlag, defaults.defaultWarmupFlag),
@@ -579,6 +593,7 @@ internal class IosAppPreferencesRepository(
         userDefaults.setObject(preferences.themeMode.name, Keys.themeMode)
         userDefaults.setObject(preferences.themeScheme.name, Keys.themeScheme)
         userDefaults.setObject(preferences.appearanceStyle.name, Keys.appearanceStyle)
+        userDefaults.setObject(preferences.workoutLoggingStyle.name, Keys.workoutLoggingStyle)
         userDefaults.setBool(preferences.useDynamicColor, Keys.useDynamicColor)
         userDefaults.setBool(preferences.reducedMotion, Keys.reducedMotion)
         userDefaults.setBool(preferences.defaultWarmupFlag, Keys.defaultWarmupFlag)
@@ -616,6 +631,7 @@ internal class IosAppPreferencesRepository(
         const val themeMode = "settings.themeMode"
         const val themeScheme = "settings.themeScheme"
         const val appearanceStyle = "settings.appearanceStyle"
+        const val workoutLoggingStyle = "settings.workoutLoggingStyle"
         const val useDynamicColor = "settings.useDynamicColor"
         const val reducedMotion = "settings.reducedMotion"
         const val defaultWarmupFlag = "settings.defaultWarmupFlag"
@@ -870,6 +886,7 @@ private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettin
     themeMode = preferences.themeMode.name,
     themeScheme = preferences.themeScheme.name,
     appearanceStyle = preferences.appearanceStyle.name,
+    workoutLoggingStyle = preferences.workoutLoggingStyle.name,
     useDynamicColor = preferences.useDynamicColor,
     reducedMotion = preferences.reducedMotion,
     defaultWarmupFlag = preferences.defaultWarmupFlag,

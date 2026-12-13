@@ -65,6 +65,10 @@ class FakeAppPreferencesRepository(
         state.value = state.value.copy(appearanceStyle = appearanceStyle)
     }
 
+    override suspend fun updateWorkoutLoggingStyle(workoutLoggingStyle: com.thrym.app.domain.model.WorkoutLoggingStyle) {
+        state.value = state.value.copy(workoutLoggingStyle = workoutLoggingStyle)
+    }
+
     override suspend fun updateUseDynamicColor(enabled: Boolean) {
         state.value = state.value.copy(useDynamicColor = enabled)
     }

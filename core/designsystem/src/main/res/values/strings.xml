@@ -350,6 +350,10 @@
     <string name="settings_week_start_monday">Monday</string>
     <string name="settings_week_start_sunday">Sunday</string>
 
+    <string name="settings_workout_logging_style_title">Workout view</string>
+    <string name="settings_workout_logging_style_simple">Simple</string>
+    <string name="settings_workout_logging_style_detailed">Detailed</string>
+    <string name="settings_workout_logging_style_hint">“Simple” shows only set, weight and reps. Without RPE or RIR entries there are no weight suggestions during the workout.</string>
     <string name="settings_default_warmup_title">Warm-up set by default</string>
     <string name="settings_default_warmup_subtitle">New set entries start as warm-up sets</string>
 

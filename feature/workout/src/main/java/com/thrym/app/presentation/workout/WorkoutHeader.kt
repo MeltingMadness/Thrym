@@ -36,7 +36,8 @@ internal fun WorkoutHeader(
     loggedSetCount: Int,
     plannedSetCount: Int,
     completedPlannedSetCount: Int,
-    volumeText: String,
+    /** Null leaves the volume out (simple workout view). */
+    volumeText: String?,
     modifier: Modifier = Modifier,
     restTimers: @Composable ColumnScope.() -> Unit = {}
 ) {
@@ -85,11 +86,13 @@ internal fun WorkoutHeader(
                     drawStopIndicator = {}
                 )
             }
-            Text(
-                text = stringResource(R.string.workout_header_volume, volumeText),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            volumeText?.let {
+                Text(
+                    text = stringResource(R.string.workout_header_volume, it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             restTimers()
         }
     }

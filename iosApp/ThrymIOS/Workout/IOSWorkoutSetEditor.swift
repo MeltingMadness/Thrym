@@ -34,6 +34,8 @@ struct IOSWorkoutSetEditor: View {
 
     let context: IOSWorkoutSetEditorContext
     let onSave: (ILWorkoutSet, ILSetIntention) async -> Bool
+    /// Deletes the edited set; offered by the short correction of the simple workout view.
+    let onDelete: ((ILWorkoutSet) -> Void)?
 
     @State private var repsText: String
     @State private var weightText: String
@@ -50,13 +52,18 @@ struct IOSWorkoutSetEditor: View {
     @State private var errorMessage: String?
     @State private var isSaving = false
     @State private var didApplyEnvironmentDefaults = false
+    /// The fields as prefilled; see `IOSWorkoutSimpleCorrection.value`.
+    @State private var initialWeightText = ""
+    @State private var initialIntensityText = ""
 
     init(
         context: IOSWorkoutSetEditorContext,
-        onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool
+        onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool,
+        onDelete: ((ILWorkoutSet) -> Void)? = nil
     ) {
         self.context = context
         self.onSave = onSave
+        self.onDelete = onDelete
 
         let existing = context.existingSet
         let initialWeight = existing?.weightKg ?? context.suggestedWeightKg ?? context.row.defaultWeightKg
@@ -84,6 +91,19 @@ struct IOSWorkoutSetEditor: View {
     private var unitSystem: String { settings.state.unitSystem.uppercased() }
 
     private var isEditing: Bool { context.existingSet != nil }
+
+    /// Simple workout view: a correction shows weight, reps and "Löschen" only. A new extra set
+    /// keeps the full sheet.
+    private var isSimpleCorrection: Bool { isEditing && settings.state.usesSimpleWorkoutLogging }
+
+    private var showsIntensity: Bool {
+        guard isSimpleCorrection, let existing = context.existingSet else { return intensitySystem != "OFF" }
+        return IOSWorkoutSimpleCorrection.showsIntensity(
+            set: existing,
+            target: context.row.target,
+            intensitySystem: intensitySystem
+        )
+    }
 
     /// Three weights instead of one: the exercise's switch is on, or the edited set already
     /// stores a distribution (it stays editable after the switch was turned off). Never for support.
@@ -122,17 +142,16 @@ struct IOSWorkoutSetEditor: View {
                     }
 
                     Section("Satz") {
-                        Picker("Typ", selection: $setType) {
-                            ForEach(IOSWorkoutSetType.allCases) { value in
-                                Text(value.displayName).tag(value)
+                        if !isSimpleCorrection {
+                            Picker("Typ", selection: $setType) {
+                                ForEach(IOSWorkoutSetType.allCases) { value in
+                                    Text(value.displayName).tag(value)
+                                }
                             }
+                            .disabled(isEditing)
                         }
-                        .disabled(isEditing)
 
-                        TextField("Wiederholungen", text: $repsText)
-                            .keyboardType(.numberPad)
-                            .textContentType(.none)
-                            .accessibilityLabel("Wiederholungen")
+                        if !isSimpleCorrection { repsField }
 
                         if usesLoadDistribution {
                             IOSLoadPartsFields(input: $loadInput, unitSystem: unitSystem)
@@ -143,6 +162,7 @@ struct IOSWorkoutSetEditor: View {
                             }
                         } else {
                             HStack {
+                                simpleLabel(weightLabel)
                                 TextField(weightLabel, text: $weightText)
                                     .keyboardType(.decimalPad)
                                     .textContentType(.none)
@@ -150,10 +170,20 @@ struct IOSWorkoutSetEditor: View {
                                 Text(unitSystem == "IMPERIAL" ? String(localized: "lb") : String(localized: "kg"))
                                     .thrymSecondaryText()
                             }
+                            .multilineTextAlignment(isSimpleCorrection ? .trailing : .leading)
+                        }
+
+                        if isSimpleCorrection {
+                            HStack {
+                                simpleLabel(String(localized: "Wiederholungen"))
+                                repsField
+                            }
+                            .multilineTextAlignment(.trailing)
                         }
 
                         // No plate calculator for support or a load spread over several lever arms.
                         if settings.state.plateCalculatorEnabled,
+                           !isSimpleCorrection,
                            !weightEntry.assistance,
                            !usesLoadDistribution,
                            let enteredWeight = iosWorkoutParseDecimal(weightText),
@@ -167,8 +197,9 @@ struct IOSWorkoutSetEditor: View {
                             )
                         }
 
-                        if intensitySystem != "OFF" {
+                        if showsIntensity {
                             HStack {
+                                simpleLabel(intensitySystem)
                                 TextField(intensitySystem, text: $intensityText)
                                     .keyboardType(.decimalPad)
                                     .textContentType(.none)
@@ -176,6 +207,7 @@ struct IOSWorkoutSetEditor: View {
                                 Text(intensitySystem == "RIR" ? "0–9" : "1–10")
                                     .thrymSecondaryText()
                             }
+                            .multilineTextAlignment(isSimpleCorrection ? .trailing : .leading)
                             Text(intensitySystem == "RIR"
                                  ? String(localized: "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht.")
                                  : String(localized: "RPE 10 entspricht maximaler Anstrengung."))
@@ -184,15 +216,28 @@ struct IOSWorkoutSetEditor: View {
                         }
                     }
 
-                    Section("Absicht") {
-                        Picker("Absicht", selection: $intention) {
-                            ForEach(ILSetIntention.allCases, id: \.self) { value in
-                                Text(ilSetIntentionText(value)).tag(value)
+                    if !isSimpleCorrection {
+                        Section("Absicht") {
+                            Picker("Absicht", selection: $intention) {
+                                ForEach(ILSetIntention.allCases, id: \.self) { value in
+                                    Text(ilSetIntentionText(value)).tag(value)
+                                }
                             }
+                            Text("Optional. Beschreibt, warum der Satz so endete, und bleibt ohne Auswahl nicht angegeben.")
+                                .font(.geist(.caption))
+                                .thrymSecondaryText()
                         }
-                        Text("Optional. Beschreibt, warum der Satz so endete, und bleibt ohne Auswahl nicht angegeben.")
-                            .font(.geist(.caption))
-                            .thrymSecondaryText()
+                    }
+
+                    // No question first: the workout offers "Rückgängig", as after its menu entry.
+                    if isSimpleCorrection, let existing = context.existingSet, let onDelete {
+                        Section {
+                            Button("Löschen", systemImage: "trash", role: .destructive) {
+                                dismiss()
+                                onDelete(existing)
+                            }
+                            .disabled(isSaving)
+                        }
                     }
 
                     if let errorMessage {
@@ -223,6 +268,21 @@ struct IOSWorkoutSetEditor: View {
         }
     }
 
+    private var repsField: some View {
+        TextField("Wiederholungen", text: $repsText)
+            .keyboardType(.numberPad)
+            .textContentType(.none)
+            .accessibilityLabel("Wiederholungen")
+    }
+
+    /// The short correction names its fields, which are always filled and hide their placeholder.
+    @ViewBuilder
+    private func simpleLabel(_ text: String) -> some View {
+        if isSimpleCorrection {
+            Text(text).multilineTextAlignment(.leading).accessibilityHidden(true)
+        }
+    }
+
     private func save() async {
         guard !isSaving else { return }
         guard let reps = Int(repsText.trimmingCharacters(in: .whitespacesAndNewlines)), reps > 0 else {
@@ -232,9 +292,16 @@ struct IOSWorkoutSetEditor: View {
         let loadParts = usesLoadDistribution
             ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: initialLoadInput, original: initialLoadParts)
             : nil
-        let weightKg = usesLoadDistribution
-            ? loadParts?.totalKg
-            : weightEntry.kilograms(entered: iosWorkoutParseDecimal(weightText), unitSystem: unitSystem)
+        let enteredKg = weightEntry.kilograms(entered: iosWorkoutParseDecimal(weightText), unitSystem: unitSystem)
+        let plainKg = isSimpleCorrection
+            ? IOSWorkoutSimpleCorrection.value(
+                stored: context.existingSet?.weightKg,
+                text: weightText,
+                initialText: initialWeightText,
+                entered: { enteredKg }
+            )
+            : enteredKg
+        let weightKg = usesLoadDistribution ? loadParts?.totalKg : plainKg
         guard let weightKg, weightKg.isFinite else {
             errorMessage = String(localized: "Bitte gib ein gültiges Gewicht ein.")
             return
@@ -246,12 +313,23 @@ struct IOSWorkoutSetEditor: View {
         let storedLoadParts = keepsPlainTotal ? nil : loadParts
         let parsedIntensity: Double?
         do {
-            parsedIntensity = try iosWorkoutStoredIntensityForSave(
-                existingRPE: existing?.rpe,
-                inputText: intensityText,
-                configuredSystem: settings.state.intensitySystem,
-                planTarget: context.row.target
-            )
+            let enteredRPE = {
+                try iosWorkoutStoredIntensityForSave(
+                    existingRPE: existing?.rpe,
+                    inputText: intensityText,
+                    configuredSystem: settings.state.intensitySystem,
+                    planTarget: context.row.target
+                )
+            }
+            parsedIntensity = isSimpleCorrection
+                ? try IOSWorkoutSimpleCorrection.value(
+                    stored: existing?.rpe,
+                    text: intensityText,
+                    initialText: initialIntensityText,
+                    isShown: showsIntensity,
+                    entered: enteredRPE
+                )
+                : try enteredRPE()
         } catch let error as IOSWorkoutIntensityInputError {
             errorMessage = error.message
             return
@@ -306,5 +384,7 @@ struct IOSWorkoutSetEditor: View {
            ) {
             intensityText = displayValue
         }
+        initialWeightText = weightText
+        initialIntensityText = intensityText
     }
 }

@@ -147,6 +147,8 @@ data class ActiveWorkoutUiState(
     val exercisesWithSets: List<ExerciseWithSets> = emptyList(),
     /** Single exercises and superset blocks in the display order of this session. */
     val exerciseGroups: List<ExerciseRenderGroup> = emptyList(),
+    /** [stableListKey] of the exercise added last, wherever it was moved; null without one. */
+    val lastAddedExerciseKey: String? = null,
     val showExercisePicker: Boolean = false,
     val showFinishDialog: Boolean = false,
     val restTimers: Map<WorkoutExerciseKey, RestTimerUi> = emptyMap(),

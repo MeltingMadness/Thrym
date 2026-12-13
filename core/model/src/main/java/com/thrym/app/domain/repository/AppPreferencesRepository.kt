@@ -8,6 +8,7 @@ import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.model.ThemeScheme
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeekStart
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.shared.recognition.WeeklyGoalChange
 import kotlinx.coroutines.flow.Flow
 
@@ -19,6 +20,7 @@ interface AppPreferencesRepository {
     suspend fun updateThemeMode(themeMode: ThemeMode)
     suspend fun updateThemeScheme(themeScheme: ThemeScheme)
     suspend fun updateAppearanceStyle(appearanceStyle: com.thrym.app.domain.model.AppearanceStyle)
+    suspend fun updateWorkoutLoggingStyle(workoutLoggingStyle: WorkoutLoggingStyle)
     suspend fun updateUseDynamicColor(enabled: Boolean)
     suspend fun updateReducedMotion(enabled: Boolean)
     suspend fun updateDefaultWarmupFlag(enabled: Boolean)

@@ -19,6 +19,7 @@ import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.model.ThemeScheme
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeekStart
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.repository.BackupRepository
@@ -137,6 +138,10 @@ class SettingsViewModel(
 
     fun updateAppearanceStyle(appearanceStyle: com.thrym.app.domain.model.AppearanceStyle) {
         preferencesController.updateAppearanceStyle(appearanceStyle.toShared())
+    }
+
+    fun updateWorkoutLoggingStyle(workoutLoggingStyle: WorkoutLoggingStyle) {
+        preferencesController.updateWorkoutLoggingStyle(workoutLoggingStyle.toShared())
     }
 
     fun updateUseDynamicColor(enabled: Boolean) {

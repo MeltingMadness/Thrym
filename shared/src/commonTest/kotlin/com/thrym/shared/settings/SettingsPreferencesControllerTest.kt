@@ -11,6 +11,7 @@ import com.thrym.shared.model.ThemeScheme
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.model.WeekStart
 import com.thrym.shared.model.Weekday
+import com.thrym.shared.model.WorkoutLoggingStyle
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,6 +58,29 @@ class SettingsPreferencesControllerTest {
         advanceUntilIdle()
 
         assertEquals(AppearanceStyle.EMBER, repository.current.appearanceStyle)
+    }
+
+    @Test
+    fun updateWorkoutLoggingStyle_persistsSimpleAndDefaultsToDetailed() = runTest {
+        val repository = FakeSharedAppPreferencesRepository()
+        val controller = SettingsPreferencesController(
+            scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
+            appPreferencesRepository = repository,
+            reminderScheduler = FakeSharedReminderScheduler()
+        )
+        assertEquals(WorkoutLoggingStyle.DETAILED, repository.current.workoutLoggingStyle)
+
+        controller.updateWorkoutLoggingStyle(WorkoutLoggingStyle.SIMPLE)
+        advanceUntilIdle()
+
+        assertEquals(WorkoutLoggingStyle.SIMPLE, repository.current.workoutLoggingStyle)
+    }
+
+    @Test
+    fun workoutLoggingStyle_fromStored_fallsBackToDetailed() {
+        assertEquals(WorkoutLoggingStyle.SIMPLE, WorkoutLoggingStyle.fromStored("SIMPLE"))
+        assertEquals(WorkoutLoggingStyle.DETAILED, WorkoutLoggingStyle.fromStored("COMPACT"))
+        assertEquals(WorkoutLoggingStyle.DETAILED, WorkoutLoggingStyle.fromStored(null))
     }
 
     @Test
@@ -298,6 +322,10 @@ private class FakeSharedAppPreferencesRepository(
 
     override suspend fun updateAppearanceStyle(appearanceStyle: AppearanceStyle) {
         state.value = state.value.copy(appearanceStyle = appearanceStyle)
+    }
+
+    override suspend fun updateWorkoutLoggingStyle(workoutLoggingStyle: WorkoutLoggingStyle) {
+        state.value = state.value.copy(workoutLoggingStyle = workoutLoggingStyle)
     }
 
     override suspend fun updateThemeScheme(themeScheme: ThemeScheme) {

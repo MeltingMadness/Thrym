@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.workout
 
+import android.os.SystemClock
 import com.thrym.feature.workout.R as UxR
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -91,7 +92,9 @@ internal fun LoggedSetRow(
     updateSuccessCount: Int,
     onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
     onDeleteSet: (Long) -> Unit,
-    haptic: com.thrym.app.presentation.common.HapticFeedbackHelper
+    haptic: com.thrym.app.presentation.common.HapticFeedbackHelper,
+    /** Simple workout view: a table row, and a correction without type, intention and plates. */
+    simple: SimpleSetInput? = null
 ) {
     val dims = thrymDimens
     val tracksIntensity = intensitySystem != com.thrym.app.domain.model.IntensitySystem.OFF
@@ -155,6 +158,23 @@ internal fun LoggedSetRow(
                 haptic.reject()
                 isEditing = false
                 onDeleteSet(set.id)
+            },
+            simple = simple
+        )
+    } else if (simple != null) {
+        SimpleLoggedSetRow(
+            number = displayNumber,
+            set = set,
+            badge = badge,
+            assistanceColumn = simple.assistanceColumn,
+            unitSystem = unitSystem,
+            addedLoad = addedLoad,
+            onEdit = {
+                // The second tap of a double tap on the check lands here.
+                if (simple.tapGuard.isSettled(SystemClock.uptimeMillis())) {
+                    isEditing = true
+                    haptic.confirm()
+                }
             }
         )
     } else {

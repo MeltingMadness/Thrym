@@ -1,0 +1,132 @@
+package com.thrym.app.presentation.workout
+
+import com.thrym.app.domain.model.IntensitySystem
+import com.thrym.app.domain.model.ProgressionConfig
+import com.thrym.app.domain.model.SetType
+import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.domain.model.weightStep
+import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.workout.LoadPrefill
+import com.thrym.shared.workout.LoadSample
+import com.thrym.shared.workout.SetLoad
+
+/** What the input of the next set starts with. Both workout views use the same values. */
+internal data class SetDraft(
+    val entry: WeightEntry,
+    /** The weight behind [entry] in kg with its sign; null when nothing is known. */
+    val prefillKg: Double?,
+    val reps: String,
+    val repsPlaceholder: String?,
+    /** The three load fields; null without load distribution. */
+    val loadPrefill: LoadPrefill?,
+    /** Where the weight of a planned set comes from; null outside the plan. */
+    val weightSource: PlanSlotWeightSource? = null
+)
+
+/** The sets that count as logged, in logging order. */
+internal val ExerciseWithSets.loggedSets: List<WorkoutSet>
+    get() = sets.filter { it.reps > 0 }
+
+/** Only normal and failure sets count as work sets. */
+internal val SetType.isCountedWorkSet: Boolean
+    get() = this == SetType.NORMAL || this == SetType.FAILURE
+
+/** The set type a plan slot asks for. */
+internal fun PlannedSet.slotSetType(): SetType = when (kind) {
+    "WARMUP" -> SetType.WARMUP
+    "BACKOFF" -> SetType.BACKOFF
+    else -> SetType.NORMAL
+}
+
+/** An RPE/RIR plan target needs an effort value, so it turns the RPE scale on for its exercise. */
+internal fun ExerciseWithSets.rowIntensitySystem(configured: IntensitySystem): IntensitySystem =
+    if (configured == IntensitySystem.OFF && planTarget?.config is ProgressionConfig.RpeRir) {
+        IntensitySystem.RPE
+    } else {
+        configured
+    }
+
+internal fun ExerciseWithSets.weightHintKg(): Double? =
+    targetWeightHintKg(planTarget, previousSession?.lastWorkSetWeightKg, exercise.category.name)
+
+// Three fields for the next set: the model set of the previous workout (same set, else its
+// last), else this workout's last set, else [fallbackKg] in "mid". Plan targets stay totals.
+private fun ExerciseWithSets.loadPrefill(
+    fallbackKg: Double,
+    assistance: Boolean,
+    assumedSets: List<LoadSample> = emptyList()
+): LoadPrefill? =
+    if (usesLoadDistribution && !assistance) {
+        loadDistributionPrefill(loggedSets, previousSession?.sets.orEmpty(), fallbackKg, assumedSets)
+    } else {
+        null
+    }
+
+/** The next set in the plan slot [slot]; [assumedSets] see [loadDistributionPrefill]. */
+internal fun ExerciseWithSets.planSlotDraft(
+    slot: PlannedSet,
+    unitSystem: UnitSystem,
+    assumedSets: List<LoadSample> = emptyList()
+): SetDraft {
+    val lastWorkSet = loggedSets.lastOrNull { it.setType.isCountedWorkSet }
+    val hasSetTargets = planTarget?.setTargets.orEmpty().isNotEmpty()
+    val category = exercise.category.name
+    val prefill = planSlotWeightPrefill(
+        slot = slot,
+        hasSetTargets = hasSetTargets,
+        lastWorkSetWeightKg = lastWorkSet?.weightKg,
+        previousWorkoutWeightKg = previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg),
+        category = category,
+        incrementKg = planTarget?.config?.weightStep?.kilograms
+    )
+    val entry = weightEntry(category, prefill.weightKg, weightHintKg(), unitSystem)
+    return SetDraft(
+        entry = entry,
+        prefillKg = SetLoad.usableKg(category, prefill.weightKg),
+        reps = (if (hasSetTargets) slot.reps else lastWorkSet?.reps ?: slot.reps).toString(),
+        repsPlaceholder = targetRepsText(),
+        loadPrefill = loadPrefill(prefill.weightKg, entry.assistance, assumedSets),
+        weightSource = prefill.source
+    )
+}
+
+/** A set beyond the plan. */
+internal fun ExerciseWithSets.extraSetDraft(unitSystem: UnitSystem): SetDraft {
+    val last = loggedSets.lastOrNull()
+    val category = exercise.category.name
+    val prefillKg = last?.weightKg ?: weightHintKg()
+    val entry = weightEntry(category, prefillKg, weightHintKg(), unitSystem)
+    val target = planTarget?.target
+    return SetDraft(
+        entry = entry,
+        prefillKg = prefillKg?.let { SetLoad.usableKg(category, it) },
+        reps = (last?.reps ?: target?.reps)?.toString().orEmpty(),
+        repsPlaceholder = targetRepsText(),
+        loadPrefill = loadPrefill(target?.weightKg ?: 0.0, entry.assistance)
+    )
+}
+
+/** The next set of an exercise without a plan. */
+internal fun ExerciseWithSets.freeSetDraft(unitSystem: UnitSystem): SetDraft {
+    val last = loggedSets.lastOrNull()
+    val category = exercise.category.name
+    val prefillKg = last?.weightKg ?: previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg)
+        ?.let { SetLoad.prefillKg(category, it) }
+    val entry = weightEntry(
+        category = category,
+        prefillKg = prefillKg,
+        hintKg = previousSession?.lastWorkSetWeightKg?.let { SetLoad.prefillKg(category, it) },
+        unitSystem = unitSystem
+    )
+    return SetDraft(
+        entry = entry,
+        prefillKg = prefillKg?.let { SetLoad.usableKg(category, it) },
+        reps = (last?.reps ?: previousSession?.sets?.let(::previousWorkoutWorkSetReps))?.toString().orEmpty(),
+        repsPlaceholder = null,
+        loadPrefill = loadPrefill(0.0, entry.assistance)
+    )
+}
+
+private fun ExerciseWithSets.targetRepsText(): String? =
+    planTarget?.target?.reps?.takeIf { it > 0 }?.toString()

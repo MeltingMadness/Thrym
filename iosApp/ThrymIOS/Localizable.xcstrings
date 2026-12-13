@@ -17976,6 +17976,58 @@
         }
       }
     },
+    "Ausführlich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausführlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detailed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detallada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détaillé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalhada"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробный"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "详细"
+          }
+        }
+      }
+    },
     "Ausgeschlossen": {
       "localizations": {
         "de": {
@@ -29434,6 +29486,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "一个动作反复变差"
+          }
+        }
+      }
+    },
+    "Einfach": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfach"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シンプル"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simples"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Простой"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "简洁"
           }
         }
       }
@@ -60257,6 +60361,58 @@
         }
       }
     },
+    "Trainingsansicht": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsansicht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout view"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista del entrenamiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichage de la séance"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニング画面"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visualização do treino"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экран тренировки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练视图"
+          }
+        }
+      }
+    },
     "Trainingsdaten konnten nicht atomar gespeichert werden": {
       "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
       "extractionState": "manual",
@@ -65012,6 +65168,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "更多功绩"
+          }
+        }
+      }
+    },
+    "Weiterer Satz": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiterer Satz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra serie"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Série supplémentaire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セットを追加"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outra série"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё подход"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再加一组"
           }
         }
       }
@@ -74075,6 +74283,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "“腿”现已拆分为股四头肌和腘绳肌。在你选择其他肌群前，此动作仍保留“腿”。"
+          }
+        }
+      }
+    },
+    "„Einfach“ zeigt nur Satz, Gewicht und Wiederholungen. Ohne RPE- oder RIR-Angaben entfallen die Gewichtsvorschläge im Training.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Einfach“ zeigt nur Satz, Gewicht und Wiederholungen. Ohne RPE- oder RIR-Angaben entfallen die Gewichtsvorschläge im Training."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Simple” shows only set, weight and reps. Without RPE or RIR entries there are no weight suggestions during the workout."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Simple» muestra solo la serie, el peso y las repeticiones. Si no anotas RPE ni RIR, no hay sugerencias de peso durante el entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Simple » n’affiche que la série, la charge et les répétitions. Sans RPE ni RIR saisis, il n’y a pas de suggestions de charge pendant la séance."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「シンプル」はセット、重量、回数だけを表示します。RPE や RIR を入力しないと、トレーニング中の重量の提案は表示されません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Simples” mostra só a série, a carga e as repetições. Sem RPE ou RIR informados, não há sugestões de carga durante o treino."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Простой» показывает только подход, вес и повторения. Если не указывать RPE или RIR, подсказок по весу во время тренировки не будет."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“简洁”只显示组、重量和次数。不填写 RPE 或 RIR 时，训练中不会给出重量建议。"
           }
         }
       }

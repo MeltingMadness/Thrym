@@ -311,6 +311,10 @@
     <string name="settings_week_start_title">每周开始于</string>
     <string name="settings_week_start_monday">星期一</string>
     <string name="settings_week_start_sunday">星期日</string>
+    <string name="settings_workout_logging_style_title">训练视图</string>
+    <string name="settings_workout_logging_style_simple">简洁</string>
+    <string name="settings_workout_logging_style_detailed">详细</string>
+    <string name="settings_workout_logging_style_hint">“简洁”只显示组、重量和次数。不填写 RPE 或 RIR 时，训练中不会给出重量建议。</string>
     <string name="settings_default_warmup_title">默认热身组</string>
     <string name="settings_default_warmup_subtitle">新录入的组默认为热身组</string>
     <string name="settings_keep_screen_on_title">训练时保持屏幕常亮</string>

@@ -315,6 +315,10 @@
     <string name="settings_week_start_title">Inicio de semana</string>
     <string name="settings_week_start_monday">Lunes</string>
     <string name="settings_week_start_sunday">Domingo</string>
+    <string name="settings_workout_logging_style_title">Vista del entrenamiento</string>
+    <string name="settings_workout_logging_style_simple">Simple</string>
+    <string name="settings_workout_logging_style_detailed">Detallada</string>
+    <string name="settings_workout_logging_style_hint">«Simple» muestra solo la serie, el peso y las repeticiones. Si no anotas RPE ni RIR, no hay sugerencias de peso durante el entrenamiento.</string>
     <string name="settings_default_warmup_title">Serie de calentamiento por defecto</string>
     <string name="settings_default_warmup_subtitle">Las nuevas series empiezan como series de calentamiento</string>
     <string name="settings_keep_screen_on_title">Mantener la pantalla encendida al entrenar</string>

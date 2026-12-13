@@ -27,6 +27,12 @@ enum class AppearanceStyle {
     LIQUID_GLASS
 }
 
+/** How the active workout logs sets: every detail, or only set, weight and reps. */
+enum class WorkoutLoggingStyle {
+    DETAILED,
+    SIMPLE
+}
+
 enum class ThemeScheme {
     AMBER,
     DEEP_CYAN,
@@ -54,6 +60,7 @@ data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val themeScheme: ThemeScheme = ThemeScheme.AMBER,
     val appearanceStyle: AppearanceStyle = AppearanceStyle.LIQUID_GLASS,
+    val workoutLoggingStyle: WorkoutLoggingStyle = WorkoutLoggingStyle.DETAILED,
     val useDynamicColor: Boolean = false,
     val reducedMotion: Boolean = false,
     val defaultWarmupFlag: Boolean = false,
