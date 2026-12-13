@@ -3,10 +3,12 @@ package com.thrym.app.presentation.navigation
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
@@ -74,6 +77,12 @@ class SimpleWorkoutFlowTest {
     private fun logCheck(number: Int) = hasContentDescription(text(R.string.workout_log_set_button_short, number)) and isEnabled()
     private fun await(matcher: SemanticsMatcher) = waitOrDump { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     private fun storedSets(sessionId: Long) = runBlocking { workouts.getSetsForSessionList(sessionId).sortedBy { it.setNumber } }
+    /** On a small screen the keyboard pushes the other exercises out of the lazy list. */
+    private fun tapExercise(name: String) {
+        ui.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToNode(hasText(name))
+        ui.onNode(hasText(name)).performClick()
+    }
     private fun waitOrDump(condition: () -> Boolean) {
         try { ui.waitUntil(20_000) { condition() } } catch (e: ComposeTimeoutException) {
             throw AssertionError("${e.message}\n${ui.onAllNodes(isRoot()).printToString(maxDepth = 60)}", e)
@@ -156,10 +165,10 @@ class SimpleWorkoutFlowTest {
         await(logCheck(1))
         ui.onNodeWithTag(SET_WEIGHT_INPUT_TAG).performTextReplacement("85")
         ui.onNodeWithTag(SIMPLE_REPS_INPUT_TAG).performTextReplacement("6")
-        ui.onNode(hasText("Einfach 2")).performClick()
+        tapExercise("Einfach 2")
         // Opening the second one closes the first, whose line can then be tapped.
         await(hasTestTag(SET_WEIGHT_INPUT_TAG) and hasText("50"))
-        ui.onNode(hasText("Einfach 1")).performClick()
+        tapExercise("Einfach 1")
         await(hasTestTag(SET_WEIGHT_INPUT_TAG) and hasText("85"))
         ui.onNode(logCheck(1)).performClick()
         waitOrDump { storedSets(sessionId).size == 1 }
