@@ -40,6 +40,10 @@ sealed class Screen(val route: String) {
     data object PlanEditor : Screen("plans/edit/{planId}") {
         fun createRoute(planId: Long) = "plans/edit/$planId"
     }
+    data object PlanTemplateList : Screen("plan_templates")
+    data object PlanTemplatePreview : Screen("plan_templates/{templateId}") {
+        fun createRoute(templateId: String) = "plan_templates/$templateId"
+    }
     data object MetaPlanEditorNew : Screen("meta_plans/new")
     data object MetaPlanEditor : Screen("meta_plans/edit/{metaPlanId}") {
         fun createRoute(metaPlanId: Long) = "meta_plans/edit/$metaPlanId"

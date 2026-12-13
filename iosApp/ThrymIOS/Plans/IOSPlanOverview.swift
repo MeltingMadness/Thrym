@@ -116,6 +116,10 @@ struct IOSMetaPlanExpansion: Equatable {
     mutating func toggle(_ entry: IOSMetaPlanEntry, of metaPlans: [IOSMetaPlanEntry]) {
         chosen[Key(entry)] = !isExpanded(entry, of: metaPlans)
     }
+
+    mutating func expand(_ entry: IOSMetaPlanEntry) {
+        chosen[Key(entry)] = true
+    }
 }
 
 extension IOSTrainingStore {

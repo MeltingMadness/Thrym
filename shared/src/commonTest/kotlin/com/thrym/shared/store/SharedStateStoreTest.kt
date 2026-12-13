@@ -771,7 +771,7 @@ class SharedStateStoreTest {
 
         // Local seed rows do not come back; only the built-ins of later catalog versions follow.
         assertEquals(listOf("Imported") + builtInsAfterIronLog, result.exercises.map { it.name })
-        assertEquals((42L..53L).toList(), result.exercises.map { it.id })
+        assertEquals(List(1 + builtInsAfterIronLog.size) { 42L + it }, result.exercises.map { it.id })
         assertTrue(result.exercises.none { it.id == exercise.id })
     }
 

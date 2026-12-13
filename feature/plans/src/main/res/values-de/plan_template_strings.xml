@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_template_discover_title">Vorlagen entdecken</string>
+    <string name="plan_template_discover_subtitle">Fertige Programme ansehen und hinzufügen</string>
+    <string name="plan_template_menu_from_template">Aus Vorlage</string>
+    <string name="plan_template_menu_build_yourself">Selbst zusammenstellen</string>
+    <string name="plan_template_menu_empty_plan">Leerer Plan</string>
+    <string name="plan_template_list_title">Vorlagen</string>
+    <string name="plan_template_filter_group_cd">Nach Tagen pro Woche filtern</string>
+    <plurals name="plan_template_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="plan_template_days_range">
+        <item quantity="one">%1$d–%2$d Tag</item>
+        <item quantity="other">%1$d–%2$d Tage</item>
+    </plurals>
+    <plurals name="plan_template_days_per_week">
+        <item quantity="one">%1$d Tag pro Woche</item>
+        <item quantity="other">%1$d Tage pro Woche</item>
+    </plurals>
+    <string name="plan_template_days_per_week_range">%1$d bis %2$d Tage pro Woche</string>
+    <string name="plan_template_level_beginner">Einsteiger</string>
+    <string name="plan_template_level_intermediate">Fortgeschritten</string>
+    <string name="plan_template_level_advanced">Erfahren</string>
+    <string name="plan_template_level_beginner_intermediate">Einsteiger bis Fortgeschrittene</string>
+    <string name="plan_template_goal_strength">Kraft</string>
+    <string name="plan_template_goal_hypertrophy">Aufbau</string>
+    <string name="plan_template_goal_strength_hypertrophy">Kraft und Aufbau</string>
+    <string name="plan_template_equipment_gym">Studio</string>
+    <string name="plan_template_equipment_home">Zu Hause</string>
+    <string name="plan_template_card_open_action">Vorschau öffnen</string>
+    <string name="plan_template_list_footer">Programmnamen und Marken gehören ihren jeweiligen Inhabern und dienen nur dazu, die Trainingsmethode zu benennen. Thrym ist unabhängig und steht in keiner Verbindung zu ihnen.</string>
+    <string name="plan_template_preview_title">Vorschau</string>
+    <string name="plan_template_preview_progress_title">So steigerst du dich</string>
+    <plurals name="plan_template_reps">
+        <item quantity="one">%1$d Wiederholung</item>
+        <item quantity="other">%1$d Wiederholungen</item>
+    </plurals>
+    <string name="plan_template_reps_range_cd">%1$d bis %2$d Wiederholungen</string>
+    <plurals name="plan_template_total_reps_target">
+        <item quantity="one">Ziel: insgesamt %1$d Wiederholung</item>
+        <item quantity="other">Ziel: insgesamt %1$d Wiederholungen</item>
+    </plurals>
+    <plurals name="plan_template_rest_minutes_cd">
+        <item quantity="one">%1$d Minute Pause</item>
+        <item quantity="other">%1$d Minuten Pause</item>
+    </plurals>
+    <plurals name="plan_template_rest_seconds_cd">
+        <item quantity="one">%1$d Sekunde Pause</item>
+        <item quantity="other">%1$d Sekunden Pause</item>
+    </plurals>
+    <string name="plan_template_copy_note">Wird als eigene Kopie angelegt. Du kannst alles ändern. Gewichte trägst du im ersten Training ein.</string>
+    <string name="plan_template_add_button">Hinzufügen</string>
+    <string name="plan_template_adding">Wird hinzugefügt …</string>
+    <string name="plan_template_duplicate_title">Schon vorhanden</string>
+    <string name="plan_template_duplicate_text">„%1$s“ steht schon in deinen Plänen. Noch einmal hinzufügen? Die neue Kopie bekommt eine Nummer im Namen.</string>
+    <string name="plan_template_duplicate_confirm">Noch einmal hinzufügen</string>
+    <string name="plan_template_added">„%1$s“ hinzugefügt</string>
+    <string name="plan_template_add_failed">Vorlage konnte nicht hinzugefügt werden.</string>
+</resources>

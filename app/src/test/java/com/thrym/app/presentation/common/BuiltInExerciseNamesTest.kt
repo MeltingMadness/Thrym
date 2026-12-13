@@ -29,7 +29,7 @@ class BuiltInExerciseNamesTest {
     fun `table covers exactly the seeded built-in exercises`() {
         val seeded = ExerciseSeedData.getAll().map { it.name }.toSet()
 
-        assertEquals(90, seeded.size)
+        assertEquals(114, seeded.size)
         assertEquals(seeded, BuiltInExerciseNames.canonicalNames)
     }
 
@@ -113,7 +113,13 @@ class BuiltInExerciseNamesTest {
         val matches = BuiltInExerciseNames.canonicalNamesMatching("deadlift", TestUiStrings)
 
         assertEquals(
-            setOf("Kreuzheben", "Rumänisches Kreuzheben", "Rumänisches Kreuzheben (Kurzhantel)", "Sumo Kreuzheben"),
+            setOf(
+                "Kreuzheben",
+                "Rumänisches Kreuzheben",
+                "Rumänisches Kreuzheben (Kurzhantel)",
+                "Sumo Kreuzheben",
+                "Rumänisches Kreuzheben einbeinig (Kurzhantel)"
+            ),
             matches.toSet()
         )
         assertTrue(BuiltInExerciseNames.canonicalNamesMatching("  ", TestUiStrings).isEmpty())

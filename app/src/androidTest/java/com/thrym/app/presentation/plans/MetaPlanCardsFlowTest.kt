@@ -101,7 +101,8 @@ class MetaPlanCardsFlowTest {
                     onStartWorkout = { sessionId, planId, metaPlanId -> started += Triple(sessionId, planId, metaPlanId) },
                     onCreateMetaPlan = {},
                     onEditMetaPlan = {},
-                    onOpenProgressionReview = {}
+                    onOpenProgressionReview = {},
+                    onOpenTemplates = {}
                 )
             }
         }
@@ -166,7 +167,8 @@ class MetaPlanCardsFlowTest {
                     onStartWorkout = { _, _, _ -> },
                     onCreateMetaPlan = {},
                     onEditMetaPlan = {},
-                    onOpenProgressionReview = {}
+                    onOpenProgressionReview = {},
+                    onOpenTemplates = {}
                 )
             }
         }

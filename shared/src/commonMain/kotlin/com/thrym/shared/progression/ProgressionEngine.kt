@@ -13,7 +13,7 @@ fun isProgressionWorkSet(setType: String, ruleRevision: Int): Boolean =
 /** Same tolerance used by the Android evidence/provenance checks. */
 const val PROGRESSION_WEIGHT_TOLERANCE_KG: Double = 0.1
 
-private const val KG_TO_LB = 2.2046226218
+internal const val KG_TO_LB = 2.2046226218
 private const val STEP_STORAGE_TOLERANCE_KG = 0.000001
 private const val WEIGHT_COMPARISON_EPSILON_KG = 0.000000001
 

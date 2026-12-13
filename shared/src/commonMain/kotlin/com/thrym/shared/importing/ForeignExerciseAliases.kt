@@ -65,6 +65,8 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Dumbbell Press", "Bankdrücken (Kurzhantel)"),
         ForeignExerciseAlias("Incline Bench Press", "Schrägbankdrücken (Langhantel)"),
         ForeignExerciseAlias("Incline Dumbbell Press", "Schrägbankdrücken (Kurzhantel)"),
+        ForeignExerciseAlias("Incline Bench Press (Machine)", "Schrägbankpresse (Maschine)"),
+        ForeignExerciseAlias("Incline Machine Press", "Schrägbankpresse (Maschine)"),
         ForeignExerciseAlias("Decline Bench Press", "Negativbankdrücken (Langhantel)"),
         ForeignExerciseAlias("Dumbbell Fly", "Fliegende (Kurzhantel)"),
         ForeignExerciseAlias("Cable Crossover", "Cable Fly"),
@@ -75,7 +77,8 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Dips", "Dips (Brust)", isCertain = false),
         ForeignExerciseAlias("Barbell Row", "Langhantelrudern"),
         ForeignExerciseAlias("Bent Over Row", "Langhantelrudern"),
-        ForeignExerciseAlias("Pendlay Row", "Langhantelrudern", isCertain = false),
+        ForeignExerciseAlias("Australian Pull Up", "Rudern im Hang"),
+        ForeignExerciseAlias("Bodyweight Row", "Rudern im Hang"),
         ForeignExerciseAlias("Dumbbell Row", "Kurzhantelrudern"),
         ForeignExerciseAlias("One Arm Dumbbell Row", "Kurzhantelrudern"),
         ForeignExerciseAlias("Single Arm Dumbbell Row", "Kurzhantelrudern"),
@@ -86,6 +89,8 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Lat Pulldown", "Latzug breit", isCertain = false),
         ForeignExerciseAlias("Wide Grip Lat Pulldown", "Latzug breit"),
         ForeignExerciseAlias("Close Grip Lat Pulldown", "Latzug eng"),
+        ForeignExerciseAlias("Lat Prayer", "Latdrücken am Kabel"),
+        ForeignExerciseAlias("Cable Pullover", "Latdrücken am Kabel", isCertain = false),
         ForeignExerciseAlias("Cable Row", "Kabelrudern sitzend"),
         ForeignExerciseAlias("Seated Row", "Kabelrudern sitzend", isCertain = false),
         ForeignExerciseAlias("Machine Row", "Rudermaschine"),
@@ -96,13 +101,17 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Barbell Back Squat", "Kniebeuge (Langhantel)"),
         ForeignExerciseAlias("RDL", "Rumänisches Kreuzheben"),
         ForeignExerciseAlias("Stiff Leg Deadlift", "Rumänisches Kreuzheben", isCertain = false),
+        ForeignExerciseAlias("Single Leg RDL", "Rumänisches Kreuzheben einbeinig (Kurzhantel)", isCertain = false),
         ForeignExerciseAlias("Conventional Deadlift", "Kreuzheben"),
         ForeignExerciseAlias("Leg Curl", "Beinbeuger liegend", isCertain = false),
+        ForeignExerciseAlias("Nordic Hamstring Curl", "Nordic Curl"),
         ForeignExerciseAlias("Lunges", "Ausfallschritte (Kurzhantel)", isCertain = false),
         ForeignExerciseAlias("Walking Lunge", "Ausfallschritte (Kurzhantel)", isCertain = false),
         ForeignExerciseAlias("Split Squat", "Bulgarische Kniebeuge", isCertain = false),
         ForeignExerciseAlias("Hip Thrust", "Hip Thrust (Langhantel)"),
         ForeignExerciseAlias("Hip Abduction", "Abduktion (Maschine)"),
+        ForeignExerciseAlias("Hip Adduction", "Adduktion (Maschine)"),
+        ForeignExerciseAlias("Pull Through", "Cable Pull-Through"),
         ForeignExerciseAlias("Overhead Press", "Schulterdrücken (Langhantel)"),
         ForeignExerciseAlias("OHP", "Schulterdrücken (Langhantel)"),
         ForeignExerciseAlias("Military Press", "Schulterdrücken (Langhantel)"),
@@ -117,7 +126,7 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Barbell Curl", "Langhantelcurls"),
         ForeignExerciseAlias("EZ Curl", "SZ-Curls"),
         ForeignExerciseAlias("Cable Curl", "Kabelcurls"),
-        ForeignExerciseAlias("Preacher Curl", "SZ-Curls", isCertain = false),
+        ForeignExerciseAlias("Preacher Curl", "Preacher Curls (SZ-Stange)", isCertain = false),
         ForeignExerciseAlias("Tricep Pushdown", "Trizepsdrücken am Kabel"),
         ForeignExerciseAlias("Rope Pushdown", "Trizepsdrücken Seil"),
         ForeignExerciseAlias("Tricep Rope Pushdown", "Trizepsdrücken Seil"),
@@ -125,23 +134,32 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Lying Triceps Extension", "French Press (SZ-Stange)", isCertain = false),
         ForeignExerciseAlias("Tricep Dip", "Dips (Trizeps)"),
         ForeignExerciseAlias("Tricep Kickback", "Kickbacks (Kurzhantel)"),
-        ForeignExerciseAlias("Crunch", "Cable Crunch", isCertain = false),
         ForeignExerciseAlias("Calf Raise", "Wadenheben stehend (Maschine)", isCertain = false),
         ForeignExerciseAlias("Standing Calf Raise", "Wadenheben stehend (Maschine)"),
+        ForeignExerciseAlias("Dumbbell Calf Raise", "Wadenheben stehend (Kurzhantel)"),
         ForeignExerciseAlias("Ab Rollout", "Ab-Roller"),
         ForeignExerciseAlias("Anti-Rotation Press", "Pallof Press"),
         ForeignExerciseAlias("Wrist Curls", "Unterarmcurls"),
     )
 
+    /** Common German gym names that differ from the name of the built-in exercise. */
+    private val commonGerman = listOf(
+        ForeignExerciseAlias("Schrägbankdrücken (Maschine)", "Schrägbankpresse (Maschine)"),
+        ForeignExerciseAlias("Australische Klimmzüge", "Rudern im Hang"),
+        ForeignExerciseAlias("Latzug mit gestreckten Armen", "Latdrücken am Kabel"),
+        ForeignExerciseAlias("Überzüge am Kabel", "Latdrücken am Kabel", isCertain = false),
+        ForeignExerciseAlias("Scottcurls", "Preacher Curls (SZ-Stange)", isCertain = false),
+    )
+
     /** The aliases that apply to an export of [format]: the app's own names first. */
     fun forFormat(format: ForeignImportFormat): List<ForeignExerciseAlias> = when (format) {
-        ForeignImportFormat.LIFTIN_CSV -> liftin + commonEnglish
+        ForeignImportFormat.LIFTIN_CSV -> liftin + commonGerman + commonEnglish
         ForeignImportFormat.ALPHA_PROGRESSION_CSV,
         ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV,
-        -> commonEnglish + liftin
+        -> commonEnglish + liftin + commonGerman
         ForeignImportFormat.BOOSTCAMP_JSON -> commonEnglish
     }
 
     /** Every alias of every app, for consistency tests. */
-    val all: List<ForeignExerciseAlias> get() = liftin + commonEnglish
+    val all: List<ForeignExerciseAlias> get() = liftin + commonGerman + commonEnglish
 }

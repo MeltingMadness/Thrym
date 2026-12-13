@@ -20,6 +20,10 @@ import com.thrym.shared.analytics.SharedRollingVolume
 import com.thrym.shared.analytics.SharedTrainingAnalytics
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.model.UnitSystem
+import com.thrym.shared.plans.templates.PlanTemplateInstallResult
+import com.thrym.shared.plans.templates.PlanTemplateInstaller
+import com.thrym.shared.plans.templates.PlanTemplateNames
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.store.ProgressionDecisionResult
@@ -55,6 +59,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.time.Clock
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSLog
@@ -239,6 +244,51 @@ class IosTrainingFeature {
                 // Validation failures are command-local. An IllegalStateException here is
                 // emitted by the durable persistence boundary and should remain inspectable via
                 // currentError instead of looking like a transient UI failure.
+                if (error is IllegalStateException) IosTrainingStore.recordError(error)
+                onResult(null, error.message ?: "Trainingsdaten konnten nicht gespeichert werden.")
+            }
+        }
+    }
+
+    /**
+     * Creates the plans of the template [templateId] (`PlanTemplateCatalog`) in one store
+     * transaction. Nothing is replaced, so no recovery point is written. [title] and [dayNames]
+     * (day code to name) are the texts to store, in the app language; [unitSystem] is `METRIC` or
+     * `IMPERIAL`. The callback receives the installation or an error like [execute].
+     */
+    fun installPlanTemplate(
+        templateId: String,
+        title: String,
+        dayNames: Map<String, String>,
+        unitSystem: String,
+        onResult: (IosPlanTemplateInstallation?, String?) -> Unit,
+    ) {
+        scope.launch {
+            runCatching {
+                val store = IosTrainingStore.current()
+                    ?: throw IllegalStateException(IosTrainingStore.currentError()
+                        ?: "Trainingsdaten konnten nicht geladen werden.")
+                var installed: PlanTemplateInstallResult? = null
+                val snapshot = store.transact { current ->
+                    PlanTemplateInstaller.install(
+                        payload = current,
+                        templateId = templateId,
+                        names = PlanTemplateNames(title, dayNames),
+                        unit = UnitSystem.valueOf(unitSystem),
+                        nowMillis = Clock.System.now().toEpochMilliseconds(),
+                    ).also { installed = it }.payload
+                }
+                val result = requireNotNull(installed)
+                IosPlanTemplateInstallation(
+                    snapshotJson = snapshotEncoder.encodeToString(snapshot),
+                    title = result.title,
+                    metaPlanId = result.metaPlan?.id ?: 0L,
+                    planId = result.trainingPlans.first().id,
+                )
+            }.onSuccess { installation ->
+                IosTrainingStore.clearError()
+                onResult(installation, null)
+            }.onFailure { error ->
                 if (error is IllegalStateException) IosTrainingStore.recordError(error)
                 onResult(null, error.message ?: "Trainingsdaten konnten nicht gespeichert werden.")
             }
@@ -566,6 +616,18 @@ class IosTrainingFeature {
         )
     }
 }
+
+/**
+ * A template added by [IosTrainingFeature.installPlanTemplate]. [snapshotJson] is the new
+ * canonical snapshot, [title] the stored name of the meta-plan or plan. [metaPlanId] is 0 for a
+ * template with one workout; [planId] is that plan, or the first plan of the meta-plan.
+ */
+class IosPlanTemplateInstallation(
+    val snapshotJson: String,
+    val title: String,
+    val metaPlanId: Long,
+    val planId: Long,
+)
 
 /**
  * Process-wide owner of the iOS application-support store. The singleton is intentionally kept

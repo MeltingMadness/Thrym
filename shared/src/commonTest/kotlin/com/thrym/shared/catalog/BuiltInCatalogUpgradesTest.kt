@@ -30,7 +30,10 @@ class BuiltInCatalogUpgradesTest {
     private val pallof = catalog.single { it.name == "Pallof Press" }
 
     /** The assisted and the negative exercises of version 4. */
-    private val assistedAndNegative = catalog.drop(VERSION_TWO_BUILT_IN_COUNT)
+    private val assistedAndNegative = catalog.subList(VERSION_TWO_BUILT_IN_COUNT, VERSION_FOUR_BUILT_IN_COUNT)
+
+    /** The exercises from common programs of version 5. */
+    private val fromPrograms = catalog.drop(VERSION_FOUR_BUILT_IN_COUNT)
 
     @Test
     fun versionTwoAddsBothCoreExercisesAsTheDefaultCatalogDefinesThem() {
@@ -50,8 +53,6 @@ class BuiltInCatalogUpgradesTest {
 
     @Test
     fun versionFourAddsTheAssistedAndNegativeExercises() {
-        assertEquals(4, BuiltInCatalogUpgrades.currentVersion)
-        assertEquals(90, catalog.size)
         fun row(id: Long, name: String, primary: String, secondary: String, category: String) =
             BackupExercise(id, name, primary, secondary, category, isCustom = false)
         val expected = listOf(
@@ -66,12 +67,75 @@ class BuiltInCatalogUpgradesTest {
             row(90, "Liegestütze (negativ)", "BRUST", "TRIZEPS,SCHULTERN,CORE", "EIGENGEWICHT"),
         )
 
-        val result = BuiltInCatalogUpgrades.upgradeInstalled(catalog.take(VERSION_TWO_BUILT_IN_COUNT), recordedVersion = 3)
+        val result = BuiltInCatalogUpgrades.upgrade(
+            catalog.take(VERSION_TWO_BUILT_IN_COUNT),
+            fromVersion = 3,
+            steps = BuiltInCatalogUpgrades.steps.filter { it.version <= 4 },
+        )
+
+        assertEquals(expected, result.added)
+        assertTrue(result.updated.isEmpty())
+        assertEquals(catalog.take(VERSION_FOUR_BUILT_IN_COUNT), result.exercises)
+        assertEquals(4, result.version)
+    }
+
+    @Test
+    fun versionFiveAddsTheExercisesFromCommonPrograms() {
+        assertEquals(5, BuiltInCatalogUpgrades.currentVersion)
+        assertEquals(114, catalog.size)
+        fun row(id: Long, name: String, primary: String, secondary: String, category: String) =
+            BackupExercise(id, name, primary, secondary, category, isCustom = false)
+        val expected = listOf(
+            row(91, "Schrägbankpresse (Maschine)", "BRUST", "TRIZEPS,SCHULTERN", "MASCHINE"),
+            row(92, "Überzüge (Kurzhantel)", "BRUST", "RUECKEN,TRIZEPS", "KURZHANTEL"),
+            row(93, "Pendlay-Rudern", "RUECKEN", "BIZEPS", "LANGHANTEL"),
+            row(94, "Latdrücken am Kabel", "RUECKEN", "", "KABEL"),
+            row(95, "Rudern im Hang", "RUECKEN", "BIZEPS", "EIGENGEWICHT"),
+            row(96, "Umsetzen", "RUECKEN", "QUADRIZEPS,BEINBIZEPS,GESAESS", "LANGHANTEL"),
+            row(97, "Good Morning", "BEINBIZEPS", "GESAESS,RUECKEN", "LANGHANTEL"),
+            row(98, "Shrugs (Langhantel)", "RUECKEN", "", "LANGHANTEL"),
+            row(99, "Shrugs (Kurzhantel)", "RUECKEN", "", "KURZHANTEL"),
+            row(100, "Push Press", "SCHULTERN", "TRIZEPS,QUADRIZEPS", "LANGHANTEL"),
+            row(101, "Seitheben (Maschine)", "SCHULTERN", "", "MASCHINE"),
+            row(102, "Trizepsstrecken über Kopf (Kurzhantel)", "TRIZEPS", "", "KURZHANTEL"),
+            row(103, "Trizepsstrecken über Kopf (Kabel)", "TRIZEPS", "", "KABEL"),
+            row(104, "Preacher Curls (SZ-Stange)", "BIZEPS", "UNTERARME", "LANGHANTEL"),
+            row(105, "Preacher Curls (Maschine)", "BIZEPS", "UNTERARME", "MASCHINE"),
+            row(106, "Glute Bridge (Langhantel)", "GESAESS", "BEINBIZEPS", "LANGHANTEL"),
+            row(107, "Cable Pull-Through", "GESAESS", "BEINBIZEPS", "KABEL"),
+            row(108, "Adduktion (Maschine)", "GESAESS", "", "MASCHINE"),
+            row(109, "Rumänisches Kreuzheben einbeinig (Kurzhantel)", "BEINBIZEPS", "GESAESS,RUECKEN", "KURZHANTEL"),
+            row(110, "Step-ups (Kurzhantel)", "QUADRIZEPS", "GESAESS", "KURZHANTEL"),
+            row(111, "Kniebeuge (Körpergewicht)", "QUADRIZEPS", "GESAESS,CORE", "EIGENGEWICHT"),
+            row(112, "Nordic Curl", "BEINBIZEPS", "", "EIGENGEWICHT"),
+            row(113, "Wadenheben stehend (Kurzhantel)", "WADEN", "", "KURZHANTEL"),
+            row(114, "Crunch", "CORE", "", "EIGENGEWICHT"),
+        )
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(catalog.take(VERSION_FOUR_BUILT_IN_COUNT), recordedVersion = 4)
 
         assertEquals(expected, result.added)
         assertTrue(result.updated.isEmpty())
         assertEquals(catalog, result.exercises)
-        assertEquals(4, result.version)
+        assertEquals(5, result.version)
+    }
+
+    @Test
+    fun anOwnExerciseIsNotDoubledByVersionFive() {
+        // Under the German and under the English name of a new built-in.
+        val ownCurl = BackupExercise(91L, "Nordic curl", "BEINBIZEPS", "", "EIGENGEWICHT", isCustom = true)
+        val ownShrug = BackupExercise(92L, "Shrug (Dumbbell)", "SCHULTERN", "", "KURZHANTEL", isCustom = true)
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(
+            catalog.take(VERSION_FOUR_BUILT_IN_COUNT) + ownCurl + ownShrug,
+            recordedVersion = 4,
+        )
+
+        assertEquals(
+            fromPrograms.map { it.name } - setOf("Nordic Curl", "Shrugs (Kurzhantel)"),
+            result.added.map { it.name },
+        )
+        assertEquals(listOf(ownCurl, ownShrug), result.exercises.filter { it.isCustom })
     }
 
     @Test
@@ -84,8 +148,8 @@ class BuiltInCatalogUpgradesTest {
             recordedVersion = 3,
         )
 
-        assertEquals(assistedAndNegative.drop(1).map { it.name }, result.added.map { it.name })
-        assertEquals((83L..90L).toList(), result.added.map { it.id })
+        assertEquals((assistedAndNegative.drop(1) + fromPrograms).map { it.name }, result.added.map { it.name })
+        assertEquals((83L..114L).toList(), result.added.map { it.id })
         assertEquals(ownPullUp, result.exercises.single { it.id == 82L })
     }
 
@@ -102,11 +166,11 @@ class BuiltInCatalogUpgradesTest {
     fun installationWithTheLegacyCatalogGetsEveryNewExerciseWithItsFreshInstallId() {
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog, recordedVersion = null)
 
-        assertEquals(listOf(antiRotation, pallof) + assistedAndNegative, result.added)
+        assertEquals(listOf(antiRotation, pallof) + assistedAndNegative + fromPrograms, result.added)
         // Version 3 moves the leg exercises to QUADRIZEPS and BEINBIZEPS.
         assertEquals(LEGS_BEFORE_SPLIT.keys, result.updated.map { it.name }.toSet())
         assertEquals(catalog, result.exercises)
-        assertEquals(4, result.version)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, result.version)
     }
 
     @Test
@@ -115,7 +179,7 @@ class BuiltInCatalogUpgradesTest {
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + landmine, recordedVersion = null)
 
-        assertEquals((81L..91L).toList(), result.added.map { it.id })
+        assertEquals((81L..115L).toList(), result.added.map { it.id })
         assertEquals(catalog.drop(LEGACY_BUILT_IN_COUNT).map { it.name }, result.added.map { it.name })
         assertEquals(currentLegacyRows + landmine, result.exercises.take(LEGACY_BUILT_IN_COUNT + 1))
     }
@@ -127,7 +191,7 @@ class BuiltInCatalogUpgradesTest {
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + ownPallof, recordedVersion = null)
 
-        assertEquals((listOf(antiRotation) + assistedAndNegative).map { it.name }, result.added.map { it.name })
+        assertEquals((listOf(antiRotation) + assistedAndNegative + fromPrograms).map { it.name }, result.added.map { it.name })
         assertEquals(96L, result.added.first().id)
         assertEquals(ownPallof, result.exercises.single { it.id == 95L })
     }
@@ -138,7 +202,7 @@ class BuiltInCatalogUpgradesTest {
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + ownPull, recordedVersion = null)
 
-        assertEquals((listOf(pallof) + assistedAndNegative).map { it.name }, result.added.map { it.name })
+        assertEquals((listOf(pallof) + assistedAndNegative + fromPrograms).map { it.name }, result.added.map { it.name })
     }
 
     @Test
@@ -159,7 +223,7 @@ class BuiltInCatalogUpgradesTest {
         val result = BuiltInCatalogUpgrades.upgradeInstalled(renamed, recordedVersion = 2)
 
         assertFalse(result.changed)
-        assertEquals(4, result.version)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, result.version)
     }
 
     @Test
@@ -268,7 +332,7 @@ class BuiltInCatalogUpgradesTest {
         assertEquals(1, imported.exercises.count { it.name == "Pallof Press" })
         assertTrue(imported.exercises.single { it.name == "Pallof Press" }.isCustom)
         assertEquals(
-            (listOf(antiRotation) + assistedAndNegative).mapIndexed { index, row -> row.copy(id = 81L + index) },
+            (listOf(antiRotation) + assistedAndNegative + fromPrograms).mapIndexed { index, row -> row.copy(id = 81L + index) },
             imported.exercises.drop(LEGACY_BUILT_IN_COUNT + 1),
         )
     }
@@ -364,5 +428,7 @@ class BuiltInCatalogUpgradesTest {
 
         /** Version 3 only regroups, so it has as many built-ins as version 2. */
         const val VERSION_TWO_BUILT_IN_COUNT = 81
+
+        const val VERSION_FOUR_BUILT_IN_COUNT = 90
     }
 }

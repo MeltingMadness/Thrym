@@ -58,11 +58,40 @@ class ExerciseMatcherTest {
     @Test
     fun similarNamesBecomeSuggestions() {
         assertMatches("Schrägbankdrücken Kurzhantel eng", "Schrägbankdrücken (Kurzhantel)", ExerciseMatchConfidence.SUGGESTION)
-        // Alpha Progression plan export: an incline variant of a machine is only a suggestion.
+        // Alpha Progression plan export: another variant of a machine is only a suggestion.
         val alpha = ExerciseMatcher(catalog, ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV)
-        val incline = alpha.match("Schräge Brustpresse", equipment = "Maschine")
-        assertEquals(ExerciseMatchConfidence.SUGGESTION, incline.confidence)
-        assertEquals(ExerciseImportTarget.Existing(idOf("Brustpresse (Maschine)")), incline.target)
+        val narrow = alpha.match("Enge Brustpresse", equipment = "Maschine")
+        assertEquals(ExerciseMatchConfidence.SUGGESTION, narrow.confidence)
+        assertEquals(ExerciseImportTarget.Existing(idOf("Brustpresse (Maschine)")), narrow.target)
+    }
+
+    @Test
+    fun exercisesOfCatalogVersionFiveAreNoLongerBentToOthers() {
+        assertMatches("Pendlay Row", "Pendlay-Rudern", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Crunch", "Crunch", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Crunches", "Crunch", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Cable Crunch", "Cable Crunch", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Preacher Curl", "Preacher Curls (SZ-Stange)", ExerciseMatchConfidence.SUGGESTION)
+        assertMatches("Preacher Curl Machine", "Preacher Curls (Maschine)", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Hip Adduction", "Adduktion (Maschine)", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Hip Abduction", "Abduktion (Maschine)", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Australian Pull-Up", "Rudern im Hang", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Lateral Raise Machine", "Seitheben (Maschine)", ExerciseMatchConfidence.CERTAIN)
+        // A plain squat stays the barbell one.
+        assertMatches("Squat", "Kniebeuge (Langhantel)", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Bodyweight Squat", "Kniebeuge (Körpergewicht)", ExerciseMatchConfidence.CERTAIN)
+        // Alpha Progression names the equipment separately.
+        val alpha = ExerciseMatcher(catalog, ForeignImportFormat.ALPHA_PROGRESSION_PLANS_CSV)
+        fun target(name: String, equipment: String) = alpha.match(name, equipment).target
+        val incline = ExerciseImportTarget.Existing(idOf("Schrägbankpresse (Maschine)"))
+        assertEquals(incline, target("Schräge Brustpresse", "Maschine"))
+        assertEquals(incline, target("Incline Bench Press", "Machine"))
+        assertEquals(
+            ExerciseImportTarget.Existing(idOf("Wadenheben stehend (Kurzhantel)")),
+            target("Standing Calf Raise", "Dumbbells"),
+        )
+        assertEquals(ExerciseImportTarget.Existing(idOf("Shrugs (Langhantel)")), target("Shrugs", "Langhantel"))
+        assertEquals(ExerciseImportTarget.Existing(idOf("Shrugs (Kurzhantel)")), target("Shrugs", "Kurzhantel"))
     }
 
     @Test
@@ -101,8 +130,8 @@ class ExerciseMatcherTest {
                 assertEquals("EIGENGEWICHT", it.category, name)
             }
         }
-        // The exercises of the beta report have no Thrym counterpart and are proposed as new ones.
-        listOf("Nordic Curl", "Sissy Squat", "Glute Ham Raise").forEach { name ->
+        // Without a Thrym counterpart they are proposed as new ones.
+        listOf("Sissy Squat", "Glute Ham Raise").forEach { name ->
             val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match(name).target, name)
             assertEquals("EIGENGEWICHT", target.category, name)
         }
@@ -116,7 +145,6 @@ class ExerciseMatcherTest {
             "Liegestütze mit Kurzhanteln" to "KURZHANTEL",
             "Nordic Curl Langhantel" to "LANGHANTEL",
             "Kabel Crunch kniend" to "KABEL",
-            "Smith Inverted Row" to "MASCHINE",
             "Liegestütze an der Multipresse" to "MASCHINE",
             "Dip Maschine Spezial" to "MASCHINE",
             // Compounds the normalizer keeps as one word.
@@ -129,6 +157,8 @@ class ExerciseMatcherTest {
             val target = assertIs<ExerciseImportTarget.NewExercise>(matcher.match(name).target, name)
             assertEquals(category, target.category, name)
         }
+        // Suggested for the built-in "Inverted Row"; a new one is a machine exercise all the same.
+        assertEquals("MASCHINE", matcher.proposeNewExercise("Smith Inverted Row").category)
         // An equipment line of the source counts like an equipment word in the name.
         val alpha = ExerciseMatcher(catalog, ForeignImportFormat.ALPHA_PROGRESSION_CSV)
         assertEquals("KURZHANTEL", alpha.proposeNewExercise("Nordic Curl", equipment = "Dumbbells").category)
@@ -319,6 +349,7 @@ class ExerciseMatcherTest {
         assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Glute Ham Raise"))
         assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Single Leg Romanian Deadlift"))
         assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Kreuzheben mit gestreckten Beinen"))
+        assertEquals("BEINBIZEPS", ExerciseMatcher.guessMuscleByKeyword("Seated Good Morning"))
         assertEquals("RUECKEN", ExerciseMatcher.guessMuscleByKeyword("Deficit Deadlift"))
         assertEquals("CORE", ExerciseMatcher.guessMuscleByKeyword("Ab-Crunch an der Maschine"))
         assertEquals("RUECKEN", ExerciseMatcher.guessMuscleByKeyword("Jefferson Curl"))

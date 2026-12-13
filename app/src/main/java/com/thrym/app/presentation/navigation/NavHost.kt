@@ -28,8 +28,11 @@ import com.thrym.app.presentation.history.HistoryMode
 import com.thrym.app.presentation.history.WorkoutDetailScreen
 import com.thrym.app.presentation.history.WorkoutHistoryScreen
 import com.thrym.app.presentation.onboarding.OnboardingScreen
+import com.thrym.app.presentation.plans.AddedPlanTemplate
 import com.thrym.app.presentation.plans.MetaPlanEditorScreen
 import com.thrym.app.presentation.plans.PlanEditorScreen
+import com.thrym.app.presentation.plans.PlanTemplateListScreen
+import com.thrym.app.presentation.plans.PlanTemplatePreviewScreen
 import com.thrym.app.presentation.plans.TrainingPlanListScreen
 import com.thrym.app.presentation.progression.ProgressionReviewScreen
 import com.thrym.app.presentation.settings.SettingsScreen
@@ -231,7 +234,11 @@ fun ThrymNavHost(
             )
         }
 
-        composable(Screen.TrainingPlanList.route) {
+        composable(Screen.TrainingPlanList.route) { entry ->
+            // Set by returnToPlans(); read once by the screen and then cleared.
+            val addedTemplate by entry.savedStateHandle
+                .getStateFlow<AddedPlanTemplate?>(ADDED_PLAN_TEMPLATE_KEY, null)
+                .collectAsStateWithLifecycle()
             TrainingPlanListScreen(
                 onCreatePlan = {
                     navController.navigate(Screen.PlanEditorNew.route)
@@ -250,7 +257,34 @@ fun ThrymNavHost(
                 },
                 onOpenProgressionReview = {
                     navController.navigate(Screen.ProgressionReview.createRoute(null))
+                },
+                onOpenTemplates = {
+                    navController.navigate(Screen.PlanTemplateList.route) { launchSingleTop = true }
+                },
+                addedTemplate = addedTemplate,
+                onAddedTemplateShown = { entry.savedStateHandle[ADDED_PLAN_TEMPLATE_KEY] = null }
+            )
+        }
+
+        composable(Screen.PlanTemplateList.route) {
+            PlanTemplateListScreen(
+                onBack = { navController.popBackStack() },
+                onOpenTemplate = { templateId ->
+                    navController.navigate(Screen.PlanTemplatePreview.createRoute(templateId)) {
+                        launchSingleTop = true
+                    }
                 }
+            )
+        }
+
+        composable(
+            route = Screen.PlanTemplatePreview.route,
+            arguments = listOf(navArgument("templateId") { type = NavType.StringType })
+        ) { entry ->
+            PlanTemplatePreviewScreen(
+                templateId = entry.arguments?.getString("templateId").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onAdded = { navController.returnToPlans(AddedPlanTemplate(it)) }
             )
         }
 

@@ -4,11 +4,9 @@ import android.net.Uri
 import com.thrym.app.data.backup.BackupConcurrentModificationException
 import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.BackupSchemaTooNewException
-import com.thrym.app.data.backup.BackupExercise
 import com.thrym.app.data.backup.BackupHashMismatchException
 import com.thrym.app.data.backup.BackupMetaPlanItem
 import com.thrym.app.data.backup.BackupMetaPlanSkip
-import com.thrym.app.data.backup.BackupMetaTrainingPlan
 import com.thrym.app.data.backup.BackupPayloadValidator
 import com.thrym.app.data.backup.BackupPayloadV1
 import com.thrym.app.data.backup.BackupPersonalRecord
@@ -17,7 +15,6 @@ import com.thrym.app.data.backup.BackupProgressionConfig
 import com.thrym.app.data.backup.BackupProgressionSuggestion
 import com.thrym.app.data.backup.BackupProgressionTarget
 import com.thrym.app.data.backup.BackupSnapshot
-import com.thrym.app.data.backup.BackupTrainingPlan
 import com.thrym.app.data.backup.BackupWorkoutSession
 import com.thrym.app.data.backup.BackupWorkoutPlanTarget
 import com.thrym.app.data.backup.BackupWorkoutSet
@@ -434,18 +431,6 @@ class BackupRepositoryImpl(
         )
     }
 
-    private fun ExerciseEntity.toBackup(): BackupExercise = BackupExercise(
-        id = id,
-        name = name,
-        primaryMuscleGroup = primaryMuscleGroup,
-        secondaryMuscleGroups = secondaryMuscleGroups,
-        category = category,
-        isCustom = isCustom,
-        notes = notes,
-        isArchived = isArchived,
-        loadDistribution = loadDistribution
-    )
-
     private fun WorkoutSessionEntity.toBackup(): BackupWorkoutSession = BackupWorkoutSession(
         id = id,
         startTime = startTime,
@@ -456,12 +441,6 @@ class BackupRepositoryImpl(
         planId = planId,
         metaPlanId = metaPlanId,
         isDeload = isDeload
-    )
-
-    private fun TrainingPlanEntity.toBackup(): BackupTrainingPlan = BackupTrainingPlan(
-        id = id,
-        name = name,
-        createdAt = createdAt
     )
 
     private fun PlanExerciseEntity.toBackup(): BackupPlanExercise = BackupPlanExercise(
@@ -550,12 +529,6 @@ class BackupRepositoryImpl(
         achievedAt = achievedAt
     )
 
-    private fun MetaTrainingPlanEntity.toBackup(): BackupMetaTrainingPlan = BackupMetaTrainingPlan(
-        id = id,
-        name = name,
-        createdAt = createdAt
-    )
-
     private fun MetaPlanItemEntity.toBackup(): BackupMetaPlanItem = BackupMetaPlanItem(
         id = id,
         metaPlanId = metaPlanId,
@@ -570,18 +543,6 @@ class BackupRepositoryImpl(
         skippedAt = skippedAt
     )
 
-    private fun BackupExercise.toEntity(): ExerciseEntity = ExerciseEntity(
-        id = id,
-        name = name,
-        primaryMuscleGroup = primaryMuscleGroup,
-        secondaryMuscleGroups = secondaryMuscleGroups,
-        category = category,
-        isCustom = isCustom,
-        notes = notes,
-        isArchived = isArchived,
-        loadDistribution = loadDistribution
-    )
-
     private fun BackupWorkoutSession.toEntity(): WorkoutSessionEntity = WorkoutSessionEntity(
         id = id,
         startTime = startTime,
@@ -593,43 +554,6 @@ class BackupRepositoryImpl(
         metaPlanId = metaPlanId,
         isDeload = isDeload
     )
-
-    private fun BackupTrainingPlan.toEntity(): TrainingPlanEntity = TrainingPlanEntity(
-        id = id,
-        name = name,
-        createdAt = createdAt
-    )
-
-    private fun BackupPlanExercise.toEntity(): PlanExerciseEntity = PlanExerciseEntity(
-        id = id,
-        planId = planId,
-        exerciseId = exerciseId,
-        orderIndex = orderIndex,
-        supersetGroupId = supersetGroupId,
-        targetSets = targetSets,
-        targetReps = targetReps,
-        targetWeightKg = targetWeightKg,
-        progression = progression.toEntity(),
-        setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(setTargets),
-        restSeconds = restSeconds
-    )
-
-    private fun BackupProgressionConfig.toEntity(): ProgressionConfigColumns =
-        ProgressionConfigColumns(
-            scheme = scheme,
-            incrementValue = incrementValue,
-            incrementUnit = incrementUnit,
-            incrementKg = incrementKg,
-            minReps = minReps,
-            maxReps = maxReps,
-            targetTotalReps = targetTotalReps,
-            targetRpe = targetRpe,
-            rpeTolerance = rpeTolerance,
-            stallThreshold = stallThreshold,
-            backoffPercent = backoffPercent,
-            ruleRevision = ruleRevision,
-            successThreshold = successThreshold
-        )
 
     private fun BackupProgressionTarget.toEntity(): ProgressionTargetColumns =
         ProgressionTargetColumns(sets = sets, reps = reps, weightKg = weightKg)
@@ -684,19 +608,6 @@ class BackupRepositoryImpl(
         type = type,
         value = value,
         achievedAt = achievedAt
-    )
-
-    private fun BackupMetaTrainingPlan.toEntity(): MetaTrainingPlanEntity = MetaTrainingPlanEntity(
-        id = id,
-        name = name,
-        createdAt = createdAt
-    )
-
-    private fun BackupMetaPlanItem.toEntity(): MetaPlanItemEntity = MetaPlanItemEntity(
-        id = id,
-        metaPlanId = metaPlanId,
-        trainingPlanId = trainingPlanId,
-        orderIndex = orderIndex
     )
 
     private fun BackupMetaPlanSkip.toEntity(): MetaPlanSkipEntity = MetaPlanSkipEntity(

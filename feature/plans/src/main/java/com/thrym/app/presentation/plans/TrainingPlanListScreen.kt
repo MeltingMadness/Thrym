@@ -8,6 +8,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,14 +25,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +49,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,11 +70,17 @@ import com.thrym.app.presentation.common.rememberMetaPlanExpansion
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
+import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.thrymDimens
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 /** Height of the floating button with its margin, minus the list's own padding and gap. */
 private val FAB_CLEARANCE = 56.dp
+
+/** The switch and the way to the templates, above the plans or meta plans. */
+private const val LIST_HEADER_ITEMS = 2
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -81,6 +91,9 @@ fun TrainingPlanListScreen(
     onCreateMetaPlan: () -> Unit,
     onEditMetaPlan: (Long) -> Unit,
     onOpenProgressionReview: () -> Unit,
+    onOpenTemplates: () -> Unit,
+    addedTemplate: AddedPlanTemplate? = null,
+    onAddedTemplateShown: () -> Unit = {},
     viewModel: TrainingPlanListViewModel = koinViewModel(),
     metaPlanViewModel: MetaPlanListViewModel = koinViewModel()
 ) {
@@ -92,7 +105,27 @@ fun TrainingPlanListScreen(
     var deleteMetaPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val addedMessage = addedTemplate?.let { stringResource(PlansR.string.plan_template_added, it.title) }
     val dims = thrymDimens
+
+    // Coming back from a template: the new entry is in view, a meta plan with its workouts.
+    LaunchedEffect(addedTemplate) {
+        if (addedTemplate == null || addedMessage == null) return@LaunchedEffect
+        val metaPlanId = addedTemplate.metaPlanId
+        mode = if (metaPlanId == null) PlansMode.PLANS else PlansMode.META_PLANS
+        metaPlanId?.let(metaPlanExpansion::expand)
+        val position = snapshotFlow {
+            if (metaPlanId == null) {
+                state.plans.indexOfFirst { it.plan.id == addedTemplate.planId }
+            } else {
+                metaState.items.indexOfFirst { it.metaPlan.id == metaPlanId }
+            }
+        }.first { it >= 0 }
+        listState.requestScrollToItem(LIST_HEADER_ITEMS + position)
+        scope.launch { snackbarHostState.showSnackbar(addedMessage) }
+        onAddedTemplateShown()
+    }
 
     LaunchedEffect(state.error) {
         state.error?.let { message ->
@@ -124,18 +157,11 @@ fun TrainingPlanListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = if (mode == PlansMode.PLANS) onCreatePlan else onCreateMetaPlan,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(
-                        id = if (mode == PlansMode.PLANS) R.string.plans_add_cd else R.string.meta_plans_add_cd
-                    )
-                )
-            }
+            AddPlanButton(
+                mode = mode,
+                onFromTemplate = onOpenTemplates,
+                onFromScratch = if (mode == PlansMode.PLANS) onCreatePlan else onCreateMetaPlan
+            )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
@@ -166,6 +192,7 @@ fun TrainingPlanListScreen(
                         modifier = Modifier.padding(bottom = dims.spacingXs)
                     )
                 }
+                item(key = "discover_templates") { DiscoverTemplatesRow(onClick = onOpenTemplates) }
                 when (mode) {
                     PlansMode.PLANS -> {
                         if (state.plans.isEmpty() && state.plansInMetaPlansCount == 0) {
@@ -207,7 +234,9 @@ fun TrainingPlanListScreen(
                             PlansEmptyCard(
                                 title = stringResource(id = R.string.meta_plans_empty_title),
                                 subtitle = stringResource(id = R.string.meta_plans_empty_subtitle)
-                            )
+                            ) {
+                                MetaPlansEmptyActions(onOpenTemplates = onOpenTemplates, onCreateMetaPlan = onCreateMetaPlan)
+                            }
                         }
                     } else {
                         items(metaState.items, key = { "meta_${it.metaPlan.id}" }) { item ->
@@ -295,7 +324,7 @@ private fun PlansInMetaPlansRow(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlansEmptyCard(title: String, subtitle: String) {
+private fun PlansEmptyCard(title: String, subtitle: String, actions: (@Composable () -> Unit)? = null) {
     val dims = thrymDimens
     ThrymSurfaceCard(
         modifier = Modifier
@@ -322,6 +351,24 @@ private fun PlansEmptyCard(title: String, subtitle: String) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+            if (actions != null) {
+                Spacer(modifier = Modifier.height(dims.spacingMd))
+                actions()
+            }
+        }
+    }
+}
+
+/** Next to each other where the labels fit, otherwise below each other. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MetaPlansEmptyActions(onOpenTemplates: () -> Unit, onCreateMetaPlan: () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(thrymDimens.spacingSm, Alignment.CenterHorizontally)) {
+        Button(onClick = onOpenTemplates) {
+            Text(stringResource(PlansR.string.plan_template_discover_title), textAlign = TextAlign.Center)
+        }
+        OutlinedButton(onClick = onCreateMetaPlan, colors = ThrymInteractiveColors.outlinedButton()) {
+            Text(stringResource(PlansR.string.plan_template_menu_build_yourself), textAlign = TextAlign.Center)
         }
     }
 }

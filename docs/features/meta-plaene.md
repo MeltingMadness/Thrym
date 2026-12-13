@@ -6,7 +6,7 @@ Ob ein Plan zu einem Meta-Plan gehört, wird aus dessen Einträgen abgeleitet un
 
 ## Pläne-Tab
 
-Ein breiter Umschalter unter dem Titel wechselt zwischen „Pläne“ und „Meta-Pläne“, je mit Anzahl. „+“ legt je nach Auswahl einen Trainingsplan oder einen Meta-Plan an. Der Umschalter bleibt auch sichtbar, wenn eine Art noch leer ist; dann zeigt die Liste einen Hinweis.
+Ein breiter Umschalter unter dem Titel wechselt zwischen „Pläne“ und „Meta-Pläne“, je mit Anzahl. „+“ bietet je nach Auswahl „Aus Vorlage“ und „Leerer Plan“ oder „Aus Vorlage“ und „Selbst zusammenstellen“ an. Über der Liste führt die Zeile „Vorlagen entdecken“ zu den fertigen Programmen, siehe [Programmvorlagen](programmvorlagen.md). Der Umschalter bleibt auch sichtbar, wenn eine Art noch leer ist; dann zeigt die Liste einen Hinweis, bei den Meta-Plänen mit den Knöpfen „Vorlagen entdecken“ und „Selbst zusammenstellen“.
 
 **„Pläne“** zeigt nur Pläne, die in keinem Meta-Plan stecken; die Anzahl am Umschalter zählt dieselben. Stecken Pläne in Meta-Plänen, steht am Ende eine Zeile wie „3 Pläne in Meta-Plänen“, die zu „Meta-Pläne“ wechselt. Sind alle Pläne in Meta-Plänen, steht dort nur diese Zeile. Der Meta-Plan-Editor bietet weiterhin alle Pläne an.
 
@@ -15,7 +15,7 @@ Ein breiter Umschalter unter dem Titel wechselt zwischen „Pläne“ und „Met
 - Der Kopf nennt den Namen, die Anzahl der Workouts und das nächste. Ein Tipp klappt die Karte auf oder zu, TalkBack und VoiceOver sagen den Zustand an. Im Menü „…“ liegen „Bearbeiten“ und „Löschen“.
 - Aufgeklappt steht je Workout eine Zeile in der Reihenfolge des Meta-Plans, das nächste trägt die Marke „Als Nächstes“. Auf Android nennt die Zeile auch das letzte Training des Plans, egal ob es im Meta-Plan oder außerhalb lief; der Startdialog und die Startseite zeigen denselben Wert. Ein Tipp öffnet den Plan-Editor, im Menü liegen „Training starten“, „Bearbeiten“ und „Löschen“.
 - Darunter startet ein Knopf („Pull starten“) das nächste Workout. Ein Meta-Plan ohne Workouts zeigt stattdessen einen Hinweis und „Bearbeiten“.
-- Anfangs sind alle Karten zugeklappt; ein einzelner Meta-Plan ist offen, bis man ihn zuklappt. Der Zustand übersteht Tabwechsel und Drehen.
+- Anfangs sind alle Karten zugeklappt; ein einzelner Meta-Plan ist offen, bis man ihn zuklappt. Ein aus einer Vorlage angelegter Meta-Plan ist gleich offen. Der Zustand übersteht Tabwechsel und Drehen.
 
 Auf iOS lässt sich zusätzlich wischen: am Kopf für den ganzen Meta-Plan, an einer Zeile nur für dieses Workout, jeweils mit Rückfrage.
 

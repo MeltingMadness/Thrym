@@ -1,12 +1,12 @@
 package com.thrym.shared.importing
 
-import com.thrym.shared.backup.BackupMetaPlanItem
-import com.thrym.shared.backup.BackupMetaTrainingPlan
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPlanExercise
-import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
 import com.thrym.shared.importing.ImportExerciseCatalog.Companion.toBackupExercise
+import com.thrym.shared.plans.MetaPlanNames
+import com.thrym.shared.plans.NewTrainingPlan
+import com.thrym.shared.plans.PlanGraphBuilder
 import kotlinx.datetime.LocalDate
 
 /**
@@ -339,89 +339,49 @@ class ForeignPlanImportSession(
             }
         }
 
-        val usedNames = (current.trainingPlans.map { it.name } + current.metaTrainingPlans.map { it.name })
-            .map(::nameKey)
-            .toMutableSet()
-        fun uniqueName(base: String): String {
-            val name = generateSequence(1) { it + 1 }
-                .map { number -> if (number == 1) base else "$base ($number)" }
-                .first { nameKey(it) !in usedNames }
-            usedNames += nameKey(name)
-            return name
-        }
-
-        val trainingPlans = current.trainingPlans.toMutableList()
-        val planExercises = current.planExercises.toMutableList()
-        val metaPlans = current.metaTrainingPlans.toMutableList()
-        val metaItems = current.metaPlanItems.toMutableList()
-        var nextPlanId = (trainingPlans.maxOfOrNull { it.id } ?: 0L) + 1L
-        var nextPlanExerciseId = (planExercises.maxOfOrNull { it.id } ?: 0L) + 1L
-        var nextMetaPlanId = (metaPlans.maxOfOrNull { it.id } ?: 0L) + 1L
-        var nextMetaItemId = (metaItems.maxOfOrNull { it.id } ?: 0L) + 1L
-        var createdAt = nowMillis
-        val planNames = mutableListOf<String>()
-        val metaNames = mutableListOf<String>()
-        var exerciseCount = 0
-
-        fun createPlan(name: String, day: PreparedDay, planCreatedAt: Long): Long {
-            val planId = nextPlanId++
-            trainingPlans += BackupTrainingPlan(planId, name, planCreatedAt)
-            planNames += name
+        val builder = PlanGraphBuilder(current, nowMillis)
+        fun newPlan(name: String, day: PreparedDay): NewTrainingPlan {
             val groups = supersetGroups(day.exercises)
-            day.exercises.forEachIndexed { index, exercise ->
-                planExercises += BackupPlanExercise(
-                    id = nextPlanExerciseId++,
-                    planId = planId,
-                    exerciseId = exerciseIdByKey.getValue(exercise.key),
-                    orderIndex = index,
-                    supersetGroupId = groups[index],
-                    targetSets = exercise.sets,
-                    targetReps = exercise.reps,
-                    targetWeightKg = 0.0,
-                )
-                exerciseCount++
-            }
-            return planId
+            return NewTrainingPlan(
+                name,
+                day.exercises.mapIndexed { index, exercise ->
+                    BackupPlanExercise(
+                        id = 0L,
+                        planId = 0L,
+                        exerciseId = exerciseIdByKey.getValue(exercise.key),
+                        orderIndex = index,
+                        supersetGroupId = groups[index],
+                        targetSets = exercise.sets,
+                        targetReps = exercise.reps,
+                        targetWeightKg = 0.0,
+                    )
+                },
+            )
         }
 
         for (plan in plans) {
             val planName = plan.name.ifEmpty { format.appName }
+            val name = builder.names.uniqueName(planName)
             if (plan.days.size == 1) {
-                createPlan(uniqueName(planName), plan.days.single(), createdAt++)
-                continue
-            }
-            val metaName = uniqueName(planName)
-            val firstCreatedAt = createdAt
-            createdAt += plan.days.size
-            val dayPlanIds = plan.days.mapIndexed { index, day ->
-                createPlan(
-                    uniqueName("$planName · ${dayName(day, texts)}"),
-                    day,
-                    firstCreatedAt + (plan.days.size - 1 - index),
+                builder.addPlan(newPlan(name, plan.days.single()))
+            } else {
+                builder.addMetaPlan(
+                    name,
+                    plan.days.map { day ->
+                        newPlan(builder.names.uniqueName(MetaPlanNames.subPlanName(planName, dayName(day, texts))), day)
+                    },
                 )
-            }
-            val metaPlanId = nextMetaPlanId++
-            metaPlans += BackupMetaTrainingPlan(metaPlanId, metaName, createdAt++)
-            metaNames += metaName
-            dayPlanIds.forEachIndexed { index, planId ->
-                metaItems += BackupMetaPlanItem(nextMetaItemId++, metaPlanId, planId, index)
             }
         }
 
         return ForeignPlanImportMergeResult(
-            payload = current.copy(
-                exercises = exercises,
-                trainingPlans = trainingPlans,
-                planExercises = planExercises,
-                metaTrainingPlans = metaPlans,
-                metaPlanItems = metaItems,
-            ),
-            trainingPlanCount = planNames.size,
-            metaPlanCount = metaNames.size,
-            planExerciseCount = exerciseCount,
+            payload = builder.build().copy(exercises = exercises),
+            trainingPlanCount = builder.trainingPlans.size,
+            metaPlanCount = builder.metaTrainingPlans.size,
+            planExerciseCount = builder.planExercises.size,
             createdExerciseCount = exercises.size - current.exercises.size,
-            trainingPlanNames = planNames,
-            metaPlanNames = metaNames,
+            trainingPlanNames = builder.trainingPlans.map { it.name },
+            metaPlanNames = builder.metaTrainingPlans.map { it.name },
         )
     }
 
@@ -473,8 +433,6 @@ class ForeignPlanImportSession(
         /** Latest start date first; without a date last; ties keep the file order. */
         private val newestFirst: Comparator<PreparedPlan> =
             compareByDescending<PreparedPlan, LocalDate?>(nullsFirst()) { it.source.startDate }.thenBy { it.index }
-
-        private fun nameKey(name: String): String = name.trim().lowercase()
 
         /**
          * The day part of a plan name: the source's day name, with "Tag n: " in front unless it

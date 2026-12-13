@@ -73,6 +73,7 @@ struct IOSMetaPlanCard: View {
             }
         }
         .listRowInsets(EdgeInsets())
+        .id(IOSPlansRowID.metaPlan(entry.id))
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             ThrymSwipeDeleteButton(action: onDelete)
         }

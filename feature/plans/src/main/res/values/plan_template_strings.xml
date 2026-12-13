@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_template_discover_title">Discover templates</string>
+    <string name="plan_template_discover_subtitle">Browse ready-made programs and add them</string>
+    <string name="plan_template_menu_from_template">From template</string>
+    <string name="plan_template_menu_build_yourself">Build your own</string>
+    <string name="plan_template_menu_empty_plan">Empty plan</string>
+    <string name="plan_template_list_title">Templates</string>
+    <string name="plan_template_filter_group_cd">Filter by days per week</string>
+    <plurals name="plan_template_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="plan_template_days_range">
+        <item quantity="one">%1$d–%2$d day</item>
+        <item quantity="other">%1$d–%2$d days</item>
+    </plurals>
+    <plurals name="plan_template_days_per_week">
+        <item quantity="one">%1$d day a week</item>
+        <item quantity="other">%1$d days a week</item>
+    </plurals>
+    <string name="plan_template_days_per_week_range">%1$d to %2$d days a week</string>
+    <string name="plan_template_level_beginner">Beginner</string>
+    <string name="plan_template_level_intermediate">Intermediate</string>
+    <string name="plan_template_level_advanced">Advanced</string>
+    <string name="plan_template_level_beginner_intermediate">Beginner to intermediate</string>
+    <string name="plan_template_goal_strength">Strength</string>
+    <string name="plan_template_goal_hypertrophy">Muscle</string>
+    <string name="plan_template_goal_strength_hypertrophy">Strength and muscle</string>
+    <string name="plan_template_equipment_gym">Gym</string>
+    <string name="plan_template_equipment_home">At home</string>
+    <string name="plan_template_card_open_action">Open preview</string>
+    <string name="plan_template_list_footer">Program names and trademarks belong to their respective owners and are used only to identify the training method. Thrym is independent and not affiliated with or endorsed by them.</string>
+    <string name="plan_template_preview_title">Preview</string>
+    <string name="plan_template_preview_progress_title">How you progress</string>
+    <plurals name="plan_template_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+    <string name="plan_template_reps_range_cd">%1$d to %2$d reps</string>
+    <plurals name="plan_template_total_reps_target">
+        <item quantity="one">Target: %1$d rep in total</item>
+        <item quantity="other">Target: %1$d reps in total</item>
+    </plurals>
+    <plurals name="plan_template_rest_minutes_cd">
+        <item quantity="one">%1$d minute rest</item>
+        <item quantity="other">%1$d minutes rest</item>
+    </plurals>
+    <plurals name="plan_template_rest_seconds_cd">
+        <item quantity="one">%1$d second rest</item>
+        <item quantity="other">%1$d seconds rest</item>
+    </plurals>
+    <string name="plan_template_copy_note">Added as your own copy. You can change everything. Enter your weights in the first workout.</string>
+    <string name="plan_template_add_button">Add</string>
+    <string name="plan_template_adding">Adding…</string>
+    <string name="plan_template_duplicate_title">Already there</string>
+    <string name="plan_template_duplicate_text">“%1$s” is already in your plans. Add it again? The new copy gets a number in its name.</string>
+    <string name="plan_template_duplicate_confirm">Add again</string>
+    <string name="plan_template_added">“%1$s” added</string>
+    <string name="plan_template_add_failed">The template could not be added.</string>
+    <string name="plan_template_sets_reps" translatable="false">%1$d × %2$s</string>
+    <string name="plan_template_reps_range" translatable="false">%1$d–%2$d</string>
+</resources>

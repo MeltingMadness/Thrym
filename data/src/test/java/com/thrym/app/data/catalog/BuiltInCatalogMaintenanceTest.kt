@@ -23,7 +23,7 @@ class BuiltInCatalogMaintenanceTest {
             DefaultExerciseCatalog.exercises().map { listOf(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups, it.category) },
             ExerciseSeedData.getAll().map { listOf(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups, it.category) }
         )
-        assertEquals((1L..90L).toList(), DefaultExerciseCatalog.exercises().map { it.id })
+        assertEquals((1L..114L).toList(), DefaultExerciseCatalog.exercises().map { it.id })
     }
 
     @Test
@@ -49,10 +49,10 @@ class BuiltInCatalogMaintenanceTest {
         // Existing rows keep their ids; the leg exercises get the split groups (version 3).
         assertEquals(seeded().take(79) + landmine, db.rows.take(80))
         // Room assigns the ids of new rows.
-        assertEquals((81L..91L).toList(), db.rows.drop(80).map { it.id })
+        assertEquals((81L..115L).toList(), db.rows.drop(80).map { it.id })
         assertEquals(seeded().drop(79).map { it.copy(id = 0L) }, db.rows.drop(80).map { it.copy(id = 0L) })
         assertEquals(1, db.transactions)
-        assertEquals(4, versions.version)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, versions.version)
     }
 
     @Test
@@ -74,7 +74,7 @@ class BuiltInCatalogMaintenanceTest {
         assertEquals(seeded().take(81) + ownLegPress, db.rows.take(82))
         assertEquals(LEGS_BEFORE_SPLIT.keys, result?.updated?.map { it.name }?.toSet())
         assertEquals(1, db.transactions)
-        assertEquals(4, versions.version)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, versions.version)
         assertEquals("QUADRIZEPS", db.rows.single { it.name == "Kniebeuge (Langhantel)" }.primaryMuscleGroup)
         assertEquals("BEINBIZEPS", db.rows.single { it.name == "Beinbeuger sitzend" }.primaryMuscleGroup)
     }
@@ -193,7 +193,19 @@ class BuiltInCatalogMaintenanceTest {
         runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
 
         assertEquals(seeded(), db.rows)
-        assertEquals(List(4) { "ASSISTIERT" } + List(5) { "EIGENGEWICHT" }, db.rows.drop(81).map { it.category })
-        assertEquals(4, versions.version)
+        assertEquals(List(4) { "ASSISTIERT" } + List(5) { "EIGENGEWICHT" }, db.rows.subList(81, 90).map { it.category })
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, versions.version)
+    }
+
+    @Test
+    fun `installation at catalog version 4 gets the exercises from common programs`() {
+        val db = FakeExerciseTable(seeded().take(90))
+        val versions = MemoryVersionStore(version = 4)
+
+        val result = runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
+
+        assertEquals(seeded(), db.rows)
+        assertEquals(24, result?.added?.size)
+        assertEquals(5, versions.version)
     }
 }
