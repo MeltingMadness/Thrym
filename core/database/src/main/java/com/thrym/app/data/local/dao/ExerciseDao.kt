@@ -67,6 +67,20 @@ interface ExerciseDao {
     )
     suspend fun isExerciseReferenced(exerciseId: Long): Boolean
 
+    /**
+     * The set targets of plans and started workouts that take their weight from the training max
+     * of another exercise. [isExerciseReferenced] does not see these references, because the
+     * exercise id is inside the JSON.
+     */
+    @Query(
+        """
+        SELECT setTargetsJson FROM plan_exercises WHERE setTargetsJson LIKE '%percentOfExerciseId%'
+        UNION ALL
+        SELECT setTargetsJson FROM workout_plan_targets WHERE setTargetsJson LIKE '%percentOfExerciseId%'
+        """
+    )
+    suspend fun getSetTargetsWithExerciseReference(): List<String>
+
     @Query(
         """
         SELECT name FROM exercises

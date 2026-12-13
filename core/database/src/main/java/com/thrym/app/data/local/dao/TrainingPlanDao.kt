@@ -40,7 +40,11 @@ interface TrainingPlanDao {
         }
         val updates = targets.mapNotNull { target ->
             val recorded = sets.filter { it.planTargetSnapshotId == target.id }
-            if (recorded.isEmpty()) return@mapNotNull null
+            val targetSets = com.thrym.shared.plans.PlannedSets.decode(target.setTargetsJson)
+            // Before the comparison: the week and the weights of the workout always differ from the plan.
+            if (recorded.isEmpty() || !com.thrym.shared.plans.PlannedSets.takesPerformedValues(targetSets)) {
+                return@mapNotNull null
+            }
             val plan = getPlanExerciseAt(target.planId, target.exerciseId, target.orderIndex)
                 ?: throw PlanApplyException(
                     PlanApplyException.Reason.PLAN_EXERCISE_MISSING,
@@ -54,7 +58,7 @@ interface TrainingPlanDao {
                     "Plan exercise for target ${target.id} changed since the workout"
                 )
             }
-            val original = com.thrym.shared.plans.PlannedSets.decode(target.setTargetsJson).ifEmpty {
+            val original = targetSets.ifEmpty {
                 List(target.target.sets) { com.thrym.shared.plans.PlannedSet(reps = target.target.reps, weightKg = target.target.weightKg) }
             }
             val merged = com.thrym.shared.plans.PlannedSets.mergePerformed(original, recorded.map {

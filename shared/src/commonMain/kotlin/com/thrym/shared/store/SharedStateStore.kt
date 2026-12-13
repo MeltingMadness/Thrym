@@ -16,19 +16,24 @@ import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
+import com.thrym.shared.backup.PlanCategory
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
+import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.plans.MetaPlanMember
 import com.thrym.shared.plans.MetaPlanMembership
+import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataValidator
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.readinessdata.SetIntentionRecord
+import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SessionRecords
+import com.thrym.shared.workout.SetContent
 import com.thrym.shared.workout.SetLoad
 import com.thrym.shared.workout.withConsistentLoadDistributions
 import kotlinx.datetime.LocalDate
@@ -37,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
@@ -123,6 +129,18 @@ private fun BackupPayloadV1.withoutTrainingPlans(planIds: Set<Long>): BackupPayl
     )
 }
 
+/** Plans, workouts and percentages of other exercises keep an exercise in use; training maxes alone do not. */
+private fun BackupPayloadV1.usesExercise(exerciseId: Long): Boolean =
+    planExercises.any { it.exerciseId == exerciseId || exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) } ||
+        workoutSets.any { it.exerciseId == exerciseId } ||
+        workoutPlanTargets.any { it.exerciseId == exerciseId || exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) }
+
+/** Shown to the user; iOS looks the translation up by this text (`ilSharedMessage`). */
+internal const val NEWER_SCHEMA_MESSAGE =
+    "Diese Daten stammen aus einer neueren App-Version. Aktualisiere die App, um sie zu verwenden."
+internal const val CARDIO_CATEGORY_LOCKED_MESSAGE =
+    "Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt."
+
 private fun Long.incrementIfSafe(): Long =
     if (this == Long.MAX_VALUE) Long.MAX_VALUE else this + 1L
 
@@ -139,8 +157,22 @@ private object SharedBackupPayloadCodec {
         ignoreUnknownKeys = false
         explicitNulls = true
     }
+    private val probeJson = Json { ignoreUnknownKeys = true }
+
+    @Serializable
+    private data class SchemaProbe(val schemaVersion: Int)
+
+    /**
+     * A payload of a newer app usually fails on the first unknown field, which tells the user
+     * nothing. So its version is read first. The message is fixed: iOS translates it by its text.
+     */
+    private fun rejectNewerSchema(serialized: String) {
+        val probe = runCatching { probeJson.decodeFromString<SchemaProbe>(serialized) }.getOrNull() ?: return
+        require(probe.schemaVersion <= CURRENT_BACKUP_SCHEMA_VERSION) { NEWER_SCHEMA_MESSAGE }
+    }
 
     fun decodeAndUpgrade(serialized: String): BackupPayloadV1 {
+        rejectNewerSchema(serialized)
         val decoded = runCatching {
             json.decodeFromString<BackupPayloadV1>(serialized)
         }.getOrElse { error ->
@@ -185,6 +217,7 @@ private object SharedBackupPayloadCodec {
         workoutPlanTargets = payload.workoutPlanTargets.toList(),
         progressionSuggestions = payload.progressionSuggestions.toList(),
         readinessData = canonicalReadiness(payload.readinessData),
+        trainingMaxes = payload.trainingMaxes.sortedWith(compareBy({ it.recordedAt }, { it.id })),
     )
 
     /**
@@ -434,6 +467,11 @@ class SharedStateStore(
             throw IllegalArgumentException("Exercise ${exercise.id} does not exist")
         }
         val saved = copyExercise(exercise).copy(id = id)
+        current.exercises.firstOrNull { it.id == id }?.let { stored ->
+            require(SetLoad.isCardio(stored.category) == SetLoad.isCardio(saved.category) || !current.usesExercise(id)) {
+                CARDIO_CATEGORY_LOCKED_MESSAGE
+            }
+        }
         val exercises = current.exercises
             .filterNot { it.id == id }
             .plus(saved)
@@ -465,13 +503,16 @@ class SharedStateStore(
             "Exercise $exerciseId does not exist"
         }
         require(
-            current.planExercises.none { it.exerciseId == exerciseId } &&
-                current.workoutSets.none { it.exerciseId == exerciseId } &&
-                current.workoutPlanTargets.none { it.exerciseId == exerciseId } &&
+            !current.usesExercise(exerciseId) &&
                 current.personalRecords.none { it.exerciseId == exerciseId } &&
                 current.progressionSuggestions.none { it.exerciseId == exerciseId },
         ) { "Exercise $exerciseId is still referenced" }
-        persistAndPublish(current.copy(exercises = current.exercises.filterNot { it.id == exerciseId }))
+        persistAndPublish(
+            current.copy(
+                exercises = current.exercises.filterNot { it.id == exerciseId },
+                trainingMaxes = current.trainingMaxes.filterNot { it.exerciseId == exerciseId },
+            ),
+        )
     }
 
     /** Saves a plan and replaces its ordered exercise rows in one transaction. */
@@ -513,18 +554,19 @@ class SharedStateStore(
                 id = exerciseId,
                 planId = planId,
                 orderIndex = index,
+                setTargets = PlannedSets.withoutOwnReference(exercise.setTargets, exercise.exerciseId),
             )
         }
         val updated = current.copy(
             trainingPlans = current.trainingPlans
                 .filterNot { it.id == planId }
-                .plus(BackupTrainingPlan(planId, plan.name, createdAt))
+                .plus(plan.copy(id = planId, createdAt = createdAt, category = PlanCategory.normalized(plan.category)))
                 .sortedBy { it.id },
             planExercises = current.planExercises
                 .filterNot { it.planId == planId }
                 .plus(normalizedExercises),
         )
-        persistAndPublish(updated)
+        persistAndPublish(updated.withAdvancedWeeks())
         planId
     }
 
@@ -534,7 +576,7 @@ class SharedStateStore(
         check(session.endTime != null) { "Bitte Training zuerst beenden" }
         val targets = current.workoutPlanTargets.filter { it.sessionId == sessionId }
         check(targets.isNotEmpty()) { "Kein Plan für dieses Training vorhanden" }
-        val updates = targets.mapNotNull { target ->
+        val updates = targets.filter { PlannedSets.takesPerformedValues(it.setTargets) }.mapNotNull { target ->
             val recorded = current.workoutSets.filter { it.planTargetSnapshotId == target.id && it.reps > 0 }.sortedWith(compareBy({ it.setNumber }, { it.id }))
             if (recorded.isEmpty()) return@mapNotNull null
             val plan = current.planExercises.firstOrNull { it.planId == target.planId && it.exerciseId == target.exerciseId && it.orderIndex == target.orderIndex }
@@ -560,7 +602,7 @@ class SharedStateStore(
         require(current.trainingPlans.any { it.id == planId }) {
             "Training plan $planId does not exist"
         }
-        persistAndPublish(current.withoutTrainingPlans(setOf(planId)))
+        persistAndPublish(current.withoutTrainingPlans(setOf(planId)).withAdvancedWeeks())
     }
 
     /** Saves a meta-plan and replaces its ordered sub-plan rows in one transaction. */
@@ -575,11 +617,14 @@ class SharedStateStore(
             else -> throw IllegalArgumentException("Meta-training plan ${plan.id} does not exist")
         }
         require(plan.name.isNotBlank()) { "Meta-training plan name must not be blank" }
-        val createdAt = if (plan.id == 0L) {
-            plan.createdAt.takeIf { it > 0L } ?: nowEpochMillis()
-        } else {
-            current.metaTrainingPlans.first { it.id == plan.id }.createdAt
-        }
+        // Week and cycle of a program come from the store, never from the caller: an editor that was
+        // opened before the last workout must not turn the week back.
+        val stored = current.metaTrainingPlans.firstOrNull { it.id == plan.id }
+        val base = stored ?: BackupMetaTrainingPlan(
+            id = metaPlanId,
+            name = plan.name,
+            createdAt = plan.createdAt.takeIf { it > 0L } ?: nowEpochMillis(),
+        )
         val usedIds = current.metaPlanItems.map { it.id }.toMutableSet()
         val normalizedItems = items.mapIndexed { index, item ->
             require(item.trainingPlanId in current.trainingPlans.map { it.id }) {
@@ -594,13 +639,13 @@ class SharedStateStore(
         val updated = current.copy(
             metaTrainingPlans = current.metaTrainingPlans
                 .filterNot { it.id == metaPlanId }
-                .plus(BackupMetaTrainingPlan(metaPlanId, plan.name, createdAt))
+                .plus(base.copy(name = plan.name, category = PlanCategory.normalized(plan.category)))
                 .sortedBy { it.id },
             metaPlanItems = current.metaPlanItems
                 .filterNot { it.metaPlanId == metaPlanId }
                 .plus(normalizedItems),
         )
-        persistAndPublish(updated)
+        persistAndPublish(updated.withAdvancedWeeks())
         metaPlanId
     }
 
@@ -636,7 +681,7 @@ class SharedStateStore(
                 workoutSessions = remaining.workoutSessions.map { session ->
                     if (session.metaPlanId == metaPlanId) session.copy(metaPlanId = null) else session
                 },
-            ),
+            ).withAdvancedWeeks(),
         )
     }
 
@@ -674,7 +719,7 @@ class SharedStateStore(
             trainingPlanId = expectedTrainingPlanId,
             skippedAt = effectiveSkippedAt,
         )
-        persistAndPublish(current.copy(metaPlanSkips = current.metaPlanSkips + skip))
+        persistAndPublish(current.copy(metaPlanSkips = current.metaPlanSkips + skip).withAdvancedWeeks())
         true
     }
 
@@ -691,12 +736,27 @@ class SharedStateStore(
      * the one [skipMetaPlan] would skip. Without its plan the session would have no targets and
      * the rotation would not advance. It is named after that workout if [name] is blank or only
      * repeats the meta-plan. A meta-plan without workouts still starts an empty session.
+     *
+     * The targets are frozen with the weights of this moment: percentages in [unit], of a program
+     * only the current week ([TrainingPrograms.resolveStart]). A plan that belongs to exactly one
+     * program starts in it, also without [metaPlanId]. [week] is the choice for a plan with weeks
+     * outside of a program. [TrainingPrograms.prepareStart] tells beforehand what is missing.
+     *
+     * With [autoApplyTrainingMaxes] the workout already uses the increases nobody has to be asked
+     * for. [applyAutomaticTrainingMaxIncreases] after the last workout misses those of a cycle that
+     * ended without one: by a skip, or because a plan was deleted or taken out.
+     *
+     * @throws com.thrym.shared.trainingmax.ProgramException if a training max or a choice is missing;
+     * nothing is written then
      */
     suspend fun startWorkout(
         name: String = "",
         planId: Long? = null,
         metaPlanId: Long? = null,
         isDeload: Boolean? = null,
+        unit: UnitSystem = UnitSystem.METRIC,
+        week: Int? = null,
+        autoApplyTrainingMaxes: Boolean = false,
     ): Long = mutex.withLock {
         val current = snapshot()
         if (planId != null) {
@@ -730,7 +790,7 @@ class SharedStateStore(
             return@withLock active.id
         }
         val sessionId = nextId(current.workoutSessions.map { it.id })
-        val start = nowEpochMillis().coerceAtLeast(0L)
+        val start = currentTime()
         val rotationPlanId = metaPlanId
             ?.takeIf { planId == null }
             ?.let { current.metaRotation(it, start).nextPlanId }
@@ -741,6 +801,16 @@ class SharedStateStore(
         } else {
             name
         }
+        val advanced = TrainingPrograms.withAdvancedWeeks(current, start).let {
+            if (autoApplyTrainingMaxes && startedPlanId != null) {
+                it.withTrainingMaxes(TrainingPrograms.automaticIncreases(it, unit), start)
+            } else {
+                it
+            }
+        }
+        val resolved = startedPlanId?.let {
+            TrainingPrograms.resolveStart(advanced, it, metaPlanId, week, unit, start)
+        }
         val session = com.thrym.shared.backup.BackupWorkoutSession(
             id = sessionId,
             startTime = start,
@@ -749,16 +819,11 @@ class SharedStateStore(
             name = sessionName,
             notes = "",
             planId = startedPlanId,
-            metaPlanId = metaPlanId,
+            metaPlanId = resolved?.metaPlanId ?: metaPlanId,
             isDeload = isDeload,
         )
-        val planExercises = startedPlanId?.let { id ->
-            current.planExercises
-                .filter { it.planId == id }
-                .sortedBy { it.orderIndex }
-        }.orEmpty()
         var nextTargetId = nextId(current.workoutPlanTargets.map { it.id })
-        val targets = planExercises.map { exercise ->
+        val targets = resolved?.exercises.orEmpty().map { exercise ->
             BackupWorkoutPlanTarget(
                 id = nextTargetId++,
                 sessionId = sessionId,
@@ -777,7 +842,7 @@ class SharedStateStore(
             )
         }
         persistAndPublish(
-            current.copy(
+            advanced.copy(
                 workoutSessions = current.workoutSessions + session,
                 workoutPlanTargets = current.workoutPlanTargets + targets,
             ),
@@ -824,8 +889,62 @@ class SharedStateStore(
             .filter { it.sessionId == sessionId }
             .map { it.exerciseId }
             .toSet()
-        persistAndPublish(rebuildPersonalRecords(updated, affectedExerciseIds))
+        persistAndPublish(rebuildPersonalRecords(updated, affectedExerciseIds).withAdvancedWeeks())
     }
+
+    /**
+     * Writes one training max per exercise: the first one, a correction, or the decision on a
+     * suggestion, also "unchanged". A workout that is running keeps its weights.
+     *
+     * @throws com.thrym.shared.trainingmax.ProgramException for a value out of range; nothing is
+     * written then
+     */
+    suspend fun setTrainingMaxes(valuesKg: Map<Long, Double>) = mutex.withLock {
+        val current = snapshot()
+        valuesKg.keys.forEach { exerciseId ->
+            require(current.exercises.any { it.id == exerciseId }) { "Exercise $exerciseId does not exist" }
+        }
+        persistAndPublish(current.withTrainingMaxes(valuesKg))
+        Unit
+    }
+
+    /**
+     * Takes over the suggested increases for which nobody has to be asked
+     * ([TrainingPrograms.automaticIncreases]) and returns the new training max per exercise.
+     */
+    suspend fun applyAutomaticTrainingMaxIncreases(unit: UnitSystem): Map<Long, Double> = mutex.withLock {
+        val current = snapshot()
+        val increases = TrainingPrograms.automaticIncreases(current, unit)
+        if (increases.isNotEmpty()) persistAndPublish(current.withTrainingMaxes(increases))
+        increases
+    }
+
+    /** "Woche ändern": the week [week] of the current cycle begins now. */
+    suspend fun setProgramWeek(metaPlanId: Long, week: Int) = mutex.withLock {
+        val current = snapshot()
+        val changed = TrainingPrograms.inWeek(current, metaPlanId, week, currentTime())
+        persistAndPublish(
+            current.copy(metaTrainingPlans = current.metaTrainingPlans.map { if (it.id == metaPlanId) changed else it }),
+        )
+        Unit
+    }
+
+    private fun BackupPayloadV1.withTrainingMaxes(
+        valuesKg: Map<Long, Double>,
+        now: Long = currentTime(),
+    ): BackupPayloadV1 {
+        if (valuesKg.isEmpty()) return this
+        var nextId = nextId(trainingMaxes.map { it.id })
+        val entries = valuesKg.map { (exerciseId, valueKg) ->
+            TrainingPrograms.trainingMaxEntry(this, exerciseId, valueKg, now).copy(id = nextId++)
+        }
+        return copy(trainingMaxes = trainingMaxes + entries)
+    }
+
+    private fun BackupPayloadV1.withAdvancedWeeks(): BackupPayloadV1 =
+        TrainingPrograms.withAdvancedWeeks(this, currentTime())
+
+    private fun currentTime(): Long = nowEpochMillis().coerceAtLeast(0L)
 
     /**
      * Updates only the editable session fields. Identity, timing and plan references are
@@ -934,7 +1053,8 @@ class SharedStateStore(
                 set.setNumber == stored.setNumber &&
                 set.setType == stored.setType &&
                 set.completedAt == stored.completedAt &&
-                set.planTargetSnapshotId == stored.planTargetSnapshotId,
+                set.planTargetSnapshotId == stored.planTargetSnapshotId &&
+                (set.cardio == null) == (stored.cardio == null),
         ) { "Workout set identity fields cannot be changed" }
         validateTargetLink(current, set)
         val reconciledSet = when (
@@ -1259,6 +1379,9 @@ class SharedStateStore(
         }
         if (set.setType == WARMUP_SET_TYPE) {
             require(set.reps >= 0) { "Warmup reps must be non-negative" }
+        }
+        require(SetContent.isConsistent(set.setType, set.reps, set.weightKg, set.cardio)) {
+            "Cardio sets need a valid duration, distance or interval and have no reps and no weight"
         }
     }
 

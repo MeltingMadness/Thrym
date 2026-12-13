@@ -36,6 +36,7 @@ private enum ILDisplayNames {
         case "KABEL": return String(localized: "Kabel")
         case "EIGENGEWICHT": return String(localized: "Eigengewicht")
         case "ASSISTIERT": return String(localized: "Assistiert")
+        case "CARDIO": return String(localized: "Cardio")
         default: return raw
         }
     }
@@ -47,6 +48,7 @@ private enum ILDisplayNames {
         case "DOUBLE": return String(localized: "Wiederholungen, dann Gewicht")
         case "TOTAL_REPS": return String(localized: "Gesamtwiederholungen")
         case "RPE_RIR": return String(localized: "RPE/RIR")
+        case "TM_CYCLE", "TM_AMRAP": return String(localized: "Trainingsmaximum")
         default: return raw
         }
     }
@@ -77,6 +79,8 @@ struct ILTrainingData: Codable, Equatable {
     /// Additive schema-13 side channel. A schema-12 payload has no key and
     /// decodes to the empty document, so nothing is invented.
     var readinessData: ILReadinessData
+    /// Schema 18: every training max that was set, oldest first.
+    var trainingMaxes: [ILTrainingMax]
 
     init(
         formatVersion: Int = 1,
@@ -94,7 +98,8 @@ struct ILTrainingData: Codable, Equatable {
         metaPlanSkips: [ILMetaPlanSkip] = [],
         workoutPlanTargets: [ILWorkoutPlanTarget] = [],
         progressionSuggestions: [ILProgressionSuggestion] = [],
-        readinessData: ILReadinessData = .empty
+        readinessData: ILReadinessData = .empty,
+        trainingMaxes: [ILTrainingMax] = []
     ) {
         self.formatVersion = formatVersion
         self.schemaVersion = schemaVersion
@@ -112,6 +117,7 @@ struct ILTrainingData: Codable, Equatable {
         self.workoutPlanTargets = workoutPlanTargets
         self.progressionSuggestions = progressionSuggestions
         self.readinessData = readinessData
+        self.trainingMaxes = trainingMaxes
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -131,6 +137,7 @@ struct ILTrainingData: Codable, Equatable {
         case workoutPlanTargets
         case progressionSuggestions
         case readinessData
+        case trainingMaxes
     }
 
     init(from decoder: Decoder) throws {
@@ -151,6 +158,7 @@ struct ILTrainingData: Codable, Equatable {
         workoutPlanTargets = try c.decodeOrDefault([ILWorkoutPlanTarget].self, forKey: .workoutPlanTargets, default: [])
         progressionSuggestions = try c.decodeOrDefault([ILProgressionSuggestion].self, forKey: .progressionSuggestions, default: [])
         readinessData = try c.decodeOrDefault(ILReadinessData.self, forKey: .readinessData, default: .empty)
+        trainingMaxes = try c.decodeOrDefault([ILTrainingMax].self, forKey: .trainingMaxes, default: [])
     }
 
     func encode(to encoder: Encoder) throws {
@@ -171,6 +179,8 @@ struct ILTrainingData: Codable, Equatable {
         try c.encode(workoutPlanTargets, forKey: .workoutPlanTargets)
         try c.encode(progressionSuggestions, forKey: .progressionSuggestions)
         try c.encode(readinessData, forKey: .readinessData)
+        // Like Kotlin's @EncodeDefault(NEVER): schema 18 fields only appear once they are used.
+        if !trainingMaxes.isEmpty { try c.encode(trainingMaxes, forKey: .trainingMaxes) }
     }
 
     var exportedAt: Date { ilDate(fromEpochMillis: exportedAtEpochMillis) }
@@ -367,6 +377,25 @@ struct ILWorkoutSession: Codable, Equatable, Identifiable {
     var endDate: Date? { ilOptionalDate(fromEpochMillis: endTime) }
 }
 
+/// What a cardio set measures, planned or recorded (schema 18, `CardioBlock` in `:shared`):
+/// a duration, a distance or a complete interval block. Unset fields stay out of the JSON.
+struct ILCardioBlock: Codable, Equatable {
+    var durationSeconds: Int?
+    var distanceMeters: Double?
+    var rounds: Int?
+    var workSeconds: Int?
+    var restSeconds: Int?
+}
+
+/// One entry in the training max history of an exercise (schema 18). The entry with the highest
+/// `recordedAt`, then the highest `id`, is the current one.
+struct ILTrainingMax: Codable, Equatable, Identifiable {
+    var id: Int64
+    var exerciseId: Int64
+    var valueKg: Double
+    var recordedAt: Int64
+}
+
 struct ILWorkoutSet: Codable, Equatable, Identifiable {
     var id: Int64
     var sessionId: Int64
@@ -385,6 +414,8 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
     var loadTopKg: Double?
     var loadMidKg: Double?
     var loadBottomKg: Double?
+    /// Schema 18: what a cardio set measured. Such a set is `NORMAL` with 0 reps and 0 kg.
+    var cardio: ILCardioBlock?
 
     init(
         id: Int64 = 0,
@@ -400,7 +431,8 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         isWarmup: Bool? = nil,
         loadTopKg: Double? = nil,
         loadMidKg: Double? = nil,
-        loadBottomKg: Double? = nil
+        loadBottomKg: Double? = nil,
+        cardio: ILCardioBlock? = nil
     ) {
         self.id = id
         self.sessionId = sessionId
@@ -416,11 +448,12 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         self.loadTopKg = loadTopKg
         self.loadMidKg = loadMidKg
         self.loadBottomKg = loadBottomKg
+        self.cardio = cardio
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, sessionId, exerciseId, setNumber, reps, weightKg, setType, completedAt, rpe, planTargetSnapshotId, isWarmup
-        case loadTopKg, loadMidKg, loadBottomKg
+        case loadTopKg, loadMidKg, loadBottomKg, cardio
     }
 
     init(from decoder: Decoder) throws {
@@ -439,6 +472,7 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         loadTopKg = try c.decodeIfPresent(Double.self, forKey: .loadTopKg)
         loadMidKg = try c.decodeIfPresent(Double.self, forKey: .loadMidKg)
         loadBottomKg = try c.decodeIfPresent(Double.self, forKey: .loadBottomKg)
+        cardio = try c.decodeIfPresent(ILCardioBlock.self, forKey: .cardio)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -458,6 +492,7 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         if let loadTopKg { try c.encode(loadTopKg, forKey: .loadTopKg) }
         if let loadMidKg { try c.encode(loadMidKg, forKey: .loadMidKg) }
         if let loadBottomKg { try c.encode(loadBottomKg, forKey: .loadBottomKg) }
+        try c.encodeIfPresent(cardio, forKey: .cardio)
     }
 
     var completedDate: Date { ilDate(fromEpochMillis: completedAt) }
@@ -486,20 +521,24 @@ struct ILTrainingPlan: Codable, Equatable, Identifiable {
     var id: Int64
     var name: String
     var createdAt: Int64
+    /// Schema 18. `plan.save` stores what it gets, so every save has to carry the category.
+    var category: String?
 
-    init(id: Int64 = 0, name: String = "", createdAt: Int64 = 0) {
+    init(id: Int64 = 0, name: String = "", createdAt: Int64 = 0, category: String? = nil) {
         self.id = id
         self.name = name
         self.createdAt = createdAt
+        self.category = category
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, createdAt }
+    private enum CodingKeys: String, CodingKey { case id, name, createdAt, category }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(Int64.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
         createdAt = try c.decode(Int64.self, forKey: .createdAt)
+        category = try c.decodeIfPresent(String.self, forKey: .category)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -507,15 +546,68 @@ struct ILTrainingPlan: Codable, Equatable, Identifiable {
         try c.encode(id, forKey: .id)
         try c.encode(name, forKey: .name)
         try c.encode(createdAt, forKey: .createdAt)
+        try c.encodeIfPresent(category, forKey: .category)
     }
 
     var createdDate: Date { ilDate(fromEpochMillis: createdAt) }
 }
 
+/// Mirror of `PlannedSet` in `:shared`. Everything after `weightKg` came with schema 18 and stays
+/// out of the JSON while unused. Change a stored set on a copy: a new value drops these fields.
 struct ILPlannedSet: Codable, Equatable {
     var kind: String = "NORMAL"
     var reps: Int = 10
     var weightKg: Double = 0
+    /// Percent of the training max; in a plan `weightKg` is 0 then, a started workout has both.
+    var percent: Double?
+    /// The exercise whose training max `percent` refers to; nil means the own exercise.
+    var percentOfExerciseId: Int64?
+    /// As many reps as possible; `reps` is the minimum.
+    var amrap: Bool = false
+    /// Program week from 1; nil means every week.
+    var week: Int?
+    /// Only in a started workout: the training max `weightKg` was calculated with.
+    var trainingMaxKg: Double?
+    /// Cardio target; `reps` is the placeholder 1 and `weightKg` is 0.
+    var cardio: ILCardioBlock?
+
+    /// Uses a field of schema 18, which the plan editor can only show. Same rule as
+    /// `PlannedSet.usesTrainingMaxFields`.
+    var usesTrainingMaxFields: Bool {
+        percent != nil || percentOfExerciseId != nil || amrap || week != nil || trainingMaxKg != nil || cardio != nil
+    }
+}
+
+extension ILPlannedSet {
+    private enum CodingKeys: String, CodingKey {
+        case kind, reps, weightKg, percent, percentOfExerciseId, amrap, week, trainingMaxKg, cardio
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decodeOrDefault(String.self, forKey: .kind, default: "NORMAL")
+        reps = try c.decodeOrDefault(Int.self, forKey: .reps, default: 10)
+        weightKg = try c.decodeOrDefault(Double.self, forKey: .weightKg, default: 0)
+        percent = try c.decodeIfPresent(Double.self, forKey: .percent)
+        percentOfExerciseId = try c.decodeIfPresent(Int64.self, forKey: .percentOfExerciseId)
+        amrap = try c.decodeOrDefault(Bool.self, forKey: .amrap, default: false)
+        week = try c.decodeIfPresent(Int.self, forKey: .week)
+        trainingMaxKg = try c.decodeIfPresent(Double.self, forKey: .trainingMaxKg)
+        cardio = try c.decodeIfPresent(ILCardioBlock.self, forKey: .cardio)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(reps, forKey: .reps)
+        try c.encode(weightKg, forKey: .weightKg)
+        try c.encodeIfPresent(percent, forKey: .percent)
+        try c.encodeIfPresent(percentOfExerciseId, forKey: .percentOfExerciseId)
+        if amrap { try c.encode(amrap, forKey: .amrap) }
+        try c.encodeIfPresent(week, forKey: .week)
+        try c.encodeIfPresent(trainingMaxKg, forKey: .trainingMaxKg)
+        try c.encodeIfPresent(cardio, forKey: .cardio)
+    }
 }
 
 struct ILPlanExercise: Codable, Equatable, Identifiable {
@@ -952,20 +1044,49 @@ struct ILMetaTrainingPlan: Codable, Equatable, Identifiable {
     var id: Int64
     var name: String
     var createdAt: Int64
+    /// Schema 18: position in a program with weeks. Read-only here: `metaplan.save` ignores these
+    /// four values and keeps the stored ones.
+    var programCycle: Int
+    var programWeek: Int
+    var programWeekStartedAt: Int64?
+    var programCycleStartedAt: Int64?
+    /// Schema 18. `metaplan.save` stores what it gets, so every save has to carry the category.
+    var category: String?
 
-    init(id: Int64 = 0, name: String = "", createdAt: Int64 = 0) {
+    init(
+        id: Int64 = 0,
+        name: String = "",
+        createdAt: Int64 = 0,
+        programCycle: Int = 1,
+        programWeek: Int = 1,
+        programWeekStartedAt: Int64? = nil,
+        programCycleStartedAt: Int64? = nil,
+        category: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.createdAt = createdAt
+        self.programCycle = programCycle
+        self.programWeek = programWeek
+        self.programWeekStartedAt = programWeekStartedAt
+        self.programCycleStartedAt = programCycleStartedAt
+        self.category = category
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, createdAt }
+    private enum CodingKeys: String, CodingKey {
+        case id, name, createdAt, programCycle, programWeek, programWeekStartedAt, programCycleStartedAt, category
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(Int64.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
         createdAt = try c.decode(Int64.self, forKey: .createdAt)
+        programCycle = try c.decodeOrDefault(Int.self, forKey: .programCycle, default: 1)
+        programWeek = try c.decodeOrDefault(Int.self, forKey: .programWeek, default: 1)
+        programWeekStartedAt = try c.decodeIfPresent(Int64.self, forKey: .programWeekStartedAt)
+        programCycleStartedAt = try c.decodeIfPresent(Int64.self, forKey: .programCycleStartedAt)
+        category = try c.decodeIfPresent(String.self, forKey: .category)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -973,6 +1094,11 @@ struct ILMetaTrainingPlan: Codable, Equatable, Identifiable {
         try c.encode(id, forKey: .id)
         try c.encode(name, forKey: .name)
         try c.encode(createdAt, forKey: .createdAt)
+        if programCycle != 1 { try c.encode(programCycle, forKey: .programCycle) }
+        if programWeek != 1 { try c.encode(programWeek, forKey: .programWeek) }
+        try c.encodeIfPresent(programWeekStartedAt, forKey: .programWeekStartedAt)
+        try c.encodeIfPresent(programCycleStartedAt, forKey: .programCycleStartedAt)
+        try c.encodeIfPresent(category, forKey: .category)
     }
 
     var createdDate: Date { ilDate(fromEpochMillis: createdAt) }

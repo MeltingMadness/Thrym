@@ -424,6 +424,27 @@ class ProgressionRepositoryImplTest {
     }
 
     @Test
+    fun `training max targets are not evaluated but broken manual rules are reported`() = runTest {
+        val unknownScheme = ProgressionConfigColumns(scheme = "FROM_THE_FUTURE")
+        val leftoverFields = ProgressionConfigColumns(scheme = ProgressionScheme.MANUAL.name, minReps = 5)
+        targetsBySession[9] = listOf(
+            target(id = 41, orderIndex = 0, progression = unknownScheme),
+            target(id = 42, orderIndex = 1, progression = leftoverFields),
+            target(
+                id = 43,
+                orderIndex = 2,
+                config = ProgressionConfig.TrainingMax(ProgressionScheme.TM_AMRAP, WeightStep(2.5, UnitSystem.METRIC, 2.5))
+            )
+        )
+
+        val result = newRepository(ProgressionEngine()).generateOutcomesForSession(9)
+
+        assertEquals(2, result.insertedCount)
+        assertEquals(listOf(41L, 42L), suggestions.map { it.sourceTargetSnapshotId })
+        assertEquals(setOf(ProgressionReasonCode.CONFIG_INVALID.name), suggestions.map { it.reasonCode }.toSet())
+    }
+
+    @Test
     fun `stored invalid and unsupported configurations pass through the engine and persist informational outcomes losslessly`() = runTest {
         val malformed = ProgressionConfigColumns(
             scheme = ProgressionScheme.LINEAR.name,

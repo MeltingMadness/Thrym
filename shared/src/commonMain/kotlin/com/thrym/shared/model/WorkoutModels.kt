@@ -13,7 +13,10 @@ enum class ExerciseCategory {
     EIGENGEWICHT,
 
     /** Bodyweight with support, stored as a negative weight, see `SetLoad`. */
-    ASSISTIERT;
+    ASSISTIERT,
+
+    /** Endurance; its sets carry a [com.thrym.shared.workout.CardioBlock] instead of weight and reps. */
+    CARDIO;
 
     companion object {
         fun safeValueOf(name: String, fallback: ExerciseCategory = LANGHANTEL): ExerciseCategory =
@@ -106,7 +109,9 @@ enum class ProgressionScheme {
     LINEAR,
     DOUBLE,
     TOTAL_REPS,
-    RPE_RIR
+    RPE_RIR,
+    TM_CYCLE,
+    TM_AMRAP
 }
 
 @Serializable

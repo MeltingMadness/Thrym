@@ -112,6 +112,7 @@ Die internen Design- und Technikdokumente in `docs/` sind auf **Deutsch**.
 | [`docs/features/level-und-xp.md`](docs/features/level-und-xp.md) | XP, Level und Kapitel, Level-Karte und Erfolge |
 | [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Import von Trainings aus Liftin, Alpha Progression und Boostcamp und von Plänen aus Alpha Progression: Parser, Übungszuordnung, Vorschau, Zusammenführen |
 | [`docs/features/rollierendes-volumen.md`](docs/features/rollierendes-volumen.md) | Rollierendes Trainingsvolumen in der Statistik: Zeiträume, Anzeigen, Planfilter, Vergleich |
+| [`docs/features/trainingsmaximum.md`](docs/features/trainingsmaximum.md) | Trainingsmaximum, Programmwochen, Plankategorien und Cardio-Sätze: Datenmodell, Speicher- und Rechenregeln |
 | [`docs/features/lastverteilung.md`](docs/features/lastverteilung.md) | Lastverteilung für Geräte mit mehreren Hebelarmen: Datenmodell, Regeln, Anzeige |
 | [`docs/features/pausentimer-sperrbildschirm.md`](docs/features/pausentimer-sperrbildschirm.md) | Pausentimer auf dem Sperrbildschirm: Android-Benachrichtigung, iOS Live Activity, gemeinsame Regeln |
 | [`docs/readiness-data-integration.md`](docs/readiness-data-integration.md) | Täglicher Check-in und Satzabsicht: Datenmodell und Einbindung |

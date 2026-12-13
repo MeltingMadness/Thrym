@@ -113,6 +113,57 @@ class ThrymDatabaseMigrationTest {
     }
 
     @Test
+    fun migration17To18_addsTrainingMaxesProgramPositionCategoriesAndCardio() {
+        val dbName = "thrym-migration-17-18-test.db"
+        val setTargets = """[{"kind":"NORMAL","reps":5,"weightKg":100.0}]"""
+        migrationHelper.createDatabase(dbName, 17).use { db ->
+            db.execSQL("INSERT INTO exercises (id, name, primaryMuscleGroup, secondaryMuscleGroups, category, isCustom, notes, isArchived) VALUES (1, 'Squat', 'BEINE', '', 'LANGHANTEL', 1, '', 0)")
+            db.execSQL("INSERT INTO training_plans (id, name, createdAt) VALUES (1, 'Plan', 1000)")
+            db.execSQL("INSERT INTO meta_training_plans (id, name, createdAt) VALUES (1, 'Block', 1000)")
+            db.execSQL("INSERT INTO plan_exercises (id, planId, exerciseId, orderIndex, targetSets, targetReps, targetWeightKg, setTargetsJson) VALUES (1, 1, 1, 0, 1, 5, 100.0, '$setTargets')")
+            db.execSQL("INSERT INTO workout_sessions (id, startTime, endTime, durationSeconds, name, notes, planId, metaPlanId) VALUES (1, 1000, 2000, 1, 'Session', '', 1, 1)")
+            db.execSQL("INSERT INTO workout_sets (id, sessionId, exerciseId, setNumber, reps, weightKg, setType, completedAt, rpe, loadTopKg, loadMidKg, loadBottomKg) VALUES (1, 1, 1, 1, 5, 100.0, 'NORMAL', 1500, 8.0, 40.0, 40.0, 20.0)")
+        }
+        migrationHelper.runMigrationsAndValidate(
+            dbName, 18, true, ThrymDatabase.migration17To18ForTests()
+        ).use { db ->
+            // Existing meta plans stand at cycle 1, week 1; nothing else gets a value.
+            assertEquals(
+                1,
+                queryInt(
+                    db,
+                    "SELECT COUNT(*) FROM meta_training_plans WHERE id = 1 AND name = 'Block' AND createdAt = 1000 AND programCycle = 1 " +
+                        "AND programWeek = 1 AND programWeekStartedAt IS NULL AND programCycleStartedAt IS NULL AND category IS NULL"
+                )
+            )
+            assertEquals(1, queryInt(db, "SELECT COUNT(*) FROM training_plans WHERE id = 1 AND name = 'Plan' AND category IS NULL"))
+            assertEquals(
+                1,
+                queryInt(
+                    db,
+                    "SELECT COUNT(*) FROM workout_sets WHERE id = 1 AND reps = 5 AND weightKg = 100.0 AND loadBottomKg = 20.0 " +
+                        "AND durationSeconds IS NULL AND distanceMeters IS NULL AND intervalRounds IS NULL " +
+                        "AND intervalWorkSeconds IS NULL AND intervalRestSeconds IS NULL"
+                )
+            )
+            // Plans are compared with started workouts as text, so the JSON must stay byte-identical.
+            assertEquals(setTargets, queryString(db, "SELECT setTargetsJson FROM plan_exercises WHERE id = 1"))
+            assertEquals(0, queryInt(db, "SELECT COUNT(*) FROM training_maxes"))
+
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.execSQL("INSERT INTO training_maxes (exerciseId, valueKg, recordedAt) VALUES (1, 120.5, 1600)")
+            assertEquals(120.5, queryDouble(db, "SELECT valueKg FROM training_maxes WHERE exerciseId = 1"), 0.0)
+            assertTrue(runCatching { db.execSQL("INSERT INTO training_maxes (exerciseId, valueKg, recordedAt) VALUES (99, 100.0, 1600)") }.isFailure)
+            db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+            // The entries go with their exercise.
+            db.execSQL("DELETE FROM workout_sets")
+            db.execSQL("DELETE FROM plan_exercises")
+            db.execSQL("DELETE FROM exercises WHERE id = 1")
+            assertEquals(0, queryInt(db, "SELECT COUNT(*) FROM training_maxes"))
+        }
+    }
+
+    @Test
     fun migration5To6_addsMetaTablesAndSessionReferenceColumns() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dbName = "thrym-migration-5-6-test.db"
@@ -245,11 +296,11 @@ class ThrymDatabaseMigrationTest {
         rawHelper.writableDatabase.use { db ->
             db.query("PRAGMA user_version").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(17, cursor.getInt(0))
+                assertEquals(18, cursor.getInt(0))
             }
             assertRecordedIdentityHash(
                 db,
-                "577212e94c286160454a6b7da9ae27dd"
+                "616454754e9b1ce13168b9072127db66"
             )
             assertExerciseDataPreserved(db)
             assertChildDataPreserved(db)
@@ -289,11 +340,11 @@ class ThrymDatabaseMigrationTest {
         rawHelper.writableDatabase.use { db ->
             db.query("PRAGMA user_version").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(17, cursor.getInt(0))
+                assertEquals(18, cursor.getInt(0))
             }
             assertRecordedIdentityHash(
                 db,
-                "577212e94c286160454a6b7da9ae27dd"
+                "616454754e9b1ce13168b9072127db66"
             )
             assertExerciseDataPreserved(db)
             assertChildDataPreserved(db)
@@ -373,11 +424,11 @@ class ThrymDatabaseMigrationTest {
         rawHelper.writableDatabase.use { db ->
             db.query("PRAGMA user_version").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(17, cursor.getInt(0))
+                assertEquals(18, cursor.getInt(0))
             }
             assertRecordedIdentityHash(
                 db,
-                "577212e94c286160454a6b7da9ae27dd"
+                "616454754e9b1ce13168b9072127db66"
             )
             assertTrue(tableExists(db, "meta_plan_skips"))
             assertTrue(hasIndex(db, "meta_plan_skips", "index_meta_plan_skips_metaPlanId"))
@@ -446,6 +497,7 @@ class ThrymDatabaseMigrationTest {
             .addMigrations(ThrymDatabase.migration14To15ForTests())
             .addMigrations(ThrymDatabase.migration15To16ForTests())
             .addMigrations(ThrymDatabase.migration16To17ForTests())
+            .addMigrations(ThrymDatabase.migration17To18ForTests())
             .build()
         runBlocking { database.exerciseDao().getCount() }
         database.close()
@@ -744,6 +796,7 @@ class ThrymDatabaseMigrationTest {
             .addMigrations(ThrymDatabase.migration14To15ForTests())
             .addMigrations(ThrymDatabase.migration15To16ForTests())
             .addMigrations(ThrymDatabase.migration16To17ForTests())
+            .addMigrations(ThrymDatabase.migration17To18ForTests())
             .allowMainThreadQueries()
             .build()
     }
@@ -761,6 +814,7 @@ class ThrymDatabaseMigrationTest {
             .addMigrations(ThrymDatabase.migration14To15ForTests())
             .addMigrations(ThrymDatabase.migration15To16ForTests())
             .addMigrations(ThrymDatabase.migration16To17ForTests())
+            .addMigrations(ThrymDatabase.migration17To18ForTests())
             .allowMainThreadQueries()
             .build()
     }
@@ -769,7 +823,7 @@ class ThrymDatabaseMigrationTest {
         context: Context,
         dbName: String
     ): SupportSQLiteOpenHelper {
-        val callback = object : SupportSQLiteOpenHelper.Callback(17) {
+        val callback = object : SupportSQLiteOpenHelper.Callback(18) {
             override fun onCreate(db: SupportSQLiteDatabase) = Unit
 
             override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit

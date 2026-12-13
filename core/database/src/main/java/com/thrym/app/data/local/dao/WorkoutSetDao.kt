@@ -24,7 +24,8 @@ interface WorkoutSetDao {
                MAX(ws.completedAt) AS lastCompletedAt
         FROM workout_sets ws
         INNER JOIN workout_sessions s ON ws.sessionId = s.id
-        WHERE s.endTime IS NOT NULL AND ws.setType != 'WARMUP' AND ws.reps > 0
+        WHERE s.endTime IS NOT NULL AND ws.setType != 'WARMUP'
+          AND (ws.reps > 0 OR ws.durationSeconds IS NOT NULL OR ws.distanceMeters IS NOT NULL OR ws.intervalRounds IS NOT NULL)
         GROUP BY ws.exerciseId
     """)
     fun observeExerciseTrainingSummaries(): Flow<List<ExerciseTrainingSummaryRow>>
@@ -190,6 +191,17 @@ interface WorkoutSetDao {
         metaPlanId: Long
     ): List<WorkoutSetEntity>
 
+    /** The sets of [ProgressionDao.getTrainingMaxTargets]. */
+    @Query(
+        """
+        SELECT w.* FROM workout_sets w
+        JOIN workout_plan_targets t ON t.id = w.planTargetSnapshotId
+        WHERE t.progressionScheme IN ('TM_CYCLE', 'TM_AMRAP')
+        ORDER BY w.id
+        """
+    )
+    suspend fun getSetsOfTrainingMaxTargets(): List<WorkoutSetEntity>
+
     @Query("SELECT * FROM workout_sets ORDER BY id ASC")
     suspend fun getAllSetsList(): List<WorkoutSetEntity>
 
@@ -215,7 +227,12 @@ interface WorkoutSetDao {
     @Query("SELECT SUM(MAX(weightKg, 0) * reps) FROM workout_sets WHERE sessionId = :sessionId AND setType != 'WARMUP'")
     suspend fun getTotalVolumeForSession(sessionId: Long): Double?
 
-    @Query("SELECT MAX(weightKg) FROM workout_sets WHERE exerciseId = :exerciseId AND setType != 'WARMUP'")
+    /** A cardio set has no weight, only strength sets count here. */
+    @Query("""
+        SELECT MAX(weightKg) FROM workout_sets
+        WHERE exerciseId = :exerciseId AND setType != 'WARMUP'
+          AND durationSeconds IS NULL AND distanceMeters IS NULL AND intervalRounds IS NULL
+    """)
     suspend fun getMaxWeightForExercise(exerciseId: Long): Double?
 
     @Query("SELECT MAX(reps) FROM workout_sets WHERE exerciseId = :exerciseId AND setType != 'WARMUP'")

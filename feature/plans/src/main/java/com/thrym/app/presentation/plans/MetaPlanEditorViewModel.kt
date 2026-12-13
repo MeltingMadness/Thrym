@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 data class MetaPlanEditorUiState(
     val metaPlanId: Long? = null,
     val name: String = "",
+    /** Not editable yet, only kept, so that saving does not clear it. */
+    val category: String? = null,
     val availablePlans: List<TrainingPlan> = emptyList(),
     val selectedPlanIds: List<Long> = emptyList(),
     val isLoading: Boolean = true,
@@ -52,6 +54,7 @@ class MetaPlanEditorViewModel(
                 it.copy(
                     metaPlanId = null,
                     name = "",
+                    category = null,
                     selectedPlanIds = emptyList(),
                     isLoading = false,
                     isSaved = false,
@@ -90,6 +93,7 @@ class MetaPlanEditorViewModel(
                     it.copy(
                         metaPlanId = metaPlan.id,
                         name = metaPlan.name,
+                        category = metaPlan.category,
                         selectedPlanIds = metaPlan.items.sortedBy { item -> item.orderIndex }
                             .map { item -> item.trainingPlanId },
                         isLoading = false,
@@ -251,6 +255,7 @@ class MetaPlanEditorViewModel(
                 val metaPlan = MetaTrainingPlan(
                     id = _uiState.value.metaPlanId ?: 0L,
                     name = name,
+                    category = _uiState.value.category,
                     items = selectedPlans.mapIndexed { index, trainingPlanId ->
                         MetaTrainingPlanItem(
                             trainingPlanId = trainingPlanId,

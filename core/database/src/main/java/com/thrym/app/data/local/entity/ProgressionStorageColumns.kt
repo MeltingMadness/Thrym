@@ -131,6 +131,14 @@ data class ProgressionConfigColumns(
                     )
                 }
             }
+
+            ProgressionScheme.TM_CYCLE, ProgressionScheme.TM_AMRAP -> {
+                if (step == null || !allNull(minReps, maxReps, targetTotalReps, targetRpe, rpeTolerance)) {
+                    invalid("MALFORMED_TRAINING_MAX")
+                } else {
+                    ProgressionConfig.TrainingMax(parsedScheme, step, failurePolicy, ruleRevision)
+                }
+            }
         }
     }
 
@@ -173,6 +181,13 @@ data class ProgressionConfigColumns(
                 ruleRevision = value.ruleRevision,
                 targetRpe = value.targetRpe,
                 rpeTolerance = value.tolerance
+            )
+
+            is ProgressionConfig.TrainingMax -> fromActiveConfig(
+                scheme = value.scheme,
+                step = value.step,
+                failurePolicy = value.failurePolicy,
+                ruleRevision = value.ruleRevision
             )
 
             is ProgressionConfig.Invalid -> throw IllegalArgumentException(

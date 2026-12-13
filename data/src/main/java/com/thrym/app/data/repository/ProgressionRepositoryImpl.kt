@@ -16,6 +16,7 @@ import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
 import com.thrym.app.domain.model.PreviousProgressionOutcome
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionContext
+import com.thrym.app.domain.model.hasNoTargetSuggestion
 import com.thrym.app.domain.model.ProgressionDecisionResult
 import com.thrym.app.domain.model.ProgressionGenerationResult
 import com.thrym.app.domain.model.ProgressionOutcome
@@ -353,7 +354,8 @@ class ProgressionRepositoryImpl(
             var insertedCount = 0
             targets.forEach { target ->
                 val sourceTarget = mapper.toDomain(target)
-                if (sourceTarget.config is ProgressionConfig.Manual) return@forEach
+                // The training max schemes change no plan target, so they get no suggestion here.
+                if (sourceTarget.config.hasNoTargetSuggestion) return@forEach
 
                 val setsForTarget = sets
                     .filter { it.planTargetSnapshotId == target.id }

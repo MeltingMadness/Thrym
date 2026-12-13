@@ -161,6 +161,10 @@ interface MetaTrainingPlanDao {
     @Query("DELETE FROM meta_training_plans")
     suspend fun deleteAllMetaPlans()
 
+    /**
+     * Saves a meta plan and its items. The program position of an existing one is read again
+     * inside the transaction: a form opened before the last workout must not turn the week back.
+     */
     @Transaction
     suspend fun replaceMetaPlanAndItems(
         plan: MetaTrainingPlanEntity,
@@ -169,7 +173,15 @@ interface MetaTrainingPlanDao {
         val metaPlanId = if (plan.id == 0L) {
             insertMetaPlan(plan)
         } else {
-            updateMetaPlan(plan)
+            val stored = checkNotNull(getMetaPlanById(plan.id)) { "Meta plan ${plan.id} does not exist" }
+            updateMetaPlan(
+                plan.copy(
+                    programCycle = stored.programCycle,
+                    programWeek = stored.programWeek,
+                    programWeekStartedAt = stored.programWeekStartedAt,
+                    programCycleStartedAt = stored.programCycleStartedAt
+                )
+            )
             plan.id
         }
 

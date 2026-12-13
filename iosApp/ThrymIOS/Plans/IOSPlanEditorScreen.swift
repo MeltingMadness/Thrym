@@ -218,44 +218,19 @@ struct IOSPlanEditorScreen: View {
 
         var planExercises: [ILPlanExercise] = []
         for (index, row) in rows.enumerated() {
-            guard row.setTargets.allSatisfy({ $0.reps > 0 && $0.reps <= 1000 && SetLoad.shared.isValidWeightKg(weightKg: $0.weightKg) }), row.setTargets.count <= 100 else {
-                errorMessage = String(localized: "Bitte prüfe die einzelnen Satzvorgaben.")
+            switch row.record(planID: planID ?? 0, orderIndex: index, exerciseName: exerciseName(for: row.exerciseID), unitSystem: unitSystem) {
+            case .failure(let error):
+                errorMessage = error.message
                 return
-            }
-            guard let sets = IOSNumber.parseInt(row.targetSets), sets > 0,
-                  let reps = IOSNumber.parseInt(row.targetReps), reps > 0,
-                  let targetWeight = row.targetWeightValue, targetWeight >= 0 else {
-                errorMessage = String(localized: "Sätze, Wiederholungen und Gewicht müssen gültige Zielwerte sein.")
-                return
-            }
-            guard let weightKg = row.targetWeightKg(unitSystem: unitSystem) else {
-                errorMessage = String(localized: "Das Gewicht ist ungültig.")
-                return
-            }
-            switch row.progression.validatedConfig() {
-            case .failure(let validation):
-                errorMessage = "\(exerciseName(for: row.exerciseID)): \(validation.message)"
-                return
-            case .success(let progression):
-                planExercises.append(ILPlanExercise(
-                    id: row.persistedID,
-                    planId: planID ?? 0,
-                    exerciseId: row.exerciseID,
-                    orderIndex: index,
-                    supersetGroupId: row.supersetGroupID,
-                    targetSets: sets,
-                    targetReps: reps,
-                    targetWeightKg: weightKg,
-                    setTargets: row.setTargets,
-                    progression: progression,
-                    restSeconds: row.restSeconds
-                ))
+            case .success(let record):
+                planExercises.append(record)
             }
         }
 
         isSaving = true
         defer { isSaving = false }
-        let plan = ILTrainingPlan(id: planID ?? 0, name: trimmedName, createdAt: existingPlan?.createdAt ?? 0)
+        var plan = existingPlan ?? ILTrainingPlan(id: planID ?? 0)
+        plan.name = trimmedName
         if await store.savePlan(plan, exercises: planExercises) {
             hasEdits = false
             dismiss()
@@ -343,6 +318,7 @@ private struct IOSPlanExerciseRow: View {
                     .tint(row.setTargets.isEmpty ? .secondary : .accentColor)
                     .thrymAccentText()
             }
+            .disabled(row.hasFixedTargets)
             if row.setTargets.isEmpty {
             HStack(spacing: 8) {
                 IOSCompactField(title: String(localized: "Sätze"), text: $row.targetSets, keyboard: .numberPad)
@@ -359,11 +335,13 @@ private struct IOSPlanExerciseRow: View {
                     HStack {
                         Text("\(index + 1) · \(target.kind == "WARMUP" ? String(localized: "Aufwärmen") : target.kind == "BACKOFF" ? String(localized: "Backoff") : String(localized: "Arbeitssatz"))")
                         Spacer()
-                        Text("\(targetWeightText(target.weightKg)) × \(target.reps)").monospacedDigit()
+                        Text(targetText(target)).monospacedDigit()
                     }.font(.geist(.subheadline)).padding(.vertical, 6)
                 }
-                Button("Satzvorgaben bearbeiten") { showingSetTargets = true }
-                Text("Einzelne Satzvorgaben werden manuell gesteigert.").font(.geist(.caption)).thrymSecondaryText()
+                if !row.hasFixedTargets {
+                    Button("Satzvorgaben bearbeiten") { showingSetTargets = true }
+                    Text("Einzelne Satzvorgaben werden manuell gesteigert.").font(.geist(.caption)).thrymSecondaryText()
+                }
             }
             Button(action: onProgression) {
                 HStack {
@@ -378,7 +356,7 @@ private struct IOSPlanExerciseRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(!row.setTargets.isEmpty)
+            .disabled(!row.setTargets.isEmpty || row.hasFixedTargets)
 
             restMenu
         }
@@ -394,6 +372,14 @@ private extension IOSPlanExerciseRow {
         let addedLoad = exercise?.tracksAddedLoad == true
         guard addedLoad || row.weightEntry.assistance else { return IOSWeight.label(unitSystem) }
         return row.weightEntry.shortLabel(addedLoad: addedLoad, unitSystem: unitSystem)
+    }
+
+    /// "80 × 5", in percent of the training max "85 % × 5"; a cardio target has neither.
+    func targetText(_ target: ILPlannedSet) -> String {
+        if target.cardio != nil { return String(localized: "Cardio") }
+        let load = target.percent.map { ($0 / 100).formatted(.percent.precision(.fractionLength(0...1))) }
+            ?? targetWeightText(target.weightKg)
+        return "\(load) × \(target.reps)"
     }
 
     /// The bare number as in the fields; support with its unit, "−20 kg".
@@ -506,7 +492,7 @@ private struct IOSProgressionEditorSheet: View {
             Group {
                 Section("Schema") {
                     Picker("Regel", selection: $draft.scheme) {
-                        ForEach(IOSProgressionScheme.allCases) { scheme in
+                        ForEach(IOSProgressionScheme.selectable) { scheme in
                             Text(scheme.title).tag(scheme)
                         }
                     }
@@ -534,7 +520,7 @@ private struct IOSProgressionEditorSheet: View {
                         }
 
                         switch draft.scheme {
-                        case .manual:
+                        case .manual, .trainingMaxCycle, .trainingMaxAmrap:
                             EmptyView()
                         case .linear:
                             TextField("Erfolgreiche Einheiten vor der Steigerung", text: $draft.successThreshold)
@@ -609,6 +595,8 @@ private struct IOSSetTargetDraft: Identifiable {
     /// Whether `weight` is a load or the support; fixed when the set is added.
     var weightEntry: IOSWeightEntry
     var reps: String
+    /// The stored set this row edits; everything the row does not show is copied from it.
+    var source = ILPlannedSet()
 }
 
 private struct IOSIndividualSetTargetsEditor: View {
@@ -666,7 +654,8 @@ private struct IOSIndividualSetTargetsEditor: View {
                         kind: $0.kind,
                         weight: IOSWeightEntry.text(kilograms: $0.weightKg, unitSystem: unitSystem),
                         weightEntry: IOSWeightEntry(category: category, prefilledKg: $0.weightKg),
-                        reps: String($0.reps)
+                        reps: String($0.reps),
+                        source: $0
                     )
                 }
             }
@@ -682,7 +671,11 @@ private struct IOSIndividualSetTargetsEditor: View {
         let targets = drafts.compactMap { draft -> ILPlannedSet? in
             guard let reps = IOSNumber.parseInt(draft.reps), reps > 0, reps <= 1000,
                   let kg = draft.weightEntry.kilograms(entered: IOSNumber.parse(draft.weight), unitSystem: unitSystem) else { return nil }
-            return ILPlannedSet(kind: draft.kind, reps: reps, weightKg: kg)
+            var target = draft.source
+            target.kind = draft.kind
+            target.reps = reps
+            target.weightKg = kg
+            return target
         }
         let work = targets.filter { $0.kind != "WARMUP" }
         guard targets.count == drafts.count, let first = work.first else { error = String(localized: "Bitte gültige Werte und mindestens einen Arbeitssatz angeben."); return }

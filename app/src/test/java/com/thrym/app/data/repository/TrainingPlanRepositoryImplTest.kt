@@ -14,6 +14,7 @@ import com.thrym.app.domain.util.WeightFormatting
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import com.thrym.shared.plans.PlannedSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,6 +56,11 @@ class TrainingPlanRepositoryImplTest {
                 tolerance = 0.5,
                 step = imperialStep,
                 failurePolicy = FailurePolicy(stallThreshold = 6, backoffPercent = 25.0)
+            ),
+            ProgressionConfig.TrainingMax(
+                scheme = ProgressionScheme.TM_AMRAP,
+                step = imperialStep,
+                failurePolicy = FailurePolicy(stallThreshold = 1, backoffPercent = 10.0)
             )
         )
         val dao = FakeTrainingPlanDao()
@@ -69,7 +75,10 @@ class TrainingPlanRepositoryImplTest {
                     targetReps = 10,
                     targetWeightKg = 100.0,
                     progressionConfig = config
-                )
+                ).let {
+                    if (config !is ProgressionConfig.TrainingMax) it
+                    else it.copy(targetWeightKg = 0.0, setTargets = List(3) { PlannedSet(reps = 10, percent = 70.0) })
+                }
             }
         )
 
@@ -200,6 +209,36 @@ class TrainingPlanRepositoryImplTest {
         val stored = repository.getPlanById(planId) ?: error("plan missing")
         assertEquals(listOf(1, 1, 1, 2, 2, null), stored.exercises.map { it.supersetGroupId })
         assertEquals(listOf(0, 1, 2, 3, 4, 5), stored.exercises.map { it.orderIndex })
+    }
+
+    @Test
+    fun `savePlan keeps percentages and weeks and clears a reference to the own exercise`() = runTest {
+        val repository = TrainingPlanRepositoryImpl(FakeTrainingPlanDao())
+        val targets = listOf(
+            PlannedSet(reps = 5, percent = 65.0, week = 1),
+            PlannedSet(reps = 5, percent = 75.0, percentOfExerciseId = 101L, amrap = true, week = 1),
+            PlannedSet(reps = 3, percent = 70.0, week = 2)
+        )
+        val row = PlanExercise(
+            exerciseId = 100L, orderIndex = 0, targetSets = 2, targetReps = 5, targetWeightKg = 0.0, setTargets = targets,
+            progressionConfig = ProgressionConfig.TrainingMax(ProgressionScheme.TM_CYCLE, WeightStep(2.5, UnitSystem.METRIC, 2.5))
+        )
+
+        // The second row was swapped to the exercise its percentage refers to.
+        val planId = repository.savePlan(
+            TrainingPlan(name = "5/3/1", category = "  Kraft ", exercises = listOf(row, row.copy(exerciseId = 101L, orderIndex = 1)))
+        )
+
+        val stored = requireNotNull(repository.getPlanById(planId))
+        assertEquals("Kraft", stored.category)
+        assertEquals(targets, stored.exercises[0].setTargets)
+        assertEquals(targets.map { it.copy(percentOfExerciseId = null) }, stored.exercises[1].setTargets)
+        assertEquals(row.progressionConfig, stored.exercises[0].progressionConfig)
+
+        // A training max scheme without a percentage of the own training max is rejected.
+        val broken = row.copy(setTargets = List(2) { PlannedSet(reps = 5, weightKg = 60.0) }, targetWeightKg = 60.0)
+        assertTrue(runCatching { repository.savePlan(stored.copy(exercises = listOf(broken))) }.isFailure)
+        assertEquals(2, requireNotNull(repository.getPlanById(planId)).exercises.size)
     }
 
     @Test

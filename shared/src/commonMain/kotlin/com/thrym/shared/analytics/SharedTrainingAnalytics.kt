@@ -12,7 +12,9 @@ import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.model.MuscleGroupOrder
 import com.thrym.shared.plans.MetaPlanCandidate
 import com.thrym.shared.plans.MetaPlanSuggestion
+import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.SetLoad
+import com.thrym.shared.workout.isStrengthSet
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -143,6 +145,7 @@ object SharedTrainingAnalytics {
             sessions = completedSessions,
             sets = eligibleSets,
             exercises = exerciseById,
+            percentExerciseIds = { sessionIds -> TrainingPrograms.percentExerciseIds(payload, sessionIds) },
             today = nowDate,
             timeZone = timeZone,
         )
@@ -411,6 +414,7 @@ object SharedTrainingAnalytics {
         sessions: List<LocalSession>,
         sets: List<BackupWorkoutSet>,
         exercises: Map<Long, BackupExercise>,
+        percentExerciseIds: (sessionIds: Set<Long>) -> Set<Long>,
         today: LocalDate,
         timeZone: TimeZone,
     ): TrainingReadiness {
@@ -427,7 +431,7 @@ object SharedTrainingAnalytics {
         val compoundExerciseIds = exercises.values
             .filter { canonicalCategory(it.category) == "LANGHANTEL" }
             .map { it.id }
-            .toSet()
+            .toSet() - percentExerciseIds(trainingSessions.mapTo(mutableSetOf()) { it.id })
         val compoundTrends = compoundE1rmTrends(trainingSessions, sessionSets, compoundExerciseIds, timeZone)
         val signals = mutableListOf<TrainingReadinessSignal>()
         var score = 0
@@ -542,7 +546,7 @@ object SharedTrainingAnalytics {
     ): RpeStats {
         val sessionAverages = sessions.mapNotNull { session ->
             val rpes = sessionSets[session.id].orEmpty()
-                .filter { resolvedSetType(it) == NORMAL_SET_TYPE }
+                .filter { resolvedSetType(it) == NORMAL_SET_TYPE && it.isStrengthSet }
                 .mapNotNull { it.rpe?.takeIf { value -> value.isFinite() } }
             if (rpes.isEmpty()) null else average(rpes)
         }
@@ -562,7 +566,7 @@ object SharedTrainingAnalytics {
         var workSets = 0
         var failures = 0
         sessions.forEach { session ->
-            sessionSets[session.id].orEmpty().forEach { set ->
+            sessionSets[session.id].orEmpty().filter { it.isStrengthSet }.forEach { set ->
                 when (resolvedSetType(set)) {
                     NORMAL_SET_TYPE -> workSets += 1
                     FAILURE_SET_TYPE -> {
@@ -650,7 +654,8 @@ object SharedTrainingAnalytics {
         return suggestions.sortedBy { it.metaPlanId != suggestedId }
     }
 
-    internal fun isCountedSet(set: BackupWorkoutSet): Boolean = when (resolvedSetType(set)) {
+    /** A work set for muscle volume and statistics. Cardio sets are `NORMAL` too, but no strength work. */
+    internal fun isCountedSet(set: BackupWorkoutSet): Boolean = set.isStrengthSet && when (resolvedSetType(set)) {
         NORMAL_SET_TYPE, DROP_SET_TYPE, FAILURE_SET_TYPE, "BACKOFF" -> true
         WARMUP_SET_TYPE -> false
         else -> false

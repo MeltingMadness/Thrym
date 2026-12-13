@@ -68,6 +68,8 @@ Französisch und Portugiesisch zählen 0 zu `one` („0 série“), Spanisch nic
 | Meta-Plan | meta plan | méta-plan | metaplan | metaplano | метаплан | 元计划 | メタプラン |
 | Workout (Plan im Meta-Plan) | workout | séance | entrenamiento | treino | тренировка | 训练 | トレーニング |
 | Progression | progression | progression | progresión | progressão | прогрессия | 进阶 | プログレッション |
+| Trainingsmaximum | training max | max d’entraînement | máximo de entrenamiento | máximo de treino | тренировочный максимум | 训练最大重量 | トレーニングマックス |
+| Cardio | cardio | cardio | cardio | cardio | кардио | 有氧 | 有酸素 |
 | Pause | rest | repos | descanso | descanso | отдых | 休息 | 休憩 |
 | Check-in | check-in | check-in | check-in | check-in | чек-ин | 状态打卡 | チェックイン |
 | Muskelkater | soreness | courbatures | agujetas | dor muscular | крепатура | 肌肉酸痛 | 筋肉痛 |

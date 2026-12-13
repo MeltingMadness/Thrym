@@ -3,7 +3,9 @@ package com.thrym.app.domain.model
 data class TrainingPlan(
     val id: Long = 0,
     val name: String,
-    val exercises: List<PlanExercise> = emptyList()
+    val exercises: List<PlanExercise> = emptyList(),
+    /** Free text of 1 to 40 characters, null without a category. */
+    val category: String? = null
 )
 
 data class PlanExercise(

@@ -7,12 +7,17 @@ import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.repository.TrainingPlanRepository
+import com.thrym.shared.backup.PlanCategory
+import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.progression.ProgressionSchemes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 
 class TrainingPlanRepositoryImpl(
-    private val trainingPlanDao: TrainingPlanDao
+    private val trainingPlanDao: TrainingPlanDao,
+    /** Saving or deleting a plan can finish the week of a program. Null only in tests without programs. */
+    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null
 ) : TrainingPlanRepository {
 
     override fun getAllPlans(): Flow<List<TrainingPlan>> {
@@ -39,28 +44,33 @@ class TrainingPlanRepositoryImpl(
     }
 
     override suspend fun savePlan(plan: TrainingPlan): Long {
-        require(plan.exercises.all { com.thrym.shared.plans.PlannedSets.valid(it.setTargets) &&
-            (it.setTargets.isEmpty() || (it.progressionConfig is com.thrym.app.domain.model.ProgressionConfig.Manual && it.targetSets == it.setTargets.count { slot -> slot.kind != "WARMUP" })) }) { "Invalid per-set targets" }
+        val requested = plan.exercises.map { exercise ->
+            // After an exercise swap the reference can point at the exercise itself.
+            exercise.copy(setTargets = PlannedSets.withoutOwnReference(exercise.setTargets, exercise.exerciseId))
+        }
+        require(requested.all {
+            PlannedSets.valid(it.setTargets) &&
+                ProgressionSchemes.allowsPlanTargets(it.progressionConfig.scheme.name, it.targetSets, it.setTargets)
+        }) { "Invalid per-set targets" }
         require(plan.exercises.all { com.thrym.shared.plans.PlanRestTime.isValidOrDefault(it.restSeconds) }) { "Invalid rest time" }
         val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
 
+        val category = PlanCategory.normalized(plan.category)
+        require(PlanCategory.isValid(category)) { "Invalid plan category" }
         val entity = if (plan.id == 0L) {
             TrainingPlanEntity(
                 id = 0L,
                 name = plan.name,
-                createdAt = nowEpochMillis
+                createdAt = nowEpochMillis,
+                category = category
             )
         } else {
             val existing = trainingPlanDao.getPlanById(plan.id)
                 ?: throw IllegalStateException("Plan ${plan.id} does not exist")
-            TrainingPlanEntity(
-                id = plan.id,
-                name = plan.name,
-                createdAt = existing.createdAt
-            )
+            existing.copy(name = plan.name, category = category)
         }
 
-        val normalizedExercises = normalizePlanExercises(plan.exercises)
+        val normalizedExercises = normalizePlanExercises(requested)
         val exerciseEntities = normalizedExercises.map { exercise ->
             PlanExerciseEntity.fromDomain(
                 planId = 0L,
@@ -68,13 +78,15 @@ class TrainingPlanRepositoryImpl(
             )
         }
 
-        return trainingPlanDao.replacePlanAndExercises(entity, exerciseEntities)
+        return trainingMaxRepository.advancingWeeksIfPresent {
+            trainingPlanDao.replacePlanAndExercises(entity, exerciseEntities)
+        }
     }
 
     override suspend fun applyPerformedSetTargets(sessionId: Long) = trainingPlanDao.applyPerformedSetTargets(sessionId)
 
     override suspend fun deletePlan(planId: Long) {
-        trainingPlanDao.deletePlanAndDetachSessions(planId)
+        trainingMaxRepository.advancingWeeksIfPresent { trainingPlanDao.deletePlanAndDetachSessions(planId) }
     }
 
     private fun normalizePlanExercises(exercises: List<PlanExercise>): List<PlanExercise> {

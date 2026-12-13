@@ -134,4 +134,10 @@ class ExerciseFormTest {
         assertFalse(form.toCustomExercise(id = 91L).loadDistribution)
         assertTrue(form.copy(category = ExerciseCategory.KABEL).offersLoadDistribution)
     }
+
+    @Test
+    fun `Cardio is only listed for an exercise that already has it`() {
+        assertEquals(false, ExerciseCategory.CARDIO in ExerciseForm(name = "Rudern").offeredCategories)
+        assertEquals(true, ExerciseCategory.CARDIO in ExerciseForm(name = "Rudern", category = ExerciseCategory.CARDIO).offeredCategories)
+    }
 }

@@ -18,8 +18,10 @@
     <string name="exercise_category_kabel">Cabo</string>
     <string name="exercise_category_eigengewicht">Peso corporal</string>
     <string name="exercise_category_assistiert">Assistido</string>
+    <string name="exercise_category_cardio">Cardio</string>
     <string name="record_type_max_weight">Carga máxima</string>
     <string name="record_type_max_reps">Repetições máximas</string>
     <string name="record_type_max_volume">Volume máximo</string>
     <string name="record_type_max_e1rm">Melhor e1RM</string>
+    <string name="progression_scheme_training_max">Máximo de treino</string>
 </resources>

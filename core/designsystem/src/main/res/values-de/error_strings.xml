@@ -11,6 +11,7 @@
     <string name="error_exercise_notes_too_long">Notiz darf maximal %1$d Zeichen enthalten</string>
     <string name="error_exercise_too_many_secondary">Maximal drei sekundäre Muskelgruppen erlaubt</string>
     <string name="error_exercise_primary_also_secondary">Primäre Muskelgruppe darf nicht gleichzeitig sekundär sein</string>
+    <string name="error_exercise_cardio_category_locked">Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt</string>
 
     <string name="error_intensity_rpe_range">RPE muss zwischen %1$d und %2$d liegen</string>
     <string name="error_intensity_rir_range">RIR muss zwischen %1$d und %2$d liegen</string>
@@ -20,4 +21,11 @@
     <string name="error_plan_apply_no_plan">Kein Plan für dieses Training vorhanden</string>
     <string name="error_plan_apply_plan_exercise_missing">Plan wurde geändert. Bitte im Editor prüfen.</string>
     <string name="error_plan_apply_plan_changed" tools:ignore="Typos">Plan wurde seit dem Training geändert. Bitte im Editor prüfen.</string>
+
+    <string name="error_program_missing_training_max">Für dieses Training fehlt ein Trainingsmaximum</string>
+    <string name="error_program_no_external_load">Prozente vom Trainingsmaximum gehen nicht bei Übungen mit Körpergewicht oder Unterstützung</string>
+    <string name="error_program_choose_program">Dieser Plan gehört zu mehreren Programmen. Starte ihn aus dem Meta-Plan.</string>
+    <string name="error_program_choose_week">Wähle zuerst die Woche für dieses Training</string>
+    <string name="error_program_invalid_week">Diese Woche gibt es in diesem Programm nicht</string>
+    <string name="error_program_invalid_training_max">Das ist kein gültiges Trainingsmaximum</string>
 </resources>

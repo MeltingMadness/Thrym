@@ -2,7 +2,12 @@ package com.thrym.app.domain.model
 
 const val CURRENT_PROGRESSION_RULE_REVISION = 2
 
-enum class ProgressionScheme { MANUAL, LINEAR, DOUBLE, TOTAL_REPS, RPE_RIR }
+enum class ProgressionScheme {
+    MANUAL, LINEAR, DOUBLE, TOTAL_REPS, RPE_RIR,
+
+    /** Raise the training max instead of the plan target: after a program cycle or the AMRAP result. */
+    TM_CYCLE, TM_AMRAP
+}
 
 data class WeightStep(
     val originalValue: Double,
@@ -63,6 +68,20 @@ sealed interface ProgressionConfig {
         override val scheme = ProgressionScheme.RPE_RIR
     }
 
+    /** [ProgressionScheme.TM_CYCLE] or [ProgressionScheme.TM_AMRAP]; [step] applies to the training max. */
+    data class TrainingMax(
+        override val scheme: ProgressionScheme,
+        val step: WeightStep,
+        val failurePolicy: FailurePolicy = FailurePolicy(),
+        override val ruleRevision: Int = 1
+    ) : ProgressionConfig {
+        init {
+            require(scheme == ProgressionScheme.TM_CYCLE || scheme == ProgressionScheme.TM_AMRAP) {
+                "$scheme is no training max scheme"
+            }
+        }
+    }
+
     data class Invalid(
         override val scheme: ProgressionScheme,
         override val ruleRevision: Int,
@@ -78,8 +97,16 @@ val ProgressionConfig.weightStep: WeightStep?
         is ProgressionConfig.DoubleProgression -> step
         is ProgressionConfig.TotalReps -> step
         is ProgressionConfig.RpeRir -> step
+        is ProgressionConfig.TrainingMax -> step
         is ProgressionConfig.Manual, is ProgressionConfig.Invalid -> null
     }
+
+/**
+ * Whether the normal progression leaves the plan target alone and makes no suggestion for it. Not so
+ * for [ProgressionConfig.Invalid], whatever its scheme: that has to be reported as a broken rule.
+ */
+val ProgressionConfig.hasNoTargetSuggestion: Boolean
+    get() = this is ProgressionConfig.Manual || this is ProgressionConfig.TrainingMax
 
 data class ProgressionTarget(val sets: Int, val reps: Int, val weightKg: Double)
 

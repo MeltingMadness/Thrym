@@ -5,6 +5,7 @@ import com.thrym.app.domain.model.ProgressionContext
 import com.thrym.app.domain.model.ProgressionOutcome
 import com.thrym.app.domain.model.ProgressionReasonCode
 import com.thrym.app.domain.model.ProgressionScheme
+import com.thrym.app.domain.model.hasNoTargetSuggestion
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.WorkoutSet
 
@@ -43,7 +44,7 @@ class ProgressionEngine private constructor(
                 countedSetIds = availableEvidenceIds
             )
         }
-        if (config.scheme == ProgressionScheme.MANUAL) {
+        if (config.hasNoTargetSuggestion) {
             return ProgressionOutcome.NotApplicable(context.sourceTarget.target)
         }
         val rule = customRegistry[ProgressionRuleKey(config.scheme, config.ruleRevision)]

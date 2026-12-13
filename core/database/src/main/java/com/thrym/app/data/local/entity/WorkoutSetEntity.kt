@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.workout.CardioBlock
 
 @Entity(
     tableName = "workout_sets",
@@ -49,8 +50,27 @@ data class WorkoutSetEntity(
     /** Optional load distribution (Room 17), see [WorkoutSet.loadParts]. */
     val loadTopKg: Double? = null,
     val loadMidKg: Double? = null,
-    val loadBottomKg: Double? = null
+    val loadBottomKg: Double? = null,
+    /** What a cardio set measured (Room 18), all null for strength sets; see [cardio]. */
+    val durationSeconds: Int? = null,
+    val distanceMeters: Double? = null,
+    val intervalRounds: Int? = null,
+    val intervalWorkSeconds: Int? = null,
+    val intervalRestSeconds: Int? = null
 ) {
+    val cardio: CardioBlock?
+        get() = CardioBlock.ofOrNull(
+            durationSeconds, distanceMeters, intervalRounds, intervalWorkSeconds, intervalRestSeconds
+        )
+
+    fun withCardio(cardio: CardioBlock?): WorkoutSetEntity = copy(
+        durationSeconds = cardio?.durationSeconds,
+        distanceMeters = cardio?.distanceMeters,
+        intervalRounds = cardio?.rounds,
+        intervalWorkSeconds = cardio?.workSeconds,
+        intervalRestSeconds = cardio?.restSeconds
+    )
+
     val isWarmup: Boolean
         get() = setType == SetType.WARMUP.name
 
@@ -67,7 +87,8 @@ data class WorkoutSetEntity(
         planTargetSnapshotId = planTargetSnapshotId,
         loadTopKg = loadTopKg,
         loadMidKg = loadMidKg,
-        loadBottomKg = loadBottomKg
+        loadBottomKg = loadBottomKg,
+        cardio = cardio
     )
 
     companion object {
@@ -85,6 +106,6 @@ data class WorkoutSetEntity(
             loadTopKg = set.loadTopKg,
             loadMidKg = set.loadMidKg,
             loadBottomKg = set.loadBottomKg
-        )
+        ).withCardio(set.cardio)
     }
 }

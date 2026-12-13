@@ -5,6 +5,7 @@ import com.thrym.app.domain.error.IntensityRangeException
 import com.thrym.app.domain.error.PlanApplyException
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.core.designsystem.R
+import com.thrym.shared.trainingmax.ProgramException
 
 /**
  * A failure whose message is already localized UI text, thrown by presentation code
@@ -34,6 +35,7 @@ fun Throwable.userMessageOrNull(strings: UiStrings): String? = when (this) {
             strings.get(R.string.error_exercise_notes_too_long, ExerciseValidationException.NOTES_MAX_LENGTH)
         ExerciseValidationException.Reason.TOO_MANY_SECONDARY_GROUPS -> strings.get(R.string.error_exercise_too_many_secondary)
         ExerciseValidationException.Reason.PRIMARY_ALSO_SECONDARY -> strings.get(R.string.error_exercise_primary_also_secondary)
+        ExerciseValidationException.Reason.CARDIO_CATEGORY_LOCKED -> strings.get(R.string.error_exercise_cardio_category_locked)
     }
     is IntensityRangeException -> when (reason) {
         IntensityRangeException.Reason.RPE_OUT_OF_RANGE -> strings.get(
@@ -54,6 +56,16 @@ fun Throwable.userMessageOrNull(strings: UiStrings): String? = when (this) {
             PlanApplyException.Reason.NO_PLAN -> R.string.error_plan_apply_no_plan
             PlanApplyException.Reason.PLAN_EXERCISE_MISSING -> R.string.error_plan_apply_plan_exercise_missing
             PlanApplyException.Reason.PLAN_CHANGED -> R.string.error_plan_apply_plan_changed
+        }
+    )
+    is ProgramException -> strings.get(
+        when (reason) {
+            ProgramException.Reason.MISSING_TRAINING_MAX -> R.string.error_program_missing_training_max
+            ProgramException.Reason.NO_EXTERNAL_LOAD -> R.string.error_program_no_external_load
+            ProgramException.Reason.CHOOSE_PROGRAM -> R.string.error_program_choose_program
+            ProgramException.Reason.CHOOSE_WEEK -> R.string.error_program_choose_week
+            ProgramException.Reason.INVALID_WEEK -> R.string.error_program_invalid_week
+            ProgramException.Reason.INVALID_TRAINING_MAX -> R.string.error_program_invalid_training_max
         }
     )
     else -> null

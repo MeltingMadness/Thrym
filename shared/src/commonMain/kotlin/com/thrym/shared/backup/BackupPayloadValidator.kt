@@ -1,6 +1,9 @@
 package com.thrym.shared.backup
 
 import com.thrym.shared.readinessdata.ReadinessDataValidator
+import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.progression.ProgressionSchemes
+import com.thrym.shared.workout.SetContent
 import com.thrym.shared.workout.SetLoad
 import kotlin.math.abs
 
@@ -49,6 +52,8 @@ object BackupPayloadValidator {
         checkPositiveIds(errors, payload.metaPlanSkips.map { it.id }, "meta plan skip")
         checkPositiveIds(errors, payload.workoutPlanTargets.map { it.id }, "workout plan target")
         checkPositiveIds(errors, payload.progressionSuggestions.map { it.id }, "progression suggestion")
+        checkDuplicateIds(errors, payload.trainingMaxes.map { it.id }, "training max")
+        checkPositiveIds(errors, payload.trainingMaxes.map { it.id }, "training max")
 
         if (payload.schemaVersion < 14 && (payload.planExercises.any { it.setTargets.isNotEmpty() } || payload.workoutPlanTargets.any { it.setTargets.isNotEmpty() })) {
             errors += "Individual set targets require backup schema 14"
@@ -65,6 +70,7 @@ object BackupPayloadValidator {
         ) {
             errors += "Schema ${payload.schemaVersion} backup contains load distributions"
         }
+        if (payload.schemaVersion < TRAINING_MAX_BACKUP_SCHEMA_VERSION) checkNoSchema18Data(errors, payload)
         // Imports drop inconsistent distributions before they get here
         // (withConsistentLoadDistributions); a remaining one is a programming error.
         payload.workoutSets.forEach { set ->
@@ -146,6 +152,9 @@ object BackupPayloadValidator {
             if (resolvedSetType !in SUPPORTED_BACKUP_SET_TYPES) {
                 errors += "Workout set ${set.id} has unknown resolved set type: $resolvedSetType"
             }
+            if (!SetContent.isConsistent(resolvedSetType, set.reps, set.weightKg, set.cardio)) {
+                errors += "Workout set ${set.id} has invalid cardio values"
+            }
         }
 
         val activeSessions = payload.workoutSessions.count { it.endTime == null }
@@ -186,7 +195,12 @@ object BackupPayloadValidator {
             label = "plan exercise plan/order"
         )
         payload.planExercises.forEach { planExercise ->
-            if (!com.thrym.shared.plans.PlannedSets.valid(planExercise.setTargets) || (planExercise.setTargets.isNotEmpty() && (planExercise.progression.scheme != "MANUAL" || planExercise.targetSets != planExercise.setTargets.count { it.kind != "WARMUP" }))) errors += "Invalid individual set targets for plan exercise ${planExercise.id}"
+            if (!PlannedSets.valid(planExercise.setTargets) ||
+                !ProgressionSchemes.allowsPlanTargets(planExercise.progression.scheme, planExercise.targetSets, planExercise.setTargets)
+            ) {
+                errors += "Invalid individual set targets for plan exercise ${planExercise.id}"
+            }
+            checkReferences(errors, planExercise.setTargets, planExercise.exerciseId, exerciseIds, "Plan exercise ${planExercise.id}")
             if (planExercise.planId !in planIds) {
                 errors += "Plan exercise ${planExercise.id} references missing plan ${planExercise.planId}"
             }
@@ -244,7 +258,12 @@ object BackupPayloadValidator {
             label = "workout plan target session/order"
         )
         payload.workoutPlanTargets.forEach { target ->
-            if (!com.thrym.shared.plans.PlannedSets.valid(target.setTargets) || (target.setTargets.isNotEmpty() && (target.progression.scheme != "MANUAL" || target.target.sets != target.setTargets.count { it.kind != "WARMUP" }))) errors += "Invalid individual set targets for workout target ${target.id}"
+            if (!PlannedSets.validInWorkout(target.setTargets) ||
+                !ProgressionSchemes.allowsWorkoutTargets(target.progression.scheme, target.target.sets, target.setTargets)
+            ) {
+                errors += "Invalid individual set targets for workout target ${target.id}"
+            }
+            checkReferences(errors, target.setTargets, target.exerciseId, exerciseIds, "Workout plan target ${target.id}")
             if (target.orderIndex < 0) {
                 errors += "Workout plan target ${target.id} has a negative order index"
             }
@@ -287,11 +306,75 @@ object BackupPayloadValidator {
         }
 
         validateReadinessData(errors, payload.readinessData, setsById.keys)
+        validateTrainingMaxData(errors, payload, exerciseIds)
 
         return BackupValidationResult(
             isValid = errors.isEmpty(),
             errors = errors
         )
+    }
+
+    /** Training maxes, plan categories, cardio and the schemes based on them came with schema 18. */
+    private fun checkNoSchema18Data(errors: MutableList<String>, payload: BackupPayloadV1) {
+        fun reject(what: String) {
+            errors += "Schema ${payload.schemaVersion} backup contains $what"
+        }
+        if (payload.trainingMaxes.isNotEmpty()) reject("training maxes")
+        if (payload.planExercises.any { PlannedSets.usesTrainingMaxFields(it.setTargets) } ||
+            payload.workoutPlanTargets.any { PlannedSets.usesTrainingMaxFields(it.setTargets) }
+        ) {
+            reject("set targets with percentages, weeks, AMRAP or cardio")
+        }
+        val schemes = payload.planExercises.map { it.progression.scheme } +
+            payload.workoutPlanTargets.map { it.progression.scheme }
+        if (schemes.any(ProgressionSchemes::isTrainingMax)) reject("training max progressions")
+        if (payload.metaTrainingPlans.any { it.hasProgramPosition }) reject("program weeks")
+        if (payload.trainingPlans.any { it.category != null } || payload.metaTrainingPlans.any { it.category != null }) {
+            reject("plan categories")
+        }
+        if (payload.workoutSets.any { it.cardio != null } || payload.exercises.any { SetLoad.isCardio(it.category) }) {
+            reject("cardio")
+        }
+    }
+
+    private fun validateTrainingMaxData(
+        errors: MutableList<String>,
+        payload: BackupPayloadV1,
+        exerciseIds: Set<Long>
+    ) {
+        payload.trainingMaxes.forEach { max ->
+            if (max.exerciseId !in exerciseIds) {
+                errors += "Training max ${max.id} references missing exercise ${max.exerciseId}"
+            }
+            if (!PlannedSets.isValidTrainingMaxKg(max.valueKg)) errors += "Training max ${max.id} is out of range"
+            if (max.recordedAt < 0L) errors += "Training max ${max.id} has a negative time"
+        }
+        payload.trainingPlans.forEach { plan ->
+            if (!PlanCategory.isValid(plan.category)) errors += "Training plan ${plan.id} has an invalid category"
+        }
+        // A week beyond the program is no error: it is limited when the program is read.
+        payload.metaTrainingPlans.forEach { plan ->
+            if (!PlanCategory.isValid(plan.category)) errors += "Meta training plan ${plan.id} has an invalid category"
+            if (plan.programCycle < 1 || plan.programWeek < 1) {
+                errors += "Meta training plan ${plan.id} has an invalid program position"
+            }
+            if ((plan.programWeekStartedAt ?: 0L) < 0L || (plan.programCycleStartedAt ?: 0L) < 0L) {
+                errors += "Meta training plan ${plan.id} has a negative program time"
+            }
+        }
+    }
+
+    private fun checkReferences(
+        errors: MutableList<String>,
+        targets: List<com.thrym.shared.plans.PlannedSet>,
+        ownExerciseId: Long,
+        exerciseIds: Set<Long>,
+        label: String
+    ) {
+        PlannedSets.referencedExerciseIds(targets).forEach { id ->
+            if (id == ownExerciseId) errors += "$label refers to the training max of its own exercise by id"
+            if (id !in exerciseIds) errors += "$label refers to the training max of missing exercise $id"
+        }
     }
 
     /**
@@ -410,8 +493,8 @@ object BackupPayloadValidator {
         suggestion.finalTarget?.let {
             validateTargetOnly(errors, it, "Progression suggestion ${suggestion.id} final target")
         }
-        if (suggestion.sourceProgression.scheme == "MANUAL") {
-            errors += "Progression suggestion ${suggestion.id} stores an outcome for a manual target"
+        if (ProgressionSchemes.hasNoTargetSuggestion(suggestion.sourceProgression.scheme)) {
+            errors += "Progression suggestion ${suggestion.id} stores an outcome for a ${suggestion.sourceProgression.scheme} target"
         }
 
         val countedIds = suggestion.countedSetIds
@@ -682,10 +765,20 @@ object BackupPayloadValidator {
                     errors += "$label has invalid RPE/RIR progression fields"
                 }
             }
+            ProgressionSchemes.TM_CYCLE, ProgressionSchemes.TM_AMRAP -> {
+                if (!minMaxAllNull || config.targetTotalReps != null || !rpeAllNull) {
+                    errors += "$label training max progression contains fields for another scheme"
+                }
+                if (config.ruleRevision != DEFAULT_RULE_REVISION) {
+                    errors += "$label training max progression must use rule revision $DEFAULT_RULE_REVISION"
+                }
+            }
         }
     }
 
-    private val SCHEMES = setOf("MANUAL", "LINEAR", "DOUBLE", "TOTAL_REPS", "RPE_RIR")
+    private val SCHEMES = setOf(
+        "MANUAL", "LINEAR", "DOUBLE", "TOTAL_REPS", "RPE_RIR", ProgressionSchemes.TM_CYCLE, ProgressionSchemes.TM_AMRAP
+    )
     private val UNITS = setOf("METRIC", "IMPERIAL")
     private val OUTCOME_TYPES = setOf("PROPOSE_CHANGE", "KEEP_TARGET", "INSUFFICIENT_DATA")
     private val REASON_CODES = setOf(

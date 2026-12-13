@@ -19,9 +19,11 @@
     <string name="exercise_category_kabel">Kabel</string>
     <string name="exercise_category_eigengewicht">Eigengewicht</string>
     <string name="exercise_category_assistiert">Assistiert</string>
+    <string name="exercise_category_cardio">Cardio</string>
 
     <string name="record_type_max_weight">Max Gewicht</string>
     <string name="record_type_max_reps">Max Wiederholungen</string>
     <string name="record_type_max_volume">Max Volumen</string>
     <string name="record_type_max_e1rm">Bester geschätzter 1RM</string>
+    <string name="progression_scheme_training_max">Trainingsmaximum</string>
 </resources>

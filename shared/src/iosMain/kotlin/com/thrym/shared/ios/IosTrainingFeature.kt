@@ -21,6 +21,7 @@ import com.thrym.shared.analytics.SharedTrainingAnalytics
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.model.UnitSystem
+import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.plans.templates.PlanTemplateInstallResult
 import com.thrym.shared.plans.templates.PlanTemplateInstaller
 import com.thrym.shared.plans.templates.PlanTemplateNames
@@ -31,6 +32,8 @@ import com.thrym.shared.store.ProgressionLifecycle
 import com.thrym.shared.store.RecoverySnapshot
 import com.thrym.shared.store.SharedStatePersistence
 import com.thrym.shared.store.SharedStateStore
+import com.thrym.shared.trainingmax.TrainingMaxTargets
+import com.thrym.shared.trainingmax.TrainingPrograms
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -211,6 +214,60 @@ class IosTrainingFeature {
             .getOrNull()
     }
 
+    /**
+     * Returns what a start of [planId] needs (`WorkoutStartPreparation`): a program or a week to
+     * choose, and the training maxes that are missing. `metaPlanId` and `week` use `0` as "none".
+     */
+    fun workoutStartJson(planId: Long, metaPlanId: Long, week: Int): String? = readSnapshot { data ->
+        analyticsEncoder.encodeToString(
+            TrainingPrograms.prepareStart(
+                data = data,
+                planId = planId,
+                metaPlanId = metaPlanId.takeIf { it > 0L },
+                week = week.takeIf { it > 0 },
+                now = Clock.System.now().toEpochMilliseconds(),
+            ),
+        )
+    }
+
+    /** Returns every program with its cycle and week, as a list of `ProgramStatus`. */
+    fun programsJson(): String? = readSnapshot { data ->
+        analyticsEncoder.encodeToString(TrainingPrograms.statuses(data))
+    }
+
+    /** Returns the undecided training max suggestions, as a list of `OpenTrainingMaxSuggestion`. */
+    fun trainingMaxSuggestionsJson(unitSystem: String): String? = readSnapshot { data ->
+        analyticsEncoder.encodeToString(TrainingPrograms.openSuggestions(data, UnitSystem.valueOf(unitSystem)))
+    }
+
+    /** The first training max to offer for an exercise, or 0 without any usable set. */
+    fun firstTrainingMaxKg(exerciseId: Long, sharePercent: Double, unitSystem: String): Double = readSnapshot { data ->
+        TrainingPrograms.firstTrainingMaxKg(
+            data = data,
+            exerciseId = exerciseId,
+            sharePercent = sharePercent,
+            unit = UnitSystem.valueOf(unitSystem),
+            now = Clock.System.now().toEpochMilliseconds(),
+        )
+    } ?: 0.0
+
+    /**
+     * What an exercise with percentages shows during a deload (`TrainingMaxTargets.forDeload`).
+     * Takes and returns the `setTargets` of a started workout as a JSON list.
+     */
+    fun deloadSetTargetsJson(setTargetsJson: String, unitSystem: String): String =
+        PlannedSets.encode(
+            TrainingMaxTargets.forDeload(PlannedSets.decode(setTargetsJson), UnitSystem.valueOf(unitSystem)),
+        )
+
+    /** A rejected request, such as a week that does not exist, is no error of the store. */
+    private fun <T> readSnapshot(read: (BackupPayloadV1) -> T): T? {
+        val store = IosTrainingStore.current() ?: return null
+        return runCatching { read(store.snapshot()) }
+            .onFailure { error -> if (error !is IllegalArgumentException) IosTrainingStore.recordError(error) }
+            .getOrNull()
+    }
+
     fun watchJson(onState: (String) -> Unit): IosCloseable {
         val job = scope.launch {
             IosTrainingStore.storeFlow.collectLatest { store ->
@@ -270,13 +327,15 @@ class IosTrainingFeature {
                         ?: "Trainingsdaten konnten nicht geladen werden.")
                 var installed: PlanTemplateInstallResult? = null
                 val snapshot = store.transact { current ->
-                    PlanTemplateInstaller.install(
+                    val now = Clock.System.now().toEpochMilliseconds()
+                    val result = PlanTemplateInstaller.install(
                         payload = current,
                         templateId = templateId,
                         names = PlanTemplateNames(title, dayNames),
                         unit = UnitSystem.valueOf(unitSystem),
-                        nowMillis = Clock.System.now().toEpochMilliseconds(),
-                    ).also { installed = it }.payload
+                        nowMillis = now,
+                    ).also { installed = it }
+                    TrainingPrograms.withAdvancedWeeks(result.payload, now)
                 }
                 val result = requireNotNull(installed)
                 IosPlanTemplateInstallation(
@@ -349,6 +408,20 @@ class IosTrainingFeature {
                 deletePlans = command.optionalBool("deletePlans") ?: false,
             )
 
+            // "Woche ändern": this week of the current program cycle begins now.
+            "metaplan.setWeek" -> activeStore.setProgramWeek(
+                metaPlanId = command.requiredLong("metaPlanId"),
+                week = command.requiredInt("week"),
+            )
+
+            // First values, corrections and decisions on suggestions, also "unchanged".
+            "trainingmax.set" -> {
+                val values = command.requiredArray("values").map { it.jsonObject }
+                val valuesKg = values.associate { it.requiredLong("exerciseId") to it.requiredDouble("valueKg") }
+                require(values.isNotEmpty() && valuesKg.size == values.size) { "Field 'values' is empty or has duplicates" }
+                activeStore.setTrainingMaxes(valuesKg)
+            }
+
             "metaplan.skip" -> check(
                 activeStore.skipMetaPlan(
                     metaPlanId = command.requiredLong("metaPlanId"),
@@ -363,6 +436,9 @@ class IosTrainingFeature {
                 planId = command.optionalLong("planId"),
                 metaPlanId = command.optionalLong("metaPlanId"),
                 isDeload = command.optionalBool("isDeload"),
+                unit = command.optionalUnitSystem("unitSystem"),
+                week = command.optionalInt("week"),
+                autoApplyTrainingMaxes = command.optionalBool("autoApplyProgression") ?: false,
             )
 
             // Records that this session was carried out under a deload when the mode is
@@ -376,9 +452,10 @@ class IosTrainingFeature {
                 activeStore.finishWorkout(sessionId)
                 val lifecycle = ProgressionLifecycle(activeStore)
                 lifecycle.generateForFinishedSession(sessionId)
-                // The setting lives in the iOS settings, so the app passes it with the command.
+                // The settings live in the iOS settings, so the app passes them with the command.
                 if (command.optionalBool("autoApplyProgression") == true) {
                     lifecycle.autoApplySafeIncreases(sessionId)
+                    activeStore.applyAutomaticTrainingMaxIncreases(command.optionalUnitSystem("unitSystem"))
                 }
             }
 
@@ -541,6 +618,9 @@ class IosTrainingFeature {
         return element.jsonPrimitive.longOrNull
             ?: throw IllegalArgumentException("Field '$key' is not a number")
     }
+
+    private fun JsonObject.optionalUnitSystem(key: String): UnitSystem =
+        optionalString(key)?.let { UnitSystem.valueOf(it) } ?: UnitSystem.METRIC
 
     private fun JsonObject.optionalInt(key: String): Int? {
         val element = get(key) ?: return null

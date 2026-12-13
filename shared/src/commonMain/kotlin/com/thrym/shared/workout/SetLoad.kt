@@ -20,6 +20,9 @@ object SetLoad {
     const val CATEGORY_BODYWEIGHT = "EIGENGEWICHT"
     const val CATEGORY_ASSISTED = "ASSISTIERT"
 
+    /** Endurance exercises: their sets carry a [CardioBlock] instead of weight and reps. */
+    const val CATEGORY_CARDIO = "CARDIO"
+
     /** More support than any body weighs; keeps a broken value out of the store. */
     const val MAX_ASSISTANCE_KG = 1_000.0
 
@@ -29,6 +32,9 @@ object SetLoad {
 
     /** Whether exercises of [category] (stored code) are done with support. */
     fun isAssisted(category: String): Boolean = normalized(category) == CATEGORY_ASSISTED
+
+    /** Whether exercises of [category] (stored code) record cardio instead of weight and reps. */
+    fun isCardio(category: String): Boolean = normalized(category) == CATEGORY_CARDIO
 
     /** Whether [weightKg] may be stored as the weight of a set or a target. */
     fun isValidWeightKg(weightKg: Double): Boolean = weightKg.isFinite() && weightKg >= -MAX_ASSISTANCE_KG

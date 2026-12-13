@@ -13,6 +13,7 @@
     <string name="error_exercise_notes_too_long" tools:ignore="PluralsCandidate">The note can be at most %1$d characters long</string>
     <string name="error_exercise_too_many_secondary">At most three secondary muscle groups are allowed</string>
     <string name="error_exercise_primary_also_secondary">The primary muscle group can\'t also be secondary</string>
+    <string name="error_exercise_cardio_category_locked">You can\'t switch between strength and cardio while sets or plans use this exercise</string>
 
     <string name="error_intensity_rpe_range" tools:ignore="PluralsCandidate">RPE must be between %1$d and %2$d</string>
     <string name="error_intensity_rir_range" tools:ignore="PluralsCandidate">RIR must be between %1$d and %2$d</string>
@@ -22,4 +23,11 @@
     <string name="error_plan_apply_no_plan">This workout has no plan</string>
     <string name="error_plan_apply_plan_exercise_missing">The plan was changed. Please check it in the editor.</string>
     <string name="error_plan_apply_plan_changed">The plan changed after the workout. Please check it in the editor.</string>
+
+    <string name="error_program_missing_training_max">This workout needs a training max that isn\'t set yet</string>
+    <string name="error_program_no_external_load">Percentages of a training max don\'t work for bodyweight or assisted exercises</string>
+    <string name="error_program_choose_program">This plan belongs to several programs. Start it from the meta plan.</string>
+    <string name="error_program_choose_week">Choose the week for this workout first</string>
+    <string name="error_program_invalid_week">This program doesn\'t have that week</string>
+    <string name="error_program_invalid_training_max">That isn\'t a valid training max</string>
 </resources>

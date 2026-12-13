@@ -53,7 +53,9 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
                     remainingWork -= 1
                 }
                 let adjusted = DeloadTargetAdjustment.shared.adjustByName(sets: 1, reps: Int32(slot.reps), weightKg: slot.weightKg, modeName: deloadMode)
-                return ILPlannedSet(kind: slot.kind, reps: slot.reps, weightKg: adjusted.weightKg)
+                var adjustedSlot = slot
+                adjustedSlot.weightKg = adjusted.weightKg
+                return adjustedSlot
             }
         }
         return Array(repeating: ILPlannedSet(reps: displayTarget?.reps ?? target.target.reps, weightKg: displayTarget?.weightKg ?? target.target.weightKg), count: min(100, max(0, displayTarget?.sets ?? target.target.sets)))
@@ -1358,7 +1360,8 @@ struct IOSWorkoutScreen: View {
             defer { isFinishing = false }
             let success = await store.command("workout.finish", fields: [
                 "sessionId": session.id,
-                "autoApplyProgression": settings.state.autoApplyProgression
+                "autoApplyProgression": settings.state.autoApplyProgression,
+                "unitSystem": settings.state.unitSystem
             ])
             if success {
                 completedSessionID = Int(session.id)
@@ -1409,16 +1412,8 @@ struct IOSWorkoutScreen: View {
 
     private func saveNotes(_ notes: String) {
         guard let session = activeSession else { return }
-        let updated = ILWorkoutSession(
-            id: session.id,
-            startTime: session.startTime,
-            endTime: session.endTime,
-            durationSeconds: session.durationSeconds,
-            name: session.name,
-            notes: notes,
-            planId: session.planId,
-            metaPlanId: session.metaPlanId
-        )
+        var updated = session
+        updated.notes = notes
         Task {
             do {
                 let success = await store.command("workout.update", fields: ["session": try store.encoded(updated)])

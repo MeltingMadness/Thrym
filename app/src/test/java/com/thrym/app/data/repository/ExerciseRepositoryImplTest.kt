@@ -13,6 +13,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.plans.PlannedSets
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.test.assertFailsWith
@@ -113,6 +115,45 @@ class ExerciseRepositoryImplTest {
 
         coVerify(exactly = 1) { exerciseDao.deleteCustomExercise(7L) }
         coVerify(exactly = 0) { exerciseDao.archiveCustomExercise(any()) }
+    }
+
+    @Test
+    fun `deleteCustomExercise archiviert eine Bezugsuebung, die nur in Satzvorgaben steht`() = runTest {
+        coEvery { exerciseDao.getExerciseById(7L) } returns customEntity(id = 7L, name = "Bankdrücken")
+        coEvery { exerciseDao.isExerciseReferenced(7L) } returns false
+        coEvery { exerciseDao.getSetTargetsWithExerciseReference() } returns listOf(
+            PlannedSets.encode(listOf(PlannedSet(reps = 5, percent = 70.0, percentOfExerciseId = 77L))),
+            PlannedSets.encode(listOf(PlannedSet(reps = 5), PlannedSet(reps = 5, percent = 70.0, percentOfExerciseId = 7L)))
+        )
+
+        repository.deleteCustomExercise(7L)
+
+        coVerify(exactly = 1) { exerciseDao.archiveCustomExercise(7L) }
+        coVerify(exactly = 0) { exerciseDao.deleteCustomExercise(any()) }
+
+        // 77 contains the digit 7; only an exact id counts.
+        coEvery { exerciseDao.getSetTargetsWithExerciseReference() } returns listOf(
+            PlannedSets.encode(listOf(PlannedSet(reps = 5, percent = 70.0, percentOfExerciseId = 77L)))
+        )
+        repository.deleteCustomExercise(7L)
+        coVerify(exactly = 1) { exerciseDao.deleteCustomExercise(7L) }
+    }
+
+    @Test
+    fun `updateCustomExercise wechselt nur vor der ersten Verwendung zwischen Kraft und Cardio`() = runTest {
+        coEvery { exerciseDao.getExerciseById(5L) } returns customEntity(id = 5L, name = "Rudern")
+        coEvery { exerciseDao.isExerciseReferenced(5L) } returns true
+        val cardio = customExercise(name = "Rudern", id = 5L).copy(category = ExerciseCategory.CARDIO)
+
+        val error = assertFailsWith<ExerciseValidationException> { repository.updateCustomExercise(cardio) }
+        assertEquals(ExerciseValidationException.Reason.CARDIO_CATEGORY_LOCKED, error.reason)
+        coVerify(exactly = 0) { exerciseDao.updateExercise(any()) }
+
+        // Another strength category stays possible, and an unused exercise may switch.
+        repository.updateCustomExercise(cardio.copy(category = ExerciseCategory.KABEL))
+        coEvery { exerciseDao.isExerciseReferenced(5L) } returns false
+        repository.updateCustomExercise(cardio)
+        coVerify(exactly = 1) { exerciseDao.updateExercise(match { it.category == "CARDIO" }) }
     }
 
     @Test

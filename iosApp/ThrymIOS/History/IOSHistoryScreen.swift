@@ -681,16 +681,8 @@ struct IOSHistoryDetailScreen: View {
     }
 
     private func saveNotes(_ notes: String, for session: ILWorkoutSession) {
-        let updated = ILWorkoutSession(
-            id: session.id,
-            startTime: session.startTime,
-            endTime: session.endTime,
-            durationSeconds: session.durationSeconds,
-            name: session.name,
-            notes: notes,
-            planId: session.planId,
-            metaPlanId: session.metaPlanId
-        )
+        var updated = session
+        updated.notes = notes
         Task { @MainActor in
             do {
                 let success = await store.command("workout.update", fields: ["session": try store.encoded(updated)])

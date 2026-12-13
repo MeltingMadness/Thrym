@@ -5,6 +5,7 @@ import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.workout.CardioBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -56,6 +57,15 @@ class MuscleVolumeCalculatorTest {
         assertEquals(3.0, brust.weeklySets, 0.0)
         assertEquals(1.5, trizeps.weeklySets, 0.0)
         assertEquals(1.5, schultern.weeklySets, 0.0)
+    }
+
+    @Test
+    fun `Cardio zaehlt nie als Muskelsatz`() {
+        val cardio = set(2L).copy(reps = 0, weightKg = 0.0, cardio = CardioBlock(durationSeconds = 1_200))
+
+        val volumes = MuscleVolumeCalculator.aggregateByMuscleGroup(listOf(set(1L), cardio), listOf(benchPress), monday)
+
+        assertEquals(1.0, volumes.first { it.muscleGroup == MuscleGroup.BRUST }.weeklySets, 0.0)
     }
 
     @Test

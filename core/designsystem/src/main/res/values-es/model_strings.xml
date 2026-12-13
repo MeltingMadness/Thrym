@@ -18,8 +18,10 @@
     <string name="exercise_category_kabel">Polea</string>
     <string name="exercise_category_eigengewicht">Peso corporal</string>
     <string name="exercise_category_assistiert">Asistido</string>
+    <string name="exercise_category_cardio">Cardio</string>
     <string name="record_type_max_weight">Peso máximo</string>
     <string name="record_type_max_reps">Repeticiones máximas</string>
     <string name="record_type_max_volume">Volumen máximo</string>
     <string name="record_type_max_e1rm">Mejor e1RM</string>
+    <string name="progression_scheme_training_max">Máximo de entrenamiento</string>
 </resources>

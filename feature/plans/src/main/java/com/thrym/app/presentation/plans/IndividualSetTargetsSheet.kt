@@ -30,7 +30,14 @@ internal fun plannedSetLabel(kind: String): String = stringResource(
     }
 )
 /** [assistance]: [weight] is the support, see [SetLoad]; it stays as prefilled while typing. */
-private data class SetDraft(val kind: String, val weight: String, val reps: String, val assistance: Boolean)
+private data class SetDraft(
+    val kind: String,
+    val weight: String,
+    val reps: String,
+    val assistance: Boolean,
+    /** The stored set this row edits; everything the row does not show is copied from it. */
+    val source: PlannedSet = PlannedSet()
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +56,8 @@ internal fun IndividualSetTargetsSheet(item: PlanExerciseUi, onDismiss: () -> Un
                 kind = it.kind,
                 weight = WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(SetLoad.enteredKg(it.weightKg), unit)),
                 reps = it.reps.toString(),
-                assistance = SetLoad.entersAssistance(category, it.weightKg)
+                assistance = SetLoad.entersAssistance(category, it.weightKg),
+                source = it
             ) })
     }
     val invalidTargetsMessage = stringResource(UxR.string.plan_targets_invalid)
@@ -95,7 +103,11 @@ internal fun IndividualSetTargetsSheet(item: PlanExerciseUi, onDismiss: () -> Un
                 val parsed = rows.mapNotNull { row ->
                     val reps = row.reps.toIntOrNull()
                     val weight = parseDecimal(row.weight)?.takeIf { it.isFinite() && it >= 0.0 }
-                    if (reps == null || weight == null) null else PlannedSet(row.kind, reps, SetLoad.signedWeightKg(WeightFormatting.convertToKg(weight, unit), row.assistance))
+                    if (reps == null || weight == null) null else row.source.copy(
+                        kind = row.kind,
+                        reps = reps,
+                        weightKg = SetLoad.signedWeightKg(WeightFormatting.convertToKg(weight, unit), row.assistance)
+                    )
                 }
                 if (parsed.size != rows.size || parsed.isEmpty() || !PlannedSets.valid(parsed)) error = invalidTargetsMessage
                 else onApply(parsed)

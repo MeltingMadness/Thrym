@@ -18,6 +18,7 @@ import com.thrym.shared.progression.BackupProgressionHistory
 import com.thrym.shared.progression.ProgressionAutoApply
 import com.thrym.shared.progression.ProgressionOutcomeType
 import com.thrym.shared.progression.ProgressionReasonCode
+import com.thrym.shared.progression.ProgressionSchemes
 import com.thrym.shared.progression.ProgressionStreakEffect
 import com.thrym.shared.progression.SharedProgressionConfigValidator
 import com.thrym.shared.progression.ProgressionConfigInput
@@ -330,7 +331,7 @@ class ProgressionLifecycle(
         val targets = state.workoutPlanTargets
             .filter { it.sessionId == sessionId }
         return targets.any { target ->
-            if (target.progression.scheme == SCHEME_MANUAL) return@any false
+            if (ProgressionSchemes.hasNoTargetSuggestion(target.progression.scheme)) return@any false
             val rows = state.progressionSuggestions.filter {
                 it.sourceTargetSnapshotId == target.id &&
                     it.sourceProgression.ruleRevision == target.progression.ruleRevision
@@ -382,7 +383,7 @@ class ProgressionLifecycle(
         var current = state
         var insertedCount = 0
         for (target in targets) {
-            if (target.progression.scheme == SCHEME_MANUAL) continue
+            if (ProgressionSchemes.hasNoTargetSuggestion(target.progression.scheme)) continue
 
             val setsForTarget = sessionSets.filter { it.planTargetSnapshotId == target.id }
             val previousOutcomes = loadPreviousComparableOutcomes(
@@ -892,6 +893,5 @@ class ProgressionLifecycle(
         const val STATUS_REJECTED = "REJECTED"
         const val STATUS_STALE = "STALE"
         const val STATUS_INFORMATIONAL = "INFORMATIONAL"
-        const val SCHEME_MANUAL = "MANUAL"
     }
 }

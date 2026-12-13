@@ -10,6 +10,7 @@ import com.thrym.app.data.local.dao.MetaTrainingPlanDao
 import com.thrym.app.data.local.dao.PersonalRecordDao
 import com.thrym.app.data.local.dao.ProgressionDao
 import com.thrym.app.data.local.dao.ReadinessDataDao
+import com.thrym.app.data.local.dao.TrainingMaxDao
 import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.dao.WorkoutSetDao
@@ -21,6 +22,7 @@ import com.thrym.app.data.local.entity.PersonalRecordEntity
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.ProgressionSuggestionEntity
 import com.thrym.app.data.local.entity.ReadinessDataEntity
+import com.thrym.app.data.local.entity.TrainingMaxEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
@@ -144,7 +146,8 @@ class IronLogBackupFixtureImportTest {
                 builtIns.map { Triple(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups) }
             )
             assertEquals("BEINE", custom.single { it.name == "Beinpresse 45° (Studio Süd)" }.primaryMuscleGroup)
-            assertEquals(ExerciseCategory.entries.map { it.name }.toSet(), db.exercises.map { it.category }.toSet())
+            // CARDIO came with schema 18, IronLog never wrote it.
+            assertEquals((ExerciseCategory.entries - ExerciseCategory.CARDIO).map { it.name }.toSet(), db.exercises.map { it.category }.toSet())
 
             assertEquals(listOf(false, false, false, true, null, false, null), db.sessions.map { it.isDeload })
             assertEquals(1, db.sessions.count { it.endTime == null })
@@ -276,6 +279,7 @@ class IronLogBackupFixtureImportTest {
         var targets = emptyList<WorkoutPlanTargetEntity>()
         var suggestions = emptyList<ProgressionSuggestionEntity>()
         var readinessPayload: String? = null
+        var trainingMaxes = emptyList<TrainingMaxEntity>()
 
         private val exerciseDao = mockk<ExerciseDao>().also { dao ->
             coEvery { dao.getAllExercisesList() } answers { exercises }
@@ -330,6 +334,12 @@ class IronLogBackupFixtureImportTest {
             coEvery { dao.upsert(any()) } answers { readinessPayload = firstArg<ReadinessDataEntity>().payload }
         }
 
+        private val trainingMaxDao = mockk<TrainingMaxDao>().also { dao ->
+            coEvery { dao.getAll() } answers { trainingMaxes }
+            coEvery { dao.deleteAll() } answers { trainingMaxes = emptyList() }
+            coEvery { dao.replaceAll(any()) } answers { trainingMaxes = firstArg() }
+        }
+
         val repository = BackupRepositoryImpl(
             transactionRunner = object : TransactionRunner {
                 override suspend fun <T> runInTransaction(block: suspend () -> T): T {
@@ -368,6 +378,7 @@ class IronLogBackupFixtureImportTest {
             personalRecordDao = personalRecordDao,
             progressionDao = progressionDao,
             readinessDataDao = readinessDataDao,
+            trainingMaxDao = trainingMaxDao,
             buildInfo = BuildInfo(versionName = "9.9.9", versionCode = 99)
         )
     }

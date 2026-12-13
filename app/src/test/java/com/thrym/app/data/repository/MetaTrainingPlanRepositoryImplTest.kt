@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import com.thrym.app.domain.model.MetaTrainingPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,6 +60,25 @@ class MetaTrainingPlanRepositoryImplTest {
             dao.operationOrder
         )
         assertEquals(setOf(2L), dao.metaPlans.keys)
+    }
+
+    @Test
+    fun `saveMetaPlan takes the program position from storage, never from the form`() = runTest {
+        val stored = MetaTrainingPlanEntity(
+            id = 1L, name = "Block", createdAt = 42L, programCycle = 2, programWeek = 3,
+            programWeekStartedAt = 900L, programCycleStartedAt = 700L, category = "Kraft"
+        )
+        val dao = FakeMetaTrainingPlanDao().apply { metaPlans[1L] = stored }
+        val repository = MetaTrainingPlanRepositoryImpl(dao)
+
+        // An editor opened in week 1 saves after the week moved on.
+        repository.saveMetaPlan(MetaTrainingPlan(id = 1L, name = "Neu", category = null, programCycle = 1, programWeek = 1))
+
+        assertEquals(stored.copy(name = "Neu", category = null), dao.metaPlans.getValue(1L))
+
+        val newId = repository.saveMetaPlan(MetaTrainingPlan(name = "Frisch", programCycle = 5, programWeek = 4))
+        val fresh = requireNotNull(repository.getMetaPlanById(newId))
+        assertEquals(listOf(1, 1), listOf(fresh.programCycle, fresh.programWeek))
     }
 
     @Test

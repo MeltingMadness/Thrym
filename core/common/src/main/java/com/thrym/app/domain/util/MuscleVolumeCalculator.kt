@@ -88,6 +88,9 @@ object MuscleVolumeCalculator {
     /** Zählt ein Satz für das Wochenvolumen? Nur [SetType.WARMUP] ist ausgenommen. */
     fun isCountedSet(setType: SetType): Boolean = setType != SetType.WARMUP
 
+    /** Wie oben, aber am ganzen Satz: Cardio zählt nie als Muskelsatz. */
+    fun isCountedSet(set: WorkoutSet): Boolean = set.isStrengthSet && isCountedSet(set.setType)
+
     /**
      * Aggregiert die gewichteten Arbeitssätze der Woche ab [weekStart] je Muskelgruppe.
      *
@@ -108,7 +111,7 @@ object MuscleVolumeCalculator {
         val volume = mutableMapOf<MuscleGroup, Double>()
 
         for (set in sets) {
-            if (!isCountedSet(set.setType)) continue
+            if (!isCountedSet(set)) continue
             val setDate = set.completedAt.toLocalDate()
             if (setDate.isBefore(weekStart) || !setDate.isBefore(weekEnd)) continue
 

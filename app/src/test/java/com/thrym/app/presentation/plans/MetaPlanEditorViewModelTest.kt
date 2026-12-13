@@ -97,6 +97,7 @@ class MetaPlanEditorViewModelTest {
         val metaId = metaRepo.saveMetaPlan(
             MetaTrainingPlan(
                 name = "Meta",
+                category = "Kraft",
                 items = listOf(
                     MetaTrainingPlanItem(trainingPlanId = planAId, orderIndex = 0),
                     MetaTrainingPlanItem(trainingPlanId = planBId, orderIndex = 1),
@@ -110,6 +111,12 @@ class MetaPlanEditorViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(planAId, planBId, planAId), vm.uiState.value.selectedPlanIds)
+
+        // The category is not editable yet and must survive a save.
+        vm.updateName("Neu")
+        vm.saveMetaPlan()
+        advanceUntilIdle()
+        assertEquals("Kraft", metaRepo.getMetaPlanById(metaId)?.category)
     }
 
     @Test

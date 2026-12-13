@@ -435,6 +435,7 @@ private fun progressionSchemeText(scheme: ProgressionScheme): String = stringRes
         ProgressionScheme.DOUBLE -> R.string.progression_review_scheme_double
         ProgressionScheme.TOTAL_REPS -> R.string.progression_review_scheme_total_reps
         ProgressionScheme.RPE_RIR -> R.string.progression_review_scheme_rpe_rir
+        ProgressionScheme.TM_CYCLE, ProgressionScheme.TM_AMRAP -> R.string.progression_scheme_training_max
     }
 )
 

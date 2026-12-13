@@ -48,6 +48,10 @@ final class IOSTrainingStore {
     /// workout start, so a started session always records a concrete deload state. Defaults to
     /// `false` until the settings are bound.
     @ObservationIgnored var deloadModeActive = false
+    /// Bound like `deloadModeActive`: a start calculates percentages of a training max in this unit.
+    @ObservationIgnored var unitSystem = "METRIC"
+    /// Bound like `deloadModeActive`: a start first takes over open increases of a training max.
+    @ObservationIgnored var autoApplyProgression = false
 
     @ObservationIgnored private let feature: IosTrainingFeature
     @ObservationIgnored private var observation: IosCloseable?
@@ -315,19 +319,24 @@ final class IOSTrainingStore {
         )
     }
 
+    /// `week` is the choice for a plan with weeks outside of a program.
     @discardableResult
     func startWorkout(
         name: String = "",
         planId: Int64? = nil,
         metaPlanId: Int64? = nil,
+        week: Int? = nil,
         isDeload: Bool? = nil
     ) async -> Bool {
         let fields = iosWorkoutStartFields(
             name: name,
             planId: planId,
             metaPlanId: metaPlanId,
+            week: week,
             explicitDeload: isDeload,
-            deloadModeActive: deloadModeActive
+            deloadModeActive: deloadModeActive,
+            unitSystem: unitSystem,
+            autoApplyProgression: autoApplyProgression
         )
         let success = await command("workout.start", fields: fields)
         if success { selectedTab = 1 }
@@ -420,12 +429,18 @@ func iosWorkoutStartFields(
     name: String,
     planId: Int64?,
     metaPlanId: Int64?,
+    week: Int? = nil,
     explicitDeload: Bool?,
-    deloadModeActive: Bool
+    deloadModeActive: Bool,
+    unitSystem: String = "METRIC",
+    autoApplyProgression: Bool = false
 ) -> [String: Any] {
     var fields: [String: Any] = ["name": name]
     if let planId { fields["planId"] = planId }
     if let metaPlanId { fields["metaPlanId"] = metaPlanId }
+    if let week { fields["week"] = week }
+    fields["unitSystem"] = unitSystem
+    fields["autoApplyProgression"] = autoApplyProgression
     fields["isDeload"] = iosWorkoutDeloadFlag(explicit: explicitDeload, modeActive: deloadModeActive)
     return fields
 }

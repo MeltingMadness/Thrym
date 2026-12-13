@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.workout.LoadPrefillSource
 import androidx.lifecycle.SavedStateHandle
@@ -134,10 +135,11 @@ class ActiveWorkoutViewModelTest {
 
     private fun createViewModel(
         statistics: StatisticsRepository = statsRepo,
-        gamification: com.thrym.app.domain.repository.GamificationRepository = com.thrym.app.fakes.FakeGamificationRepository()
+        gamification: com.thrym.app.domain.repository.GamificationRepository = com.thrym.app.fakes.FakeGamificationRepository(),
+        trainingMaxes: com.thrym.app.fakes.FakeTrainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository()
     ): ActiveWorkoutViewModel {
         val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId))
-        return ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statistics, progressionRepo, prefsRepo, gamification, strings = com.thrym.app.fakes.TestUiStrings)
+        return ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statistics, progressionRepo, prefsRepo, gamification, trainingMaxRepository = trainingMaxes, strings = com.thrym.app.fakes.TestUiStrings)
     }
 
     /** A set of [testExercise] (or [exerciseId]) as the statistics repository returns it for the record rules. */
@@ -430,6 +432,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val emitted = mutableListOf<WorkoutEvent>()
@@ -460,6 +463,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val emitted = mutableListOf<WorkoutEvent>()
@@ -497,6 +501,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val emitted = mutableListOf<WorkoutEvent>()
@@ -943,7 +948,7 @@ class ActiveWorkoutViewModelTest {
 
         // Create ViewModel with planId
         val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId, "planId" to planId))
-        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(), strings = com.thrym.app.fakes.TestUiStrings)
 
         val collector = backgroundScope.launch { vm.uiState.collect() }
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1124,6 +1129,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         vm.addExercise(testExercise)
@@ -1201,6 +1207,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         vm.addExercise(testExercise)
@@ -1282,6 +1289,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         vm.addExercise(testExercise)
@@ -1364,6 +1372,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         vm.addExercise(testExercise)
@@ -1462,6 +1471,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         vm.addExercise(testExercise)
@@ -1504,6 +1514,15 @@ class ActiveWorkoutViewModelTest {
         val target = previousPlanTarget(reps = 8, weightKg = 80.0)
 
         assertFalse(lastWorkSetReachedTarget(target, listOf(previousSet(8, 79.0))))
+    }
+
+    @Test
+    fun `lastWorkSetReachedTarget returns false for percentages of a training max`() {
+        val target = previousPlanTarget(reps = 5, weightKg = 75.0).copy(
+            setTargets = listOf(PlannedSet(reps = 5, weightKg = 75.0, percent = 75.0, trainingMaxKg = 100.0))
+        )
+
+        assertFalse(lastWorkSetReachedTarget(target, listOf(previousSet(5, 90.0))))
     }
 
     @Test
@@ -1618,6 +1637,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val collector = backgroundScope.launch { vm.uiState.collect { } }
@@ -1697,6 +1717,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val collector = backgroundScope.launch { vm.uiState.collect { } }
@@ -1800,7 +1821,7 @@ class ActiveWorkoutViewModelTest {
         )
 
         val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId, "planId" to planId))
-        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(), strings = com.thrym.app.fakes.TestUiStrings)
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1859,7 +1880,7 @@ class ActiveWorkoutViewModelTest {
         )
 
         val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId, "planId" to planId))
-        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(), strings = com.thrym.app.fakes.TestUiStrings)
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1928,7 +1949,7 @@ class ActiveWorkoutViewModelTest {
         )
 
         val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId, "planId" to planId))
-        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(), strings = com.thrym.app.fakes.TestUiStrings)
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1989,6 +2010,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val collector = backgroundScope.launch { vm.uiState.collect { } }
@@ -2058,7 +2080,7 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun `hinzugefuegte Uebungen ueberleben Prozesstod ueber SavedStateHandle`() = runTest {
         val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId))
-        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(), strings = com.thrym.app.fakes.TestUiStrings)
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -2070,7 +2092,7 @@ class ActiveWorkoutViewModelTest {
 
         // Simulate process death + recreation: a new ViewModel instance is created
         // with the same (restored) SavedStateHandle, before any sets exist.
-        val restoredVm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        val restoredVm = ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statsRepo, progressionRepo, prefsRepo, com.thrym.app.fakes.FakeGamificationRepository(), trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(), strings = com.thrym.app.fakes.TestUiStrings)
         val restoredCollector = backgroundScope.launch { restoredVm.uiState.collect { } }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -2132,6 +2154,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val collector = backgroundScope.launch { vm.uiState.collect { } }
@@ -2152,6 +2175,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val restoredCollector = backgroundScope.launch { restoredVm.uiState.collect { } }
@@ -2213,6 +2237,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val collector = backgroundScope.launch { vm.uiState.collect { } }
@@ -2326,6 +2351,27 @@ class ActiveWorkoutViewModelTest {
         assertEquals(WorkoutFinishState.CompletedWithoutReview, vm.uiState.value.finishState)
 
         collector.cancel()
+    }
+
+    @Test
+    fun `finishing takes over training max increases only with the setting`() = runTest {
+        every { progressionRepo.observeReviewItems(any()) } returns MutableStateFlow(emptyList())
+        workoutRepo.addSetDirectly(
+            com.thrym.app.domain.model.WorkoutSet(
+                id = 400L, sessionId = sessionId, exerciseId = testExercise.id, setNumber = 1, reps = 10, weightKg = 80.0
+            )
+        )
+        val trainingMaxes = com.thrym.app.fakes.FakeTrainingMaxRepository()
+        prefsRepo.updateAutoApplyProgression(false)
+        createViewModel(trainingMaxes = trainingMaxes).finishWorkout()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, trainingMaxes.automaticIncreaseCalls)
+
+        // A finished workout is evaluated again when it is opened.
+        prefsRepo.updateAutoApplyProgression(true)
+        createViewModel(trainingMaxes = trainingMaxes)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, trainingMaxes.automaticIncreaseCalls)
     }
 
     @Test
@@ -2491,6 +2537,7 @@ class ActiveWorkoutViewModelTest {
             gatedProgressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val collector = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -2787,6 +2834,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         val emitted = mutableListOf<WorkoutEvent>()
@@ -3004,6 +3052,7 @@ class ActiveWorkoutViewModelTest {
             progressionRepo,
             prefsRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
         )
 
@@ -3173,6 +3222,7 @@ class ActiveWorkoutViewModelTest {
         progressionRepository,
         prefsRepo,
         com.thrym.app.fakes.FakeGamificationRepository(),
+        trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
         strings = com.thrym.app.fakes.TestUiStrings
     )
 
@@ -3293,6 +3343,24 @@ class ActiveWorkoutViewModelTest {
         assertFalse(recommendation.isOvershoot)
         assertNull(recommendation.backoffWeightKg)
 
+        collector.cancel()
+    }
+
+    @Test
+    fun `Prozentsaetze bekommen keine Empfehlung fuer den naechsten Satz`() = runTest {
+        prefsRepo.updateIntensitySystem(IntensitySystem.RPE)
+        progressionTargets.value = listOf(
+            rpeSnapshotTarget(id = 881L, exerciseId = testExercise.id, orderIndex = 0, sets = 2, weightKg = 75.0)
+                .copy(setTargets = List(2) { PlannedSet(reps = 5, weightKg = 75.0, percent = 75.0, trainingMaxKg = 100.0) })
+        )
+        val vm = createViewModel()
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.logSet(key = WorkoutExerciseKey.Planned(881L), exerciseId = testExercise.id, reps = 5, weightKg = 75.0, intensity = "9.5")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.nextSetRecommendations.isEmpty())
         collector.cancel()
     }
 

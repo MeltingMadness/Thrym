@@ -8,12 +8,15 @@ import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MetaPlanRotationEvent
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
+import com.thrym.shared.backup.PlanCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 
 class MetaTrainingPlanRepositoryImpl(
-    private val metaTrainingPlanDao: MetaTrainingPlanDao
+    private val metaTrainingPlanDao: MetaTrainingPlanDao,
+    /** Every change here can finish the week of a program. Null only in tests without programs. */
+    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null
 ) : MetaTrainingPlanRepository {
 
     override fun getAllMetaPlans(): Flow<List<MetaTrainingPlan>> {
@@ -59,20 +62,20 @@ class MetaTrainingPlanRepositoryImpl(
     override suspend fun saveMetaPlan(plan: MetaTrainingPlan): Long {
         val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
 
+        val category = PlanCategory.normalized(plan.category)
+        require(PlanCategory.isValid(category)) { "Invalid meta plan category" }
         val entity = if (plan.id == 0L) {
             MetaTrainingPlanEntity(
                 id = 0L,
                 name = plan.name,
-                createdAt = nowEpochMillis
+                createdAt = nowEpochMillis,
+                category = category
             )
         } else {
             val existing = metaTrainingPlanDao.getMetaPlanById(plan.id)
                 ?: throw IllegalStateException("Meta plan ${plan.id} does not exist")
-            MetaTrainingPlanEntity(
-                id = plan.id,
-                name = plan.name,
-                createdAt = existing.createdAt
-            )
+            // Cycle, week and their start stay as stored, whatever the form still holds.
+            existing.copy(name = plan.name, category = category)
         }
 
         val itemEntities = normalizeItems(plan.items).map { item ->
@@ -82,22 +85,26 @@ class MetaTrainingPlanRepositoryImpl(
             )
         }
 
-        return metaTrainingPlanDao.replaceMetaPlanAndItems(entity, itemEntities)
+        return trainingMaxRepository.advancingWeeksIfPresent {
+            metaTrainingPlanDao.replaceMetaPlanAndItems(entity, itemEntities)
+        }
     }
 
     override suspend fun deleteMetaPlan(metaPlanId: Long, deletePlans: Boolean) {
-        if (deletePlans) {
-            metaTrainingPlanDao.deleteMetaPlanWithExclusivePlans(metaPlanId)
-        } else {
-            metaTrainingPlanDao.deleteMetaPlanAndDetachSessions(metaPlanId)
+        trainingMaxRepository.advancingWeeksIfPresent {
+            if (deletePlans) {
+                metaTrainingPlanDao.deleteMetaPlanWithExclusivePlans(metaPlanId)
+            } else {
+                metaTrainingPlanDao.deleteMetaPlanAndDetachSessions(metaPlanId)
+            }
         }
     }
 
     override suspend fun skipCurrentSubPlan(
         metaPlanId: Long,
         expectedTrainingPlanId: Long
-    ): Boolean {
-        return metaTrainingPlanDao.skipCurrentSubPlanIfCurrent(
+    ): Boolean = trainingMaxRepository.advancingWeeksIfPresent {
+        metaTrainingPlanDao.skipCurrentSubPlanIfCurrent(
             metaPlanId = metaPlanId,
             expectedTrainingPlanId = expectedTrainingPlanId,
             skippedAt = EpochConverter.toLong(LocalDateTime.now())

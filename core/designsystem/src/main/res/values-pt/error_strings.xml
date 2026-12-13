@@ -10,6 +10,7 @@
     <string name="error_exercise_notes_too_long">A nota pode ter no máximo %1$d caracteres</string>
     <string name="error_exercise_too_many_secondary">São permitidos no máximo três grupos musculares secundários</string>
     <string name="error_exercise_primary_also_secondary">O grupo muscular principal não pode ser também secundário</string>
+    <string name="error_exercise_cardio_category_locked">Não é possível alternar entre força e cardio enquanto houver séries ou planos com este exercício</string>
     <string name="error_intensity_rpe_range">O RPE deve estar entre %1$d e %2$d</string>
     <string name="error_intensity_rir_range">O RIR deve estar entre %1$d e %2$d</string>
     <string name="error_plan_apply_session_not_found">Treino não encontrado</string>
@@ -17,4 +18,10 @@
     <string name="error_plan_apply_no_plan">Este treino não tem plano</string>
     <string name="error_plan_apply_plan_exercise_missing">O plano foi alterado. Confira no editor.</string>
     <string name="error_plan_apply_plan_changed">O plano foi alterado depois do treino. Confira no editor.</string>
+    <string name="error_program_missing_training_max">Falta um máximo de treino para este treino</string>
+    <string name="error_program_no_external_load">Percentuais do máximo de treino não funcionam em exercícios com peso corporal ou assistidos</string>
+    <string name="error_program_choose_program">Este plano faz parte de vários programas. Inicie-o pelo metaplano.</string>
+    <string name="error_program_choose_week">Escolha primeiro a semana deste treino</string>
+    <string name="error_program_invalid_week">Essa semana não existe neste programa</string>
+    <string name="error_program_invalid_training_max">Esse máximo de treino não é válido</string>
 </resources>

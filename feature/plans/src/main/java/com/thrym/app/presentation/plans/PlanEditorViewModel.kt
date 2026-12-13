@@ -4,6 +4,8 @@ import com.thrym.app.presentation.common.UiStrings
 import com.thrym.app.presentation.common.exerciseName
 import com.thrym.app.presentation.common.toUserDetail
 import com.thrym.app.presentation.common.tracksAddedLoad
+import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.progression.ProgressionSchemes
 import com.thrym.shared.workout.SetLoad
 import com.thrym.feature.plans.R as UxR
 import androidx.lifecycle.SavedStateHandle
@@ -91,10 +93,21 @@ data class PlanExerciseUi(
     val targetWeightIsAssistance: Boolean = SetLoad.entersAssistance(exercise.category.name, planExercise.targetWeightKg),
     val targetWeightInputUnit: UnitSystem = UnitSystem.METRIC,
     val targetWeightInputDirty: Boolean = false
-)
+) {
+    /**
+     * Sets with a percentage of the training max, a week, AMRAP or cardio, or a rule based on the
+     * training max. The editor cannot change them yet; it shows them and saves them as they are.
+     * Order, superset and rest time stay editable.
+     */
+    val hasFixedTargets: Boolean
+        get() = PlannedSets.usesTrainingMaxFields(planExercise.setTargets) ||
+            ProgressionSchemes.isTrainingMax(planExercise.progressionConfig.scheme.name)
+}
 
 data class PlanEditorUiState(
     val planName: String = "",
+    /** Not editable yet, only kept, so that saving does not clear it. */
+    val category: String? = null,
     val exercises: List<PlanExerciseUi> = emptyList(),
     val isLoading: Boolean = false,
     val isSaved: Boolean = false,
@@ -207,6 +220,7 @@ class PlanEditorViewModel(
                     val normalizedExercises = normalizeExercises(exerciseUis)
                     _uiState.value = _uiState.value.copy(
                         planName = plan.name,
+                        category = plan.category,
                         exercises = normalizedExercises,
                         isLoading = false,
                         notFound = false,
@@ -407,7 +421,7 @@ class PlanEditorViewModel(
 
     fun openProgressionEditor(index: Int) {
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
-        val item = _uiState.value.exercises.getOrNull(index) ?: return
+        val item = _uiState.value.exercises.getOrNull(index)?.takeUnless { it.hasFixedTargets } ?: return
         val unitSystem = _uiState.value.unitSystem
         _uiState.value = _uiState.value.copy(
             progressionEditor = draftFor(
@@ -527,6 +541,7 @@ class PlanEditorViewModel(
         if (current.isSaving || current.isSaved || index !in current.exercises.indices) return
         val exercises = current.exercises.toMutableList()
         val item = exercises[index]
+        if (item.hasFixedTargets) return
         val updated = transform(
             when (field) {
                 PlanExerciseNumericField.SETS -> item.copy(targetSetsInput = value)
@@ -566,7 +581,7 @@ class PlanEditorViewModel(
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
         if (!com.thrym.shared.plans.PlannedSets.valid(targets)) return
         val current = _uiState.value
-        val row = current.exercises.getOrNull(index) ?: return
+        val row = current.exercises.getOrNull(index)?.takeUnless { it.hasFixedTargets } ?: return
         val allowsAssistance = row.exercise.tracksAddedLoad || row.planExercise.targetWeightKg < 0.0 ||
             row.planExercise.setTargets.any { it.weightKg < 0.0 }
         if (!allowsAssistance && targets.any { it.weightKg < 0.0 }) return
@@ -631,7 +646,8 @@ class PlanEditorViewModel(
                 val plan = TrainingPlan(
                     id = planId,
                     name = name,
-                    exercises = exercises
+                    exercises = exercises,
+                    category = _uiState.value.category
                 )
                 planRepository.savePlan(plan)
                 val cleanExercises = exercisesWithTargets.map { item ->
@@ -762,6 +778,7 @@ class PlanEditorViewModel(
             is ProgressionConfig.DoubleProgression -> config.step
             is ProgressionConfig.TotalReps -> config.step
             is ProgressionConfig.RpeRir -> config.step
+            is ProgressionConfig.TrainingMax -> config.step
             is ProgressionConfig.Invalid,
             is ProgressionConfig.Manual -> error("Handled above")
         }
@@ -770,6 +787,7 @@ class PlanEditorViewModel(
             is ProgressionConfig.DoubleProgression -> config.failurePolicy
             is ProgressionConfig.TotalReps -> config.failurePolicy
             is ProgressionConfig.RpeRir -> config.failurePolicy
+            is ProgressionConfig.TrainingMax -> config.failurePolicy
             is ProgressionConfig.Invalid,
             is ProgressionConfig.Manual -> error("Handled above")
         }
@@ -894,7 +912,9 @@ class PlanEditorViewModel(
         var tolerance: Double? = null
         when (draft.scheme) {
             ProgressionScheme.MANUAL,
-            ProgressionScheme.LINEAR -> Unit
+            ProgressionScheme.LINEAR,
+            ProgressionScheme.TM_CYCLE,
+            ProgressionScheme.TM_AMRAP -> Unit
             ProgressionScheme.DOUBLE -> {
                 minReps = parseInteger(draft.minReps) ?: run {
                     errors[ProgressionField.MIN_REPS] = "config.minReps"
@@ -952,6 +972,8 @@ class PlanEditorViewModel(
                 step = validStep,
                 failurePolicy = failurePolicy
             )
+            ProgressionScheme.TM_CYCLE,
+            ProgressionScheme.TM_AMRAP -> ProgressionConfig.TrainingMax(draft.scheme, validStep, failurePolicy)
         }
         return ParsedProgressionConfig(config, errors)
     }
@@ -987,6 +1009,7 @@ class PlanEditorViewModel(
     ): ParsedTargetInputs {
         val errors = linkedMapOf<Int, Set<PlanExerciseNumericField>>()
         val parsed = exercises.mapIndexed { index, item ->
+            if (item.hasFixedTargets) return@mapIndexed item
             val sets = parsePositiveTargetInt(item.targetSetsInput)
             val reps = parsePositiveTargetInt(item.targetRepsInput)
             val weight = if (item.targetWeightInput.isBlank()) {

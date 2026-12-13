@@ -14,6 +14,7 @@ import com.thrym.app.data.local.dao.MetaTrainingPlanDao
 import com.thrym.app.data.local.dao.PersonalRecordDao
 import com.thrym.app.data.local.dao.ProgressionDao
 import com.thrym.app.data.local.dao.ReadinessDataDao
+import com.thrym.app.data.local.dao.TrainingMaxDao
 import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.dao.WorkoutSetDao
@@ -26,11 +27,13 @@ import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.ProgressionConfigColumns
 import com.thrym.app.data.local.entity.ProgressionSuggestionEntity
 import com.thrym.app.data.local.entity.ProgressionTargetColumns
+import com.thrym.app.data.local.entity.TrainingMaxEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
 import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
 import com.thrym.app.data.local.entity.WorkoutSetEntity
 import com.thrym.app.data.repository.BackupRepositoryImpl
+import com.thrym.app.data.seed.ExerciseSeedData
 import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.util.BuildInfo
 import com.thrym.shared.backup.BackupExercise
@@ -43,11 +46,15 @@ import com.thrym.shared.backup.BackupPlanExercise
 import com.thrym.shared.backup.BackupProgressionConfig
 import com.thrym.shared.backup.BackupProgressionSuggestion
 import com.thrym.shared.backup.BackupProgressionTarget
+import com.thrym.shared.backup.BackupTrainingMax
 import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
+import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.workout.CardioBlock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -69,9 +76,9 @@ import java.util.UUID
  * ContentResolver semantics are covered separately in
  * ContentResolverBackupDocumentIoTest.
  *
- * Flow: seed all eleven workout-domain tables -> export -> mutate/empty the
+ * Flow: seed all twelve workout-domain tables -> export -> mutate/empty the
  * database -> preview + hash-guarded import -> full canonical parity of all
- * eleven tables plus PRAGMA foreign_key_check. A second test verifies that the
+ * twelve tables plus PRAGMA foreign_key_check. A second test verifies that the
  * import produced a real file in the recovery store and that
  * restoreLatestRecovery brings back the exact pre-import state.
  */
@@ -91,7 +98,7 @@ class BackupLifecycleRoundTripTest {
     }
 
     @Test
-    fun exportMutateImport_restoresAllElevenTablesWithCanonicalParityAndFkIntegrity() =
+    fun exportMutateImport_restoresAllTwelveTablesWithCanonicalParityAndFkIntegrity() =
         runBlocking {
             harness = Harness(context)
             harness.seedFullDomain()
@@ -107,9 +114,9 @@ class BackupLifecycleRoundTripTest {
             assertTrue("export must contain skip", payload.metaPlanSkips.any { it.id == SKIP_ID })
             assertTrue("export must contain targets", payload.workoutPlanTargets.any { it.id == TARGET_ID })
             assertTrue("export must contain suggestions", payload.progressionSuggestions.any { it.id == SUGGESTION_ID })
-            assertEquals(17, payload.schemaVersion)
-            assertEquals(2, payload.planExercises.single().progression.successThreshold)
-            assertEquals(150, payload.planExercises.single().restSeconds)
+            assertEquals(18, payload.schemaVersion)
+            assertEquals(2, payload.planExercises.single { it.id == PLAN_EXERCISE_ID }.progression.successThreshold)
+            assertEquals(150, payload.planExercises.single { it.id == PLAN_EXERCISE_ID }.restSeconds)
             assertEquals(150, payload.workoutPlanTargets.single().restSeconds)
             assertTrue(payload.workoutSets.any { it.setType == "FAILURE" })
             assertTrue(payload.workoutSets.any { it.setType == "BACKOFF" })
@@ -121,12 +128,23 @@ class BackupLifecycleRoundTripTest {
             )
             assertTrue(payload.workoutSets.filter { it.setType != "BACKOFF" }.none { it.hasLoadParts })
 
+            // Schema 18: training maxes, program position, categories, percentages and cardio.
+            assertEquals(listOf(140.0, 145.0, 180.0), payload.trainingMaxes.map { it.valueKg })
+            val metaPlan = payload.metaTrainingPlans.single()
+            assertEquals(listOf(2, 3), listOf(metaPlan.programCycle, metaPlan.programWeek))
+            assertEquals(listOf(2400L, 2100L), listOf(metaPlan.programWeekStartedAt, metaPlan.programCycleStartedAt))
+            assertEquals("Kraft", metaPlan.category)
+            assertEquals("Oberkörper", payload.trainingPlans.single().category)
+            assertEquals(PERCENT_TARGETS, payload.planExercises.single { it.id == PERCENT_PLAN_EXERCISE_ID }.setTargets)
+            assertEquals(CARDIO_BLOCK, payload.workoutSets.single { it.id == CARDIO_SET_ID }.cardio)
+            assertTrue(payload.workoutSets.filter { it.id != CARDIO_SET_ID }.all { it.cardio == null })
+
             // Mutate/empty the database so the imported document must prove itself.
             harness.mutateAwayFromSeededState()
 
             val preview = harness.repository.previewImport(MEMORY_URI)
             assertTrue("preview must validate", preview.isValid)
-            assertEquals(17, preview.schemaVersion)
+            assertEquals(18, preview.schemaVersion)
             assertEquals(sha256Hex(exported), preview.sha256)
             assertPreviewCounts(preview, payload)
 
@@ -137,46 +155,10 @@ class BackupLifecycleRoundTripTest {
             val expected = BuiltInCatalogUpgrades.upgradeImported(payload)
             assertEquals(payload.exercises, expected.exercises.take(payload.exercises.size))
             assertEquals(
-                listOf(
-                    "Antirotations-Kabelzug (einarmig)",
-                    "Pallof Press",
-                    "Klimmzug (assistiert)",
-                    "Klimmzug (Untergriff, assistiert)",
-                    "Dips (Brust, assistiert)",
-                    "Dips (Trizeps, assistiert)",
-                    "Klimmzug (negativ)",
-                    "Klimmzug (Untergriff, negativ)",
-                    "Dips (Brust, negativ)",
-                    "Dips (Trizeps, negativ)",
-                    "Liegestütze (negativ)",
-                    "Schrägbankpresse (Maschine)",
-                    "Überzüge (Kurzhantel)",
-                    "Pendlay-Rudern",
-                    "Latdrücken am Kabel",
-                    "Rudern im Hang",
-                    "Umsetzen",
-                    "Good Morning",
-                    "Shrugs (Langhantel)",
-                    "Shrugs (Kurzhantel)",
-                    "Push Press",
-                    "Seitheben (Maschine)",
-                    "Trizepsstrecken über Kopf (Kurzhantel)",
-                    "Trizepsstrecken über Kopf (Kabel)",
-                    "Preacher Curls (SZ-Stange)",
-                    "Preacher Curls (Maschine)",
-                    "Glute Bridge (Langhantel)",
-                    "Cable Pull-Through",
-                    "Adduktion (Maschine)",
-                    "Rumänisches Kreuzheben einbeinig (Kurzhantel)",
-                    "Step-ups (Kurzhantel)",
-                    "Kniebeuge (Körpergewicht)",
-                    "Nordic Curl",
-                    "Wadenheben stehend (Kurzhantel)",
-                    "Crunch"
-                ),
+                ExerciseSeedData.getAll().map { it.name }.dropWhile { it != "Antirotations-Kabelzug (einarmig)" },
                 expected.exercises.drop(payload.exercises.size).map { it.name }
             )
-            assertElevenTableParity(harness, expected)
+            assertTwelveTableParity(harness, expected)
             assertForeignKeyIntegrity()
         }
 
@@ -200,6 +182,9 @@ class BackupLifecycleRoundTripTest {
             val preImportMetaPlanSkips = harness.readMetaPlanSkips()
             val preImportTargets = harness.readWorkoutPlanTargets()
             val preImportSuggestions = harness.readProgressionSuggestions()
+            val preImportTrainingMaxes = harness.readTrainingMaxes()
+            assertEquals(3, preImportTrainingMaxes.size)
+            val preImportMetaPlans = harness.readMetaTrainingPlans()
             assertTrue("pre-import recovery target must be non-empty", preImportTargets.isNotEmpty())
             val preImportSuggestion = preImportSuggestions.single()
             assertEquals("ACCEPTED", preImportSuggestion.status)
@@ -281,6 +266,8 @@ class BackupLifecycleRoundTripTest {
             assertEquals(preImportMetaPlanSkips, harness.readMetaPlanSkips())
             assertEquals(preImportTargets, harness.readWorkoutPlanTargets())
             assertEquals(preImportSuggestions, harness.readProgressionSuggestions())
+            assertEquals(preImportTrainingMaxes, harness.readTrainingMaxes())
+            assertEquals(preImportMetaPlans, harness.readMetaTrainingPlans())
             val restoredSuggestion = harness.readProgressionSuggestions().single()
             assertEquals("ACCEPTED", restoredSuggestion.status)
             assertTrue("restored suggestion must remain edited", restoredSuggestion.wasEdited)
@@ -304,7 +291,7 @@ class BackupLifecycleRoundTripTest {
         assertEquals(payload.progressionSuggestions.size, preview.counts.progressionSuggestions)
     }
 
-    private suspend fun assertElevenTableParity(harness: Harness, payload: BackupPayloadV1) {
+    private suspend fun assertTwelveTableParity(harness: Harness, payload: BackupPayloadV1) {
         assertEquals(payload.exercises, harness.readExercises())
         assertEquals(payload.workoutSessions, harness.readWorkoutSessions())
         assertEquals(payload.workoutSets, harness.readWorkoutSets())
@@ -316,6 +303,7 @@ class BackupLifecycleRoundTripTest {
         assertEquals(payload.metaPlanSkips, harness.readMetaPlanSkips())
         assertEquals(payload.workoutPlanTargets, harness.readWorkoutPlanTargets())
         assertEquals(payload.progressionSuggestions, harness.readProgressionSuggestions())
+        assertEquals(payload.trainingMaxes, harness.readTrainingMaxes())
     }
 
     private fun assertForeignKeyIntegrity() {
@@ -336,7 +324,7 @@ class BackupLifecycleRoundTripTest {
 
     private fun openRawConnection(dbName: String): SupportSQLiteOpenHelper {
         // Current Room version; an older one makes SQLite refuse to open the file ("downgrade").
-        val callback = object : SupportSQLiteOpenHelper.Callback(17) {
+        val callback = object : SupportSQLiteOpenHelper.Callback(18) {
             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
 
             override fun onUpgrade(
@@ -394,6 +382,7 @@ class BackupLifecycleRoundTripTest {
         val personalRecordDao: PersonalRecordDao = database.personalRecordDao()
         val progressionDao: ProgressionDao = database.progressionDao()
         val readinessDataDao: ReadinessDataDao = database.readinessDataDao()
+        val trainingMaxDao: TrainingMaxDao = database.trainingMaxDao()
 
         val repository: BackupRepositoryImpl = BackupRepositoryImpl(
             transactionRunner = transactionRunner,
@@ -407,6 +396,7 @@ class BackupLifecycleRoundTripTest {
             personalRecordDao = personalRecordDao,
             progressionDao = progressionDao,
             readinessDataDao = readinessDataDao,
+            trainingMaxDao = trainingMaxDao,
             buildInfo = BuildInfo(versionName = "test", versionCode = 1)
         )
 
@@ -424,7 +414,7 @@ class BackupLifecycleRoundTripTest {
         )
 
         suspend fun seedFullDomain() {
-            // Explicit, referentially valid IDs across all eleven tables.
+            // Explicit, referentially valid IDs across all twelve tables.
             val squat = ExerciseEntity(
                 id = CUSTOM_SQUAT_ID,
                 name = "Custom Squat",
@@ -446,19 +436,38 @@ class BackupLifecycleRoundTripTest {
                 notes = "",
                 isArchived = true
             )
-            exerciseDao.replaceAll(listOf(squat, deadlift))
+            val rowing = ExerciseEntity(
+                id = CUSTOM_ROWING_ID,
+                name = "Custom Rowing",
+                primaryMuscleGroup = "RUECKEN",
+                secondaryMuscleGroups = "",
+                category = "CARDIO",
+                isCustom = true
+            )
+            exerciseDao.replaceAll(listOf(squat, deadlift, rowing))
+            listOf(
+                TrainingMaxEntity(id = 1, exerciseId = CUSTOM_SQUAT_ID, valueKg = 140.0, recordedAt = 1100L),
+                TrainingMaxEntity(id = 2, exerciseId = CUSTOM_SQUAT_ID, valueKg = 145.0, recordedAt = 2100L),
+                TrainingMaxEntity(id = 3, exerciseId = CUSTOM_DEADLIFT_ID, valueKg = 180.0, recordedAt = 2100L)
+            ).forEach { trainingMaxDao.insert(it) }
 
             val plan = TrainingPlanEntity(
                 id = PLAN_ID,
                 name = "Gate3 Upper Body",
-                createdAt = 1000L
+                createdAt = 1000L,
+                category = "Oberkörper"
             )
             trainingPlanDao.insertPlan(plan)
 
             val metaPlan = MetaTrainingPlanEntity(
                 id = META_PLAN_ID,
                 name = "Gate3 Block",
-                createdAt = 2000L
+                createdAt = 2000L,
+                programCycle = 2,
+                programWeek = 3,
+                programWeekStartedAt = 2400L,
+                programCycleStartedAt = 2100L,
+                category = "Kraft"
             )
             metaTrainingPlanDao.insertMetaPlan(metaPlan)
 
@@ -486,6 +495,22 @@ class BackupLifecycleRoundTripTest {
                     targetWeightKg = 120.0,
                     progression = progressionConfigColumns(),
                     restSeconds = 150
+                )
+            )
+            trainingPlanDao.insertExercise(
+                PlanExerciseEntity(
+                    id = PERCENT_PLAN_EXERCISE_ID,
+                    planId = PLAN_ID,
+                    exerciseId = CUSTOM_DEADLIFT_ID,
+                    orderIndex = 1,
+                    supersetGroupId = 7,
+                    targetSets = 2,
+                    targetReps = 5,
+                    targetWeightKg = 0.0,
+                    progression = progressionConfigColumns().copy(
+                        scheme = "TM_CYCLE", incrementValue = 5.0, incrementKg = 5.0, ruleRevision = 1, successThreshold = 1
+                    ),
+                    setTargetsJson = PlannedSets.encode(PERCENT_TARGETS)
                 )
             )
             progressionDao.replaceAllTargets(
@@ -545,6 +570,12 @@ class BackupLifecycleRoundTripTest {
                     loadTopKg = 40.0, loadMidKg = 30.0, loadBottomKg = 20.0
                 )
             )
+            workoutSetDao.insert(
+                WorkoutSetEntity(
+                    id = CARDIO_SET_ID, sessionId = SESSION_ID, exerciseId = CUSTOM_ROWING_ID,
+                    setNumber = 1, reps = 0, weightKg = 0.0, setType = "NORMAL", completedAt = 3300L
+                ).withCardio(CARDIO_BLOCK)
+            )
             progressionDao.replaceAllSuggestions(
                 listOf(
                     ProgressionSuggestionEntity(
@@ -593,7 +624,10 @@ class BackupLifecycleRoundTripTest {
             val plan = requireNotNull(trainingPlanDao.getPlanById(PLAN_ID)) {
                 "seeded plan must exist before mutation"
             }
-            trainingPlanDao.updatePlan(plan.copy(name = MUTATED_PLAN_NAME))
+            trainingPlanDao.updatePlan(plan.copy(name = MUTATED_PLAN_NAME, category = null))
+            trainingMaxDao.deleteAll()
+            val metaPlan = requireNotNull(metaTrainingPlanDao.getMetaPlanById(META_PLAN_ID))
+            metaTrainingPlanDao.updateMetaPlan(metaPlan.copy(programCycle = 1, programWeek = 1, programWeekStartedAt = null, category = null))
         }
 
         suspend fun mutateToAcceptedEditedRecoveryState() {
@@ -625,6 +659,7 @@ class BackupLifecycleRoundTripTest {
             workoutSetDao.deleteAll()
             progressionDao.deleteAllTargets()
             metaTrainingPlanDao.deleteAllMetaPlanSkips()
+            trainingMaxDao.deleteAll()
             workoutSetDao.insert(
                 WorkoutSetEntity(
                     id = POST_IMPORT_SET_ID,
@@ -673,6 +708,10 @@ class BackupLifecycleRoundTripTest {
         suspend fun readProgressionSuggestions(): List<BackupProgressionSuggestion> =
             progressionDao.getAllSuggestions().map { it.toBackup() }
 
+        suspend fun readTrainingMaxes(): List<BackupTrainingMax> = trainingMaxDao.getAll().map {
+            BackupTrainingMax(id = it.id, exerciseId = it.exerciseId, valueKg = it.valueKg, recordedAt = it.recordedAt)
+        }
+
         suspend fun readPlanName(): String =
             trainingPlanDao.getAllPlansList().single().name
 
@@ -704,6 +743,18 @@ class BackupLifecycleRoundTripTest {
 
         const val CUSTOM_SQUAT_ID = 1001L
         const val CUSTOM_DEADLIFT_ID = 1002L
+        const val CUSTOM_ROWING_ID = 1003L
+        const val PERCENT_PLAN_EXERCISE_ID = 5002L
+        const val CARDIO_SET_ID = 7005L
+        val CARDIO_BLOCK = CardioBlock(durationSeconds = 1_200, distanceMeters = 4_000.0, rounds = 8, workSeconds = 60, restSeconds = 0)
+
+        /** Two weeks with one own and one borrowed percentage each. */
+        val PERCENT_TARGETS = listOf(
+            PlannedSet(reps = 5, percent = 65.0, week = 1),
+            PlannedSet(reps = 5, percent = 75.5, percentOfExerciseId = CUSTOM_SQUAT_ID, amrap = true, week = 1),
+            PlannedSet(reps = 3, percent = 70.0, week = 2),
+            PlannedSet(reps = 3, percent = 80.0, percentOfExerciseId = CUSTOM_SQUAT_ID, amrap = true, week = 2)
+        )
         const val PLAN_ID = 2001L
         const val META_PLAN_ID = 3001L
         const val SESSION_ID = 4001L
@@ -758,13 +809,15 @@ private fun WorkoutSetEntity.toBackup() = BackupWorkoutSet(
     planTargetSnapshotId = planTargetSnapshotId,
     loadTopKg = loadTopKg,
     loadMidKg = loadMidKg,
-    loadBottomKg = loadBottomKg
+    loadBottomKg = loadBottomKg,
+    cardio = cardio
 )
 
 private fun TrainingPlanEntity.toBackup() = BackupTrainingPlan(
     id = id,
     name = name,
-    createdAt = createdAt
+    createdAt = createdAt,
+    category = category
 )
 
 private fun PlanExerciseEntity.toBackup() = BackupPlanExercise(
@@ -777,6 +830,7 @@ private fun PlanExerciseEntity.toBackup() = BackupPlanExercise(
     targetReps = targetReps,
     targetWeightKg = targetWeightKg,
     progression = progression.toBackup(),
+    setTargets = PlannedSets.decode(setTargetsJson),
     restSeconds = restSeconds
 )
 
@@ -848,7 +902,12 @@ private fun PersonalRecordEntity.toBackup() = BackupPersonalRecord(
 private fun MetaTrainingPlanEntity.toBackup() = BackupMetaTrainingPlan(
     id = id,
     name = name,
-    createdAt = createdAt
+    createdAt = createdAt,
+    programCycle = programCycle,
+    programWeek = programWeek,
+    programWeekStartedAt = programWeekStartedAt,
+    programCycleStartedAt = programCycleStartedAt,
+    category = category
 )
 
 private fun MetaPlanItemEntity.toBackup() = BackupMetaPlanItem(

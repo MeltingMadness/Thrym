@@ -22,6 +22,8 @@ enum IOSWorkoutNextSetCoach {
         target: ILWorkoutPlanTarget?,
         intensitySystem: String
     ) -> IOSWorkoutNextSetRecommendation? {
+        // Percentages of a training max give the weight of every set.
+        guard target?.setTargets.contains(where: { $0.percent != nil }) != true else { return nil }
         let configuredIntensity = intensitySystem.uppercased()
         let targetScheme = target?.progression.scheme.uppercased()
         let effectiveIntensityEnabled = configuredIntensity != "OFF" || targetScheme == "RPE_RIR"
