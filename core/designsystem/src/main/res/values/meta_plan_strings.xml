@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Meta plans in the plans tab and in the start sheet. A "workout" is a plan inside a meta plan. -->
+    <string name="common_edit">Edit</string>
+    <string name="common_expanded">Expanded</string>
+    <string name="common_collapsed">Collapsed</string>
+    <string name="common_more_actions_cd">More actions for %1$s</string>
+    <string name="meta_plans_next_badge">Up next</string>
+    <string name="meta_plans_start_workout">Start %1$s</string>
+    <string name="meta_plans_no_workouts">No workouts yet. Add some in the meta plan editor.</string>
+    <string name="meta_plans_delete_only">Meta plan only</string>
+    <string name="plans_delete_text_rotation">It will also disappear from the rotation of %1$s.</string>
+    <plurals name="meta_plans_workout_count">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <plurals name="meta_plans_other_workouts">
+        <item quantity="one">%1$d other workout</item>
+        <item quantity="other">%1$d other workouts</item>
+    </plurals>
+    <plurals name="plans_in_meta_plans">
+        <item quantity="one">%1$d plan in meta plans</item>
+        <item quantity="other">%1$d plans in meta plans</item>
+    </plurals>
+    <plurals name="meta_plans_delete_with_plans">
+        <item quantity="one">Meta plan and %1$d plan</item>
+        <item quantity="other">Meta plan and %1$d plans</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_return">
+        <item quantity="one">If you delete only the meta plan, %1$d workout will appear under “Plans”.</item>
+        <item quantity="other">If you delete only the meta plan, %1$d workouts will appear under “Plans”.</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_shared">
+        <item quantity="one">%1$d plan stays either way because another meta plan uses it too.</item>
+        <item quantity="other">%1$d plans stay either way because other meta plans use them too.</item>
+    </plurals>
+</resources>

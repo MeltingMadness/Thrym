@@ -13,10 +13,14 @@ struct IOSPlansScreen: View {
     }
 
     @Environment(IOSTrainingStore.self) private var store
+    @Environment(\.thrymTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var mode: SectionMode = .plans
     @State private var editor: IOSPlansEditorPresentation?
     @State private var exerciseLibrary: IOSExerciseLibraryPresentation?
     @State private var pendingDelete: IOSPlansDeleteRequest?
+    /// Lives here, so it outlasts a change of the tab or of the mode.
+    @State private var expansion = IOSMetaPlanExpansion()
     @State private var isStarting = false
     private let unitSystem: String
 
@@ -81,21 +85,34 @@ struct IOSPlansScreen: View {
                 get: { pendingDelete != nil },
                 set: { if !$0 { pendingDelete = nil } }
             ),
-            titleVisibility: .visible
-        ) {
-            Button("Löschen", role: .destructive) {
-                guard let request = pendingDelete else { return }
-                pendingDelete = nil
-                Task { await delete(request) }
+            titleVisibility: .visible,
+            presenting: pendingDelete
+        ) { request in
+            switch request {
+            case .plan(let plan):
+                Button("Löschen", role: .destructive) {
+                    Task { await store.command("plan.delete", fields: ["id": plan.id]) }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            case .metaPlan(let entry):
+                IOSMetaPlanDeleteActions(entry: entry) { withPlans in
+                    Task { await store.deleteMetaPlan(id: entry.id, withPlans: withPlans) }
+                }
             }
-            Button("Abbrechen", role: .cancel) { pendingDelete = nil }
-        } message: {
-            Text("Dieser Vorgang kann nicht rückgängig gemacht werden. Zugehörige Trainingsdaten bleiben erhalten.")
+        } message: { request in
+            switch request {
+            case .plan(let plan):
+                let general = String(localized: "Dieser Vorgang kann nicht rückgängig gemacht werden. Zugehörige Trainingsdaten bleiben erhalten.")
+                Text([store.planOverview.rotationDeleteHint(planID: plan.id), general].compactMap { $0 }.joined(separator: " "))
+            case .metaPlan(let entry):
+                Text(entry.deleteMessage)
+            }
         }
     }
 
     @ViewBuilder
     private var planList: some View {
+        let overview = store.planOverview
         List {
             Group {
             Section {
@@ -106,7 +123,7 @@ struct IOSPlansScreen: View {
                             mode: section,
                             title: section.title,
                             systemImage: section.systemImage,
-                            count: section == .plans ? (data?.trainingPlans.count ?? 0) : (data?.metaTrainingPlans.count ?? 0)
+                            count: section == .plans ? overview.freePlans.count : overview.metaPlans.count
                         )
                     },
                     accessibilityLabel: String(localized: "Planbereich")
@@ -153,50 +170,46 @@ struct IOSPlansScreen: View {
             }
 
             if mode == .plans {
-                let plans = (data?.trainingPlans ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                if plans.isEmpty {
+                let plans = overview.freePlans
+                if plans.isEmpty, overview.memberPlanCount == 0 {
                     ContentUnavailableView("Noch keine Pläne", systemImage: "list.bullet.rectangle", description: Text("Lege einen Trainingsplan an, um Übungen und Ziele zu speichern."))
                         .listRowBackground(Color.clear)
-                } else {
+                }
+                if !plans.isEmpty {
                     Section {
                         ForEach(plans) { plan in
                             IOSPlanListRow(
                                 plan: plan,
-                                exerciseCount: data?.planExercises.filter { $0.planId == plan.id }.count ?? 0,
+                                exerciseCount: exerciseCount(of: plan),
                                 onOpen: { editor = .plan(plan.id) },
-                                onStart: { Task { await start(plan: plan) } },
-                                onDelete: { pendingDelete = IOSPlansDeleteRequest(kind: .plan, itemID: plan.id, title: plan.name) }
+                                onStart: { Task { await start { await store.startWorkout(name: plan.name, planId: plan.id) } } },
+                                onDelete: { pendingDelete = .plan(plan) }
                             )
-                        }
-                        .onDelete { offsets in
-                            pendingDelete = offsets.compactMap { plans[safe: $0] }.first.map {
-                                IOSPlansDeleteRequest(kind: .plan, itemID: $0.id, title: $0.name)
-                            }
                         }
                     }
                 }
+                if overview.memberPlanCount > 0 {
+                    Section { memberPlansLink(count: overview.memberPlanCount) }
+                }
+            } else if overview.metaPlans.isEmpty {
+                ContentUnavailableView("Noch keine Meta-Pläne", systemImage: "rectangle.stack", description: Text("Bündele mehrere Trainingspläne zu einer wiederholbaren Rotation."))
+                    .listRowBackground(Color.clear)
             } else {
-                let metaPlans = (data?.metaTrainingPlans ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                if metaPlans.isEmpty {
-                    ContentUnavailableView("Noch keine Meta-Pläne", systemImage: "rectangle.stack", description: Text("Bündele mehrere Trainingspläne zu einer wiederholbaren Rotation."))
-                        .listRowBackground(Color.clear)
-                } else {
-                    Section {
-                        ForEach(metaPlans) { metaPlan in
-                            IOSMetaPlanListRow(
-                                plan: metaPlan,
-                                itemCount: data?.metaPlanItems.filter { $0.metaPlanId == metaPlan.id }.count ?? 0,
-                                onOpen: { editor = .metaPlan(metaPlan.id) },
-                                onStart: { Task { await start(metaPlan: metaPlan) } },
-                                onDelete: { pendingDelete = IOSPlansDeleteRequest(kind: .metaPlan, itemID: metaPlan.id, title: metaPlan.name) }
-                            )
-                        }
-                        .onDelete { offsets in
-                            pendingDelete = offsets.compactMap { metaPlans[safe: $0] }.first.map {
-                                IOSPlansDeleteRequest(kind: .metaPlan, itemID: $0.id, title: $0.name)
-                            }
-                        }
-                    }
+                ForEach(overview.metaPlans) { entry in
+                    IOSMetaPlanCard(
+                        entry: entry,
+                        isExpanded: expansion.isExpanded(entry, of: overview.metaPlans),
+                        isBusy: isStarting || store.isBusy,
+                        exerciseCount: exerciseCount,
+                        onToggle: { expansion.toggle(entry, of: overview.metaPlans) },
+                        onEdit: { editor = .metaPlan(entry.id) },
+                        onDelete: { pendingDelete = .metaPlan(entry) },
+                        onStartWorkout: { workout in
+                            Task { await start { await store.startWorkout(workout, of: entry.plan) } }
+                        },
+                        onEditWorkout: { editor = .plan($0.id) },
+                        onDeleteWorkout: { pendingDelete = .plan($0) }
+                    )
                 }
             }
             }
@@ -206,27 +219,36 @@ struct IOSPlansScreen: View {
         .refreshable { await Task.yield() }
     }
 
-    private func start(plan: ILTrainingPlan) async {
-        guard !isStarting else { return }
-        isStarting = true
-        defer { isStarting = false }
-        _ = await store.startWorkout(name: plan.name, planId: plan.id)
-    }
-
-    private func start(metaPlan: ILMetaTrainingPlan) async {
-        guard !isStarting else { return }
-        isStarting = true
-        defer { isStarting = false }
-        _ = await store.startWorkout(name: metaPlan.name, metaPlanId: metaPlan.id)
-    }
-
-    private func delete(_ request: IOSPlansDeleteRequest) async {
-        switch request.kind {
-        case .plan:
-            _ = await store.command("plan.delete", fields: ["id": request.itemID])
-        case .metaPlan:
-            _ = await store.command("metaplan.delete", fields: ["id": request.itemID])
+    /// Says where the plans are that this list leaves out, and leads there.
+    private func memberPlansLink(count: Int) -> some View {
+        Button {
+            withAnimation(reduceMotion || theme.reducedMotion ? nil : .snappy(duration: 0.28)) { mode = .metaPlans }
+        } label: {
+            HStack(spacing: 12) {
+                Text("\(count) Pläne in Meta-Plänen")
+                    .font(.geist(.subheadline))
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .thrymSecondaryText()
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityHint("Wechselt zu den Meta-Plänen")
+    }
+
+    private func exerciseCount(of plan: ILTrainingPlan) -> Int {
+        data?.planExercises.filter { $0.planId == plan.id }.count ?? 0
+    }
+
+    private func start(_ startWorkout: () async -> Bool) async {
+        guard !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
+        _ = await startWorkout()
     }
 }
 
@@ -246,12 +268,16 @@ private struct IOSExerciseLibraryPresentation: Identifiable {
     let id = UUID()
 }
 
-private struct IOSPlansDeleteRequest: Identifiable {
-    enum Kind { case plan, metaPlan }
-    let kind: Kind
-    let itemID: Int64
-    let title: String
-    var id: String { "\(kind)-\(itemID)" }
+private enum IOSPlansDeleteRequest {
+    case plan(ILTrainingPlan)
+    case metaPlan(IOSMetaPlanEntry)
+
+    var title: String {
+        switch self {
+        case .plan(let plan): plan.name
+        case .metaPlan(let entry): entry.plan.name
+        }
+    }
 }
 
 private struct IOSPlanListRow: View {
@@ -296,56 +322,5 @@ private struct IOSPlanListRow: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             ThrymSwipeDeleteButton(action: onDelete)
         }
-    }
-}
-
-private struct IOSMetaPlanListRow: View {
-    let plan: ILMetaTrainingPlan
-    let itemCount: Int
-    let onOpen: () -> Void
-    let onStart: () -> Void
-    let onDelete: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 12) {
-                Image(systemName: "rectangle.stack")
-                    .font(.title3)
-                    .foregroundStyle(.tint)
-                    .frame(width: 28)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(plan.name)
-                        .font(.geist(.body, weight: .semibold))
-                        .foregroundStyle(.primary)
-                    Text("\(itemCount) Teilpläne")
-                        .font(.geist(.caption))
-                        .thrymSecondaryText()
-                }
-
-                Spacer(minLength: 8)
-                Menu {
-                    Button("Rotation starten", systemImage: "play.fill", action: onStart)
-                    Button("Bearbeiten", systemImage: "pencil", action: onOpen)
-                    Button("Löschen", systemImage: "trash", role: .destructive, action: onDelete)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.title3)
-                        .thrymSecondaryText()
-                }
-                .accessibilityLabel("Aktionen für \(plan.name)")
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            ThrymSwipeDeleteButton(action: onDelete)
-        }
-    }
-}
-
-private extension Collection {
-    subscript(safe index: Index) -> Element? {
-        indices.contains(index) ? self[index] : nil
     }
 }

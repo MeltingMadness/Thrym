@@ -8,7 +8,7 @@
     <string name="dashboard_progression_review">Проверить прогрессию</string>
     <string name="dashboard_other_plan">Другой план</string>
     <string name="dashboard_more">Ещё</string>
-    <string name="dashboard_skip_subplan">Пропустить подплан</string>
+    <string name="dashboard_skip_subplan">Пропустить тренировку</string>
     <string name="dashboard_skip_confirm">Пропустить %1$s в ротации?</string>
     <string name="dashboard_checkin_today">Отметиться сегодня</string>
     <string name="dashboard_daily_form">Самочувствие</string>

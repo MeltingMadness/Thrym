@@ -17,6 +17,17 @@ struct IOSMetaPlanEditorScreen: View {
 
     private var data: ILTrainingData? { store.data }
     private var existingPlan: ILMetaTrainingPlan? { data?.metaTrainingPlans.first(where: { $0.id == metaPlanID }) }
+    /// The stored meta-plan with its rotation; unsaved changes of this form do not count.
+    private var entry: IOSMetaPlanEntry? { store.planOverview.metaPlans.first(where: { $0.id == metaPlanID }) }
+    private var storedItems: [ILMetaPlanItem] {
+        (data?.metaPlanItems ?? [])
+            .filter { $0.metaPlanId == (metaPlanID ?? 0) }
+            .sorted { $0.orderIndex == $1.orderIndex ? $0.id < $1.id : $0.orderIndex < $1.orderIndex }
+    }
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var hasUnsavedChanges: Bool {
+        trimmedName != existingPlan?.name || items.map(\.trainingPlanID) != storedItems.map(\.trainingPlanId)
+    }
     private var availablePlans: [ILTrainingPlan] {
         (data?.trainingPlans ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -34,7 +45,7 @@ struct IOSMetaPlanEditorScreen: View {
 
                 Section {
                     if items.isEmpty {
-                        ContentUnavailableView("Keine Teilpläne", systemImage: "rectangle.stack.badge.plus", description: Text("Füge mindestens einen Trainingsplan hinzu. Die Reihenfolge bestimmt die Rotation."))
+                        ContentUnavailableView("Keine Workouts", systemImage: "rectangle.stack.badge.plus", description: Text("Füge mindestens einen Trainingsplan hinzu. Die Reihenfolge bestimmt die Rotation."))
                             .listRowBackground(Color.clear)
                     } else {
                         ForEach($items) { item in
@@ -66,7 +77,7 @@ struct IOSMetaPlanEditorScreen: View {
                             .thrymSecondaryText()
                     }
                 } footer: {
-                    Text("Teilpläne dürfen wiederholt werden. Beim Start wird der nächste gültige Eintrag aus der Rotation gewählt.")
+                    Text("Workouts dürfen mehrfach vorkommen. Beim Start wird das nächste Workout der Rotation gewählt.")
                 }
 
                 if let errorMessage {
@@ -90,14 +101,14 @@ struct IOSMetaPlanEditorScreen: View {
                 Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {
                     Task { await save() }
                 }
-                .disabled(isSaving || store.isBusy || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(isSaving || isStarting || store.isBusy || trimmedName.isEmpty)
             }
-            if let existingPlan {
+            if let entry {
                 ToolbarItem(placement: .bottomBar) {
                     Button("Rotation starten", systemImage: "play.fill") {
-                        Task { await start(plan: existingPlan) }
+                        Task { await start() }
                     }
-                    .disabled(isStarting || store.isBusy)
+                    .disabled(isSaving || isStarting || store.isBusy || (hasUnsavedChanges ? items.isEmpty : entry.next == nil))
                 }
                 ToolbarItem(placement: .bottomBar) {
                     Button("Meta-Plan löschen", systemImage: "trash", role: .destructive) {
@@ -122,13 +133,12 @@ struct IOSMetaPlanEditorScreen: View {
                 }
             }
         }
-        .confirmationDialog("Meta-Plan löschen?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
-            Button("Löschen", role: .destructive) {
-                Task { await delete() }
+        .confirmationDialog("Meta-Plan löschen?", isPresented: $showDeleteConfirmation, titleVisibility: .visible, presenting: entry) { entry in
+            IOSMetaPlanDeleteActions(entry: entry) { withPlans in
+                Task { await delete(withPlans: withPlans) }
             }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Die Rotation wird entfernt. Die enthaltenen Trainingspläne bleiben erhalten.")
+        } message: { entry in
+            Text(entry.deleteMessage)
         }
     }
 
@@ -136,10 +146,7 @@ struct IOSMetaPlanEditorScreen: View {
         guard !hasLoaded else { return }
         hasLoaded = true
         name = existingPlan?.name ?? ""
-        items = (data?.metaPlanItems ?? [])
-            .filter { $0.metaPlanId == (metaPlanID ?? 0) }
-            .sorted { $0.orderIndex == $1.orderIndex ? $0.id < $1.id : $0.orderIndex < $1.orderIndex }
-            .map(IOSMetaPlanItemDraft.init(record:))
+        items = storedItems.map(IOSMetaPlanItemDraft.init(record:))
     }
 
     private func planName(for id: Int64) -> String {
@@ -162,20 +169,24 @@ struct IOSMetaPlanEditorScreen: View {
     }
 
     private func save() async {
-        guard !isSaving else { return }
+        if await persist() { dismiss() }
+    }
+
+    /// Stores the form; on failure it says why and returns false.
+    private func persist() async -> Bool {
+        guard !isSaving else { return false }
         errorMessage = nil
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {
             errorMessage = String(localized: "Bitte gib einen Namen ein.")
-            return
+            return false
         }
         guard !items.isEmpty else {
             errorMessage = String(localized: "Füge mindestens einen Trainingsplan hinzu.")
-            return
+            return false
         }
         guard items.allSatisfy({ item in availablePlans.contains(where: { plan in plan.id == item.trainingPlanID }) }) else {
-            errorMessage = String(localized: "Ein Teilplan ist nicht mehr verfügbar. Entferne ihn und wähle einen gültigen Plan.")
-            return
+            errorMessage = String(localized: "Ein Workout ist nicht mehr verfügbar. Entferne es und wähle einen gültigen Plan.")
+            return false
         }
 
         let savedItems = items.enumerated().map { index, item in
@@ -189,25 +200,35 @@ struct IOSMetaPlanEditorScreen: View {
         let plan = ILMetaTrainingPlan(id: metaPlanID ?? 0, name: trimmedName, createdAt: existingPlan?.createdAt ?? 0)
         isSaving = true
         defer { isSaving = false }
-        if await store.saveMetaPlan(plan, items: savedItems) {
-            dismiss()
-        } else {
+        guard await store.saveMetaPlan(plan, items: savedItems) else {
             errorMessage = store.errorMessage ?? String(localized: "Der Meta-Plan konnte nicht gespeichert werden.")
+            return false
         }
+        return true
     }
 
-    private func start(plan: ILMetaTrainingPlan) async {
+    /// Starts the next workout of the rotation as the form shows it and leaves for the training
+    /// tab. Changes are stored first: the rotation comes from the stored meta-plan, and closing
+    /// the form would drop them.
+    private func start() async {
         guard !isStarting else { return }
         isStarting = true
         defer { isStarting = false }
-        _ = await store.startWorkout(name: plan.name, metaPlanId: plan.id)
+        if hasUnsavedChanges {
+            guard await persist() else { return }
+        }
+        if let entry, let next = entry.next, await store.startWorkout(next, of: entry.plan) {
+            dismiss()
+        } else {
+            errorMessage = store.errorMessage ?? String(localized: "Plan konnte nicht gestartet werden.")
+        }
     }
 
-    private func delete() async {
+    private func delete(withPlans: Bool) async {
         guard let metaPlanID, !isDeleting else { return }
         isDeleting = true
         defer { isDeleting = false }
-        if await store.command("metaplan.delete", fields: ["id": metaPlanID]) {
+        if await store.deleteMetaPlan(id: metaPlanID, withPlans: withPlans) {
             dismiss()
         } else {
             errorMessage = store.errorMessage ?? String(localized: "Der Meta-Plan konnte nicht gelöscht werden.")
@@ -234,7 +255,7 @@ private struct IOSMetaPlanItemRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(planName)
                     .font(.geist(.body, weight: .semibold))
-                Text("Teilplan")
+                Text("Workout")
                     .font(.geist(.caption))
                     .thrymSecondaryText()
             }

@@ -66,7 +66,7 @@ Französisch und Portugiesisch zählen 0 zu `one` („0 série“), Spanisch nic
 | Rekord | record, PR | record | récord | recorde | рекорд | 纪录 | 自己ベスト |
 | Trainingsplan | plan | plan | plan | plano | план | 计划 | プラン |
 | Meta-Plan | meta plan | méta-plan | metaplan | metaplano | метаплан | 元计划 | メタプラン |
-| Teilplan | sub-plan | sous-plan | subplan | subplano | подплан | 子计划 | サブプラン |
+| Workout (Plan im Meta-Plan) | workout | séance | entrenamiento | treino | тренировка | 训练 | トレーニング |
 | Progression | progression | progression | progresión | progressão | прогрессия | 进阶 | プログレッション |
 | Pause | rest | repos | descanso | descanso | отдых | 休息 | 休憩 |
 | Check-in | check-in | check-in | check-in | check-in | чек-ин | 状态打卡 | チェックイン |

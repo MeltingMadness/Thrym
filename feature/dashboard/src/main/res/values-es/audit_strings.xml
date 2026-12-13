@@ -21,8 +21,8 @@
     <string name="dashboard_load_failed">No se pudo cargar el panel.</string>
     <string name="dashboard_workout_already_active">Ya hay otro entrenamiento en curso. Continúalo o termínalo primero.</string>
     <string name="dashboard_plan_changed">El plan sugerido ha cambiado. Inténtalo de nuevo.</string>
-    <string name="dashboard_skip_failed">No se pudo omitir el subplan: %1$s</string>
-    <string name="dashboard_meta_plan_invalid">El metaplan está incompleto o no tiene subplanes válidos.</string>
+    <string name="dashboard_skip_failed">No se pudo omitir el entrenamiento: %1$s</string>
+    <string name="dashboard_meta_plan_invalid">El metaplan está incompleto o no tiene entrenamientos válidos.</string>
     <string name="dashboard_meta_start_failed">No se pudo iniciar el entrenamiento del metaplan: %1$s</string>
     <string name="dashboard_workout_auto_name">Entrenamiento %1$s</string>
     <string name="dashboard_start_failed">No se pudo iniciar el entrenamiento: %1$s</string>

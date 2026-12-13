@@ -37,6 +37,40 @@ class MetaTrainingPlanRepositoryImplTest {
     }
 
     @Test
+    fun `deleteMetaPlan with plans deletes only plans no other meta plan uses`() = runTest {
+        val dao = FakeMetaTrainingPlanDao().apply {
+            metaPlans[1L] = MetaTrainingPlanEntity(id = 1L, name = "Push Pull", createdAt = 1L)
+            metaPlans[2L] = MetaTrainingPlanEntity(id = 2L, name = "Ganzkörper", createdAt = 2L)
+            itemsByMetaPlan[1L] = mutableListOf(
+                MetaPlanItemEntity(id = 1L, metaPlanId = 1L, trainingPlanId = 10L, orderIndex = 0),
+                MetaPlanItemEntity(id = 2L, metaPlanId = 1L, trainingPlanId = 20L, orderIndex = 1),
+                MetaPlanItemEntity(id = 3L, metaPlanId = 1L, trainingPlanId = 10L, orderIndex = 2)
+            )
+            itemsByMetaPlan[2L] = mutableListOf(
+                MetaPlanItemEntity(id = 4L, metaPlanId = 2L, trainingPlanId = 20L, orderIndex = 0)
+            )
+        }
+        val repository = MetaTrainingPlanRepositoryImpl(dao)
+
+        repository.deleteMetaPlan(1L, deletePlans = true)
+
+        assertEquals(
+            listOf("atomic:1", "detach:1", "delete:1", "detachPlans:[10]", "deletePlans:[10]"),
+            dao.operationOrder
+        )
+        assertEquals(setOf(2L), dao.metaPlans.keys)
+    }
+
+    @Test
+    fun `getAllMetaPlans passes the creation time on`() = runTest {
+        val dao = FakeMetaTrainingPlanDao().apply {
+            metaPlans[1L] = MetaTrainingPlanEntity(id = 1L, name = "Push Split", createdAt = 42L)
+        }
+
+        assertEquals(42L, MetaTrainingPlanRepositoryImpl(dao).getAllMetaPlans().first().single().createdAt)
+    }
+
+    @Test
     fun `skipCurrentSubPlan delegates to transactional dao method`() = runTest {
         val dao = mockk<MetaTrainingPlanDao>()
         coEvery { dao.skipCurrentSubPlanIfCurrent(5L, 10L, any<Long>()) } returns true
@@ -238,6 +272,14 @@ class MetaTrainingPlanRepositoryImplTest {
 
         override suspend fun detachSessionsFromMetaPlan(metaPlanId: Long) {
             operationOrder += "detach:$metaPlanId"
+        }
+
+        override suspend fun detachSessionsFromPlans(planIds: List<Long>) {
+            operationOrder += "detachPlans:$planIds"
+        }
+
+        override suspend fun deletePlans(planIds: List<Long>) {
+            operationOrder += "deletePlans:$planIds"
         }
 
         override suspend fun deleteMetaPlanAndDetachSessions(metaPlanId: Long) {

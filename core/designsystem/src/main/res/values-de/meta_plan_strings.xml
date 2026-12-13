@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_edit">Bearbeiten</string>
+    <string name="common_expanded">Aufgeklappt</string>
+    <string name="common_collapsed">Zugeklappt</string>
+    <string name="common_more_actions_cd">Weitere Aktionen für %1$s</string>
+    <string name="meta_plans_next_badge">Als Nächstes</string>
+    <string name="meta_plans_start_workout">%1$s starten</string>
+    <string name="meta_plans_no_workouts">Noch keine Workouts. Füge im Meta-Plan-Editor welche hinzu.</string>
+    <string name="meta_plans_delete_only">Nur Meta-Plan</string>
+    <string name="plans_delete_text_rotation">Er verschwindet damit auch aus der Rotation von %1$s.</string>
+    <plurals name="meta_plans_workout_count">
+        <item quantity="one">%1$d Workout</item>
+        <item quantity="other">%1$d Workouts</item>
+    </plurals>
+    <plurals name="meta_plans_other_workouts">
+        <item quantity="one">%1$d weiteres Workout</item>
+        <item quantity="other">%1$d weitere Workouts</item>
+    </plurals>
+    <plurals name="plans_in_meta_plans">
+        <item quantity="one">%1$d Plan in Meta-Plänen</item>
+        <item quantity="other">%1$d Pläne in Meta-Plänen</item>
+    </plurals>
+    <plurals name="meta_plans_delete_with_plans">
+        <item quantity="one">Meta-Plan und %1$d Plan</item>
+        <item quantity="other">Meta-Plan und %1$d Pläne</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_return">
+        <item quantity="one">Löschst du nur den Meta-Plan, steht %1$d Workout danach unter „Pläne“.</item>
+        <item quantity="other">Löschst du nur den Meta-Plan, stehen %1$d Workouts danach unter „Pläne“.</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_shared">
+        <item quantity="one">%1$d Plan bleibt in jedem Fall, weil er auch in einem anderen Meta-Plan steckt.</item>
+        <item quantity="other">%1$d Pläne bleiben in jedem Fall, weil sie auch in anderen Meta-Plänen stecken.</item>
+    </plurals>
+</resources>

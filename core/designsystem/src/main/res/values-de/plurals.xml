@@ -20,10 +20,6 @@
         <item quantity="other">vor %1$d Tagen</item>
     </plurals>
 
-    <plurals name="meta_plans_subplan_count">
-        <item quantity="one">%1$d Unterplan</item>
-        <item quantity="other">%1$d Unterpläne</item>
-    </plurals>
     <plurals name="workout_finish_remaining">
         <item quantity="one">Noch %1$d geplanter Satz offen. %2$d von %3$d absolviert.</item>
         <item quantity="other">Noch %1$d geplante Sätze offen. %2$d von %3$d absolviert.</item>

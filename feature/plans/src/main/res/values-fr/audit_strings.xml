@@ -11,9 +11,6 @@
     <string name="meta_plan_editor_discard_text">Tes modifications seront perdues si tu quittes l\'éditeur.</string>
     <string name="meta_plan_editor_discard_confirm">Abandonner</string>
     <string name="meta_plan_editor_discard_cancel">Continuer à modifier</string>
-    <string name="meta_plans_last_done_today">Dernière fois : aujourd\'hui</string>
-    <string name="meta_plans_last_done_yesterday">Dernière fois : hier</string>
-    <string name="meta_plans_last_done_never">Pas encore de séance dans cette rotation</string>
     <string name="plan_editor_progression_choice_hint">Touche pour appliquer la sélection. Enregistre ensuite le plan en haut.</string>
     <string name="plan_editor_progression_details">Ajuster les détails</string>
     <string name="plan_targets_simple">Simple</string>
@@ -42,20 +39,15 @@
     <string name="plan_save_failed">Impossible d\'enregistrer le plan : %1$s</string>
     <string name="meta_plan_load_failed">Impossible de charger le méta-plan.</string>
     <string name="meta_plan_load_failed_detail">Impossible de charger le méta-plan : %1$s</string>
-    <string name="meta_plan_children_load_failed">Impossible de charger les sous-plans : %1$s</string>
+    <string name="meta_plan_children_load_failed">Impossible de charger les plans : %1$s</string>
     <string name="meta_plan_name_required">Saisis un nom.</string>
-    <string name="meta_plan_children_required">Choisis au moins un sous-plan.</string>
+    <string name="meta_plan_children_required">Choisis au moins une séance.</string>
     <string name="meta_plan_save_failed">Impossible d\'enregistrer le méta-plan : %1$s</string>
     <string name="meta_plans_load_failed">Impossible de charger les méta-plans : %1$s</string>
     <string name="meta_plan_delete_failed">Impossible de supprimer le méta-plan : %1$s</string>
     <string name="plan_action_delete">Suppression du plan</string>
     <string name="plan_action_start">Lancement de la séance</string>
     <string name="plan_workout_already_active">Une autre séance est déjà en cours. Reprends-la ou termine-la d\'abord.</string>
-    <plurals name="meta_plans_last_done_days">
-        <item quantity="one">Dernière fois : il y a %1$d jour</item>
-        <item quantity="many">Dernière fois : il y a %1$d jours</item>
-        <item quantity="other">Dernière fois : il y a %1$d jours</item>
-    </plurals>
     <plurals name="plan_target_summary">
         <item quantity="one">%1$d · %2$s · %3$s · %4$d rép.</item>
         <item quantity="many">%1$d · %2$s · %3$s · %4$d rép.</item>

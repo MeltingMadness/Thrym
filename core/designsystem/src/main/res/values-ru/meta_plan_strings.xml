@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_edit">Изменить</string>
+    <string name="common_expanded">Развёрнуто</string>
+    <string name="common_collapsed">Свёрнуто</string>
+    <string name="common_more_actions_cd">Другие действия: %1$s</string>
+    <string name="meta_plans_next_badge">Далее</string>
+    <string name="meta_plans_start_workout">Начать: %1$s</string>
+    <string name="meta_plans_no_workouts">Тренировок пока нет. Добавь их в редакторе метаплана.</string>
+    <string name="meta_plans_delete_only">Только метаплан</string>
+    <string name="plans_delete_text_rotation">Он также исчезнет из ротации: %1$s.</string>
+    <plurals name="meta_plans_workout_count">
+        <item quantity="one">%1$d тренировка</item>
+        <item quantity="few">%1$d тренировки</item>
+        <item quantity="many">%1$d тренировок</item>
+        <item quantity="other">%1$d тренировки</item>
+    </plurals>
+    <plurals name="meta_plans_other_workouts">
+        <item quantity="one">Ещё %1$d тренировка</item>
+        <item quantity="few">Ещё %1$d тренировки</item>
+        <item quantity="many">Ещё %1$d тренировок</item>
+        <item quantity="other">Ещё %1$d тренировки</item>
+    </plurals>
+    <plurals name="plans_in_meta_plans">
+        <item quantity="one">%1$d план в метапланах</item>
+        <item quantity="few">%1$d плана в метапланах</item>
+        <item quantity="many">%1$d планов в метапланах</item>
+        <item quantity="other">%1$d плана в метапланах</item>
+    </plurals>
+    <plurals name="meta_plans_delete_with_plans">
+        <item quantity="one">Метаплан и %1$d план</item>
+        <item quantity="few">Метаплан и %1$d плана</item>
+        <item quantity="many">Метаплан и %1$d планов</item>
+        <item quantity="other">Метаплан и %1$d плана</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_return">
+        <item quantity="one">Если удалить только метаплан, %1$d тренировка появится в разделе «Планы».</item>
+        <item quantity="few">Если удалить только метаплан, %1$d тренировки появятся в разделе «Планы».</item>
+        <item quantity="many">Если удалить только метаплан, %1$d тренировок появятся в разделе «Планы».</item>
+        <item quantity="other">Если удалить только метаплан, %1$d тренировки появятся в разделе «Планы».</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_shared">
+        <item quantity="one">%1$d план останется в любом случае, потому что он есть и в другом метаплане.</item>
+        <item quantity="few">%1$d плана останутся в любом случае, потому что они есть и в других метапланах.</item>
+        <item quantity="many">%1$d планов останутся в любом случае, потому что они есть и в других метапланах.</item>
+        <item quantity="other">%1$d плана останутся в любом случае, потому что они есть и в других метапланах.</item>
+    </plurals>
+</resources>

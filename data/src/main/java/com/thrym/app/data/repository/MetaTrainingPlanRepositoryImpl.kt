@@ -85,8 +85,12 @@ class MetaTrainingPlanRepositoryImpl(
         return metaTrainingPlanDao.replaceMetaPlanAndItems(entity, itemEntities)
     }
 
-    override suspend fun deleteMetaPlan(metaPlanId: Long) {
-        metaTrainingPlanDao.deleteMetaPlanAndDetachSessions(metaPlanId)
+    override suspend fun deleteMetaPlan(metaPlanId: Long, deletePlans: Boolean) {
+        if (deletePlans) {
+            metaTrainingPlanDao.deleteMetaPlanWithExclusivePlans(metaPlanId)
+        } else {
+            metaTrainingPlanDao.deleteMetaPlanAndDetachSessions(metaPlanId)
+        }
     }
 
     override suspend fun skipCurrentSubPlan(

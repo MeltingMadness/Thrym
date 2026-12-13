@@ -44,7 +44,8 @@ class RecommendedPlanTest {
             metaPlanName = "Ober/Unter",
             nextPlan = upper,
             rotationPlans = listOf(DashboardMetaSubPlanStatus(upper, 3L), DashboardMetaSubPlanStatus(lower, 1L)),
-            canSkip = true
+            canSkip = true,
+            isSuggested = true
         )
         val result = recommendedPlan(listOf(meta), listOf(DashboardPlanStatus(lower, null)))
         assertEquals(upper, result?.plan)
@@ -53,15 +54,26 @@ class RecommendedPlanTest {
     }
 
     @Test
-    fun `Meta-Empfehlung nennt das letzte Training des Plans auch ausserhalb der Rotation`() {
-        val meta = DashboardMetaPlanOption(
-            metaPlanId = 7L,
-            metaPlanName = "Ober/Unter",
-            nextPlan = upper,
-            rotationPlans = listOf(DashboardMetaSubPlanStatus(upper, null)),
-            canSkip = true
-        )
-        val result = recommendedPlan(listOf(meta), listOf(DashboardPlanStatus(upper, 4L)))
-        assertEquals(4L, result?.lastDoneDaysAgo)
+    fun `vorgeschlagener Meta-Plan hat Vorrang vor dem ersten der Liste`() {
+        val first = metaOption(id = 7L, plan = upper)
+        val suggested = metaOption(id = 8L, plan = full).copy(isSuggested = true)
+        assertEquals(suggested, recommendedPlan(listOf(first, suggested), emptyList())?.metaPlan)
     }
+
+    @Test
+    fun `freie Plaene sind nur die ausserhalb aller Meta-Plaene`() {
+        val result = freePlans(
+            listOf(metaOption(id = 7L, plan = upper), metaOption(id = 8L, plan = full)),
+            listOf(upper, lower, full).map { DashboardPlanStatus(it, null) }
+        )
+        assertEquals(listOf(lower), result.map { it.plan })
+    }
+
+    private fun metaOption(id: Long, plan: TrainingPlan) = DashboardMetaPlanOption(
+        metaPlanId = id,
+        metaPlanName = "Meta $id",
+        nextPlan = plan,
+        rotationPlans = listOf(DashboardMetaSubPlanStatus(plan, null)),
+        canSkip = false
+    )
 }

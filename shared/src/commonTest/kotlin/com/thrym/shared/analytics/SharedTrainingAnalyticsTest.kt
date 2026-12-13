@@ -414,6 +414,39 @@ class SharedTrainingAnalyticsTest {
         assertEquals(true, suggestion.canSkip)
     }
 
+    @Test
+    fun `most recently used meta plan is suggested first and the others keep their order`() {
+        val metaPlans = listOf(50L, 51L, 52L, 53L).map { BackupMetaTrainingPlan(it, "Meta $it", it) }
+        // 53 is the newest but has no workout left, so it has no suggestion at all.
+        val items = listOf(50L, 51L, 52L).map { BackupMetaPlanItem(it, it, 10L, 0) }
+        fun order(
+            sessions: List<BackupWorkoutSession> = emptyList(),
+            skips: List<BackupMetaPlanSkip> = emptyList(),
+        ) = summarize(
+            payload(
+                trainingPlans = listOf(BackupTrainingPlan(10L, "Push", 0L)),
+                metaPlans = metaPlans,
+                metaItems = items,
+                sessions = sessions,
+                metaSkips = skips,
+            ),
+            timeZoneId = "UTC",
+        ).metaRotationSuggestions.map { it.metaPlanId }
+
+        assertEquals(listOf(52L, 50L, 51L), order())
+
+        val trained = session(1L, epoch("2026-09-01T10:00:00Z"), planId = 10L, metaPlanId = 50L)
+        val open = session(2L, epoch("2026-09-09T10:00:00Z"), end = null, planId = 10L, metaPlanId = 52L)
+        assertEquals(listOf(50L, 51L, 52L), order(sessions = listOf(trained, open)))
+
+        val skipped = BackupMetaPlanSkip(1L, 51L, 10L, epoch("2026-09-02T10:00:00Z"))
+        val future = BackupMetaPlanSkip(2L, 52L, 10L, epoch("2026-09-20T10:00:00Z"))
+        assertEquals(
+            listOf(51L, 50L, 52L),
+            order(sessions = listOf(trained), skips = listOf(skipped, future)),
+        )
+    }
+
     private fun summarize(
         payload: BackupPayloadV1,
         timeZoneId: String,

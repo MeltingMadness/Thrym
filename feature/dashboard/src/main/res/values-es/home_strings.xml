@@ -8,7 +8,7 @@
     <string name="dashboard_progression_review">Revisar progresión</string>
     <string name="dashboard_other_plan">Otro plan</string>
     <string name="dashboard_more">Más</string>
-    <string name="dashboard_skip_subplan">Omitir subplan</string>
+    <string name="dashboard_skip_subplan">Omitir entrenamiento</string>
     <string name="dashboard_skip_confirm">¿Omitir %1$s en la rotación?</string>
     <string name="dashboard_checkin_today">Check-in de hoy</string>
     <string name="dashboard_daily_form">Estado del día</string>

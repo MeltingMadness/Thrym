@@ -27,7 +27,7 @@ struct IOSDashboardSkipMenu: View {
     let action: () -> Void
     var body: some View {
         Menu {
-            Button(action: action) { Label("Teilplan überspringen", systemImage: "forward.end") }
+            Button(action: action) { Label("Workout überspringen", systemImage: "forward.end") }
         } label: {
             Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
         }

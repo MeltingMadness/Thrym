@@ -53,6 +53,10 @@ import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.catchAndLog
 import com.thrym.app.domain.util.resolveMetaPlanRotation
+import com.thrym.app.domain.util.toMetaPlanMembers
+import com.thrym.shared.plans.MetaPlanCandidate
+import com.thrym.shared.plans.MetaPlanMembership
+import com.thrym.shared.plans.MetaPlanSuggestion
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -72,12 +76,16 @@ data class DashboardMetaPlanOption(
     val metaPlanId: Long,
     val metaPlanName: String,
     val nextPlan: TrainingPlan?,
+    /** The workouts in rotation order, so the first is [nextPlan]; a repeated plan once. */
     val rotationPlans: List<DashboardMetaSubPlanStatus>,
-    val canSkip: Boolean
+    val canSkip: Boolean,
+    /** The meta plan the home screen suggests ([MetaPlanSuggestion]); at most one. */
+    val isSuggested: Boolean = false
 )
 
 data class DashboardMetaSubPlanStatus(
     val plan: TrainingPlan,
+    /** Days since the plan was last trained, in any context like in the plan list. */
     val lastDoneDaysAgo: Long?
 )
 
@@ -94,7 +102,7 @@ data class DashboardRecommendedPlan(
 )
 
 /**
- * The next sub plan of the first meta plan wins. Without a meta plan the suggestion rotates
+ * The next sub plan of the suggested meta plan wins. Without a meta plan the suggestion rotates
  * through the normal plans: a plan never trained first, otherwise the one trained longest
  * ago. Ties keep the list order.
  */
@@ -102,12 +110,9 @@ fun recommendedPlan(
     metaPlanOptions: List<DashboardMetaPlanOption>,
     trainingPlans: List<DashboardPlanStatus>
 ): DashboardRecommendedPlan? {
-    metaPlanOptions.firstOrNull { it.nextPlan != null }?.let { meta ->
+    metaPlanOptions.firstOrNull { it.isSuggested && it.nextPlan != null }?.let { meta ->
         val next = meta.nextPlan!!
-        // Last training of the plan in any context; the rotation's own history only as fallback,
-        // so a plan trained outside the rotation does not read "noch nie trainiert".
-        val lastDone = trainingPlans.firstOrNull { it.plan.id == next.id }?.lastDoneDaysAgo
-            ?: meta.rotationPlans.firstOrNull { it.plan.id == next.id }?.lastDoneDaysAgo
+        val lastDone = meta.rotationPlans.firstOrNull { it.plan.id == next.id }?.lastDoneDaysAgo
         return DashboardRecommendedPlan(plan = next, metaPlan = meta, lastDoneDaysAgo = lastDone)
     }
     val candidate = trainingPlans.firstOrNull { it.lastDoneDaysAgo == null }
@@ -115,6 +120,15 @@ fun recommendedPlan(
     return candidate?.let {
         DashboardRecommendedPlan(plan = it.plan, metaPlan = null, lastDoneDaysAgo = it.lastDoneDaysAgo)
     }
+}
+
+/** The plans that are in no meta plan. The start sheet lists the others with their meta plan. */
+fun freePlans(
+    metaPlanOptions: List<DashboardMetaPlanOption>,
+    trainingPlans: List<DashboardPlanStatus>
+): List<DashboardPlanStatus> {
+    val memberPlanIds = metaPlanOptions.flatMapTo(mutableSetOf()) { option -> option.rotationPlans.map { it.plan.id } }
+    return trainingPlans.filterNot { it.plan.id in memberPlanIds }
 }
 
 /**
@@ -758,13 +772,13 @@ class DashboardViewModel(
         viewModelScope.launch {
             combine(
                 trainingPlanRepository.getAllPlans(),
-                workoutRepository.observeLastSessionPerMetaPlanSubPlan(),
+                workoutRepository.observeLastSessionPerPlan(),
                 metaTrainingPlanRepository.observeLastRotationEventPerMetaPlanSubPlan(),
                 metaTrainingPlanRepository.getAllMetaPlans()
             ) { plans, lastSessions, rotationEvents, metaPlans ->
                 buildMetaPlanOptions(
                     plans = plans,
-                    lastSessionsPerSubPlan = lastSessions,
+                    lastSessionsPerPlan = lastSessions,
                     rotationEvents = rotationEvents,
                     metaPlans = metaPlans
                 )
@@ -1228,16 +1242,22 @@ class DashboardViewModel(
         }
     }
 
+    /** Starts the next workout of the meta plan, or the one with [planId] from its rotation. */
     fun startNewWorkoutWithMetaPlan(
         metaPlanId: Long,
+        planId: Long? = null,
         onSessionCreated: (Long, Long?, Long?) -> Unit
     ) {
         viewModelScope.launch {
             if (_uiState.value.skippingMetaPlanId != null) return@launch
             try {
                 val option = _uiState.value.metaPlanOptions.firstOrNull { it.metaPlanId == metaPlanId }
-                val nextPlan = option?.nextPlan
-                if (option == null || nextPlan == null) {
+                val plan = if (planId == null) {
+                    option?.nextPlan
+                } else {
+                    option?.rotationPlans?.firstOrNull { it.plan.id == planId }?.plan
+                }
+                if (option == null || plan == null) {
                     _uiState.update {
                         it.copy(error = strings.get(UxR.string.dashboard_meta_plan_invalid))
                     }
@@ -1246,8 +1266,8 @@ class DashboardViewModel(
 
                 val activeSession = workoutRepository.getActiveSession()
                 if (activeSession != null) {
-                    if (activeSession.planId == nextPlan.id && activeSession.metaPlanId == option.metaPlanId) {
-                        onSessionCreated(activeSession.id, nextPlan.id, option.metaPlanId)
+                    if (activeSession.planId == plan.id && activeSession.metaPlanId == option.metaPlanId) {
+                        onSessionCreated(activeSession.id, plan.id, option.metaPlanId)
                     } else {
                         _uiState.update {
                             it.copy(error = strings.get(UxR.string.dashboard_workout_already_active))
@@ -1257,11 +1277,11 @@ class DashboardViewModel(
                 }
 
                 val sessionId = workoutRepository.startWorkout(
-                    name = nextPlan.name,
-                    planId = nextPlan.id,
+                    name = plan.name,
+                    planId = plan.id,
                     metaPlanId = option.metaPlanId
                 )
-                onSessionCreated(sessionId, nextPlan.id, option.metaPlanId)
+                onSessionCreated(sessionId, plan.id, option.metaPlanId)
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(error = strings.get(UxR.string.dashboard_meta_start_failed, e.toUserDetail(strings)))
@@ -1368,22 +1388,35 @@ class DashboardViewModel(
 
     private fun buildMetaPlanOptions(
         plans: List<TrainingPlan>,
-        lastSessionsPerSubPlan: List<com.thrym.app.domain.model.LastMetaPlanSession>,
+        lastSessionsPerPlan: List<com.thrym.app.domain.model.LastPlanSession>,
         rotationEvents: List<MetaPlanRotationEvent>,
         metaPlans: List<MetaTrainingPlan>
     ): List<DashboardMetaPlanOption> {
         if (metaPlans.isEmpty()) return emptyList()
 
         val plansById = plans.associateBy { it.id }
-        val lastTimeIndex = lastSessionsPerSubPlan.associateBy(
-            keySelector = { it.planId to it.metaPlanId },
-            valueTransform = { it.lastStartTime }
+        // In any context: a plan trained outside the rotation must not read "never".
+        val lastTimeByPlanId = lastSessionsPerPlan.associateBy({ it.planId }, { it.lastStartTime })
+
+        val members = metaPlans.toMetaPlanMembers(plansById.keys)
+        val nowEpochMillis = System.currentTimeMillis()
+        val suggestedId = MetaPlanSuggestion.suggestedMetaPlanId(
+            candidates = metaPlans.map { metaPlan ->
+                MetaPlanCandidate(
+                    metaPlanId = metaPlan.id,
+                    createdAt = metaPlan.createdAt,
+                    hasWorkouts = members.any { it.metaPlanId == metaPlan.id },
+                    // A workout dated in the future must not hide the events of the others.
+                    lastEventAt = rotationEvents
+                        .filter { it.metaPlanId == metaPlan.id && it.lastEventAt <= nowEpochMillis }
+                        .maxOfOrNull { it.lastEventAt }
+                )
+            },
+            nowEpochMillis = nowEpochMillis
         )
 
         return metaPlans.map { metaPlan ->
-            val orderedSubPlans = metaPlan.items
-                .sortedBy { it.orderIndex }
-                .mapNotNull { item -> plansById[item.trainingPlanId] }
+            val orderedSubPlans = MetaPlanMembership.planIdsOf(metaPlan.id, members).mapNotNull(plansById::get)
 
             if (orderedSubPlans.isEmpty()) {
                 return@map DashboardMetaPlanOption(
@@ -1411,7 +1444,7 @@ class DashboardViewModel(
                 metaPlanName = metaPlan.name,
                 nextPlan = rotatedPlans.firstOrNull(),
                 rotationPlans = rotatedPlans.map { plan ->
-                    val lastMillis = lastTimeIndex[plan.id to metaPlan.id]
+                    val lastMillis = lastTimeByPlanId[plan.id]
                     DashboardMetaSubPlanStatus(
                         plan = plan,
                         lastDoneDaysAgo = lastMillis?.let { millis ->
@@ -1423,7 +1456,8 @@ class DashboardViewModel(
                         }
                     )
                 },
-                canSkip = orderedSubPlans.size > 1
+                canSkip = orderedSubPlans.size > 1,
+                isSuggested = metaPlan.id == suggestedId
             )
         }
     }

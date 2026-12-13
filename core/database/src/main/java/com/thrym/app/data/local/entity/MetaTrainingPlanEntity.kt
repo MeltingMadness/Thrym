@@ -13,7 +13,8 @@ data class MetaTrainingPlanEntity(
     fun toDomain(items: List<MetaPlanItemEntity> = emptyList()): MetaTrainingPlan = MetaTrainingPlan(
         id = id,
         name = name,
-        items = items.map { it.toDomain() }
+        items = items.map { it.toDomain() },
+        createdAt = createdAt
     )
 
     companion object {

@@ -8,7 +8,7 @@
     <string name="dashboard_progression_review">Vérifier la progression</string>
     <string name="dashboard_other_plan">Autre plan</string>
     <string name="dashboard_more">Plus</string>
-    <string name="dashboard_skip_subplan">Passer le sous-plan</string>
+    <string name="dashboard_skip_subplan">Passer la séance</string>
     <string name="dashboard_skip_confirm">Passer %1$s dans la rotation ?</string>
     <string name="dashboard_checkin_today">Faire le point aujourd\'hui</string>
     <string name="dashboard_daily_form">Forme du jour</string>

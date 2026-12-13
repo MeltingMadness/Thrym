@@ -11,9 +11,6 @@
     <string name="meta_plan_editor_discard_text">Your changes will be lost if you leave the editor.</string>
     <string name="meta_plan_editor_discard_confirm">Discard</string>
     <string name="meta_plan_editor_discard_cancel">Keep editing</string>
-    <string name="meta_plans_last_done_today">Last completed: today</string>
-    <string name="meta_plans_last_done_yesterday">Last completed: yesterday</string>
-    <string name="meta_plans_last_done_never">No workouts in this rotation yet</string>
     <string name="plan_editor_progression_choice_hint">Tap to apply the selection. Then save the plan at the top.</string>
     <string name="plan_editor_progression_details">Adjust details</string>
     <string name="plan_targets_simple">Simple</string>
@@ -43,19 +40,15 @@
     <string name="plan_save_failed">Couldn\'t save plan: %1$s</string>
     <string name="meta_plan_load_failed">Couldn\'t load meta plan.</string>
     <string name="meta_plan_load_failed_detail">Couldn\'t load meta plan: %1$s</string>
-    <string name="meta_plan_children_load_failed">Couldn\'t load sub-plans: %1$s</string>
+    <string name="meta_plan_children_load_failed">Couldn\'t load plans: %1$s</string>
     <string name="meta_plan_name_required">Please enter a name.</string>
-    <string name="meta_plan_children_required">Please select at least one sub-plan.</string>
+    <string name="meta_plan_children_required">Please select at least one workout.</string>
     <string name="meta_plan_save_failed">Couldn\'t save meta plan: %1$s</string>
     <string name="meta_plans_load_failed">Couldn\'t load meta plans: %1$s</string>
     <string name="meta_plan_delete_failed">Couldn\'t delete meta plan: %1$s</string>
     <string name="plan_action_delete">Deleting plan</string>
     <string name="plan_action_start">Starting workout</string>
     <string name="plan_workout_already_active">Another workout is already in progress. Resume or finish it first.</string>
-    <plurals name="meta_plans_last_done_days">
-        <item quantity="one">Last completed: %1$d day ago</item>
-        <item quantity="other">Last completed: %1$d days ago</item>
-    </plurals>
     <plurals name="plan_target_summary">
         <item quantity="one">%1$d · %2$s · %3$s · %4$d rep</item>
         <item quantity="other">%1$d · %2$s · %3$s · %4$d reps</item>

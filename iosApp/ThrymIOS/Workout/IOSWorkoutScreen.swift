@@ -299,10 +299,13 @@ struct IOSWorkoutScreen: View {
             } else if let session = data.activeSession {
                 activeWorkout(session: session, data: data)
             } else {
+                let overview = store.planOverview
                 IOSWorkoutStartView(
-                    plans: data.trainingPlans.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending },
+                    plans: overview.freePlans,
+                    metaPlans: overview.metaPlans.filter { !$0.workouts.isEmpty },
                     onStartFree: startFreeWorkout,
-                    onStartPlan: startPlan,
+                    onStartPlan: { plan in start { await store.startWorkout(name: plan.name, planId: plan.id) } },
+                    onStartWorkout: { workout, metaPlan in start { await store.startWorkout(workout, of: metaPlan) } },
                     onCreatePlan: { store.selectedTab = 3 }
                 )
             }
@@ -1095,9 +1098,9 @@ struct IOSWorkoutScreen: View {
         }
     }
 
-    private func startPlan(_ plan: ILTrainingPlan) {
+    private func start(_ startWorkout: @escaping () async -> Bool) {
         Task {
-            let success = await store.startWorkout(name: plan.name, planId: plan.id)
+            let success = await startWorkout()
             if !success {
                 localErrorMessage = store.errorMessage ?? String(localized: "Plan konnte nicht gestartet werden.")
             } else {

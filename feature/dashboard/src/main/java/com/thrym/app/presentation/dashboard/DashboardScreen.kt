@@ -210,7 +210,7 @@ fun DashboardScreen(
                     when {
                         recommended == null -> viewModel.showPlanSelectionSheet()
                         recommended.metaPlan != null ->
-                            viewModel.startNewWorkoutWithMetaPlan(recommended.metaPlan.metaPlanId, onStartWorkout)
+                            viewModel.startNewWorkoutWithMetaPlan(recommended.metaPlan.metaPlanId, onSessionCreated = onStartWorkout)
                         else -> viewModel.startNewWorkoutWithPlan(recommended.plan) { sessionId, planId ->
                             onStartWorkout(sessionId, planId, null)
                         }
@@ -314,7 +314,7 @@ fun DashboardScreen(
 
         if (state.showPlanSelectionSheet) {
             PlanSelectionSheet(
-                plans = state.trainingPlans,
+                plans = freePlans(state.metaPlanOptions, state.trainingPlans),
                 metaPlanOptions = state.metaPlanOptions,
                 skippingMetaPlanId = state.skippingMetaPlanId,
                 onDismiss = viewModel::dismissPlanSelectionSheet,
@@ -324,9 +324,9 @@ fun DashboardScreen(
                         onStartWorkout(sessionId, planId, null)
                     }
                 },
-                onMetaPlanSelected = { metaPlanId ->
+                onMetaPlanSelected = { metaPlanId, planId ->
                     viewModel.dismissPlanSelectionSheet()
-                    viewModel.startNewWorkoutWithMetaPlan(metaPlanId, onStartWorkout)
+                    viewModel.startNewWorkoutWithMetaPlan(metaPlanId, planId, onStartWorkout)
                 },
                 onSkipMetaPlan = viewModel::skipCurrentMetaSubPlan,
                 onFreeWorkoutSelected = { 

@@ -12,9 +12,6 @@
     <plurals name="plan_selection_meta_last_done_days_ago">
         <item quantity="other">%1$d 天前</item>
     </plurals>
-    <plurals name="meta_plans_subplan_count">
-        <item quantity="other">%1$d 个子计划</item>
-    </plurals>
     <plurals name="workout_finish_remaining">
         <item quantity="other">还剩 %1$d 组计划内的组。已完成 %2$d / %3$d。</item>
     </plurals>

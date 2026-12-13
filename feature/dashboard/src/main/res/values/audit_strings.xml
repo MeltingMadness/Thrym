@@ -23,8 +23,8 @@
     <string name="dashboard_load_failed">Couldn\'t load the dashboard.</string>
     <string name="dashboard_workout_already_active">Another workout is already in progress. Resume or finish it first.</string>
     <string name="dashboard_plan_changed">The suggested plan has changed. Please try again.</string>
-    <string name="dashboard_skip_failed">Couldn\'t skip sub-plan: %1$s</string>
-    <string name="dashboard_meta_plan_invalid">Meta plan is incomplete or has no valid sub-plans.</string>
+    <string name="dashboard_skip_failed">Couldn\'t skip workout: %1$s</string>
+    <string name="dashboard_meta_plan_invalid">Meta plan is incomplete or has no valid workouts.</string>
     <string name="dashboard_meta_start_failed">Couldn\'t start meta plan workout: %1$s</string>
     <string name="dashboard_workout_auto_name">Workout %1$s</string>
     <string name="dashboard_start_failed">Couldn\'t start workout: %1$s</string>

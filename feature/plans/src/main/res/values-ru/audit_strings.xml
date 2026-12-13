@@ -11,9 +11,6 @@
     <string name="meta_plan_editor_discard_text">Изменения будут потеряны, если выйти из редактора.</string>
     <string name="meta_plan_editor_discard_confirm">Отменить</string>
     <string name="meta_plan_editor_discard_cancel">Продолжить редактирование</string>
-    <string name="meta_plans_last_done_today">Последний раз: сегодня</string>
-    <string name="meta_plans_last_done_yesterday">Последний раз: вчера</string>
-    <string name="meta_plans_last_done_never">В этой ротации ещё нет тренировок</string>
     <string name="plan_editor_progression_choice_hint">Нажми, чтобы применить выбор. Затем сохрани план вверху.</string>
     <string name="plan_editor_progression_details">Настроить детали</string>
     <string name="plan_targets_simple">Просто</string>
@@ -42,21 +39,15 @@
     <string name="plan_save_failed">Не удалось сохранить план: %1$s</string>
     <string name="meta_plan_load_failed">Не удалось загрузить метаплан.</string>
     <string name="meta_plan_load_failed_detail">Не удалось загрузить метаплан: %1$s</string>
-    <string name="meta_plan_children_load_failed">Не удалось загрузить подпланы: %1$s</string>
+    <string name="meta_plan_children_load_failed">Не удалось загрузить планы: %1$s</string>
     <string name="meta_plan_name_required">Введи название.</string>
-    <string name="meta_plan_children_required">Выбери хотя бы один подплан.</string>
+    <string name="meta_plan_children_required">Выбери хотя бы одну тренировку.</string>
     <string name="meta_plan_save_failed">Не удалось сохранить метаплан: %1$s</string>
     <string name="meta_plans_load_failed">Не удалось загрузить метапланы: %1$s</string>
     <string name="meta_plan_delete_failed">Не удалось удалить метаплан: %1$s</string>
     <string name="plan_action_delete">Удаление плана</string>
     <string name="plan_action_start">Запуск тренировки</string>
     <string name="plan_workout_already_active">Уже идёт другая тренировка. Сначала продолжи или заверши её.</string>
-    <plurals name="meta_plans_last_done_days">
-        <item quantity="one">Последний раз: %1$d день назад</item>
-        <item quantity="few">Последний раз: %1$d дня назад</item>
-        <item quantity="many">Последний раз: %1$d дней назад</item>
-        <item quantity="other">Последний раз: %1$d дня назад</item>
-    </plurals>
     <plurals name="plan_target_summary">
         <item quantity="one">%1$d · %2$s · %3$s · %4$d повт.</item>
         <item quantity="few">%1$d · %2$s · %3$s · %4$d повт.</item>

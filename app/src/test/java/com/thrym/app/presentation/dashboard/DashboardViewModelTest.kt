@@ -614,40 +614,114 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `meta plan rotation exposes per-subplan last done days`() = runTest {
+    fun `meta plan rotation exposes the last training of each plan in any context`() = runTest {
+        val (inMetaId, standaloneId, neverId) = listOf("Plan A", "Plan B", "Plan C")
+            .map { planRepo.savePlan(TrainingPlan(name = it)) }
+        val metaId = metaPlanRepo.saveMetaPlan(
+            MetaTrainingPlan(
+                name = "Meta 2",
+                items = listOf(inMetaId, standaloneId, neverId).mapIndexed { index, planId ->
+                    MetaTrainingPlanItem(trainingPlanId = planId, orderIndex = index)
+                }
+            )
+        )
+        fun addCompletedSession(planId: Long, metaPlanId: Long?, daysAgo: Long) {
+            val start = LocalDateTime.of(LocalDate.now().minusDays(daysAgo), LocalTime.of(9, 0))
+            workoutRepo.addSession(
+                WorkoutSession(
+                    id = planId,
+                    startTime = start,
+                    endTime = start.plusHours(1),
+                    durationSeconds = 3600,
+                    planId = planId,
+                    metaPlanId = metaPlanId
+                ),
+                isActive = false
+            )
+        }
+        addCompletedSession(inMetaId, metaId, daysAgo = 5)
+        addCompletedSession(standaloneId, metaPlanId = null, daysAgo = 3)
+
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val option = vm.uiState.value.metaPlanOptions.first { it.metaPlanId == metaId }
+        assertEquals(
+            mapOf(inMetaId to 5L, standaloneId to 3L, neverId to null),
+            option.rotationPlans.associate { it.plan.id to it.lastDoneDaysAgo }
+        )
+        // A training outside the meta plan does not move the rotation on.
+        assertEquals(standaloneId, option.nextPlan?.id)
+    }
+
+    @Test
+    fun `startNewWorkoutWithMetaPlan startet das naechste oder genau das gewaehlte Workout`() = runTest {
         val planAId = planRepo.savePlan(TrainingPlan(name = "Plan A"))
         val planBId = planRepo.savePlan(TrainingPlan(name = "Plan B"))
         val metaId = metaPlanRepo.saveMetaPlan(
             MetaTrainingPlan(
-                name = "Meta 2",
+                name = "Meta",
                 items = listOf(
                     MetaTrainingPlanItem(trainingPlanId = planAId, orderIndex = 0),
                     MetaTrainingPlanItem(trainingPlanId = planBId, orderIndex = 1)
                 )
             )
         )
-
-        val threeDaysAgo = LocalDateTime.of(LocalDate.now().minusDays(3), LocalTime.of(9, 0))
-        workoutRepo.addSession(
-            WorkoutSession(
-                id = 10,
-                startTime = threeDaysAgo,
-                endTime = threeDaysAgo.plusHours(1),
-                durationSeconds = 3600,
-                planId = planAId,
-                metaPlanId = metaId
-            ),
-            isActive = false
-        )
-
         val vm = createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        val option = vm.uiState.value.metaPlanOptions.firstOrNull { it.metaPlanId == metaId }
-        assertNotNull(option)
-        val statusByPlan = option!!.rotationPlans.associateBy({ it.plan.id }, { it.lastDoneDaysAgo })
-        assertEquals(3L, statusByPlan[planAId])
-        assertNull(statusByPlan[planBId])
+        vm.startNewWorkoutWithMetaPlan(metaId, planBId) { _, _, _ -> }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val session = workoutRepo.getActiveSession()!!
+        assertEquals(planBId, session.planId)
+        assertEquals(metaId, session.metaPlanId)
+        assertEquals("Plan B", session.name)
+
+        // Das naechste Workout (Plan A) ist ein anderes als das laufende.
+        var startedNext = false
+        vm.startNewWorkoutWithMetaPlan(metaId) { _, _, _ -> startedNext = true }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(startedNext)
+        assertNotNull(vm.uiState.value.error)
+    }
+
+    @Test
+    fun `vorgeschlagen wird der zuletzt trainierte Meta-Plan, kuenftige Termine zaehlen nicht`() = runTest {
+        val planAId = planRepo.savePlan(TrainingPlan(name = "Plan A"))
+        val planBId = planRepo.savePlan(TrainingPlan(name = "Plan B"))
+        fun metaPlan(name: String, planId: Long, createdAt: Long) = MetaTrainingPlan(
+            name = name,
+            items = listOf(MetaTrainingPlanItem(trainingPlanId = planId, orderIndex = 0)),
+            createdAt = createdAt
+        )
+        val olderId = metaPlanRepo.saveMetaPlan(metaPlan("Alt", planAId, createdAt = 1L))
+        val newerId = metaPlanRepo.saveMetaPlan(metaPlan("Neu", planBId, createdAt = 2L))
+        val vm = createViewModel()
+        fun suggestedIds() = vm.uiState.value.metaPlanOptions.filter { it.isSuggested }.map { it.metaPlanId }
+
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(newerId), suggestedIds())
+
+        listOf(
+            Triple(1L, LocalDateTime.now().minusDays(1), planAId to olderId),
+            Triple(2L, LocalDateTime.now().plusDays(1), planBId to newerId)
+        ).forEach { (id, start, ids) ->
+            workoutRepo.addSession(
+                WorkoutSession(
+                    id = id,
+                    startTime = start,
+                    endTime = start.plusHours(1),
+                    durationSeconds = 3600,
+                    planId = ids.first,
+                    metaPlanId = ids.second
+                ),
+                isActive = false
+            )
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(olderId), suggestedIds())
+        assertEquals(listOf(olderId, newerId), vm.uiState.value.metaPlanOptions.map { it.metaPlanId })
     }
 
     @Test
@@ -828,7 +902,8 @@ class DashboardViewModelTest {
             delegate.observeLastRotationEventPerMetaPlanSubPlan()
         override suspend fun getMetaPlanById(id: Long): MetaTrainingPlan? = delegate.getMetaPlanById(id)
         override suspend fun saveMetaPlan(plan: MetaTrainingPlan): Long = delegate.saveMetaPlan(plan)
-        override suspend fun deleteMetaPlan(metaPlanId: Long) = delegate.deleteMetaPlan(metaPlanId)
+        override suspend fun deleteMetaPlan(metaPlanId: Long, deletePlans: Boolean) =
+            delegate.deleteMetaPlan(metaPlanId, deletePlans)
         override suspend fun skipCurrentSubPlan(
             metaPlanId: Long,
             expectedTrainingPlanId: Long
@@ -843,7 +918,8 @@ class DashboardViewModelTest {
             delegate.observeLastRotationEventPerMetaPlanSubPlan()
         override suspend fun getMetaPlanById(id: Long): MetaTrainingPlan? = delegate.getMetaPlanById(id)
         override suspend fun saveMetaPlan(plan: MetaTrainingPlan): Long = delegate.saveMetaPlan(plan)
-        override suspend fun deleteMetaPlan(metaPlanId: Long) = delegate.deleteMetaPlan(metaPlanId)
+        override suspend fun deleteMetaPlan(metaPlanId: Long, deletePlans: Boolean) =
+            delegate.deleteMetaPlan(metaPlanId, deletePlans)
         override suspend fun skipCurrentSubPlan(
             metaPlanId: Long,
             expectedTrainingPlanId: Long

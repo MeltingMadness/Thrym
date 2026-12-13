@@ -12,9 +12,6 @@
     <plurals name="plan_selection_meta_last_done_days_ago">
         <item quantity="other">%1$d 日前</item>
     </plurals>
-    <plurals name="meta_plans_subplan_count">
-        <item quantity="other">サブプラン %1$d 件</item>
-    </plurals>
     <plurals name="workout_finish_remaining">
         <item quantity="other">予定のセットが残り %1$d。%3$d 中 %2$d 完了。</item>
     </plurals>

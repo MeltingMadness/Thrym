@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_edit">Modifier</string>
+    <string name="common_expanded">Déplié</string>
+    <string name="common_collapsed">Replié</string>
+    <string name="common_more_actions_cd">Plus d\'actions pour %1$s</string>
+    <string name="meta_plans_next_badge">Ensuite</string>
+    <string name="meta_plans_start_workout">Commencer %1$s</string>
+    <string name="meta_plans_no_workouts">Pas encore de séances. Ajoutes-en dans l\'éditeur du méta-plan.</string>
+    <string name="meta_plans_delete_only">Méta-plan seulement</string>
+    <string name="plans_delete_text_rotation">Il disparaîtra aussi de la rotation de %1$s.</string>
+    <plurals name="meta_plans_workout_count">
+        <item quantity="one">%1$d séance</item>
+        <item quantity="many">%1$d séances</item>
+        <item quantity="other">%1$d séances</item>
+    </plurals>
+    <plurals name="meta_plans_other_workouts">
+        <item quantity="one">%1$d autre séance</item>
+        <item quantity="many">%1$d autres séances</item>
+        <item quantity="other">%1$d autres séances</item>
+    </plurals>
+    <plurals name="plans_in_meta_plans">
+        <item quantity="one">%1$d plan dans des méta-plans</item>
+        <item quantity="many">%1$d plans dans des méta-plans</item>
+        <item quantity="other">%1$d plans dans des méta-plans</item>
+    </plurals>
+    <plurals name="meta_plans_delete_with_plans">
+        <item quantity="one">Méta-plan et %1$d plan</item>
+        <item quantity="many">Méta-plan et %1$d plans</item>
+        <item quantity="other">Méta-plan et %1$d plans</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_return">
+        <item quantity="one">Si tu supprimes seulement le méta-plan, %1$d séance apparaîtra ensuite sous « Plans ».</item>
+        <item quantity="many">Si tu supprimes seulement le méta-plan, %1$d séances apparaîtront ensuite sous « Plans ».</item>
+        <item quantity="other">Si tu supprimes seulement le méta-plan, %1$d séances apparaîtront ensuite sous « Plans ».</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_shared">
+        <item quantity="one">%1$d plan reste dans tous les cas, car il fait aussi partie d\'un autre méta-plan.</item>
+        <item quantity="many">%1$d plans restent dans tous les cas, car ils font aussi partie d\'autres méta-plans.</item>
+        <item quantity="other">%1$d plans restent dans tous les cas, car ils font aussi partie d\'autres méta-plans.</item>
+    </plurals>
+</resources>

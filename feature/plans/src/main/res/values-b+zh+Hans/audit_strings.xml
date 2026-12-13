@@ -11,9 +11,6 @@
     <string name="meta_plan_editor_discard_text">离开编辑器后，你的更改将丢失。</string>
     <string name="meta_plan_editor_discard_confirm">放弃</string>
     <string name="meta_plan_editor_discard_cancel">继续编辑</string>
-    <string name="meta_plans_last_done_today">上次完成：今天</string>
-    <string name="meta_plans_last_done_yesterday">上次完成：昨天</string>
-    <string name="meta_plans_last_done_never">此轮换中还没有训练</string>
     <string name="plan_editor_progression_choice_hint">点按即可应用所选项。然后在顶部保存计划。</string>
     <string name="plan_editor_progression_details">调整详情</string>
     <string name="plan_targets_simple">简单</string>
@@ -42,18 +39,15 @@
     <string name="plan_save_failed">无法保存计划：%1$s</string>
     <string name="meta_plan_load_failed">无法加载元计划。</string>
     <string name="meta_plan_load_failed_detail">无法加载元计划：%1$s</string>
-    <string name="meta_plan_children_load_failed">无法加载子计划：%1$s</string>
+    <string name="meta_plan_children_load_failed">无法加载计划：%1$s</string>
     <string name="meta_plan_name_required">请输入名称。</string>
-    <string name="meta_plan_children_required">请至少选择一个子计划。</string>
+    <string name="meta_plan_children_required">请至少选择一个训练。</string>
     <string name="meta_plan_save_failed">无法保存元计划：%1$s</string>
     <string name="meta_plans_load_failed">无法加载元计划：%1$s</string>
     <string name="meta_plan_delete_failed">无法删除元计划：%1$s</string>
     <string name="plan_action_delete">正在删除计划</string>
     <string name="plan_action_start">正在开始训练</string>
     <string name="plan_workout_already_active">已有其他训练正在进行。请先继续或结束它。</string>
-    <plurals name="meta_plans_last_done_days">
-        <item quantity="other">上次完成：%1$d 天前</item>
-    </plurals>
     <plurals name="plan_target_summary">
         <item quantity="other">%1$d · %2$s · %3$s · %4$d 次</item>
     </plurals>

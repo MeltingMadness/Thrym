@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_edit">编辑</string>
+    <string name="common_expanded">已展开</string>
+    <string name="common_collapsed">已收起</string>
+    <string name="common_more_actions_cd">%1$s 的更多操作</string>
+    <string name="meta_plans_next_badge">接下来</string>
+    <string name="meta_plans_start_workout">开始 %1$s</string>
+    <string name="meta_plans_no_workouts">还没有训练。请在元计划编辑器中添加。</string>
+    <string name="meta_plans_delete_only">仅元计划</string>
+    <string name="plans_delete_text_rotation">它也会从以下轮换中消失：%1$s。</string>
+    <plurals name="meta_plans_workout_count">
+        <item quantity="other">%1$d 个训练</item>
+    </plurals>
+    <plurals name="meta_plans_other_workouts">
+        <item quantity="other">其他 %1$d 个训练</item>
+    </plurals>
+    <plurals name="plans_in_meta_plans">
+        <item quantity="other">元计划中的 %1$d 个计划</item>
+    </plurals>
+    <plurals name="meta_plans_delete_with_plans">
+        <item quantity="other">元计划和 %1$d 个计划</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_return">
+        <item quantity="other">如果只删除元计划，%1$d 个训练之后会显示在“计划”中。</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_shared">
+        <item quantity="other">%1$d 个计划无论如何都会保留，因为其他元计划也在使用。</item>
+    </plurals>
+</resources>

@@ -20,11 +20,6 @@
         <item quantity="many">hace %1$d días</item>
         <item quantity="other">hace %1$d días</item>
     </plurals>
-    <plurals name="meta_plans_subplan_count">
-        <item quantity="one">%1$d subplan</item>
-        <item quantity="many">%1$d subplanes</item>
-        <item quantity="other">%1$d subplanes</item>
-    </plurals>
     <plurals name="workout_finish_remaining">
         <item quantity="one">Queda %1$d serie planificada. %2$d de %3$d completadas.</item>
         <item quantity="many">Quedan %1$d series planificadas. %2$d de %3$d completadas.</item>

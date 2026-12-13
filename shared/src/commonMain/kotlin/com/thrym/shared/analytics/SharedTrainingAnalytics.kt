@@ -10,6 +10,8 @@ import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.model.MuscleGroupOrder
+import com.thrym.shared.plans.MetaPlanCandidate
+import com.thrym.shared.plans.MetaPlanSuggestion
 import com.thrym.shared.workout.SetLoad
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -574,6 +576,10 @@ object SharedTrainingAnalytics {
         return if (workSets == 0) 0.0 else failures.toDouble() / workSets
     }
 
+    /**
+     * The next workout of every meta-plan that still has one. The first element is the one the
+     * home screen suggests ([MetaPlanSuggestion]); the others keep the order of the payload.
+     */
     private fun metaRotationSuggestions(
         payload: BackupPayloadV1,
         sessions: List<LocalSession>,
@@ -596,7 +602,7 @@ object SharedTrainingAnalytics {
                 lastEventByPair[key] = maxOf(lastEventByPair[key] ?: Long.MIN_VALUE, skip.skippedAt)
             }
 
-        return payload.metaTrainingPlans.mapNotNull { metaPlan ->
+        val suggestions = payload.metaTrainingPlans.mapNotNull { metaPlan ->
             val orderedPlans = payload.metaPlanItems
                 .asSequence()
                 .filter { it.metaPlanId == metaPlan.id }
@@ -625,6 +631,23 @@ object SharedTrainingAnalytics {
                 canSkip = rotated.size > 1,
             )
         }
+        val metaPlanIdsWithWorkouts = suggestions.map { it.metaPlanId }.toSet()
+        val suggestedId = MetaPlanSuggestion.suggestedMetaPlanId(
+            candidates = payload.metaTrainingPlans.map { metaPlan ->
+                MetaPlanCandidate(
+                    metaPlanId = metaPlan.id,
+                    createdAt = metaPlan.createdAt,
+                    hasWorkouts = metaPlan.id in metaPlanIdsWithWorkouts,
+                    lastEventAt = lastEventByPair
+                        .filterKeys { (metaPlanId, _) -> metaPlanId == metaPlan.id }
+                        .values
+                        .maxOrNull(),
+                )
+            },
+            nowEpochMillis = nowEpochMillis,
+        )
+        // Stable sort: only the suggested meta-plan moves to the front.
+        return suggestions.sortedBy { it.metaPlanId != suggestedId }
     }
 
     internal fun isCountedSet(set: BackupWorkoutSet): Boolean = when (resolvedSetType(set)) {

@@ -8,7 +8,7 @@
     <string name="dashboard_progression_review">查看进阶</string>
     <string name="dashboard_other_plan">其他计划</string>
     <string name="dashboard_more">更多</string>
-    <string name="dashboard_skip_subplan">跳过子计划</string>
+    <string name="dashboard_skip_subplan">跳过训练</string>
     <string name="dashboard_skip_confirm">在轮换中跳过 %1$s？</string>
     <string name="dashboard_checkin_today">今日签到</string>
     <string name="dashboard_daily_form">今日状态</string>

@@ -20,11 +20,6 @@
         <item quantity="many">há %1$d dias</item>
         <item quantity="other">há %1$d dias</item>
     </plurals>
-    <plurals name="meta_plans_subplan_count">
-        <item quantity="one">%1$d subplano</item>
-        <item quantity="many">%1$d subplanos</item>
-        <item quantity="other">%1$d subplanos</item>
-    </plurals>
     <plurals name="workout_finish_remaining">
         <item quantity="one">Falta %1$d série planejada. %2$d de %3$d concluídas.</item>
         <item quantity="many">Faltam %1$d séries planejadas. %2$d de %3$d concluídas.</item>
