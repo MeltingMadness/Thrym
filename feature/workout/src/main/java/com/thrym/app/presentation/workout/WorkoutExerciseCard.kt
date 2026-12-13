@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
@@ -23,7 +23,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,9 +41,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.accentText
@@ -54,6 +51,7 @@ import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.HapticFeedbackHelper
@@ -63,13 +61,12 @@ import com.thrym.app.presentation.common.label
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.setLoadText
 import com.thrym.app.presentation.common.setLoadTextWithDistribution
+import com.thrym.app.presentation.common.setLoadContentDescription
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.workout.LoadPrefillSource
-import com.thrym.app.presentation.common.loadDistributionContentDescription
-import com.thrym.app.presentation.common.loadDistributionText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Surface
 import androidx.compose.animation.expandVertically
@@ -81,9 +78,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import com.thrym.app.presentation.theme.AthleticLabel
-import com.thrym.app.presentation.theme.ButtonSize
 import com.thrym.app.presentation.theme.IconSize
-import com.thrym.app.presentation.theme.Radius
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.semantic
 import com.thrym.app.presentation.theme.semanticText
@@ -529,7 +524,7 @@ internal fun ExerciseCard(
 
 /**
  * What was logged for the exercise in the previous matching workout: one line with its last work
- * set ("Last workout: 60 kg × 8") that opens to the list of all its sets. Same on iOS
+ * set ("Last workout: 60 kg × 8 reps") that opens to the list of all its sets. Same on iOS
  * (`IOSWorkoutLastSets`).
  */
 @Composable
@@ -547,7 +542,7 @@ internal fun PreviousSessionDisclosure(
     val summary = lastSet?.let {
         stringResource(
             WorkoutR.string.workout_previous_session_summary,
-            stringResource(R.string.workout_detail_set_value, setLoadTextWithDistribution(it, unitSystem, addedLoad), it.reps)
+            previousSetValueText(it, unitSystem, addedLoad)
         )
     } ?: stringResource(WorkoutR.string.workout_previous_session)
     Column(modifier = modifier.fillMaxWidth()) {
@@ -589,8 +584,9 @@ internal fun PreviousSessionDisclosure(
             enter = fadeIn() + expandVertically(animationSpec = spring()),
             exit = fadeOut() + shrinkVertically(animationSpec = spring())
         ) {
-            PreviousSessionMiniHistory(
+            PreviousSessionSets(
                 previousSession = previousSession,
+                addedLoad = addedLoad,
                 intensitySystem = intensitySystem,
                 unitSystem = unitSystem,
                 modifier = Modifier.fillMaxWidth()
@@ -600,182 +596,95 @@ internal fun PreviousSessionDisclosure(
 }
 
 @Composable
-internal fun PreviousSessionMiniHistory(
+private fun PreviousSessionSets(
     previousSession: PreviousExerciseSessionUi,
+    addedLoad: Boolean,
     intensitySystem: IntensitySystem,
     unitSystem: UnitSystem,
     modifier: Modifier = Modifier
 ) {
     val dims = thrymDimens
-    val dateLabel = previousSession.sessionStart.format(DateFormatting.weekdayDayMonth(currentLocale()))
-
     Column(
         modifier = modifier
             .background(
-                color = MaterialTheme.semantic.skyLight.copy(alpha = 0.35f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                 shape = MaterialTheme.shapes.small
             )
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.semantic.sky.copy(alpha = 0.28f),
-                shape = MaterialTheme.shapes.small
-            )
-            .padding(horizontal = dims.spacingSm, vertical = dims.spacingXs),
-        verticalArrangement = Arrangement.spacedBy(dims.spacing2)
+            .padding(dims.spacingSm),
+        verticalArrangement = Arrangement.spacedBy(dims.spacingXs)
     ) {
         Text(
-            text = dateLabel,
+            text = previousSession.sessionStart.format(DateFormatting.weekdayDayMonth(currentLocale())),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
         )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = dims.spacing2),
-            verticalArrangement = Arrangement.spacedBy(dims.spacingXs)
-        ) {
-            previousSession.sets.forEach { set ->
-                PreviousSessionSetRow(
-                    set = set,
-                    intensitySystem = intensitySystem,
-                    unitSystem = unitSystem
-                )
-            }
+        previousSession.sets.forEach { set ->
+            PreviousSessionSetRow(set, addedLoad, intensitySystem, unitSystem)
         }
     }
 }
 
+/** "2   60 kg × 8 reps   RPE 8"; the set type only shows when it is not a normal work set. */
 @Composable
-internal fun PreviousSessionSetRow(
-    set: com.thrym.app.domain.model.WorkoutSet,
+private fun PreviousSessionSetRow(
+    set: WorkoutSet,
+    addedLoad: Boolean,
     intensitySystem: IntensitySystem,
-    unitSystem: UnitSystem,
-    modifier: Modifier = Modifier
+    unitSystem: UnitSystem
 ) {
-    val dims = thrymDimens
-    val tracksIntensity = intensitySystem != IntensitySystem.OFF
-    val setLabel = setTypeLabel(set.setNumber, set.setType)
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+    val type = if (set.setType == SetType.NORMAL) null else stringResource(set.setType.labelRes())
+    val intensity = formatIntensity(set.rpe, intensitySystem, currentLocale())
+        .takeIf { it.isNotEmpty() }
+        ?.let { "${intensitySystem.label()} $it" }
+    val value = previousSetValueText(set, unitSystem, addedLoad)
+    val spokenLoad = setLoadContentDescription(set, unitSystem, addedLoad)
+    val spokenValue = spokenLoad?.let { setValueText(it, set.reps) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(thrymDimens.spacingSm)
+    ) {
+        Text(
+            text = set.setNumber.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.widthIn(min = 20.dp).alignByBaseline()
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = dims.spacing2),
-            horizontalArrangement = Arrangement.spacedBy(dims.spacingSm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+                .weight(1f)
+                .alignByBaseline()
+                .then(if (spokenValue != null) Modifier.semantics { contentDescription = spokenValue } else Modifier)
+        )
+        val detail = listOfNotNull(type, intensity).joinToString(" · ")
+        if (detail.isNotEmpty()) {
             Text(
-                text = setLabel,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.width(20.dp)
-            )
-
-            // Assistance as "−20"; the box has no room for the long text.
-            val weightText = if (set.weightKg < 0.0) {
-                WeightFormatting.formatWeightNumber(set.weightKg, unitSystem)
-            } else {
-                formatWeightValue(set.weightKg, unitSystem)
-            }
-
-            LoggedSetBox(
-                value = weightText,
-                suffix = WeightFormatting.unitLabel(unitSystem),
-                isWarmup = set.isWarmup,
-                modifier = Modifier.weight(1.2f).alpha(0.7f)
-            )
-
-            LoggedSetBox(
-                value = set.reps.toString(),
-                suffix = stringResource(id = R.string.common_reps_short),
-                isWarmup = set.isWarmup,
-                modifier = Modifier.weight(1f).alpha(0.7f)
-            )
-
-            if (tracksIntensity) {
-                val intensityText = formatIntensity(set.rpe, intensitySystem)
-                val accentColor = rpeColor(set.rpe)
-
-                LoggedSetBox(
-                    value = intensityText,
-                    suffix = intensitySystem.label(),
-                    isWarmup = set.isWarmup,
-                    modifier = Modifier.weight(1f).alpha(0.7f),
-                    overrideContainerColor = accentColor?.copy(alpha = 0.15f),
-                    overrideContentColor = rpeTextColor(set.rpe)
-                )
-            }
-
-            // Placeholder for the delete button to maintain perfect alignment with LoggedSetRow
-            Spacer(modifier = Modifier.size(40.dp))
-        }
-        // The distribution under the row: the boxes above have no room for three numbers.
-        set.loadParts?.let { parts ->
-            val description = loadDistributionContentDescription(parts, unitSystem)
-            Text(
-                text = loadDistributionText(parts, unitSystem),
-                style = MaterialTheme.typography.labelMedium,
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = 20.dp + dims.spacingSm)
-                    .semantics { contentDescription = description }
+                modifier = Modifier.alignByBaseline()
             )
         }
     }
 }
+
+/** "60 kg × 8 reps", with a stored distribution "50 kg (20 · 20 · 10) × 8 reps". */
+@Composable
+private fun previousSetValueText(set: WorkoutSet, unitSystem: UnitSystem, addedLoad: Boolean): String =
+    setValueText(setLoadTextWithDistribution(set, unitSystem, addedLoad), set.reps)
 
 @Composable
-internal fun LoggedSetBox(
-    value: String,
-    suffix: String,
-    isWarmup: Boolean,
-    modifier: Modifier = Modifier,
-    overrideContainerColor: Color? = null,
-    overrideContentColor: Color? = null
-) {
-    val dims = thrymDimens
-    val containerColor = overrideContainerColor ?: if (isWarmup) {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f)
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-    }
-
-    Box(
-        modifier = modifier
-            .height(ButtonSize.iconButton)
-            .background(color = containerColor, shape = RoundedCornerShape(Radius.sm)),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = dims.spacingSm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = value,
-                    fontSize = MaterialTheme.typography.titleMedium.fontSize,
-                    fontWeight = FontWeight.SemiBold,
-                    color = overrideContentColor ?: if (isWarmup) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    fontStyle = if (isWarmup) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
-            if (suffix.isNotEmpty()) {
-                Text(
-                    text = suffix,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = (overrideContentColor ?: MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.9f),
-                    modifier = Modifier.padding(start = dims.spacingXs)
-                )
-            }
-        }
-    }
-}
+private fun setValueText(load: String, reps: Int): String = stringResource(
+    WorkoutR.string.workout_bodyweight_set_value,
+    load,
+    reps,
+    pluralStringResource(R.plurals.common_reps_unit, reps)
+)
 
 @Composable
 internal fun NextSetRecommendationChips(
