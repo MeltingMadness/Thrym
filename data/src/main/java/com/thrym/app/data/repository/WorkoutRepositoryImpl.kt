@@ -2,6 +2,7 @@ package com.thrym.app.data.repository
 
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadEditResult
+import com.thrym.shared.workout.SetLoad
 import com.thrym.app.domain.model.CompletedSessionStart
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -48,7 +49,7 @@ private fun SessionWithSets.toCompletedWorkoutSummary(): CompletedWorkoutSummary
             WorkoutNumericValidation.isValidWeightKg(set.weightKg)
     }
     val totalVolume = workSets.fold(0.0) { total, set ->
-        val setVolume = set.weightKg * set.reps.toDouble()
+        val setVolume = SetLoad.volumeKg(set.weightKg, set.reps)
         val next = total + setVolume
         if (setVolume.isFinite() && next.isFinite()) next else total
     }
@@ -444,7 +445,15 @@ class WorkoutRepositoryImpl(
         // abandoned session must never set or hold the MAX_VOLUME record. finishWorkout()
         // triggers this rebuild once the session is completed.
         val bestWeightSet = allWorkSets.maxByOrNull { it.weightKg }
-        upsertOrClearRecord(exerciseId, RecordType.MAX_WEIGHT, bestWeightSet?.weightKg, bestWeightSet?.completedAt)
+        upsertOrClearRecord(
+            exerciseId,
+            RecordType.MAX_WEIGHT,
+            bestWeightSet?.weightKg,
+            bestWeightSet?.completedAt,
+            // With assistance in play the weight record is the least assistance, 0 kg or less
+            // (same rule as PersonalRecordRebuilder in :shared).
+            signed = allWorkSets.any { it.weightKg < 0.0 }
+        )
 
         val bestRepsSet = allWorkSets.maxByOrNull { it.reps }
         upsertOrClearRecord(exerciseId, RecordType.MAX_REPS, bestRepsSet?.reps?.toDouble(), bestRepsSet?.completedAt)
@@ -472,7 +481,7 @@ class WorkoutRepositoryImpl(
             .groupBy { it.sessionId }
             .mapNotNull { (sessionId, sets) ->
                 val volume = sets.fold(0.0) { total, set ->
-                    val setVolume = set.weightKg * set.reps.toDouble()
+                    val setVolume = SetLoad.volumeKg(set.weightKg, set.reps)
                     val next = total + setVolume
                     if (setVolume.isFinite() && next.isFinite()) next else total
                 }
@@ -490,12 +499,13 @@ class WorkoutRepositoryImpl(
         exerciseId: Long,
         type: RecordType,
         value: Double?,
-        achievedAt: Long?
+        achievedAt: Long?,
+        signed: Boolean = false
     ) {
         val existing = personalRecordDao.getRecord(exerciseId, type.name)
         // A non-positive value (e.g. 0.0 volume from zero-weight sets) is no record at all:
-        // clear the row instead of persisting a bogus "Rekord: 0,0 kg".
-        val recordValue = value?.takeIf { it.isFinite() && it > 0.0 }
+        // clear the row instead of persisting a bogus "Rekord: 0,0 kg". [signed] values count as is.
+        val recordValue = value?.takeIf { it.isFinite() && (it > 0.0 || signed) }
         if (recordValue == null || achievedAt == null) {
             if (existing != null) personalRecordDao.deleteRecord(exerciseId, type.name)
             return

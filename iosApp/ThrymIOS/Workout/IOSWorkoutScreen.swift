@@ -24,8 +24,11 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
 
     var targetID: Int64? { target?.id }
 
+    /// What the weight field of the next set holds: a load or the support.
+    var weightEntry: IOSWeightEntry { IOSWeightEntry(category: exercise.category, prefilledKg: defaultWeightKg) }
+
     /// Switch "Lastverteilung" of the exercise: the set entry asks for three weights.
-    var usesLoadDistribution: Bool { exercise.loadDistribution }
+    var usesLoadDistribution: Bool { exercise.usesLoadDistribution && !weightEntry.assistance }
 
     /// The set `previousWorkWeightKg` comes from.
     var previousWorkSet: ILWorkoutSet? { IOSWorkoutScreen.lastWorkSet(of: previousSets) }
@@ -78,12 +81,31 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         return sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) })?.reps ?? displayTarget?.reps ?? (target == nil ? previousWorkReps ?? 0 : 0)
     }
 
+    /// The plan target is the own body weight, not a target without weight
+    /// (`SetLoad.isBodyweightTarget`).
+    var hasBodyweightTarget: Bool {
+        guard let target, let displayTarget else { return false }
+        return SetLoad.shared.isBodyweightTarget(
+            targetKg: displayTarget.weightKg,
+            previousKg: previousWorkWeightKg.map { KotlinDouble(double: $0) },
+            incrementKg: target.progression.incrementKg.map { KotlinDouble(double: $0) }
+        )
+    }
+
+    /// Prefill of the next set, signed like a stored weight. In an assisted exercise an added load
+    /// of the last workout does not carry over (`SetLoad.prefillKg`), and support left over from an
+    /// earlier category does not in an exercise with equipment (`SetLoad.usableKg`).
     var defaultWeightKg: Double {
+        SetLoad.shared.usableKg(category: exercise.category, weightKg: storedDefaultWeightKg)?.doubleValue ?? 0
+    }
+
+    private var storedDefaultWeightKg: Double {
+        let previous = SetLoad.shared.prefillKg(category: exercise.category, weightKg: previousWorkWeightKg ?? 0)
         if target?.setTargets.isEmpty == false, let nextPlannedSet { return nextPlannedSet.weightKg }
         if let last = sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return last.weightKg }
-        guard let target else { return previousWorkWeightKg ?? 0 }
+        guard let target else { return previous }
         let displayWeight = displayTarget?.weightKg ?? target.target.weightKg
-        return displayWeight > 0 ? displayWeight : (previousWorkWeightKg ?? 0)
+        return displayWeight != 0 || hasBodyweightTarget ? displayWeight : previous
     }
 
     var nextSetNumber: Int {
@@ -645,7 +667,7 @@ struct IOSWorkoutScreen: View {
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
         let logged = rows.reduce(0) { $0 + $1.sets.count }
         let volume = rows.reduce(0.0) { total, row in
-            total + row.sets.reduce(0.0) { $0 + $1.weightKg * Double($1.reps) }
+            total + row.sets.reduce(0.0) { $0 + $1.volumeKg }
         }
         let progress = planned > 0 ? String(localized: "\(planned - open) / \(planned) Sätze") : ilSetCountText(logged)
         return VStack(alignment: .leading, spacing: 12) {

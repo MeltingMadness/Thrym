@@ -81,4 +81,13 @@
     <string name="exercise_builtin_leg_press_calf_raise">Mollets à la presse</string>
     <string name="exercise_builtin_single_arm_anti_rotation_cable_pull">Tirage anti-rotation unilatéral à la poulie</string>
     <string name="exercise_builtin_pallof_press">Pallof press</string>
+    <string name="exercise_builtin_pull_up_assisted">Tractions (assistées)</string>
+    <string name="exercise_builtin_chin_up_assisted">Tractions en supination (assistées)</string>
+    <string name="exercise_builtin_chest_dip_assisted">Dips (pectoraux, assistés)</string>
+    <string name="exercise_builtin_triceps_dip_assisted">Dips (triceps, assistés)</string>
+    <string name="exercise_builtin_pull_up_negative">Tractions (négatives)</string>
+    <string name="exercise_builtin_chin_up_negative">Tractions en supination (négatives)</string>
+    <string name="exercise_builtin_chest_dip_negative">Dips (pectoraux, négatifs)</string>
+    <string name="exercise_builtin_triceps_dip_negative">Dips (triceps, négatifs)</string>
+    <string name="exercise_builtin_push_up_negative">Pompes (négatives)</string>
 </resources>

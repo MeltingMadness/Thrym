@@ -22,6 +22,7 @@ import com.thrym.shared.progression.ProgressionStreakEffect
 import com.thrym.shared.progression.SharedProgressionConfigValidator
 import com.thrym.shared.progression.ProgressionConfigInput
 import com.thrym.shared.progression.ProgressionTargetInput
+import com.thrym.shared.workout.SetLoad
 import kotlin.math.abs
 import kotlin.time.Clock
 
@@ -685,8 +686,7 @@ class ProgressionLifecycle(
                     set.sessionId != target.sessionId ||
                     set.exerciseId != target.exerciseId ||
                     set.planTargetSnapshotId != target.id ||
-                    !set.weightKg.isFinite() ||
-                    set.weightKg < 0.0
+                    !SetLoad.isValidWeightKg(set.weightKg)
             }
         ) return null
         val ordered = sets.sortedWith(compareBy({ it.setNumber }, { it.completedAt }, { it.id }))
@@ -709,7 +709,7 @@ class ProgressionLifecycle(
         if (counted.size != targetSets ||
             counted.any { it.id <= 0L } ||
             counted.map { it.id }.distinct().size != counted.size ||
-            counted.any { !it.weightKg.isFinite() || it.weightKg < 0.0 }
+            counted.any { !SetLoad.isValidWeightKg(it.weightKg) }
         ) return null
         if (ruleRevision == 2) return counted.minOf { it.weightKg }
         val actual = counted.first().weightKg

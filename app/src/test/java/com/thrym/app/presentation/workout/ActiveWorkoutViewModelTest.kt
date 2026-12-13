@@ -704,6 +704,26 @@ class ActiveWorkoutViewModelTest {
         collector.cancel()
     }
 
+    @Test
+    fun `negatives Gewicht wird nur bei Uebungen mit Koerpergewicht gespeichert`() = runTest {
+        val assisted = Exercise(id = 2L, name = "Klimmzug", primaryMuscleGroup = MuscleGroup.RUECKEN, category = ExerciseCategory.ASSISTIERT)
+        exerciseRepo.addExercise(assisted)
+        val vm = createViewModel()
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.logSet(exerciseId = testExercise.id, reps = 8, weightKg = -20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(workoutRepo.getSetsForSessionList(sessionId).isEmpty())
+        assertNotNull(vm.uiState.value.error)
+
+        vm.logSet(exerciseId = assisted.id, reps = 8, weightKg = -20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(-20.0, workoutRepo.getSetsForSessionList(sessionId).single().weightKg, 0.0)
+
+        collector.cancel()
+    }
+
     // --- Finish Workout ---
 
     @Test

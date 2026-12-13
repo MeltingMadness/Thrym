@@ -27,6 +27,7 @@ import com.thrym.shared.recognition.StrengthMarks
 import com.thrym.shared.workout.RecordSetInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -265,14 +266,14 @@ class ExerciseStatsViewModel(
             val e1rm = WorkoutCalculations.calculateE1RM(set.weightKg, set.reps)
             val prev = acc[set.sessionId]
             acc[set.sessionId] = if (prev == null) {
-                SessionAggregate(set.sessionId, set.completedAt, set.weightKg, e1rm, set.weightKg * set.reps)
+                SessionAggregate(set.sessionId, set.completedAt, set.weightKg, e1rm, SetLoad.volumeKg(set.weightKg, set.reps))
             } else {
                 SessionAggregate(
                     sessionId = prev.sessionId,
                     latestTime = if (set.completedAt > prev.latestTime) set.completedAt else prev.latestTime,
                     maxWeight = maxOf(prev.maxWeight, set.weightKg),
                     maxE1Rm = maxOf(prev.maxE1Rm, e1rm),
-                    totalVolume = prev.totalVolume + set.weightKg * set.reps
+                    totalVolume = prev.totalVolume + SetLoad.volumeKg(set.weightKg, set.reps)
                 )
             }
             acc

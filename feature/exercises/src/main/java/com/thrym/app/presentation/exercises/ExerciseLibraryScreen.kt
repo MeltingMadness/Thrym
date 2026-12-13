@@ -67,6 +67,7 @@ import com.thrym.app.presentation.common.label
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.localizedExerciseName
 import com.thrym.app.presentation.common.currentLocale
+import com.thrym.app.presentation.common.usesLoadDistribution
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.semantic
 import com.thrym.app.presentation.theme.semanticText
@@ -366,7 +367,7 @@ private fun ExerciseSupportingText(exercise: Exercise, summary: ExerciseTraining
                 exercise.primaryMuscleGroup.label(),
                 exercise.category.label(),
                 exercise.notes.takeIf { exercise.isCustom && it.isNotBlank() },
-                stringResource(id = R.string.load_distribution_title).takeIf { exercise.loadDistribution }
+                stringResource(id = R.string.load_distribution_title).takeIf { exercise.usesLoadDistribution }
             ).joinToString(" · ")
         )
         if (summary != null) {

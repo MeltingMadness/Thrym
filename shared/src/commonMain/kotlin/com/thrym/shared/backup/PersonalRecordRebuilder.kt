@@ -1,5 +1,8 @@
 package com.thrym.shared.backup
 
+import com.thrym.shared.workout.SessionRecords
+import com.thrym.shared.workout.SetLoad
+
 /**
  * Recomputes the personal records (MAX_WEIGHT, MAX_REPS, MAX_E1RM, MAX_VOLUME) of some exercises
  * from the sets of a payload. The iOS store uses it after every set change, the import from other
@@ -21,6 +24,7 @@ object PersonalRecordRebuilder {
      * Rebuilds the Android-compatible PR set for affected exercises from the remaining graph.
      * Warmup sets are ignored. Weight, reps and E1RM consider live and completed work sets;
      * E1RM follows [SessionRecords.estimatedOneRepMaxKg], so a single rep counts as its weight.
+     * With support in play the weight record is the least support, 0 kg or less ([SetLoad]).
      * Volume considers only completed sessions. Existing record IDs are retained where possible
      * so a delete/update does not create needless identity churn in observers.
      */
@@ -66,6 +70,7 @@ object PersonalRecordRebuilder {
                 type = MAX_WEIGHT_RECORD_TYPE,
                 value = bestWeight?.weightKg,
                 achievedAt = bestWeight?.completedAt,
+                signed = sets.any { it.weightKg < 0.0 },
             )
 
             val bestReps = sets.maxWithOrNull(
@@ -105,7 +110,7 @@ object PersonalRecordRebuilder {
                 .groupBy { it.sessionId }
                 .mapNotNull { (sessionId, sessionSets) ->
                     val volume = sessionSets.fold(0.0) { total, set ->
-                        val setVolume = set.weightKg * set.reps.toDouble()
+                        val setVolume = SetLoad.volumeKg(set.weightKg, set.reps)
                         val next = total + setVolume
                         if (setVolume.isFinite() && next.isFinite()) next else total
                     }
@@ -143,8 +148,9 @@ object PersonalRecordRebuilder {
         type: String,
         value: Double?,
         achievedAt: Long?,
+        signed: Boolean = false,
     ) {
-        val recordValue = value?.takeIf { it.isFinite() && it > 0.0 } ?: return
+        val recordValue = value?.takeIf { SessionRecords.countsAsBest(type, it, signed) } ?: return
         val timestamp = achievedAt ?: return
         val old = oldRecords[exerciseId to type]
         // Keep the previous id for a stable identity in observers. The check against usedIds is a

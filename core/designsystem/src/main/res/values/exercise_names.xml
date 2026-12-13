@@ -83,4 +83,13 @@
     <string name="exercise_builtin_leg_press_calf_raise">Leg Press Calf Raise</string>
     <string name="exercise_builtin_single_arm_anti_rotation_cable_pull">Single-Arm Anti-Rotation Cable Pull</string>
     <string name="exercise_builtin_pallof_press">Pallof Press</string>
+    <string name="exercise_builtin_pull_up_assisted">Pull-Up (Assisted)</string>
+    <string name="exercise_builtin_chin_up_assisted">Chin-Up (Assisted)</string>
+    <string name="exercise_builtin_chest_dip_assisted">Chest Dip (Assisted)</string>
+    <string name="exercise_builtin_triceps_dip_assisted">Triceps Dip (Assisted)</string>
+    <string name="exercise_builtin_pull_up_negative">Pull-Up (Negative)</string>
+    <string name="exercise_builtin_chin_up_negative">Chin-Up (Negative)</string>
+    <string name="exercise_builtin_chest_dip_negative">Chest Dip (Negative)</string>
+    <string name="exercise_builtin_triceps_dip_negative">Triceps Dip (Negative)</string>
+    <string name="exercise_builtin_push_up_negative">Push-Up (Negative)</string>
 </resources>

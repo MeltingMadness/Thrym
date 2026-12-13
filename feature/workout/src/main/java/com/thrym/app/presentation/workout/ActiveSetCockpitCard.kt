@@ -67,6 +67,7 @@ import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.workout.LoadPosition
+import com.thrym.shared.workout.SetLoad
 import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import androidx.compose.material3.ButtonDefaults
@@ -107,6 +108,12 @@ internal fun ActiveSetCockpitCard(
      */
     addedLoad: Boolean = false,
     /**
+     * The weight field asks for assistance: it is labelled as such, starts at 0 like
+     * [addedLoad], and [onLog] gets the typed number as a negative weight. There is no plate
+     * calculator and no coach weight then.
+     */
+    assistance: Boolean = false,
+    /**
      * Load distribution ("Lastverteilung"): three fields top · mid · bottom replace the
      * weight field, their sum is the set weight, and the plate calculator is hidden. The parts
      * go to [onLog] as its last argument (null without distribution).
@@ -145,8 +152,8 @@ internal fun ActiveSetCockpitCard(
     LaunchedEffect(defaultIntention) {
         if (!intentionDirty) currentIntention = defaultIntention
     }
-    val initialWeight = if (addedLoad && defaultWeight.isBlank()) "0" else defaultWeight
-    var weightInput by remember(setNumber, initialWeight) {
+    val initialWeight = if ((addedLoad || assistance) && defaultWeight.isBlank()) "0" else defaultWeight
+    var weightInput by remember(setNumber, initialWeight, assistance) {
         mutableStateOf(TextFieldValue(initialWeight, TextRange(initialWeight.length)))
     }
     var repsInput by remember(setNumber, defaultReps) {
@@ -241,7 +248,7 @@ internal fun ActiveSetCockpitCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             // A suggestion is a total; it is never spread over the three parts.
-                            coachRecommendation?.takeUnless { loadDistribution }?.let { recommendation ->
+                            coachRecommendation?.takeUnless { loadDistribution || assistance }?.let { recommendation ->
                                 val suggestedWeight = formatWeightValue(
                                     recommendation.recommendedWeightKg,
                                     unitSystem
@@ -335,15 +342,29 @@ internal fun ActiveSetCockpitCard(
             } else if (liquidGlass) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassStepper(
-                        label = stringResource(if (addedLoad) R.string.weight_added_load else WorkoutR.string.workout_glass_weight),
+                        label = stringResource(
+                            when {
+                                assistance -> R.string.weight_assistance
+                                addedLoad -> R.string.weight_added_load
+                                else -> WorkoutR.string.workout_glass_weight
+                            }
+                        ),
                         value = weightInput,
                         onValueChange = { weightInput = it },
                         placeholder = weightPlaceholder,
                         unit = weightSuffix,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                         enabled = !locked,
-                        decreaseLabel = stringResource(WorkoutR.string.workout_glass_weight_decrease, weightStepText, weightSuffix),
-                        increaseLabel = stringResource(WorkoutR.string.workout_glass_weight_increase, weightStepText, weightSuffix),
+                        decreaseLabel = if (assistance) {
+                            "${stringResource(R.string.weight_assistance)} \u2212$weightStepText $weightSuffix"
+                        } else {
+                            stringResource(WorkoutR.string.workout_glass_weight_decrease, weightStepText, weightSuffix)
+                        },
+                        increaseLabel = if (assistance) {
+                            "${stringResource(R.string.weight_assistance)} +$weightStepText $weightSuffix"
+                        } else {
+                            stringResource(WorkoutR.string.workout_glass_weight_increase, weightStepText, weightSuffix)
+                        },
                         onDecrease = { adjustWeight(-weightStep) },
                         onIncrease = { adjustWeight(weightStep) },
                         modifier = Modifier.weight(1f).testTag(SET_WEIGHT_INPUT_TAG)
@@ -380,7 +401,16 @@ internal fun ActiveSetCockpitCard(
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 androidx.compose.material3.OutlinedTextField(
                     value = weightInput, onValueChange = { weightInput = it },
-                    label = { Text(if (addedLoad) stringResource(R.string.weight_added_load_field_label, weightSuffix) else weightSuffix) }, singleLine = true,
+                    label = {
+                        Text(
+                            when {
+                                assistance -> stringResource(R.string.weight_assistance_field_label, weightSuffix)
+                                addedLoad -> stringResource(R.string.weight_added_load_field_label, weightSuffix)
+                                else -> weightSuffix
+                            }
+                        )
+                    },
+                    singleLine = true,
                     modifier = Modifier.weight(1f).testTag(SET_WEIGHT_INPUT_TAG), enabled = !locked,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
                 )
@@ -557,7 +587,7 @@ internal fun ActiveSetCockpitCard(
 
             // Embedded Plate Visualizer (zero disruption when disabled). Hidden with a load
             // distribution: the plates sit on several lever arms, not on one bar.
-            if (plateCalculatorEnabled && !loadDistribution) {
+            if (plateCalculatorEnabled && !loadDistribution && !assistance) {
                 val parsedW = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal) ?: 0.0
                 val targetWeightKg = WeightFormatting.convertToKg(parsedW, unitSystem)
                 val sideWeight = maxOf(0.0, (targetWeightKg - barbellWeightKg) / 2.0)
@@ -678,7 +708,7 @@ internal fun ActiveSetCockpitCard(
                         haptic.confirm()
                         onLog(
                             reps,
-                            weightKg,
+                            SetLoad.signedWeightKg(weightKg, assistance && !loadDistribution),
                             currentSetType,
                             if (intensitySystem != IntensitySystem.OFF) intensityInput.text else "",
                             submissionId,
@@ -708,13 +738,16 @@ internal fun ActiveSetCockpitCard(
                             stringResource(R.string.weight_bodyweight),
                             enteredReps
                         )
-                    } else if (addedLoad && !loadDistribution) {
+                    } else if ((addedLoad || assistance) && !loadDistribution) {
                         val wStr = WeightFormatting.formatNumber(enteredWeight, maxFractionDigits = 2)
                         pluralStringResource(
                             R.plurals.workout_log_set_button_bodyweight,
                             enteredReps,
                             setNumber,
-                            stringResource(R.string.weight_bodyweight_plus_load, "$wStr $weightSuffix"),
+                            stringResource(
+                                if (assistance) R.string.weight_bodyweight_minus_load else R.string.weight_bodyweight_plus_load,
+                                "$wStr $weightSuffix"
+                            ),
                             enteredReps
                         )
                     } else {

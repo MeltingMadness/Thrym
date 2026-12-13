@@ -178,6 +178,45 @@ class TrainingTrendEngineRegressionTest {
         assertContains(exercise.reasons.map { it.code }, ReadinessReasonCode.METRIC_KIND_CHANGED_RESET)
     }
 
+    // 10) Assisted sets: negative weights count, but never as a load or an e1RM.
+    @Test
+    fun assistedSetsAreComparedByRepsAtTheSameSupport() {
+        val trend = TrainingTrendEngine.assess(
+            input(
+                unit(session = 1, dayOffset = 0, sets = listOf(set(reps = 10, weightKg = -20.0))),
+                unit(session = 2, dayOffset = 2, sets = listOf(set(reps = 7, weightKg = -20.0))),
+                unit(session = 3, dayOffset = 4, sets = listOf(set(reps = 6, weightKg = -20.0))),
+            ),
+        )
+
+        val exercise = trend.exercises.single()
+        assertEquals(TrendMetricKind.TOTAL_REPS, exercise.metricKind)
+        assertEquals(3, exercise.comparableUnitCount)
+        assertEquals(10.0, exercise.baselineMetricValue)
+        assertEquals(6.0, exercise.latestMetricValue)
+        assertEquals(ExerciseTrendStatus.DECLINING, exercise.status)
+    }
+
+    @Test
+    fun lessSupportWithFewerRepsIsNoDecline() {
+        for (scheme in listOf(ProgressionScheme.UNKNOWN, ProgressionScheme.LINEAR_LOAD)) {
+            // With support, then without, then with an added load: each step is harder.
+            for ((before, after) in listOf(-20.0 to -10.0, -10.0 to 0.0, -10.0 to 5.0)) {
+                val trend = TrainingTrendEngine.assess(
+                    input(
+                        unit(session = 1, dayOffset = 0, scheme = scheme, sets = listOf(set(reps = 10, weightKg = before))),
+                        unit(session = 2, dayOffset = 2, scheme = scheme, sets = listOf(set(reps = 10, weightKg = before))),
+                        unit(session = 3, dayOffset = 4, scheme = scheme, sets = listOf(set(reps = 5, weightKg = after))),
+                    ),
+                )
+
+                val exercise = trend.exercises.single()
+                assertEquals(ExerciseTrendStatus.INSUFFICIENT_DATA, exercise.status, "$scheme $before -> $after")
+                assertTrue(exercise.latestMetricValue!! > 0.0, "$scheme $before -> $after")
+            }
+        }
+    }
+
     @Test
     fun conflictingSlotPrescriptionsDoNotFabricateComparableHistory() {
         val rows = (1L..3L).flatMap { session -> listOf(

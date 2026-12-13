@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 import SwiftUI
 import UIKit
 
@@ -102,6 +103,7 @@ struct IOSProgressionReviewScreen: View {
         .sheet(item: $editingSuggestion) { suggestion in
             IOSProgressionEditSheet(
                 suggestion: suggestion,
+                exercise: store.data?.exercises.first { $0.id == suggestion.exerciseId },
                 unitSystem: settings.state.unitSystem,
                 isWorking: store.isBusy,
                 onAccept: { target in accept(suggestion, target: target) },
@@ -245,7 +247,7 @@ struct IOSProgressionReviewScreen: View {
 
     private func accept(_ suggestion: ILProgressionSuggestion, target: ILProgressionTarget) {
         guard suggestion.status.uppercased() == "PENDING", suggestion.suggestedTarget != nil else { return }
-        guard target.sets > 0, target.reps > 0, target.weightKg.isFinite, target.weightKg >= 0 else {
+        guard target.sets > 0, target.reps > 0, SetLoad.shared.isValidWeightKg(weightKg: target.weightKg) else {
             alert = IOSProgressionAlert(title: String(localized: "Ungültiges Ziel"), message: String(localized: "Sätze und Wiederholungen müssen positiv sein; das Gewicht darf nicht negativ sein."))
             return
         }
@@ -305,7 +307,8 @@ struct IOSProgressionReviewScreen: View {
 struct IOSProgressionChange: Equatable {
     enum Direction { case up, down, same }
 
-    /// Old and new value of the dimension that moves, e.g. "100 kg" and "102,5 kg".
+    /// Old and new value of the dimension that moves, e.g. "100 kg" and "102,5 kg", support
+    /// "−20 kg" and "−17,5 kg".
     let from: String
     let to: String
     /// Signed difference, e.g. "+2,5 kg" or "−1 Wdh"; nil when nothing changes.
@@ -314,17 +317,23 @@ struct IOSProgressionChange: Equatable {
     /// A second dimension that moves along, e.g. the reps falling back when the weight rises.
     let also: String?
 
-    static func between(_ old: ILProgressionTarget, _ new: ILProgressionTarget, unitSystem: String) -> IOSProgressionChange {
-        func weight(_ kg: Double) -> String { IOSWeightFormatter.format(kg, unitSystem: unitSystem) }
+    /// `actualWeightKg` is the weight of the evaluated sets (`SetLoad.comparisonKg`).
+    static func between(
+        _ old: ILProgressionTarget, _ new: ILProgressionTarget, actualWeightKg: Double? = nil, unitSystem: String
+    ) -> IOSProgressionChange {
+        let oldWeightKg = SetLoad.shared.comparisonKg(
+            targetKg: old.weightKg, proposedKg: new.weightKg, actualKg: actualWeightKg.map { KotlinDouble(double: $0) }
+        )
+        func weight(_ kg: Double) -> String { iosCompactLoadText(kg) { IOSWeightFormatter.format($0, unitSystem: unitSystem) } }
         func signed(_ difference: Double, _ text: String) -> String { (difference > 0 ? "+" : "−") + text }
-        let weightDifference = new.weightKg - old.weightKg
+        let weightDifference = new.weightKg - oldWeightKg
         let repsDifference = new.reps - old.reps
         let setsDifference = new.sets - old.sets
         let repsText = repsDifference == 0 ? nil : String(localized: "\(old.reps) → \(new.reps) Wdh")
         let setsText = setsDifference == 0 ? nil : String(localized: "\(old.sets) → \(new.sets) Sätze")
         if abs(weightDifference) > 0.001 {
             return IOSProgressionChange(
-                from: weight(old.weightKg), to: weight(new.weightKg),
+                from: weight(oldWeightKg), to: weight(new.weightKg),
                 delta: signed(weightDifference, weight(abs(weightDifference))),
                 direction: weightDifference > 0 ? .up : .down,
                 also: [repsText, setsText].compactMap { $0 }.joined(separator: " · ").nilIfEmpty
@@ -346,7 +355,7 @@ struct IOSProgressionChange: Equatable {
                 also: nil
             )
         }
-        return IOSProgressionChange(from: weight(old.weightKg), to: weight(new.weightKg), delta: nil, direction: .same, also: nil)
+        return IOSProgressionChange(from: weight(oldWeightKg), to: weight(new.weightKg), delta: nil, direction: .same, also: nil)
     }
 }
 
@@ -354,8 +363,12 @@ private extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
+private func ilProgressionWeightText(_ kilograms: Double, unitSystem: String) -> String {
+    iosPlainLoadText(kilograms) { IOSWeightFormatter.format($0, unitSystem: unitSystem) }
+}
+
 private func ilProgressionTargetText(_ target: ILProgressionTarget, unitSystem: String) -> String {
-    String(localized: "\(target.sets) Sätze × \(target.reps) Wdh · \(IOSWeightFormatter.format(target.weightKg, unitSystem: unitSystem))")
+    String(localized: "\(target.sets) Sätze × \(target.reps) Wdh · \(ilProgressionWeightText(target.weightKg, unitSystem: unitSystem))")
 }
 
 /// One open proposal: what changes in large type, one button to take it, the reasoning on demand.
@@ -388,7 +401,7 @@ private struct IOSProgressionDecisionCard: View {
     var body: some View {
         let palette = theme.palette(for: colorScheme)
         let target = suggestion.suggestedTarget ?? suggestion.sourceTarget
-        let change = IOSProgressionChange.between(suggestion.sourceTarget, target, unitSystem: unitSystem)
+        let change = IOSProgressionChange.between(suggestion.sourceTarget, target, actualWeightKg: suggestion.reasonArguments["actualWeightKg"], unitSystem: unitSystem)
         let deltaColor: Color = change.direction == .down ? .orange : palette.success
         ThrymCard(tone: .elevated) {
             HStack(alignment: .firstTextBaseline) {
@@ -524,7 +537,7 @@ private struct IOSProgressionCompactSection: View {
                             IOSProgressionStatusBadge(status: suggestion.status)
                         }
                         if let target = suggestion.finalTarget ?? suggestion.suggestedTarget {
-                            let change = IOSProgressionChange.between(suggestion.sourceTarget, target, unitSystem: unitSystem)
+                            let change = IOSProgressionChange.between(suggestion.sourceTarget, target, actualWeightKg: suggestion.reasonArguments["actualWeightKg"], unitSystem: unitSystem)
                             Text(change.direction == .same
                                 ? ilProgressionTargetText(target, unitSystem: unitSystem)
                                 : String(localized: "\(change.from) → \(change.to)"))
@@ -582,7 +595,7 @@ private struct IOSProgressionEvidenceBlock: View {
                 ForEach(sets) { set in
                     HStack(spacing: 6) {
                         Text("Satz \(set.setNumber):")
-                        Text("\(IOSWeightFormatter.format(set.weightKg, unitSystem: unitSystem)) × \(set.reps) Wdh")
+                        Text("\(ilProgressionWeightText(set.weightKg, unitSystem: unitSystem)) × \(set.reps) Wdh")
                         if set.resolvedSetType == "FAILURE" { Text("Bis zum Versagen") }
                         if let rpe = set.rpe, rpe.isFinite {
                             Text("· RPE \(IOSProgressionFormatting.number(rpe))")
@@ -597,6 +610,8 @@ private struct IOSProgressionEvidenceBlock: View {
 
 private struct IOSProgressionEditSheet: View {
     let suggestion: ILProgressionSuggestion
+    /// Whether the weight field is a load or the support; fixed by the proposed target.
+    private let weightEntry: IOSWeightEntry
     let unitSystem: String
     let isWorking: Bool
     let onAccept: (ILProgressionTarget) -> Void
@@ -607,7 +622,7 @@ private struct IOSProgressionEditSheet: View {
     @State private var weightText: String
     @State private var errorMessage: String?
 
-    init(suggestion: ILProgressionSuggestion, unitSystem: String, isWorking: Bool, onAccept: @escaping (ILProgressionTarget) -> Void, onCancel: @escaping () -> Void) {
+    init(suggestion: ILProgressionSuggestion, exercise: ILExercise?, unitSystem: String, isWorking: Bool, onAccept: @escaping (ILProgressionTarget) -> Void, onCancel: @escaping () -> Void) {
         self.suggestion = suggestion
         self.unitSystem = unitSystem
         self.isWorking = isWorking
@@ -616,7 +631,8 @@ private struct IOSProgressionEditSheet: View {
         let target = suggestion.suggestedTarget ?? suggestion.sourceTarget
         _setsText = State(initialValue: "\(target.sets)")
         _repsText = State(initialValue: "\(target.reps)")
-        _weightText = State(initialValue: IOSProgressionFormatting.displayedWeight(target.weightKg, unitSystem: unitSystem))
+        _weightText = State(initialValue: IOSWeightEntry.text(kilograms: target.weightKg, unitSystem: unitSystem))
+        weightEntry = IOSWeightEntry(category: exercise?.category ?? "", prefilledKg: target.weightKg)
     }
 
     var body: some View {
@@ -626,7 +642,7 @@ private struct IOSProgressionEditSheet: View {
                     Section("Ziel bearbeiten") {
                         TextField("Sätze", text: $setsText).keyboardType(.numberPad)
                         TextField("Wiederholungen", text: $repsText).keyboardType(.numberPad)
-                        TextField("Gewicht (\(IOSWeightFormatter.unitLabel(for: unitSystem)))", text: $weightText).keyboardType(.decimalPad)
+                        TextField(weightEntry.shortLabel(addedLoad: false, unitSystem: unitSystem), text: $weightText).keyboardType(.decimalPad)
                         if let errorMessage {
                             Text(errorMessage).font(.geist(.footnote)).foregroundStyle(.red)
                         }
@@ -664,7 +680,7 @@ private struct IOSProgressionEditSheet: View {
             errorMessage = String(localized: "Gib eine positive Wiederholungszahl ein.")
             return
         }
-        guard let displayedWeight = IOSNumber.parse(weightText), displayedWeight >= 0 else {
+        guard let weightKg = weightEntry.kilograms(entered: IOSNumber.parse(weightText), unitSystem: unitSystem) else {
             errorMessage = String(localized: "Gib ein gültiges Gewicht ein.")
             return
         }
@@ -672,7 +688,7 @@ private struct IOSProgressionEditSheet: View {
             ILProgressionTarget(
                 sets: sets,
                 reps: reps,
-                weightKg: IOSWeightFormatter.kilograms(fromDisplayedValue: displayedWeight, unitSystem: unitSystem)
+                weightKg: weightKg
             )
         )
     }
@@ -699,12 +715,6 @@ private enum IOSProgressionFormatting {
 
     static func number(_ value: Double) -> String {
         IOSHistoryFormatting.number(value, maximumFractionDigits: 2)
-    }
-
-    /// Text-field prefill: ungrouped, so [IOSNumber.parse] reads 1000 and more back unchanged.
-    static func displayedWeight(_ kilograms: Double, unitSystem: String) -> String {
-        let value = unitSystem.uppercased() == "IMPERIAL" ? kilograms * IOSWeightFormatter.poundsPerKilogram : kilograms
-        return IOSNumber.format(value)
     }
 }
 
@@ -751,9 +761,9 @@ private enum IOSProgressionReasonText {
             guard let percent = bounded(args["backoffPercent"], 1...30) else { return unavailable }
             return String(localized: "Nach wiederholten Fehlversuchen sinkt das Gewicht um \(IOSProgressionFormatting.number(percent)) Prozent.")
         case "MANUAL_WEIGHT_DEVIATION":
-            guard let expected = finite(args["expectedWeightKg"]), expected >= 0,
-                  let actual = finite(args["actualWeightKg"]), actual >= 0 else { return unavailable }
-            return String(localized: "Die gewerteten Sätze haben unterschiedliche Gewichte (\(IOSWeightFormatter.format(expected, unitSystem: unitSystem)) und \(IOSWeightFormatter.format(actual, unitSystem: unitSystem))); deshalb wird nichts automatisch geändert.")
+            guard let expected = weight(args["expectedWeightKg"]),
+                  let actual = weight(args["actualWeightKg"]) else { return unavailable }
+            return String(localized: "Die gewerteten Sätze haben unterschiedliche Gewichte (\(ilProgressionWeightText(expected, unitSystem: unitSystem)) und \(ilProgressionWeightText(actual, unitSystem: unitSystem))); deshalb wird nichts automatisch geändert.")
         case "TOO_FEW_WORK_SETS":
             guard let target = whole(args["targetSets"]), target > 0,
                   let actual = whole(args["actualWorkSets"]), actual >= 0 else { return unavailable }
@@ -789,7 +799,7 @@ private enum IOSProgressionReasonText {
             lines.append(String(localized: "Vergleichbare Fehlversuche: \(failed) von \(threshold) bis zum Backoff."))
         }
         if suggestion.suggestedTarget != nil, let minimum = finite(args["minWeightKg"]), let maximum = finite(args["maxWeightKg"]), maximum - minimum > 0.1 {
-            lines.append(String(localized: "Alle gewerteten Sätze bestätigen mindestens \(IOSWeightFormatter.format(minimum, unitSystem: unitSystem)). Dieses Gewicht ist die Grundlage des Vorschlags."))
+            lines.append(String(localized: "Alle gewerteten Sätze bestätigen mindestens \(ilProgressionWeightText(minimum, unitSystem: unitSystem)). Dieses Gewicht ist die Grundlage des Vorschlags."))
         }
         return lines.joined(separator: "\n")
     }
@@ -798,6 +808,11 @@ private enum IOSProgressionReasonText {
 
     private static func finite(_ value: Double?) -> Double? {
         guard let value, value.isFinite else { return nil }
+        return value
+    }
+
+    private static func weight(_ value: Double?) -> Double? {
+        guard let value, SetLoad.shared.isValidWeightKg(weightKg: value) else { return nil }
         return value
     }
 
@@ -818,13 +833,20 @@ private enum IOSProgressionReasonText {
            configured.isFinite, configured > 0, abs(configured - argument) <= 0.000001 {
             let unit = suggestion.sourceProgression.incrementUnit?.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let unit, !unit.isEmpty else { return nil }
-            return (argument, displayUnit(unit))
+            let taken = suggestion.sourceProgression.incrementKg.map { takenStep(argument, kilograms: $0, for: suggestion) }
+            return (taken ?? argument, displayUnit(unit))
         }
         if let configuredKg = suggestion.sourceProgression.incrementKg,
            configuredKg.isFinite, configuredKg > 0, abs(configuredKg - argument) <= 0.000001 {
-            return (argument, String(localized: "kg"))
+            return (takenStep(argument, kilograms: configuredKg, for: suggestion), String(localized: "kg"))
         }
         return nil
+    }
+
+    /// The last step out of support may be smaller than the configured one.
+    private static func takenStep(_ step: Double, kilograms: Double, for suggestion: ILProgressionSuggestion) -> Double {
+        guard let actual = finite(suggestion.reasonArguments["actualWeightKg"]) else { return step }
+        return SetLoad.shared.takenStep(step: step, stepKg: kilograms, weightKg: actual)
     }
 
     private static func displayUnit(_ raw: String) -> String {

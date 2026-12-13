@@ -20,7 +20,7 @@ class BuiltInMuscleGroupSplitTest {
     private val catalogByName = catalog.associateBy { it.name }
 
     /** Data at catalog version 2: all 81 built-ins, the leg exercises still on BEINE. */
-    private val versionTwo = catalog.map { it.withGroups(LEGS_BEFORE_SPLIT[it.name]) }
+    private val versionTwo = catalog.take(81).map { it.withGroups(LEGS_BEFORE_SPLIT[it.name]) }
 
     @Test
     fun theCurrentCatalogOffersOnlySelectableGroups() {
@@ -56,7 +56,7 @@ class BuiltInMuscleGroupSplitTest {
         val result = BuiltInCatalogUpgrades.upgradeInstalled(catalog, recordedVersion = 2)
 
         assertFalse(result.changed)
-        assertEquals(3, result.version)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, result.version)
     }
 
     @Test
@@ -64,9 +64,10 @@ class BuiltInMuscleGroupSplitTest {
         val result = BuiltInCatalogUpgrades.upgradeInstalled(versionTwo, recordedVersion = 2)
 
         assertEquals(catalog, result.exercises)
-        assertTrue(result.added.isEmpty())
+        // The regrouping itself adds nothing; the new rows come from version 4.
+        assertEquals(catalog.drop(versionTwo.size), result.added)
         assertEquals(LEGS_BEFORE_SPLIT.keys, result.updated.map { it.name }.toSet())
-        assertEquals(3, result.version)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, result.version)
     }
 
     @Test
@@ -126,7 +127,7 @@ class BuiltInMuscleGroupSplitTest {
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(versionTwo + ownPress + sameName, recordedVersion = 2)
 
-        assertEquals(listOf(ownPress, sameName), result.exercises.drop(catalog.size))
+        assertEquals(listOf(ownPress, sameName), result.exercises.filter { it.isCustom })
         assertTrue(result.updated.none { it.isCustom })
     }
 

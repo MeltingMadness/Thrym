@@ -11,6 +11,7 @@ import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadParts
+import com.thrym.app.presentation.common.usesLoadDistribution
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDateTime
@@ -44,7 +45,7 @@ data class ExerciseWithSets(
      * and the plate calculator is hidden. Logged sets show a stored distribution regardless.
      */
     val usesLoadDistribution: Boolean
-        get() = exercise.loadDistribution
+        get() = exercise.usesLoadDistribution
 }
 
 sealed interface ActiveWorkoutSessionPhase {

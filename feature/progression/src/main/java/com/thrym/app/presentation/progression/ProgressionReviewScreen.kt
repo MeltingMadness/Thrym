@@ -65,6 +65,7 @@ import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.localizedExerciseName
+import com.thrym.app.presentation.common.plainLoadText
 import com.thrym.core.designsystem.R
 import com.thrym.feature.progression.R as ProgressionR
 import java.time.Instant
@@ -204,7 +205,7 @@ private fun CompactSection(title: String, items: List<ProgressionReviewItemUi>, 
                             Text(ProgressionReasonText(item, unitSystem), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (showStatus) {
                                 Text(progressionStatusText(item.status), style = MaterialTheme.typography.labelMedium)
-                                item.proposed?.let { Text(compactChange(progressionChange(item.source, it), unitSystem), style = MaterialTheme.typography.bodySmall) }
+                                item.proposed?.let { Text(compactChange(progressionChange(item.source, it, item.reasonArguments["actualWeightKg"]), unitSystem), style = MaterialTheme.typography.bodySmall) }
                             }
                         }
                     }
@@ -216,7 +217,7 @@ private fun CompactSection(title: String, items: List<ProgressionReviewItemUi>, 
 
 @Composable
 private fun compactChange(change: ProgressionChange, unitSystem: UnitSystem): String = when (change.kind) {
-    ProgressionChangeKind.WEIGHT -> "${WeightFormatting.formatWeight(change.fromWeightKg, unitSystem)} → ${WeightFormatting.formatWeight(change.toWeightKg, unitSystem)}"
+    ProgressionChangeKind.WEIGHT -> "${plainLoadText(change.fromWeightKg, unitSystem)} → ${plainLoadText(change.toWeightKg, unitSystem)}"
     ProgressionChangeKind.REPS -> pluralStringResource(ProgressionR.plurals.review_reps_change, change.toCount, change.fromCount, change.toCount)
     ProgressionChangeKind.SETS -> pluralStringResource(ProgressionR.plurals.review_sets_change, change.toCount, change.fromCount, change.toCount)
     ProgressionChangeKind.NONE -> stringResource(ProgressionR.string.review_target_stays)
@@ -226,7 +227,7 @@ private fun compactChange(change: ProgressionChange, unitSystem: UnitSystem): St
 @Composable
 private fun ProgressionReviewCard(item: ProgressionReviewItemUi, unitSystem: UnitSystem, isWorking: Boolean, onAccept: () -> Unit, onEdit: () -> Unit, onReject: () -> Unit) {
     val proposed = item.proposed ?: return
-    val change = progressionChange(item.source, proposed)
+    val change = progressionChange(item.source, proposed, item.reasonArguments["actualWeightKg"])
     var details by rememberSaveable(item.id) { mutableStateOf(false) }
     ThrymSurfaceCard(modifier = Modifier.fillMaxWidth(), tone = ThrymSurfaceTone.ACCENT) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -236,9 +237,9 @@ private fun ProgressionReviewCard(item: ProgressionReviewItemUi, unitSystem: Uni
                 if (change.kind == ProgressionChangeKind.NONE) {
                     Text(stringResource(ProgressionR.string.review_target_stays), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 } else {
-                    val from = if (change.kind == ProgressionChangeKind.WEIGHT) WeightFormatting.formatWeight(change.fromWeightKg, unitSystem) else change.fromCount.toString()
+                    val from = if (change.kind == ProgressionChangeKind.WEIGHT) plainLoadText(change.fromWeightKg, unitSystem) else change.fromCount.toString()
                     val to = when (change.kind) {
-                        ProgressionChangeKind.WEIGHT -> WeightFormatting.formatWeight(change.toWeightKg, unitSystem)
+                        ProgressionChangeKind.WEIGHT -> plainLoadText(change.toWeightKg, unitSystem)
                         ProgressionChangeKind.REPS -> pluralStringResource(ProgressionR.plurals.review_reps_value, change.toCount, change.toCount)
                         else -> pluralStringResource(ProgressionR.plurals.review_sets_value, change.toCount, change.toCount)
                     }
@@ -274,7 +275,8 @@ private fun ProgressionReviewCard(item: ProgressionReviewItemUi, unitSystem: Uni
 }
 
 private fun signedCount(value: Int): String = if (value > 0) "+$value" else "−${-value}"
-private fun targetText(target: com.thrym.app.domain.model.ProgressionTarget, unitSystem: UnitSystem): String = "${target.sets} × ${target.reps} · ${WeightFormatting.formatWeight(target.weightKg, unitSystem)}"
+@Composable
+private fun targetText(target: com.thrym.app.domain.model.ProgressionTarget, unitSystem: UnitSystem): String = "${target.sets} × ${target.reps} · ${plainLoadText(target.weightKg, unitSystem)}"
 
 @Composable
 private fun ProgressionDetails(item: ProgressionReviewItemUi, unitSystem: UnitSystem) {
@@ -288,8 +290,8 @@ private fun ProgressionDetails(item: ProgressionReviewItemUi, unitSystem: UnitSy
         val date = evidenceDate ?: item.createdAtEpochMillis.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDateTime() }
         date?.let { Text(stringResource(if (evidenceDate != null) ProgressionR.string.review_training_date else ProgressionR.string.review_created_date, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))), style = MaterialTheme.typography.bodySmall) }
         uniformCountedWeightKg(item.countedSets)?.let { weight ->
-            Text(stringResource(ProgressionR.string.review_trained_weight, WeightFormatting.formatWeight(weight, unitSystem)))
-            if (kotlin.math.abs(weight - item.source.weightKg) > 0.1) Text(stringResource(ProgressionR.string.review_stored_plan_weight, WeightFormatting.formatWeight(item.source.weightKg, unitSystem)), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(ProgressionR.string.review_trained_weight, plainLoadText(weight, unitSystem)))
+            if (kotlin.math.abs(weight - item.source.weightKg) > 0.1) Text(stringResource(ProgressionR.string.review_stored_plan_weight, plainLoadText(item.source.weightKg, unitSystem)), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -315,14 +317,14 @@ private fun EvidenceSets(sets: List<WorkoutSet>, unitSystem: UnitSystem) {
                     stringResource(
                         R.string.progression_review_evidence_set,
                         set.setNumber,
-                        WeightFormatting.formatWeight(set.weightKg, unitSystem),
+                        plainLoadText(set.weightKg, unitSystem),
                         set.reps
                     )
                 } else {
                     stringResource(
                         R.string.progression_review_evidence_set_rpe,
                         set.setNumber,
-                        WeightFormatting.formatWeight(set.weightKg, unitSystem),
+                        plainLoadText(set.weightKg, unitSystem),
                         set.reps,
                         formatNumber(rpe)
                     )
@@ -382,7 +384,7 @@ private fun ProgressionEditSheet(
                 value = draft.weight,
                 onValueChange = { onUpdate(draft.sets, draft.reps, it) },
                 label = stringResource(
-                    R.string.progression_review_edit_weight,
+                    if (draft.assistance) R.string.weight_assistance_field_label else R.string.progression_review_edit_weight,
                     WeightFormatting.unitLabel(draft.unitSystem)
                 ),
                 error = draft.errors[ProgressionEditField.WEIGHT]?.let {
@@ -496,6 +498,6 @@ private fun ProgressionEvidenceExplanation(item: ProgressionReviewItemUi, unitSy
     val minimum = args["minWeightKg"]
     val maximum = args["maxWeightKg"]
     if (item.proposed != null && minimum != null && maximum != null && minimum.isFinite() && maximum.isFinite() && maximum - minimum > 0.1) {
-        Text(stringResource(ProgressionR.string.review_mixed_confirmed, WeightFormatting.formatWeight(minimum, unitSystem)), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(ProgressionR.string.review_mixed_confirmed, plainLoadText(minimum, unitSystem)), style = MaterialTheme.typography.bodySmall)
     }
 }

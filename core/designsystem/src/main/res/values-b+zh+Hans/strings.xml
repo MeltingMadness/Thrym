@@ -122,8 +122,11 @@
     <string name="workout_value_source_last_workout">重量来自上次训练 · 可编辑</string>
     <string name="weight_bodyweight">自重</string>
     <string name="weight_bodyweight_plus_load">自重 + %1$s</string>
+    <string name="weight_bodyweight_minus_load">体重 −\u00A0%1$s</string>
     <string name="weight_added_load">附加重量</string>
     <string name="weight_added_load_field_label">附加（%1$s）</string>
+    <string name="weight_assistance">辅助重量</string>
+    <string name="weight_assistance_field_label">辅助（%1$s）</string>
     <string name="workout_edit_set_action">编辑组</string>
     <string name="workout_set_details_show">RPE / RIR · 组类型 · 意图 · 杠铃片</string>
     <string name="workout_set_details_hide">隐藏详情</string>

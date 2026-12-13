@@ -62,10 +62,12 @@ data class SessionRecordSummary(
  * work sets with the work sets of all other sessions. Android and iOS use them for the live
  * notice and for the completion screen, so both show the same records with the same gain.
  *
- * - A work set is a set that is not a warm-up, with reps > 0 and a finite weight >= 0.
+ * - A work set is a set that is not a warm-up, with reps > 0 and a valid weight ([SetLoad]).
  * - `MAX_WEIGHT`, `MAX_REPS` and `MAX_E1RM` are per set, `MAX_VOLUME` is the sum of weight ×
  *   reps over the workout; its earlier best only counts finished sessions.
- * - A value <= 0 is no record, so a bodyweight exercise at 0 kg only has `MAX_REPS`.
+ * - A value <= 0 is no record, so a bodyweight exercise at 0 kg only has `MAX_REPS`. Support is
+ *   the exception: once an exercise has sets with a negative weight, its `MAX_WEIGHT` is the
+ *   least support, so -10 kg beats -20 kg and 0 kg (no support) beats both.
  * - For an added-load exercise (a bodyweight exercise whose weight is the load on top of the
  *   body) only `MAX_WEIGHT` and `MAX_REPS` count: an e1RM or a volume of the added load alone
  *   says nothing about the lift.
@@ -98,7 +100,7 @@ object SessionRecords {
     }
 
     fun isWorkSet(set: RecordSetInput): Boolean =
-        set.setType != WARMUP_SET_TYPE && set.reps > 0 && set.weightKg.isFinite() && set.weightKg >= 0.0
+        set.setType != WARMUP_SET_TYPE && set.reps > 0 && SetLoad.isValidWeightKg(set.weightKg)
 
     /**
      * Records of the workout [sessionId] for the exercises in [exerciseIdsInOrder] (duplicates
@@ -123,10 +125,11 @@ object SessionRecords {
             if (other.isEmpty()) {
                 return@mapNotNull SessionExerciseRecords(exerciseId, firstTime = true, lines = emptyList(), bestSetId = bestSetId)
             }
+            val signed = workSets.any { it.weightKg < 0.0 }
             val types = typesFor(exerciseId in addedLoad)
             val lines = types.mapNotNull { type ->
-                val value = sessionBest(type, current) ?: return@mapNotNull null
-                val previous = historyBest(type, other)
+                val value = sessionBest(type, current, signed) ?: return@mapNotNull null
+                val previous = historyBest(type, other, signed)
                 if (previous != null && value - previous < minStep(type) - VALUE_EPSILON) return@mapNotNull null
                 SessionRecordLine(type, value, previous, recordSetId(type, value, current))
             }
@@ -158,10 +161,11 @@ object SessionRecords {
         val currentAfter = after.filter { it.sessionId == sessionId }
         val currentBefore = setsBefore.filter { isWorkSet(it) && it.sessionId == sessionId }
         val types = if (addedLoad) LIVE_TYPES.filter { it in ADDED_LOAD_TYPES } else LIVE_TYPES
+        val signed = (after + currentBefore).any { it.weightKg < 0.0 }
         return types.mapNotNull { type ->
-            val previous = historyBest(type, other) ?: return@mapNotNull null
-            val value = sessionBest(type, currentAfter) ?: return@mapNotNull null
-            val bar = maxOf(previous, sessionBest(type, currentBefore) ?: previous)
+            val previous = historyBest(type, other, signed) ?: return@mapNotNull null
+            val value = sessionBest(type, currentAfter, signed) ?: return@mapNotNull null
+            val bar = maxOf(previous, sessionBest(type, currentBefore, signed) ?: previous)
             if (value - bar < minStep(type) - VALUE_EPSILON) return@mapNotNull null
             SessionRecordLine(type, value, previous, recordSetId(type, value, currentAfter))
         }
@@ -171,19 +175,24 @@ object SessionRecords {
     internal fun typesFor(addedLoad: Boolean): List<String> =
         if (addedLoad) TYPE_ORDER.filter { it in ADDED_LOAD_TYPES } else TYPE_ORDER
 
-    internal fun sessionBest(type: String, sets: List<RecordSetInput>): Double? = when (type) {
+    /** [signed]: the exercise has sets with support, so its best weight may be 0 kg or less. */
+    internal fun sessionBest(type: String, sets: List<RecordSetInput>, signed: Boolean): Double? = when (type) {
         MAX_VOLUME -> volumeOf(sets)
         else -> sets.maxOfOrNull { perSetValue(type, it) }
-    }?.takeIf { it.isFinite() && it > 0.0 }
+    }?.takeIf { countsAsBest(type, it, signed) }
 
-    private fun historyBest(type: String, sets: List<RecordSetInput>): Double? = when (type) {
+    /** Whether [value] can be a best of [type]; see the rule on support above. */
+    internal fun countsAsBest(type: String, value: Double, signed: Boolean): Boolean =
+        value.isFinite() && (value > 0.0 || (signed && type == MAX_WEIGHT))
+
+    private fun historyBest(type: String, sets: List<RecordSetInput>, signed: Boolean): Double? = when (type) {
         MAX_VOLUME -> sets.filter { it.sessionFinished }
             .groupBy { it.sessionId }
             .values
             .mapNotNull(::volumeOf)
             .maxOrNull()
         else -> sets.maxOfOrNull { perSetValue(type, it) }
-    }?.takeIf { it.isFinite() && it > 0.0 }
+    }?.takeIf { countsAsBest(type, it, signed) }
 
     private fun perSetValue(type: String, set: RecordSetInput): Double = when (type) {
         MAX_WEIGHT -> set.weightKg
@@ -193,7 +202,7 @@ object SessionRecords {
     }
 
     private fun volumeOf(sets: List<RecordSetInput>): Double? =
-        sets.map { it.weightKg * it.reps }.filter { it.isFinite() }.takeIf { it.isNotEmpty() }?.sum()
+        sets.map { SetLoad.volumeKg(it.weightKg, it.reps) }.filter { it.isFinite() }.takeIf { it.isNotEmpty() }?.sum()
 
     private fun recordSetId(type: String, value: Double, sets: List<RecordSetInput>): Long? {
         if (type == MAX_VOLUME) return null

@@ -3,7 +3,6 @@ package com.thrym.app.presentation.progression
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionDecisionResult
 import com.thrym.app.domain.model.ProgressionOutcome
 import com.thrym.app.domain.model.ProgressionReasonCode
@@ -13,12 +12,15 @@ import com.thrym.app.domain.model.ProgressionSuggestionStatus
 import com.thrym.app.domain.model.ProgressionTarget
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeightStep
+import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.domain.model.weightStep
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.util.WeightFormatting
+import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +36,8 @@ data class ProgressionReviewItemUi(
     val exerciseId: Long,
     /** Resolved display name; null when the exercise is unknown to the repository. */
     val exerciseName: String? = null,
+    /** Stored category code; blank when the exercise is unknown to the repository. */
+    val exerciseCategory: String = "",
     val planName: String? = null,
     val createdAtEpochMillis: Long = 0,
     val orderIndex: Int,
@@ -58,6 +62,8 @@ data class ProgressionEditDraft(
     val sets: String,
     val reps: String,
     val weight: String,
+    /** [weight] is the support and is saved as a negative weight, see [SetLoad]. */
+    val assistance: Boolean = false,
     val unitSystem: UnitSystem,
     val dirtyFields: Set<ProgressionEditField> = emptySet(),
     val errors: Map<ProgressionEditField, ProgressionEditError> = emptyMap()
@@ -116,10 +122,10 @@ class ProgressionReviewViewModel(
                 exerciseRepository.getAllExercises(),
                 trainingPlanRepository.getAllPlans()
             ) { suggestions, preferences, exercises, plans ->
-                val exerciseNames = exercises.associate { it.id to it.name }
+                val exercisesById = exercises.associateBy { it.id }
                 val planNames = plans.associate { it.id to it.name }
                 suggestions.map { suggestion ->
-                    suggestion.toUi(exerciseNames[suggestion.sourceTarget.exerciseId], planNames[suggestion.sourceTarget.planId])
+                    suggestion.toUi(exercisesById[suggestion.sourceTarget.exerciseId], planNames[suggestion.sourceTarget.planId])
                 } to preferences.unitSystem
             }.catch {
                 _uiState.update { it.copy(isLoading = false, message = ProgressionReviewMessage.ACTION_FAILED) }
@@ -277,7 +283,7 @@ class ProgressionReviewViewModel(
         val weightKg = if (ProgressionEditField.WEIGHT in draft.dirtyFields) {
             WeightFormatting.parseInputNumber(draft.weight)
                 ?.takeIf { it.isFinite() && it >= 0.0 }
-                ?.let { WeightFormatting.convertToKg(it, draft.unitSystem) }
+                ?.let { SetLoad.signedWeightKg(WeightFormatting.convertToKg(it, draft.unitSystem), draft.assistance) }
                 ?: run {
                     errors[ProgressionEditField.WEIGHT] = ProgressionEditError.INVALID_WEIGHT
                     proposed.weightKg
@@ -301,14 +307,15 @@ class ProgressionReviewViewModel(
         _uiState.update { it.copy(message = ProgressionReviewMessage.ACTION_FAILED) }
     }
 
-    private fun ProgressionSuggestion.toUi(exerciseName: String?, planName: String?): ProgressionReviewItemUi {
+    private fun ProgressionSuggestion.toUi(exercise: Exercise?, planName: String?): ProgressionReviewItemUi {
         val proposed = (outcome as? ProgressionOutcome.ProposeChange)?.proposedTarget
         return ProgressionReviewItemUi(
             id = id,
             sourceSessionId = sourceTarget.sessionId,
             planId = sourceTarget.planId,
             exerciseId = sourceTarget.exerciseId,
-            exerciseName = exerciseName,
+            exerciseName = exercise?.name,
+            exerciseCategory = exercise?.category?.name.orEmpty(),
             planName = planName,
             createdAtEpochMillis = createdAtEpochMillis,
             orderIndex = sourceTarget.orderIndex,
@@ -320,7 +327,7 @@ class ProgressionReviewViewModel(
             reasonArguments = outcome.reasonArguments,
             status = status,
             canDecide = status == ProgressionSuggestionStatus.PENDING && proposed != null,
-            configuredStep = sourceTarget.config.configuredStep()
+            configuredStep = sourceTarget.config.weightStep
         )
     }
 
@@ -329,18 +336,10 @@ class ProgressionReviewViewModel(
         return ProgressionEditDraft(
             sets = target.sets.toString(),
             reps = target.reps.toString(),
-            weight = editableWeight(WeightFormatting.convertToDisplay(target.weightKg, unitSystem), unitSystem),
+            weight = editableWeight(WeightFormatting.convertToDisplay(SetLoad.enteredKg(target.weightKg), unitSystem), unitSystem),
+            assistance = SetLoad.entersAssistance(exerciseCategory, target.weightKg),
             unitSystem = unitSystem
         )
-    }
-
-    private fun ProgressionConfig.configuredStep(): WeightStep? = when (this) {
-        is ProgressionConfig.Linear -> step
-        is ProgressionConfig.DoubleProgression -> step
-        is ProgressionConfig.TotalReps -> step
-        is ProgressionConfig.RpeRir -> step
-        is ProgressionConfig.Manual,
-        is ProgressionConfig.Invalid -> null
     }
 
     /** Rounded like every other weight field ("220.5" lb, not "220.46226218"), UI decimal separator. */

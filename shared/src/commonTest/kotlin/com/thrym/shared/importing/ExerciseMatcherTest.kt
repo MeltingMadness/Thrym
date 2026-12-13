@@ -139,10 +139,12 @@ class ExerciseMatcherTest {
     }
 
     @Test
-    fun assistedExercisesAreAlwaysBodyweight() {
+    fun newAssistedExercisesGetTheAssistedCategory() {
         listOf("Assisted Pull-Up Machine", "Dips (unterstützt)", "Klimmzug hoch (assistiert)", "Band Pull-Up").forEach { name ->
-            assertEquals("EIGENGEWICHT", matcher.proposeNewExercise(name, isAssisted = true).category, name)
+            assertEquals("ASSISTIERT", matcher.proposeNewExercise(name, isAssisted = true).category, name)
         }
+        // A name that says so is enough, e.g. in a plan, which has no sets. It beats the equipment.
+        assertEquals("ASSISTIERT", matcher.proposeNewExercise("Assisted Muscle-Up Machine").category)
     }
 
     @Test
@@ -176,13 +178,39 @@ class ExerciseMatcherTest {
 
     @Test
     fun assistedExerciseBecomesItsOwnExercise() {
-        val match = matcher.match("Klimmzug hoch (assistiert)", isAssisted = true)
+        // No built-in assisted exercise of that name.
+        val match = matcher.match("Klimmzug breit (assistiert)", isAssisted = true)
         assertEquals(ExerciseMatchConfidence.NONE, match.confidence)
         val target = assertIs<ExerciseImportTarget.NewExercise>(match.target)
-        assertEquals("Klimmzug hoch (assistiert)", target.name)
+        assertEquals("Klimmzug breit (assistiert)", target.name)
         assertEquals("RUECKEN", target.primaryMuscleGroup)
-        assertEquals("EIGENGEWICHT", target.category)
+        assertEquals("ASSISTIERT", target.category)
+    }
 
+    @Test
+    fun assistedSetsGoToTheBuiltInAssistedExercise() {
+        mapOf(
+            "Klimmzug" to "Klimmzug (assistiert)",
+            "Klimmzüge" to "Klimmzug (assistiert)",
+            "Klimmzug hoch (assistiert)" to "Klimmzug (assistiert)",
+            "Pull-Up" to "Klimmzug (assistiert)",
+            "Pull-Up (assisted)" to "Klimmzug (assistiert)",
+            "Assisted Pull-Up Machine" to "Klimmzug (assistiert)",
+            "Chin-Up" to "Klimmzug (Untergriff, assistiert)",
+            "Dips (Brust)" to "Dips (Brust, assistiert)",
+            "Triceps Dip" to "Dips (Trizeps, assistiert)",
+        ).forEach { (source, expected) ->
+            assertEquals(
+                ExerciseMatch(ExerciseImportTarget.Existing(idOf(expected)), ExerciseMatchConfidence.CERTAIN),
+                matcher.match(source, isAssisted = true),
+                source,
+            )
+        }
+    }
+
+    @Test
+    fun anOwnAssistedExerciseBeatsTheBuiltInOne() {
+        // From an import before the built-in ones existed: its sets must stay together.
         val existing = BackupExercise(700, "Klimmzug hoch (assistiert)", "RUECKEN", "", "EIGENGEWICHT", isCustom = true)
         val again = ExerciseMatcher(catalog + existing, ForeignImportFormat.LIFTIN_CSV)
             .match("Klimmzug hoch (assistiert)", isAssisted = true)
@@ -191,16 +219,58 @@ class ExerciseMatcherTest {
 
     @Test
     fun assistedExerciseDoesNotTakeTheUnassistedBuiltIn() {
-        // Neither by the stored nor by the English name: 0-kg sets would spoil its records.
-        assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Klimmzug", isAssisted = true).target)
-        assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Pull-Up", isAssisted = true).target)
-        assertIs<ExerciseImportTarget.NewExercise>(matcher.match("Pull-Up (assisted)", isAssisted = true).target)
+        // Neither by the stored nor by the English name, also when the assisted one is archived.
+        val archived = catalog.map { if (it.category == "ASSISTIERT") it.copy(isArchived = true) else it }
+        val withoutAssisted = ExerciseMatcher(archived, ForeignImportFormat.LIFTIN_CSV)
+        listOf("Klimmzug", "Pull-Up", "Pull-Up (unterstützt)").forEach { name ->
+            assertIs<ExerciseImportTarget.NewExercise>(withoutAssisted.match(name, isAssisted = true).target, name)
+        }
         // A custom exercise of the same name is the user's own choice.
         val ownDips = BackupExercise(710, "Dips", "TRIZEPS", "", "EIGENGEWICHT", isCustom = true)
         assertEquals(
             ExerciseImportTarget.Existing(710),
             ExerciseMatcher(catalog + ownDips, ForeignImportFormat.ALPHA_PROGRESSION_CSV).match("Dips", isAssisted = true).target,
         )
+    }
+
+    @Test
+    fun setsWithSupportDoNotGoToACustomExerciseWithEquipment() {
+        // Its sets hold a moved load; the built-in assisted exercise takes them instead.
+        val machine = BackupExercise(740, "Assisted Pull-Up", "RUECKEN", "", "MASCHINE", isCustom = true)
+        val match = ExerciseMatcher(catalog + machine, ForeignImportFormat.LIFTIN_CSV).match("Assisted Pull-Up", isAssisted = true)
+        assertEquals(ExerciseImportTarget.Existing(catalog.first { it.name == "Klimmzug (assistiert)" }.id), match.target)
+    }
+
+    @Test
+    fun anUnassistedNameIsNeverMatchedToAnAssistedExerciseBySimilarity() {
+        val bandRow = BackupExercise(730, "Rudern am Band", "RUECKEN", "", "EIGENGEWICHT", isCustom = true)
+        fun matchWith(category: String, name: String) =
+            ExerciseMatcher(listOf(bandRow.copy(category = category)), ForeignImportFormat.LIFTIN_CSV).match(name)
+
+        // Control: the same exercise without support is similar enough for a suggestion.
+        assertEquals(
+            ExerciseMatch(ExerciseImportTarget.Existing(730), ExerciseMatchConfidence.SUGGESTION),
+            matchWith("EIGENGEWICHT", "Rudern am Band eng"),
+        )
+        val unassisted = matchWith("ASSISTIERT", "Rudern am Band eng")
+        assertEquals(ExerciseMatchConfidence.NONE, unassisted.confidence)
+        assertEquals("LANGHANTEL", assertIs<ExerciseImportTarget.NewExercise>(unassisted.target).category)
+        // A name that says "assisted" may be suggested.
+        assertEquals(
+            ExerciseMatch(ExerciseImportTarget.Existing(730), ExerciseMatchConfidence.SUGGESTION),
+            ExerciseMatcher(
+                listOf(bandRow.copy(name = "Rudern am Band (assistiert)", category = "ASSISTIERT")),
+                ForeignImportFormat.LIFTIN_CSV,
+            ).match("Rudern am Band eng (assistiert)"),
+        )
+        // The built-in names keep their unassisted and not negative exercises.
+        assertMatches("Klimmzüge", "Klimmzug", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Chin-Ups", "Klimmzug (Untergriff)", ExerciseMatchConfidence.SUGGESTION)
+        assertMatches("Dips", "Dips (Brust)", ExerciseMatchConfidence.SUGGESTION)
+        val assistedIds = catalog.filter { it.category == "ASSISTIERT" }.map { ExerciseImportTarget.Existing(it.id) }
+        listOf("Klimmzug breit", "Pull-Up (Wide)", "Dips an der Bank", "Dip Brust Spezial").forEach { name ->
+            assertTrue(matcher.match(name).target !in assistedIds, name)
+        }
     }
 
     @Test

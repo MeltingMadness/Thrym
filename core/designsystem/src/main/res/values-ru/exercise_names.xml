@@ -81,4 +81,13 @@
     <string name="exercise_builtin_leg_press_calf_raise">Подъём на носки в жиме ногами</string>
     <string name="exercise_builtin_single_arm_anti_rotation_cable_pull">Антиротационная тяга блока одной рукой</string>
     <string name="exercise_builtin_pallof_press">Жим Паллофа</string>
+    <string name="exercise_builtin_pull_up_assisted">Подтягивания (с поддержкой)</string>
+    <string name="exercise_builtin_chin_up_assisted">Подтягивания обратным хватом (с поддержкой)</string>
+    <string name="exercise_builtin_chest_dip_assisted">Отжимания на брусьях (грудь, с поддержкой)</string>
+    <string name="exercise_builtin_triceps_dip_assisted">Отжимания на брусьях (трицепс, с поддержкой)</string>
+    <string name="exercise_builtin_pull_up_negative">Подтягивания (негативные)</string>
+    <string name="exercise_builtin_chin_up_negative">Подтягивания обратным хватом (негативные)</string>
+    <string name="exercise_builtin_chest_dip_negative">Отжимания на брусьях (грудь, негативные)</string>
+    <string name="exercise_builtin_triceps_dip_negative">Отжимания на брусьях (трицепс, негативные)</string>
+    <string name="exercise_builtin_push_up_negative">Отжимания (негативные)</string>
 </resources>

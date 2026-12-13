@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 struct IOSPlanEditorScreen: View {
@@ -48,7 +49,7 @@ struct IOSPlanEditorScreen: View {
                             IOSPlanExerciseRow(
                                 row: row,
                                 exerciseName: exerciseName(for: row.wrappedValue.exerciseID),
-                                addedLoad: data?.exercises.first(where: { $0.id == row.wrappedValue.exerciseID })?.tracksAddedLoad == true,
+                                exercise: data?.exercises.first(where: { $0.id == row.wrappedValue.exerciseID }),
                                 unitSystem: unitSystem,
                                 index: rows.firstIndex(where: { $0.id == row.wrappedValue.id }) ?? 0,
                                 isFirst: row.wrappedValue.id == rows.first?.id,
@@ -158,7 +159,8 @@ struct IOSPlanEditorScreen: View {
         let records = data?.planExercises
             .filter { $0.planId == (planID ?? 0) }
             .sorted { $0.orderIndex == $1.orderIndex ? $0.id < $1.id : $0.orderIndex < $1.orderIndex } ?? []
-        rows = records.map { IOSPlanExerciseDraft(record: $0, unitSystem: unitSystem) }
+        let categories = Dictionary((data?.exercises ?? []).map { ($0.id, $0.category) }, uniquingKeysWith: { first, _ in first })
+        rows = records.map { IOSPlanExerciseDraft(record: $0, category: categories[$0.exerciseId] ?? "", unitSystem: unitSystem) }
         hasEdits = false
     }
 
@@ -167,7 +169,7 @@ struct IOSPlanEditorScreen: View {
     }
 
     private func add(_ exercise: ILExercise) {
-        rows.append(IOSPlanExerciseDraft(exerciseID: exercise.id, unitSystem: unitSystem))
+        rows.append(IOSPlanExerciseDraft(exerciseID: exercise.id, category: exercise.category, unitSystem: unitSystem))
         hasEdits = true
     }
 
@@ -215,18 +217,17 @@ struct IOSPlanEditorScreen: View {
 
         var planExercises: [ILPlanExercise] = []
         for (index, row) in rows.enumerated() {
-            guard row.setTargets.allSatisfy({ $0.reps > 0 && $0.reps <= 1000 && $0.weightKg.isFinite && $0.weightKg >= 0 }), row.setTargets.count <= 100 else {
+            guard row.setTargets.allSatisfy({ $0.reps > 0 && $0.reps <= 1000 && SetLoad.shared.isValidWeightKg(weightKg: $0.weightKg) }), row.setTargets.count <= 100 else {
                 errorMessage = String(localized: "Bitte prüfe die einzelnen Satzvorgaben.")
                 return
             }
             guard let sets = IOSNumber.parseInt(row.targetSets), sets > 0,
                   let reps = IOSNumber.parseInt(row.targetReps), reps > 0,
-                  let displayWeight = row.targetWeightValue, displayWeight >= 0 else {
+                  let targetWeight = row.targetWeightValue, targetWeight >= 0 else {
                 errorMessage = String(localized: "Sätze, Wiederholungen und Gewicht müssen gültige Zielwerte sein.")
                 return
             }
-            let weightKg = IOSWeight.kilograms(value: displayWeight, unit: unitSystem)
-            guard weightKg.isFinite else {
+            guard let weightKg = row.targetWeightKg(unitSystem: unitSystem) else {
                 errorMessage = String(localized: "Das Gewicht ist ungültig.")
                 return
             }
@@ -278,8 +279,8 @@ private struct IOSPlanExerciseRow: View {
     @EnvironmentObject private var settings: IOSSettingsViewModel
     @Binding var row: IOSPlanExerciseDraft
     let exerciseName: String
-    /// Bodyweight exercise: the weight target is the added load.
-    let addedLoad: Bool
+    /// Decides the weight field: load, added load or support. Nil when it is not in the catalog.
+    let exercise: ILExercise?
     let unitSystem: String
     let index: Int
     let isFirst: Bool
@@ -346,7 +347,7 @@ private struct IOSPlanExerciseRow: View {
                 IOSCompactField(title: String(localized: "Sätze"), text: $row.targetSets, keyboard: .numberPad)
                 IOSCompactField(title: String(localized: "Reps"), text: $row.targetReps, keyboard: .numberPad)
                 IOSCompactField(
-                    title: addedLoad ? String(localized: "Zusatz (\(IOSWeight.label(unitSystem)))") : IOSWeight.label(unitSystem),
+                    title: weightTitle,
                     text: $row.targetWeight,
                     keyboard: .decimalPad
                 )
@@ -357,7 +358,7 @@ private struct IOSPlanExerciseRow: View {
                     HStack {
                         Text("\(index + 1) · \(target.kind == "WARMUP" ? String(localized: "Aufwärmen") : target.kind == "BACKOFF" ? String(localized: "Backoff") : String(localized: "Arbeitssatz"))")
                         Spacer()
-                        Text("\(IOSNumber.format(IOSWeight.display(kg: target.weightKg, unit: unitSystem))) × \(target.reps)").monospacedDigit()
+                        Text("\(targetWeightText(target.weightKg)) × \(target.reps)").monospacedDigit()
                     }.font(.geist(.subheadline)).padding(.vertical, 6)
                 }
                 Button("Satzvorgaben bearbeiten") { showingSetTargets = true }
@@ -381,13 +382,25 @@ private struct IOSPlanExerciseRow: View {
             restMenu
         }
         .sheet(isPresented: $showingSetTargets) {
-            IOSIndividualSetTargetsEditor(row: $row, unitSystem: unitSystem)
+            IOSIndividualSetTargetsEditor(row: $row, category: exercise?.category ?? "", unitSystem: unitSystem)
         }
         .padding(.vertical, 4)
     }
 }
 
 private extension IOSPlanExerciseRow {
+    var weightTitle: String {
+        let addedLoad = exercise?.tracksAddedLoad == true
+        guard addedLoad || row.weightEntry.assistance else { return IOSWeight.label(unitSystem) }
+        return row.weightEntry.shortLabel(addedLoad: addedLoad, unitSystem: unitSystem)
+    }
+
+    /// The bare number as in the fields; support with its unit, "−20 kg".
+    func targetWeightText(_ kilograms: Double) -> String {
+        let number = iosCompactLoadText(kilograms) { IOSNumber.format(IOSWeight.display(kg: $0, unit: unitSystem)) }
+        return kilograms < 0 ? "\(number) \(IOSWeight.label(unitSystem))" : number
+    }
+
     var defaultRestLabel: String {
         IOSPlanRestTime.defaultLabel(
             autoRestTimerEnabled: settings.state.autoRestTimerEnabled,
@@ -592,12 +605,15 @@ private struct IOSSetTargetDraft: Identifiable {
     let id = UUID()
     var kind: String
     var weight: String
+    /// Whether `weight` is a load or the support; fixed when the set is added.
+    var weightEntry: IOSWeightEntry
     var reps: String
 }
 
 private struct IOSIndividualSetTargetsEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var row: IOSPlanExerciseDraft
+    let category: String
     let unitSystem: String
     @State private var drafts: [IOSSetTargetDraft] = []
     @State private var error: String?
@@ -614,13 +630,19 @@ private struct IOSIndividualSetTargetsEditor: View {
                                     Text("Backoff").tag("BACKOFF")
                                 }
                                 HStack {
-                                    IOSCompactField(title: IOSWeight.label(unitSystem), text: $draft.weight, keyboard: .decimalPad)
+                                    IOSCompactField(
+                                        title: draft.weightEntry.assistance
+                                            ? draft.weightEntry.shortLabel(addedLoad: true, unitSystem: unitSystem)
+                                            : IOSWeight.label(unitSystem),
+                                        text: $draft.weight,
+                                        keyboard: .decimalPad
+                                    )
                                     IOSCompactField(title: String(localized: "Wdh."), text: $draft.reps, keyboard: .numberPad)
                                 }
                             }
                         }.onDelete { drafts.remove(atOffsets: $0) }
-                        Button("+ Arbeitssatz") { drafts.append(.init(kind: "NORMAL", weight: drafts.last?.weight ?? "0", reps: drafts.last?.reps ?? "10")) }.disabled(drafts.count >= 100)
-                        Button("+ Aufwärmsatz") { drafts.insert(.init(kind: "WARMUP", weight: "0", reps: "10"), at: 0) }.disabled(drafts.count >= 100)
+                        Button("+ Arbeitssatz") { drafts.append(.init(kind: "NORMAL", weight: drafts.last?.weight ?? "0", weightEntry: drafts.last?.weightEntry ?? emptyWeightEntry, reps: drafts.last?.reps ?? "10")) }.disabled(drafts.count >= 100)
+                        Button("+ Aufwärmsatz") { drafts.insert(.init(kind: "WARMUP", weight: "0", weightEntry: warmUpWeightEntry, reps: "10"), at: 0) }.disabled(drafts.count >= 100)
                     }
                     Section { Text("Progression: Manuell · Jede Satzvorgabe bleibt einzeln editierbar.") }
                     if let error { Text(error).foregroundStyle(.red) }
@@ -636,18 +658,29 @@ private struct IOSIndividualSetTargetsEditor: View {
             .onAppear {
                 guard drafts.isEmpty else { return }
                 let targets = row.setTargets.isEmpty
-                    ? Array(repeating: ILPlannedSet(reps: Int(row.targetReps) ?? 10, weightKg: IOSWeight.kilograms(value: IOSNumber.parse(row.targetWeight) ?? 0, unit: unitSystem)), count: min(100, max(1, Int(row.targetSets) ?? 3)))
+                    ? Array(repeating: ILPlannedSet(reps: Int(row.targetReps) ?? 10, weightKg: row.targetWeightKg(unitSystem: unitSystem) ?? 0), count: min(100, max(1, Int(row.targetSets) ?? 3)))
                     : row.setTargets
-                drafts = targets.map { .init(kind: $0.kind, weight: IOSNumber.format(IOSWeight.display(kg: $0.weightKg, unit: unitSystem)), reps: String($0.reps)) }
+                drafts = targets.map {
+                    .init(
+                        kind: $0.kind,
+                        weight: IOSWeightEntry.text(kilograms: $0.weightKg, unitSystem: unitSystem),
+                        weightEntry: IOSWeightEntry(category: category, prefilledKg: $0.weightKg),
+                        reps: String($0.reps)
+                    )
+                }
             }
         }
     }
+    private var warmUpWeightEntry: IOSWeightEntry {
+        IOSWeightEntry(assistance: SetLoad.shared.warmUpEntersAssistance(
+            category: category, firstSetAssistance: drafts.first?.weightEntry.assistance ?? false
+        ))
+    }
+    private var emptyWeightEntry: IOSWeightEntry { IOSWeightEntry(category: category, prefilledKg: 0) }
     private func apply() {
         let targets = drafts.compactMap { draft -> ILPlannedSet? in
             guard let reps = IOSNumber.parseInt(draft.reps), reps > 0, reps <= 1000,
-                  let weight = IOSNumber.parse(draft.weight), weight >= 0 else { return nil }
-            let kg = IOSWeight.kilograms(value: weight, unit: unitSystem)
-            guard kg.isFinite else { return nil }
+                  let kg = draft.weightEntry.kilograms(entered: IOSNumber.parse(draft.weight), unitSystem: unitSystem) else { return nil }
             return ILPlannedSet(kind: draft.kind, reps: reps, weightKg: kg)
         }
         let work = targets.filter { $0.kind != "WARMUP" }
@@ -655,7 +688,8 @@ private struct IOSIndividualSetTargetsEditor: View {
         row.setTargets = targets
         row.targetSets = String(work.count)
         row.targetReps = String(first.reps)
-        row.targetWeight = IOSNumber.format(IOSWeight.display(kg: first.weightKg, unit: unitSystem))
+        row.targetWeight = IOSWeightEntry.text(kilograms: first.weightKg, unitSystem: unitSystem)
+        row.weightEntry = IOSWeightEntry(category: category, prefilledKg: first.weightKg)
         row.progression = IOSProgressionDraft(unitSystem: unitSystem)
         dismiss()
     }

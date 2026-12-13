@@ -3,6 +3,7 @@ package com.thrym.app.presentation.workout
 import com.thrym.app.domain.model.DeloadMode
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.SetType
+import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.RpeAutoregulation
@@ -11,7 +12,9 @@ import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadPrefill
 import com.thrym.shared.workout.LoadSample
+import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 private val submissionIdSequence = java.util.concurrent.atomic.AtomicLong(0L)
 
@@ -28,7 +31,7 @@ fun lastWorkSetReachedTarget(
     previousSets: List<WorkoutSet>
 ): Boolean {
     val target = planTarget ?: return false
-    if (target.target.reps <= 0 || target.target.weightKg <= 0.0) return false
+    if (target.target.reps <= 0 || target.target.weightKg == 0.0) return false
     val lastWorkSet = previousSets.lastOrNull { !it.isWarmup } ?: return false
     return lastWorkSet.reps >= target.target.reps &&
         lastWorkSet.weightKg >= target.target.weightKg
@@ -42,20 +45,50 @@ internal data class PlanSlotWeightPrefill(val weightKg: Double, val source: Plan
  * Weight prefilled for the next planned set. Individual set targets are taken as planned. A
  * simple target takes the last work set of this workout first; a target without weight (0 kg)
  * then falls back to the last work set of the previous matching workout, so an added load on a
- * bodyweight exercise (pull-ups + 10 kg) is offered again. Same order as iOS
+ * bodyweight exercise (pull-ups + 10 kg) is offered again, unless the progression has led to
+ * 0 kg ([SetLoad.isBodyweightTarget]). Same order as iOS
  * `IOSWorkoutExerciseRow.defaultWeightKg`.
  */
 internal fun planSlotWeightPrefill(
     slot: PlannedSet,
     hasSetTargets: Boolean,
     lastWorkSetWeightKg: Double?,
-    previousWorkoutWeightKg: Double?
+    previousWorkoutWeightKg: Double?,
+    category: String = "",
+    incrementKg: Double? = null
 ): PlanSlotWeightPrefill = when {
     hasSetTargets -> PlanSlotWeightPrefill(slot.weightKg, PlanSlotWeightSource.PLAN)
     lastWorkSetWeightKg != null -> PlanSlotWeightPrefill(lastWorkSetWeightKg, PlanSlotWeightSource.LAST_SET)
-    slot.weightKg <= 0.0 && previousWorkoutWeightKg != null ->
-        PlanSlotWeightPrefill(previousWorkoutWeightKg, PlanSlotWeightSource.LAST_WORKOUT)
+    slot.weightKg == 0.0 && previousWorkoutWeightKg != null &&
+        !SetLoad.isBodyweightTarget(slot.weightKg, previousWorkoutWeightKg, incrementKg) ->
+        PlanSlotWeightPrefill(SetLoad.prefillKg(category, previousWorkoutWeightKg), PlanSlotWeightSource.LAST_WORKOUT)
     else -> PlanSlotWeightPrefill(slot.weightKg, PlanSlotWeightSource.PLAN)
+}
+
+/** The weight field of the next set: [assistance] labels it and gives the typed number its sign. */
+internal data class WeightEntry(val assistance: Boolean, val text: String, val placeholder: String?)
+
+/**
+ * Prefills the weight field of an exercise of [category] (stored code) by the rules of
+ * [SetLoad]: the field never shows a sign. A hint of the other kind (a load under an assistance
+ * field or the reverse) would be misread and is left out, and so is assistance left over from an
+ * earlier category of an exercise with equipment.
+ */
+internal fun weightEntry(
+    category: String,
+    prefillKg: Double?,
+    hintKg: Double?,
+    unitSystem: UnitSystem,
+    locale: Locale = Locale.getDefault()
+): WeightEntry {
+    val prefill = prefillKg?.let { SetLoad.usableKg(category, it) }
+    val assistance = SetLoad.entersAssistance(category, prefill ?: 0.0)
+    val hint = hintKg?.let { SetLoad.usableKg(category, it) }?.takeIf { it == 0.0 || (it < 0.0) == assistance }
+    return WeightEntry(
+        assistance = assistance,
+        text = prefill?.let { formatWeightValue(it, unitSystem, locale) }.orEmpty(),
+        placeholder = hint?.let { formatWeightValue(it, unitSystem, locale) }
+    )
 }
 
 /**
@@ -87,10 +120,13 @@ fun loadDistributionPrefill(
     previousSets: List<WorkoutSet>,
     fallbackTotalKg: Double
 ): LoadPrefill = LoadDistribution.prefill(
-    currentSets = currentSets.sortedWith(loggingOrder).map { it.toLoadSample() },
-    previousSets = previousSets.sortedWith(loggingOrder).map { it.toLoadSample() },
-    fallbackTotalKg = fallbackTotalKg
+    currentSets = currentSets.withoutAssistance().sortedWith(loggingOrder).map { it.toLoadSample() },
+    previousSets = previousSets.withoutAssistance().sortedWith(loggingOrder).map { it.toLoadSample() },
+    fallbackTotalKg = fallbackTotalKg.coerceAtLeast(0.0)
 )
+
+/** Assistance has no load to distribute. */
+private fun List<WorkoutSet>.withoutAssistance() = filter { it.weightKg >= 0.0 }
 
 private val loggingOrder = compareBy<WorkoutSet>({ it.setNumber }, { it.completedAt }, { it.id })
 
@@ -117,11 +153,13 @@ internal fun applyDeloadToTarget(
     )
     DeloadMode.REDUCE_INTENSITY_BY_15_PERCENT -> target.copy(
         target = target.target.copy(
-            weightKg = roundToOneDecimal(target.target.weightKg * 0.85)
+            weightKg = roundToOneDecimal(SetLoad.reducedKg(target.target.weightKg, DELOAD_INTENSITY_CUT))
         ),
-        setTargets = target.setTargets.map { it.copy(weightKg = roundToOneDecimal(it.weightKg * 0.85)) }
+        setTargets = target.setTargets.map { it.copy(weightKg = roundToOneDecimal(SetLoad.reducedKg(it.weightKg, DELOAD_INTENSITY_CUT))) }
     )
 }
+
+private const val DELOAD_INTENSITY_CUT = 0.15
 
 internal fun roundToOneDecimal(value: Double): Double =
     kotlin.math.round(value * 10.0) / 10.0

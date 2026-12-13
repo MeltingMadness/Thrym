@@ -7,6 +7,7 @@ import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
+import com.thrym.shared.workout.SetLoad
 import com.thrym.shared.importing.ImportExerciseCatalog.Companion.toBackupExercise
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -53,8 +54,8 @@ data class ForeignImportSkipCount(val reason: ForeignImportSkipReason, val count
  * "Kreuzheben · Langhantel" are two), and its assisted sets are one of their own. [setCount]
  * counts the importable sets in the whole file, [workoutCount] the workouts it occurs in.
  * [isAssisted] is set for sets with support (negative weight) and for names that say so
- * ("… (assistiert)"); those sets go to an exercise of their own, negative weights are stored as
- * 0 kg and the support goes into the workout note.
+ * ("… (assistiert)"); those sets go to an exercise of their own, and the support is
+ * stored as a negative weight (`SetLoad`).
  */
 data class ForeignExerciseMapping(
     val key: String,
@@ -89,13 +90,10 @@ data class ForeignImportPreview(
 
 /**
  * Texts the platform writes into imported workouts, already in the app language: [sourceNote]
- * heads the note ("Imported from Liftin"), [assistanceLabel] introduces the support of assisted
- * sets ("Assistance"). [decimalSeparator] formats the support values.
+ * heads the note ("Imported from Liftin").
  */
 data class ForeignImportTexts(
     val sourceNote: String,
-    val assistanceLabel: String,
-    val decimalSeparator: String = ".",
 )
 
 /** The merged payload and what it adds. */
@@ -130,8 +128,8 @@ enum class NewExerciseNameProblem {
  *
  * Imported workouts are free workouts (no plan), finished, with the source's duration. Warm-ups
  * become WARMUP sets, RPE values between 1 and 10 are kept. Timed and distance sets are skipped
- * ([ForeignImportSkipReason.TIMED_SET]). Assisted sets get 0 kg; their support is listed in the
- * workout note.
+ * ([ForeignImportSkipReason.TIMED_SET]). Assisted sets keep their support as a negative
+ * weight (`SetLoad`).
  *
  * A workout counts as already there when a stored workout starts in the same minute, has the
  * same number of sets and the same exercises. "The same exercises" holds when the assigned
@@ -312,7 +310,6 @@ class ForeignImportSession(
             val durationSeconds = workout.source.durationSeconds?.takeIf { it > 0 } ?: 0L
             val durationMillis = durationSeconds * 1000L
             val setNumbers = mutableMapOf<Long, Int>()
-            val assistanceLines = mutableListOf<String>()
             var index = 0
             val total = workout.setCount
             for (exercise in workout.exercises) {
@@ -321,11 +318,6 @@ class ForeignImportSession(
                     is ExerciseImportTarget.NewExercise -> newExerciseIds.getValue(newExerciseKey(target))
                 }
                 affectedExerciseIds += exerciseId
-                val support = exercise.sets.mapNotNull { it.assistedKg }
-                if (support.isNotEmpty()) {
-                    assistanceLines += "${exercise.sourceName} – ${texts.assistanceLabel}: " +
-                        support.joinToString(", ") { formatKg(it, texts.decimalSeparator) } + " kg"
-                }
                 for (set in exercise.sets) {
                     index++
                     val setNumber = (setNumbers[exerciseId] ?: 0) + 1
@@ -336,7 +328,7 @@ class ForeignImportSession(
                         exerciseId = exerciseId,
                         setNumber = setNumber,
                         reps = set.reps ?: 0,
-                        weightKg = if (set.assistedKg != null) 0.0 else (set.weightKg ?: 0.0).coerceAtLeast(0.0),
+                        weightKg = storedWeightKg(set, exercise.isAssisted),
                         setType = if (set.isWarmup) WARMUP_SET_TYPE else NORMAL_SET_TYPE,
                         completedAt = workout.startMillis + durationMillis * index / total,
                         rpe = set.rpe?.takeIf { it in 1.0..10.0 },
@@ -344,7 +336,7 @@ class ForeignImportSession(
                     importedSets++
                 }
             }
-            val note = (listOf(texts.sourceNote) + listOfNotNull(workout.source.note?.trim()?.takeIf { it.isNotEmpty() }) + assistanceLines)
+            val note = (listOf(texts.sourceNote) + listOfNotNull(workout.source.note?.trim()?.takeIf { it.isNotEmpty() }))
                 .filter { it.isNotBlank() }
                 .joinToString("\n")
             sessions += BackupWorkoutSession(
@@ -495,12 +487,17 @@ class ForeignImportSession(
             ImportWarningReason.EMPTY_WORKOUT -> ForeignImportSkipReason.EMPTY_WORKOUT
         }
 
-        /** "14", "12.5" or "12,5": at most two decimals, no trailing zeros. */
-        internal fun formatKg(value: Double, decimalSeparator: String): String {
-            val hundredths = kotlin.math.round(value * 100).toLong()
-            val whole = hundredths / 100
-            val fraction = (hundredths % 100).toString().padStart(2, '0').trimEnd('0')
-            return if (fraction.isEmpty()) whole.toString() else "$whole$decimalSeparator$fraction"
+        /**
+         * The weight of [set] as Thrym stores it. In an exercise whose name says it is assisted, a
+         * weight without a sign is the support as well ("Assisted Pull-Up", 40 kg).
+         */
+        internal fun storedWeightKg(set: ImportedSet, isAssisted: Boolean): Double {
+            val support = set.assistedKg ?: set.weightKg?.takeIf { isAssisted }
+            return if (support != null) {
+                SetLoad.signedWeightKg(support, assistance = true)
+            } else {
+                (set.weightKg ?: 0.0).coerceAtLeast(0.0)
+            }
         }
     }
 }

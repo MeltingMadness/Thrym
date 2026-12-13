@@ -89,7 +89,7 @@ enum IOSForeignImportTexts {
             parts.append(String(localized: "Bitte prüfen"))
         }
         if row.isAssisted {
-            parts.append(String(localized: "Unterstützt: wird mit 0 kg gespeichert, die Unterstützung steht in der Trainingsnotiz."))
+            parts.append(String(localized: "Unterstützt: Die Unterstützung wird vom Körpergewicht abgezogen."))
         }
         return parts.joined(separator: ", ")
     }
@@ -305,12 +305,7 @@ final class IOSForeignImportViewModel: ObservableObject {
     func confirmImport() {
         guard let review, !isBusy else { return }
         isBusy = true
-        let separator = Locale.current.decimalSeparator ?? "."
-        feature.importReview(
-            sourceNote: String(localized: "Importiert aus \(review.appName)"),
-            assistanceLabel: String(localized: "Unterstützung"),
-            decimalSeparator: separator
-        ) { [weak self] summary, error in
+        feature.importReview(sourceNote: String(localized: "Importiert aus \(review.appName)")) { [weak self] summary, error in
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false

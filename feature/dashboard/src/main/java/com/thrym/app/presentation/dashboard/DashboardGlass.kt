@@ -300,10 +300,10 @@ internal fun GlassCommandCenterCard(
     }
 }
 
-/** "3 × 8 · 82,5 kg"; without a target weight only sets and reps. */
+/** "3 × 8 · 82,5 kg", with assistance "3 × 8 · −20 kg"; without a target weight only sets and reps. */
 private fun exerciseTarget(exercise: PlanExercise, unitSystem: UnitSystem): String {
     val volume = "${exercise.targetSets} × ${exercise.targetReps}"
-    return if (exercise.targetWeightKg > 0.0) {
+    return if (exercise.targetWeightKg != 0.0) {
         "$volume · ${WeightFormatting.formatWeight(exercise.targetWeightKg, unitSystem)}"
     } else {
         volume

@@ -247,11 +247,11 @@ struct IOSDashboardGlassCommandCenter: View {
         data?.exercises.first { $0.id == exercise.exerciseId }?.displayName ?? String(localized: "Übung")
     }
 
-    /// "3 × 8 · 82,5 kg"; without a target weight only sets and reps.
+    /// "3 × 8 · 82,5 kg", support "3 × 8 · −20 kg"; without a target weight only sets and reps.
     private func target(_ exercise: ILPlanExercise) -> String {
         let volume = "\(exercise.targetSets) × \(exercise.targetReps)"
-        guard exercise.targetWeightKg > 0 else { return volume }
-        return "\(volume) · \(ilWeightText(exercise.targetWeightKg, unitSystem: unitSystem))"
+        guard exercise.targetWeightKg != 0 else { return volume }
+        return "\(volume) · \(ilLoadText(exercise.targetWeightKg, unitSystem: unitSystem, compact: true))"
     }
 }
 

@@ -245,9 +245,7 @@ fun ExerciseStatsScreen(
 
                             StatCard(
                                 label = stringResource(id = R.string.stats_max_weight_label),
-                                value = maxWeight?.let {
-                                    WeightFormatting.formatWeight(it.value, preferences.unitSystem)
-                                } ?: "-",
+                                value = maxWeight?.let { maxWeightText(it.value, preferences.unitSystem) } ?: "-",
                                 modifier = Modifier.weight(1f).fillMaxHeight()
                             )
                             StatCard(
@@ -408,7 +406,7 @@ fun ExerciseStatsScreen(
                                     ),
                                     startAxis = VerticalAxis.rememberStart(
                             valueFormatter = CartesianValueFormatter { _, value, _ ->
-                                WeightFormatting.formatNumber(value, 1)
+                                WeightFormatting.formatNumber(value, 1).replace('-', '\u2212')
                             }
                         ),
                                     bottomAxis = HorizontalAxis.rememberBottom(),

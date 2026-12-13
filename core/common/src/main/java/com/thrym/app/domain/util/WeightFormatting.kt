@@ -10,12 +10,14 @@ import kotlin.math.roundToLong
 
 object WeightFormatting {
     private const val KG_TO_LB = 2.2046226218
+    private const val MINUS_SIGN = '\u2212'
     private const val ARABIC_DECIMAL_SEPARATOR = '\u066B'
     private const val ARABIC_GROUPING_SEPARATOR = '\u066C'
 
     /**
      * Weight in the user's unit, formatted for [locale]: "82.5 kg" (en), "82,5 kg" (de),
      * "80 kg", "1.25 kg". Metric shows up to two decimals (small plates), pounds one.
+     * A negative weight (assistance) gets a real minus sign: "−20 kg".
      */
     fun formatWeight(weightKg: Double, unitSystem: UnitSystem, locale: Locale = Locale.getDefault()): String =
         "${formatWeightNumber(weightKg, unitSystem, locale)} ${unitLabel(unitSystem)}"
@@ -23,7 +25,8 @@ object WeightFormatting {
     /** Like [formatWeight] but without the unit, e.g. for "80 kg × 8" compositions. */
     fun formatWeightNumber(weightKg: Double, unitSystem: UnitSystem, locale: Locale = Locale.getDefault()): String {
         val value = convertToDisplay(weightKg, unitSystem)
-        return formatNumber(value, weightDecimals(value, unitSystem), locale)
+        val magnitude = formatNumber(abs(value), weightDecimals(value, unitSystem), locale)
+        return if (value < 0.0) "$MINUS_SIGN$magnitude" else magnitude
     }
 
     /** Volume without decimals, with grouping: "12,305 kg" (en), "12.305 kg" (de). */
@@ -35,7 +38,8 @@ object WeightFormatting {
      * e.g. "+8.5 kg" / "-2.2 lb" (en), "+8,5 kg" / "-2,2 lb" (de).
      */
     fun formatWeightDelta(deltaKg: Double, unitSystem: UnitSystem, locale: Locale = Locale.getDefault()): String {
-        val formatted = formatWeightNumber(deltaKg, unitSystem, locale)
+        val value = convertToDisplay(deltaKg, unitSystem)
+        val formatted = formatNumber(value, weightDecimals(value, unitSystem), locale)
         val sign = if (deltaKg > 0) "+" else ""
         return "$sign$formatted ${unitLabel(unitSystem)}"
     }
@@ -83,7 +87,8 @@ object WeightFormatting {
                 }
             }
         }
-        return normalized.toDoubleOrNull()
+        // A typed "-0" must not reach the store as negative zero.
+        return normalized.toDoubleOrNull()?.plus(0.0)
     }
 
     /**

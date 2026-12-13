@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.thrym.app.presentation.common.rememberUiStrings
+import com.thrym.app.presentation.common.setLoadText
 import com.thrym.app.presentation.common.weekFooterText
 import com.thrym.app.presentation.common.weekProgressDescription
 import com.thrym.app.presentation.common.weekProgressText
@@ -730,7 +731,12 @@ internal fun SectionTitle(text: String) {
 @Composable
 internal fun formatRecordValue(type: RecordType, value: Double, unitSystem: UnitSystem): String {
     return when (type) {
-        RecordType.MAX_WEIGHT,
+        // 0 kg or less is the best weight of an assisted exercise.
+        RecordType.MAX_WEIGHT -> if (value <= 0.0) {
+            setLoadText(value, unitSystem, addedLoad = false)
+        } else {
+            WeightFormatting.formatWeight(value, unitSystem)
+        }
         RecordType.MAX_E1RM -> WeightFormatting.formatWeight(value, unitSystem)
         RecordType.MAX_REPS -> pluralStringResource(id = R.plurals.common_record_reps, count = value.toInt(), value.toInt())
         RecordType.MAX_VOLUME -> WeightFormatting.formatVolume(value, unitSystem)

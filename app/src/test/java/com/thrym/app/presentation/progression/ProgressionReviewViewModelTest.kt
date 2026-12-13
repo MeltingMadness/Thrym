@@ -246,6 +246,28 @@ class ProgressionReviewViewModelTest {
     }
 
     @Test
+    fun `assistance is edited unsigned and accepted negative`() = runTest(dispatcher) {
+        exerciseRepository.seed(
+            Exercise(id = 7L, name = "Klimmzug", primaryMuscleGroup = MuscleGroup.RUECKEN, category = ExerciseCategory.ASSISTIERT)
+        )
+        repository.reviewItems.value = listOf(
+            pendingChange(id = 2L, proposed = ProgressionTarget(sets = 3, reps = 8, weightKg = -17.5))
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.beginEdit(2L)
+        val draft = viewModel.uiState.value.edits.getValue(2L)
+        assertTrue(draft.assistance)
+        assertFalse(draft.weight.any { it == '-' || it == '\u2212' })
+        viewModel.updateEdit(suggestionId = 2L, sets = draft.sets, reps = draft.reps, weight = "15")
+        viewModel.acceptOne(2L)
+        advanceUntilIdle()
+
+        assertEquals(-15.0, repository.lastAccepted.getValue(2L).weightKg, 0.0)
+    }
+
+    @Test
     fun `invalid dirty fields stay inline and never call the repository`() = runTest(dispatcher) {
         repository.reviewItems.value = listOf(pendingChange(id = 2L))
         val viewModel = createViewModel()

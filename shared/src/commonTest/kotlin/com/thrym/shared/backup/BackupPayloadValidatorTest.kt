@@ -581,7 +581,7 @@ class BackupPayloadValidatorTest {
         val invalidTargets = listOf(
             target.target.copy(sets = 0),
             target.target.copy(reps = 0),
-            target.target.copy(weightKg = -1.0),
+            target.target.copy(weightKg = -1_000.5),
             target.target.copy(weightKg = Double.NaN)
         )
 

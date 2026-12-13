@@ -188,7 +188,7 @@ class ExerciseLibraryViewModel(
             secondaryMuscleGroups = form.secondaryMuscleGroups.filter { it != form.primaryMuscleGroup },
             category = form.category,
             notes = form.notes.trim(),
-            loadDistribution = form.loadDistribution
+            loadDistribution = form.loadDistribution && form.offersLoadDistribution
         )
     }
 

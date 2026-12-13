@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.statistics
 
+import com.thrym.app.presentation.common.setLoadText
 import com.thrym.feature.statistics.R as UxR
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -131,7 +132,7 @@ internal fun GlassStatsHero(
             }
             if (first != null && latest != null && points.size >= 2) {
                 val delta = latest.value - first.value
-                val percent = if (first.value > 0f) (delta / first.value * 100f).roundToInt() else null
+                val percent = if (first.value > 0f && latest.value >= 0f) (delta / first.value * 100f).roundToInt() else null
                 val deltaText = listOfNotNull(
                     formatDelta(delta, metric, unitSystem),
                     percent?.let { stringResource(R.string.common_percent_value, (if (it > 0) "+" else "") + it) }
@@ -261,12 +262,21 @@ private fun GlassLineChart(values: List<Float>, ink: Color, modifier: Modifier) 
     }
 }
 
+/** The weight record; 0 kg is only one after sets with support and reads as bodyweight. */
+@Composable
+internal fun maxWeightText(weightKg: Double, unitSystem: UnitSystem): String =
+    if (weightKg == 0.0) {
+        setLoadText(weightKg, unitSystem, addedLoad = false)
+    } else {
+        WeightFormatting.formatWeight(weightKg, unitSystem)
+    }
+
 /** Four equal record tiles in a 2 × 2 grid. */
 @Composable
 internal fun GlassRecordTiles(records: Map<RecordType, Double>, unitSystem: UnitSystem) {
     val tiles = listOf(
         stringResource(R.string.stats_best_1rm_label) to records[RecordType.MAX_E1RM]?.let { WeightFormatting.formatWeight(it, unitSystem) },
-        stringResource(R.string.stats_max_weight_label) to records[RecordType.MAX_WEIGHT]?.let { WeightFormatting.formatWeight(it, unitSystem) },
+        stringResource(R.string.stats_max_weight_label) to records[RecordType.MAX_WEIGHT]?.let { maxWeightText(it, unitSystem) },
         stringResource(R.string.stats_max_reps_label) to records[RecordType.MAX_REPS]?.toInt()?.toString(),
         stringResource(R.string.stats_max_volume_label) to records[RecordType.MAX_VOLUME]?.let { WeightFormatting.formatVolume(it, unitSystem) }
     )

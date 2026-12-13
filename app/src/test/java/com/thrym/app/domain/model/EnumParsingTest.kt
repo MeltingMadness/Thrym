@@ -36,6 +36,7 @@ class EnumParsingTest {
         assertEquals(ExerciseCategory.LANGHANTEL, ExerciseCategory.safeValueOf("LANGHANTEL"))
         assertEquals(ExerciseCategory.KABEL, ExerciseCategory.safeValueOf("KABEL"))
         assertEquals(ExerciseCategory.EIGENGEWICHT, ExerciseCategory.safeValueOf("EIGENGEWICHT"))
+        assertEquals(ExerciseCategory.ASSISTIERT, ExerciseCategory.safeValueOf("ASSISTIERT"))
     }
 
     @Test

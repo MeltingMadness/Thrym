@@ -79,6 +79,15 @@ class StrengthMarksTest {
     }
 
     @Test
+    fun assistedRepsSetNoMark() {
+        val sets = listOf(set(1, 1, -20.0, reps = 4), set(2, today, -20.0, reps = 12))
+
+        assertEquals(emptyList(), StrengthMarks.sessionMarks(today, sets, "EIGENGEWICHT", UnitSystem.METRIC))
+        assertEquals(emptyList(), StrengthMarks.sessionMarks(today, sets, "ASSISTIERT", UnitSystem.METRIC))
+        assertEquals(emptyList(), StrengthMarks.history(sets, "EIGENGEWICHT", UnitSystem.METRIC))
+    }
+
+    @Test
     fun theLiveMarkOnlyAppearsOnce() {
         val history = set(1, 1, 95.0)
         val before = listOf(history, set(2, today, 97.5))

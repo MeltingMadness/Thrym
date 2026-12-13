@@ -82,4 +82,13 @@
     <string name="exercise_builtin_leg_press_calf_raise">Wadenheben an der Beinpresse</string>
     <string name="exercise_builtin_single_arm_anti_rotation_cable_pull">Antirotations-Kabelzug (einarmig)</string>
     <string name="exercise_builtin_pallof_press">Pallof Press</string>
+    <string name="exercise_builtin_pull_up_assisted">Klimmzug (assistiert)</string>
+    <string name="exercise_builtin_chin_up_assisted">Klimmzug (Untergriff, assistiert)</string>
+    <string name="exercise_builtin_chest_dip_assisted">Dips (Brust, assistiert)</string>
+    <string name="exercise_builtin_triceps_dip_assisted">Dips (Trizeps, assistiert)</string>
+    <string name="exercise_builtin_pull_up_negative">Klimmzug (negativ)</string>
+    <string name="exercise_builtin_chin_up_negative">Klimmzug (Untergriff, negativ)</string>
+    <string name="exercise_builtin_chest_dip_negative">Dips (Brust, negativ)</string>
+    <string name="exercise_builtin_triceps_dip_negative">Dips (Trizeps, negativ)</string>
+    <string name="exercise_builtin_push_up_negative">Liegestütze (negativ)</string>
 </resources>

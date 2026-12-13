@@ -71,6 +71,16 @@ sealed interface ProgressionConfig {
     ) : ProgressionConfig
 }
 
+/** The weight step of the scheme, `null` without one. */
+val ProgressionConfig.weightStep: WeightStep?
+    get() = when (this) {
+        is ProgressionConfig.Linear -> step
+        is ProgressionConfig.DoubleProgression -> step
+        is ProgressionConfig.TotalReps -> step
+        is ProgressionConfig.RpeRir -> step
+        is ProgressionConfig.Manual, is ProgressionConfig.Invalid -> null
+    }
+
 data class ProgressionTarget(val sets: Int, val reps: Int, val weightKg: Double)
 
 data class WorkoutPlanTarget(

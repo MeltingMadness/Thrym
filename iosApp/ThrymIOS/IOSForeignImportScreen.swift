@@ -246,7 +246,7 @@ struct IOSForeignImportReviewScreen: View {
                     Text("Bitte prüfen").font(.geist(.caption, weight: .semibold)).foregroundStyle(ink.warning)
                 }
                 if row.isAssisted {
-                    Text("Unterstützt: wird mit 0 kg gespeichert, die Unterstützung steht in der Trainingsnotiz.")
+                    Text("Unterstützt: Die Unterstützung wird vom Körpergewicht abgezogen.")
                         .font(.geist(.caption))
                         .thrymSecondaryText()
                 }

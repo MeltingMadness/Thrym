@@ -193,7 +193,7 @@ enum IOSWorkoutRecords {
     }
 
     /// One record with its gain: "Gewicht 102,5 kg (+2,5 kg)", "12 Wdh. (+2)",
-    /// "Körpergewicht + 12,5 kg (+2,5 kg)".
+    /// "Körpergewicht + 12,5 kg (+2,5 kg)", less support "Körpergewicht − 17,5 kg (+2,5 kg)".
     static func detailText(_ line: IOSWorkoutRecordLine, unitSystem: String) -> String {
         let gain = line.previous.map {
             "(\(iosRecordDeltaText(type: line.type, delta: line.value - $0, unitSystem: unitSystem)))"
@@ -202,7 +202,7 @@ enum IOSWorkoutRecords {
         switch line.type {
         case "MAX_REPS":
             value = [iosRecordRepsText(line.value)]
-        case "MAX_WEIGHT" where line.addedLoad:
+        case "MAX_WEIGHT" where line.addedLoad || line.value <= 0:
             value = [iosRecordValueText(type: line.type, value: line.value, unitSystem: unitSystem, addedLoad: true)]
         default:
             value = [iosRecordLabel(line.type), iosRecordValueText(type: line.type, value: line.value, unitSystem: unitSystem)]
@@ -261,12 +261,12 @@ func iosRecordLabel(_ type: String) -> String {
 
 /// Record value on the board: "100 kg", "116,7 kg", "4.320 kg"; reps as the bare number "12",
 /// since the label names them. With `addedLoad` a weight record is the set load,
-/// "Körpergewicht + 12,5 kg".
+/// "Körpergewicht + 12,5 kg"; the least support reads "Körpergewicht − 17,5 kg" in any exercise.
 func iosRecordValueText(type: String, value: Double, unitSystem: String, addedLoad: Bool = false, locale: Locale = .current) -> String {
     switch type {
     case "MAX_REPS": return iosRecordNumber(Double(iosRecordReps(value)), fractionDigits: 0, locale: locale)
     case "MAX_VOLUME": return iosRecordVolumeText(value, unitSystem: unitSystem, locale: locale)
-    case "MAX_WEIGHT" where addedLoad: return iosRecordLoadText(value, unitSystem: unitSystem, addedLoad: true, locale: locale)
+    case "MAX_WEIGHT" where addedLoad || value <= 0: return iosRecordLoadText(value, unitSystem: unitSystem, addedLoad: addedLoad, locale: locale)
     default: return iosRecordWeightText(value, unitSystem: unitSystem, locale: locale)
     }
 }
@@ -290,14 +290,14 @@ func iosRecordDeltaText(type: String, delta: Double, unitSystem: String, signed:
 }
 
 /// The set behind a record: "× 5" for weight, "bei 60 kg" for reps (nothing at bodyweight);
-/// an added load reads "bei Körpergewicht + 10 kg". e1RM and volume have none.
+/// an added load reads "bei Körpergewicht + 10 kg", support "bei Körpergewicht − 20 kg". e1RM and volume have none.
 func iosRecordContext(_ line: IOSWorkoutRecordLine, unitSystem: String, locale: Locale = .current) -> String? {
     guard let set = line.set else { return nil }
     switch line.type {
     case "MAX_WEIGHT":
         return "× \(set.reps)"
     case "MAX_REPS":
-        guard set.weightKg > 0 else { return nil }
+        guard set.weightKg != 0 else { return nil }
         return String(localized: "bei \(iosRecordLoadText(set.weightKg, unitSystem: unitSystem, addedLoad: line.addedLoad, locale: locale))")
     default:
         return nil
@@ -341,9 +341,12 @@ func iosRecordWeightText(_ kilograms: Double, unitSystem: String, signed: Bool =
 
 /// Load of a record set like `iosSetLoadText`, but in the record weight format, so it matches
 /// the gain beside it and Android's `setLoadText`: "60 kg"; with `addedLoad` (a bodyweight
-/// exercise) "Körpergewicht + 10 kg". 0 kg reads as bodyweight.
+/// exercise) "Körpergewicht + 10 kg". 0 kg reads as bodyweight, support as "Körpergewicht − 20 kg".
 func iosRecordLoadText(_ kilograms: Double, unitSystem: String, addedLoad: Bool, locale: Locale = .current) -> String {
     if kilograms == 0 { return String(localized: "Körpergewicht") }
+    if kilograms < 0 {
+        return iosPlainLoadText(kilograms) { iosRecordWeightText($0, unitSystem: unitSystem, locale: locale) }
+    }
     let weight = iosRecordWeightText(kilograms, unitSystem: unitSystem, locale: locale)
     return addedLoad ? String(localized: "Körpergewicht + \(weight)") : weight
 }

@@ -20,6 +20,8 @@ import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.repository.StatisticsRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.presentation.common.toUserMessage
+import com.thrym.app.presentation.common.tracksAddedLoad
+import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.app.presentation.progression.ProgressionReviewItemUi
 import com.thrym.app.domain.repository.ReadinessRepository
 import com.thrym.shared.readinessdata.SetIntention
@@ -105,12 +107,17 @@ class WorkoutDetailViewModel(
         loadParts: LoadParts? = null,
         onSaved: () -> Unit = {}
     ) {
-        val set = _uiState.value.exercises.asSequence()
-            .flatMap { it.sets.asSequence() }
-            .firstOrNull { it.id == setId } ?: return
+        val detail = _uiState.value.exercises.firstOrNull { detail -> detail.sets.any { it.id == setId } } ?: return
+        val set = detail.sets.first { it.id == setId }
         val edited = set.copy(reps = reps, weightKg = loadParts?.totalKg ?: weightKg, rpe = rpe)
             .let { if (loadParts != null) it.withLoadParts(loadParts) else it }
         runEdit(strings.get(UxR.string.history_set_save_failed), onSaved) {
+            require(
+                WorkoutNumericValidation.isValidInputWeightKg(
+                    edited.weightKg,
+                    allowsAssistance = set.weightKg < 0.0 || detail.exercise.tracksAddedLoad
+                )
+            ) { "Assistance needs an exercise that counts from the body weight" }
             workoutRepository.updateCompletedSet(edited, intention)
         }
     }

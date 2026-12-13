@@ -31,9 +31,14 @@ class ProgressionWeightEvidenceTest {
 
     @Test fun `invalid and non-counted evidence is unknown`() {
         assertNull(uniformCountedWeightKg(sets(Double.NaN)))
-        assertNull(uniformCountedWeightKg(sets(-1.0)))
+        assertNull(uniformCountedWeightKg(sets(Double.NEGATIVE_INFINITY)))
         assertNull(uniformCountedWeightKg(sets(45.0).map { it.copy(setType = SetType.WARMUP) }))
         assertFalse(isHistoricalPlanWeightDeviation(sets(45.0), 0.0, null, 45.0))
         assertFalse(isHistoricalPlanWeightDeviation(sets(45.0), 0.0, 0.0, 40.0))
+    }
+
+    @Test fun `assistance is evidence like any other weight`() {
+        assertEquals(-20.0, uniformCountedWeightKg(sets(-20.0, -20.0))!!, 0.0)
+        assertTrue(isHistoricalPlanWeightDeviation(sets(-20.0, -20.0), 0.0, 0.0, -20.0))
     }
 }

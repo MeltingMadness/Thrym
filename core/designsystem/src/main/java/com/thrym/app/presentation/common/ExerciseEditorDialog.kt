@@ -45,6 +45,7 @@ import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.core.designsystem.R
+import com.thrym.shared.workout.SetLoad
 
 /** Most secondary muscle groups a custom exercise can have; the repository enforces the same limit. */
 const val EXERCISE_MAX_SECONDARY_MUSCLE_GROUPS = 3
@@ -72,6 +73,9 @@ data class ExerciseForm(
     val loadDistribution: Boolean = false
 ) {
     val canSave: Boolean get() = name.isNotBlank()
+
+    /** An assisted exercise has no load to distribute, so the switch is neither shown nor saved. */
+    val offersLoadDistribution: Boolean get() = !SetLoad.isAssisted(category.name)
 
     /** Groups the editor lists: every selectable group plus [legacyGroups], in display order. */
     val offeredGroups: List<MuscleGroup>
@@ -103,7 +107,7 @@ data class ExerciseForm(
         category = category,
         isCustom = true,
         notes = notes.trim(),
-        loadDistribution = loadDistribution
+        loadDistribution = loadDistribution && offersLoadDistribution
     )
 
     companion object {
@@ -174,10 +178,12 @@ fun ExerciseEditorDialog(
                 if (builtInName != null) {
                     Text(text = builtInName, style = MaterialTheme.typography.titleMedium)
                     errorMessage?.let { message -> EditorError(message) }
-                    LoadDistributionSwitch(
-                        checked = form.loadDistribution,
-                        onCheckedChange = { onFormChange(form.copy(loadDistribution = it)) }
-                    )
+                    if (form.offersLoadDistribution) {
+                        LoadDistributionSwitch(
+                            checked = form.loadDistribution,
+                            onCheckedChange = { onFormChange(form.copy(loadDistribution = it)) }
+                        )
+                    }
                     return@Column
                 }
                 ThrymTextField(
@@ -270,7 +276,7 @@ fun ExerciseEditorDialog(
                     maxLines = 4
                 )
 
-                if (showLoadDistribution) {
+                if (showLoadDistribution && form.offersLoadDistribution) {
                     LoadDistributionSwitch(
                         checked = form.loadDistribution,
                         onCheckedChange = { onFormChange(form.copy(loadDistribution = it)) }

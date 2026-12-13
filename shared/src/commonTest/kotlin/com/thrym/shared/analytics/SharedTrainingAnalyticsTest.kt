@@ -118,6 +118,36 @@ class SharedTrainingAnalyticsTest {
     }
 
     @Test
+    fun `assisted sets keep their support but give no tonnage and no e1rm`() {
+        val first = epoch("2026-09-01T10:00:00Z")
+        val second = epoch("2026-09-08T10:00:00Z")
+        val payload = payload(
+            exercises = listOf(exercise(primary = "RUECKEN").copy(category = "ASSISTIERT")),
+            sessions = listOf(session(id = 1L, start = first), session(id = 2L, start = second)),
+            sets = listOf(
+                set(1L, 1L, NORMAL_SET_TYPE, completedAt = first, weightKg = -20.0, reps = 8),
+                set(2L, 2L, NORMAL_SET_TYPE, completedAt = second, weightKg = -15.0, reps = 8),
+                set(3L, 2L, NORMAL_SET_TYPE, completedAt = second + 1, weightKg = -15.0, reps = 6),
+                set(4L, 2L, NORMAL_SET_TYPE, completedAt = second + 2, weightKg = -1_000.5, reps = 6),
+            ),
+        )
+
+        val result = summarize(payload, "UTC")
+
+        assertTrue(result.weeklyVolume.all { it.volumeKg == 0.0 })
+        assertEquals(1, result.weeklyVolume.last().workoutCount)
+        val statistics = result.exerciseStatistics.single()
+        assertEquals(listOf(-20.0, -15.0), statistics.sessions.map { it.maxWeightKg })
+        assertTrue(statistics.sessions.all { it.volumeKg == 0.0 && it.maxE1rmKg == 0.0 })
+        assertEquals(listOf(-15.0, -15.0, -20.0), statistics.recentSets.map { it.weightKg })
+        assertTrue(statistics.recentSets.all { it.volumeKg == 0.0 && it.e1rmKg == 0.0 })
+        assertEquals(0.0, statistics.bestE1rmKg)
+        assertEquals(0.0, statistics.e1rmDeltaPercent)
+        // 5 kg less support is a gain.
+        assertEquals(5.0, statistics.lastWorkoutComparison?.weightDeltaKg)
+    }
+
+    @Test
     fun `exercise statistics expose progression comparison and bounded recent sets`() {
         val firstSessionStart = epoch("2026-09-01T10:00:00Z")
         val latestSessionStart = epoch("2026-09-08T10:00:00Z")

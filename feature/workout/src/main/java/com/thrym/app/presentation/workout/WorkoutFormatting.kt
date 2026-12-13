@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import com.thrym.app.domain.model.weightStep
 import com.thrym.core.designsystem.R
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.ProgressionConfig
@@ -13,6 +14,7 @@ import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.SetLoad
 import com.thrym.app.presentation.theme.semantic
 import com.thrym.app.presentation.theme.semanticText
 import com.thrym.feature.workout.R as WorkoutR
@@ -21,10 +23,10 @@ import java.util.Locale
 /**
  * Formats a weight stored in kg as a plain number in the user's preferred unit system,
  * e.g. "82.5" (en) / "82,5" (de). No thousands separator, because the value also prefills
- * input fields.
+ * input fields, and no sign for assistance: the field says what its number means ([SetLoad]).
  */
 internal fun formatWeightValue(weightKg: Double, unitSystem: UnitSystem, locale: Locale = Locale.getDefault()): String {
-    val displayValue = WeightFormatting.convertToDisplay(weightKg, unitSystem)
+    val displayValue = WeightFormatting.convertToDisplay(SetLoad.enteredKg(weightKg), unitSystem)
     return WeightFormatting.formatInputNumber(
         displayValue,
         maxFractionDigits = WeightFormatting.weightDecimals(displayValue, unitSystem),
@@ -39,24 +41,21 @@ internal fun formatRpeValue(value: Double, locale: Locale = Locale.getDefault())
  * Weight hint for plan-based workout rows: the current plan target weight
  * first (the plan is the source of truth after a progression step), falling
  * back to the last trained weight when the plan carries no weight target.
- * With actual-weight-based progression both sources yield valid suggestions.
+ * With actual-weight-based progression both sources yield valid suggestions. A target the
+ * progression led to 0 kg counts as one ([SetLoad.isBodyweightTarget]).
  */
-internal fun targetWeightHint(
+internal fun targetWeightHintKg(
     planTarget: WorkoutPlanTarget?,
-    unitSystem: UnitSystem,
-    previousWeightHint: String?,
-    locale: Locale = Locale.getDefault()
-): String? = planTarget
-    ?.takeIf { it.target.weightKg > 0 }
-    ?.let { formatWeightValue(it.target.weightKg, unitSystem, locale) }
-    ?: previousWeightHint
+    previousWeightKg: Double?,
+    category: String = ""
+): Double? = planTarget
+    ?.takeIf { it.target.weightKg != 0.0 || it.isBodyweightTarget(previousWeightKg) }
+    ?.target?.weightKg
+    ?: previousWeightKg?.let { SetLoad.prefillKg(category, it) }
 
-/**
- * Formats a plan target weight stored in kg for display in the user's preferred unit system,
- * e.g. "100 kg" or "220.5 lb" (en) / "220,5 lb" (de).
- */
-fun formatTargetWeight(weightKg: Double, unitSystem: UnitSystem, locale: Locale = Locale.getDefault()): String =
-    WeightFormatting.formatWeight(weightKg, unitSystem, locale)
+/** See [SetLoad.isBodyweightTarget]. */
+internal fun WorkoutPlanTarget.isBodyweightTarget(previousWeightKg: Double?): Boolean =
+    SetLoad.isBodyweightTarget(target.weightKg, previousWeightKg, config.weightStep?.kilograms)
 
 /** Compact set badge: the number for normal sets, a type letter plus number otherwise (e.g. "W1"). */
 @Composable

@@ -20,8 +20,9 @@ class HistorySetInputTest {
         intensity: String = "",
         unit: UnitSystem = UnitSystem.METRIC,
         system: IntensitySystem = IntensitySystem.RPE,
-        currentRpe: Double? = 7.0
-    ) = parseHistorySetInput(weight, reps, intensity, unit, system, currentRpe)
+        currentRpe: Double? = 7.0,
+        assistance: Boolean = false
+    ) = parseHistorySetInput(weight, reps, intensity, unit, system, currentRpe, assistance = assistance)
 
     @Test
     fun `Komma als Dezimaltrenner und leere Intensitaet werden akzeptiert`() {
@@ -47,6 +48,20 @@ class HistorySetInputTest {
     fun `Pfund werden in Kilogramm umgerechnet`() {
         val result = parse(weight = "100", unit = UnitSystem.IMPERIAL) as HistorySetInputResult.Valid
         assertEquals(45.36, result.input.weightKg, 0.01)
+    }
+
+    @Test
+    fun `Unterstuetzung wird ohne Vorzeichen eingegeben und negativ gespeichert`() {
+        val result = parse(weight = "20", assistance = true) as HistorySetInputResult.Valid
+        assertEquals(-20.0, result.input.weightKg, 0.0)
+        assertEquals(HistorySetInputResult.InvalidWeight, parse(weight = "-20", assistance = true))
+    }
+
+    @Test
+    fun `keine Unterstuetzung wird als null ohne Vorzeichen gespeichert`() {
+        val result = parse(weight = "0", assistance = true) as HistorySetInputResult.Valid
+        // equals() on boxed doubles tells 0.0 from -0.0.
+        assertEquals(0.0 as Any, result.input.weightKg as Any)
     }
 
     @Test

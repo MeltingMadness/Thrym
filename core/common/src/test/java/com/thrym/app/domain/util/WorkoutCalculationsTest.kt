@@ -183,4 +183,22 @@ class WorkoutCalculationsTest {
             Locale.forLanguageTag("bn-BD")
         )
     }
+
+    // --- Unterstuetzung (negatives Gewicht) ---
+
+    @Test
+    fun `Unterstuetzung bekommt ein echtes Minuszeichen`() {
+        assertEquals("\u221220 kg", WeightFormatting.formatWeight(-20.0, UnitSystem.METRIC, DE))
+        assertEquals("\u221212,5 kg", WeightFormatting.formatWeight(-12.5, UnitSystem.METRIC, DE))
+        assertEquals("\u221244.1 lb", WeightFormatting.formatWeight(-20.0, UnitSystem.IMPERIAL, EN))
+    }
+
+    @Test
+    fun `ohne positives Gewicht gibt es kein geschaetztes 1RM`() {
+        for (weightKg in listOf(0.0, -20.0)) {
+            assertEquals(0.0, WorkoutCalculations.calculateE1RM(weightKg, 8), 0.0)
+            assertEquals(0.0, WorkoutCalculations.calculateE1RM(weightKg, 1), 0.0)
+            assertEquals(0.0, WorkoutCalculations.calculateBrzycki1RM(weightKg, 8), 0.0)
+        }
+    }
 }

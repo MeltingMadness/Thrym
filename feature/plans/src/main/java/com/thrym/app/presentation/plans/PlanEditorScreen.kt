@@ -2,6 +2,7 @@ package com.thrym.app.presentation.plans
 
 import com.thrym.feature.plans.R as UxR
 import com.thrym.app.presentation.common.tracksAddedLoad
+import com.thrym.app.presentation.common.plainLoadText
 import com.thrym.app.presentation.common.ThrymTopBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.core.designsystem.R
+import androidx.compose.ui.text.style.TextOverflow
 import com.thrym.feature.plans.R as PlansR
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionScheme
@@ -451,13 +453,20 @@ private fun PlanExerciseCard(
                     label = {
                         Text(
                             stringResource(
-                                id = if (item.exercise.tracksAddedLoad) R.string.weight_added_load_field_label else R.string.plan_editor_weight_label,
+                                id = when {
+                                    item.targetWeightIsAssistance -> R.string.weight_assistance_field_label
+                                    item.exercise.tracksAddedLoad -> R.string.weight_added_load_field_label
+                                    else -> R.string.plan_editor_weight_label
+                                },
                                 WeightFormatting.unitLabel(item.targetWeightInputUnit)
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.width(90.dp),
+                    // "Assistance (kg)" is longer than the other labels.
+                    modifier = if (item.targetWeightIsAssistance) Modifier.weight(1f) else Modifier.width(90.dp),
                     singleLine = true,
                     isError = PlanExerciseNumericField.WEIGHT in targetInputErrors,
                     errorText = stringResource(id = PlansR.string.plan_editor_target_weight_error),
@@ -467,7 +476,7 @@ private fun PlanExerciseCard(
 
             } else {
                 item.planExercise.setTargets.forEachIndexed { i, target ->
-                    Text(pluralStringResource(UxR.plurals.plan_target_summary, target.reps, i + 1, plannedSetLabel(target.kind), WeightFormatting.formatWeight(target.weightKg, item.targetWeightInputUnit), target.reps), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
+                    Text(pluralStringResource(UxR.plurals.plan_target_summary, target.reps, i + 1, plannedSetLabel(target.kind), plainLoadText(target.weightKg, item.targetWeightInputUnit), target.reps), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
                 }
                 TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
                 Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)

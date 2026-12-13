@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Helpers around creating a custom exercise, kept apart from the views so they can be tested.
@@ -150,7 +151,7 @@ struct IOSExerciseEditorScreen: View {
     /// has that is no longer offered (the legacy "BEINE"), so opening and saving an exercise
     /// never changes its groups behind the user's back.
     @State private var muscleGroups = ILMuscleGroups.selectable
-    private let categories = ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT"]
+    private let categories = ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT", "ASSISTIERT"]
 
     var body: some View {
         Form {
@@ -225,8 +226,8 @@ struct IOSExerciseEditorScreen: View {
                 }
 
                 // For built-in and custom exercises alike. Not in draft mode: the import from
-                // other apps creates its exercises without a distribution.
-                if onDraft == nil {
+                // other apps creates its exercises without a distribution. Support has none either.
+                if onDraft == nil, !isAssisted {
                     Section {
                         Toggle("Lastverteilung", isOn: $loadDistribution)
                     } footer: {
@@ -364,7 +365,7 @@ struct IOSExerciseEditorScreen: View {
             notes: notes,
             isArchived: isArchived,
             // Turning it off keeps the distributions already stored on sets.
-            loadDistribution: loadDistribution
+            loadDistribution: loadDistribution && !isAssisted
         )
         isSaving = true
         defer { isSaving = false }
@@ -395,6 +396,8 @@ struct IOSExerciseEditorScreen: View {
         ILMuscleGroups.displayName(raw)
     }
 
+    private var isAssisted: Bool { SetLoad.shared.isAssisted(category: category) }
+
     private var usesLegacyGroup: Bool {
         !ILMuscleGroups.isSelectable(primaryMuscle) || selectedSecondaryMuscles.contains { !ILMuscleGroups.isSelectable($0) }
     }
@@ -415,6 +418,7 @@ struct IOSExerciseEditorScreen: View {
         case "MASCHINE": String(localized: "Maschine")
         case "KABEL": String(localized: "Kabel")
         case "EIGENGEWICHT": String(localized: "Eigengewicht")
+        case "ASSISTIERT": String(localized: "Assistiert")
         default: raw
         }
     }

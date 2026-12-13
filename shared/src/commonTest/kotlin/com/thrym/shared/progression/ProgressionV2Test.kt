@@ -122,6 +122,89 @@ class ProgressionV2Test {
         assertEquals(ProgressionReasonCode.MANUAL_WEIGHT_DEVIATION, mixed.reasonCode)
     }
 
+    @Test
+    fun aStepTakesSupportAway() {
+        val result = assisted(-20.0)
+        assertEquals(ProgressionOutcomeType.PROPOSE_CHANGE, result.outcomeType)
+        assertEquals(-17.5, result.proposedTarget?.weightKg)
+        assertEquals(-20.0, result.reasonArguments["actualWeightKg"])
+    }
+
+    @Test
+    fun theLastSupportStepEndsAtTheOwnBodyWeight() {
+        // 1 kg of support minus 2.5 kg is 0 kg, not 1.5 kg of added load, and never -0.0.
+        listOf(-1.0, -2.5).forEach { assertEquals<Any?>(0.0, assisted(it).proposedTarget?.weightKg) }
+        // From 0 kg on the step is an added load.
+        assertEquals(2.5, assisted(0.0).proposedTarget?.weightKg)
+    }
+
+    @Test
+    fun poundStepsReachTheOwnBodyWeightWithoutARest() {
+        val pounds = linear().copy(incrementValue = 5.0, incrementUnit = "IMPERIAL", incrementKg = 5.0 / 2.2046226218)
+        assertEquals(-15.0, assisted(-20.0 / 2.2046226218, pounds).proposedTarget!!.weightKg * 2.2046226218, 1e-9)
+        assertEquals<Any?>(0.0, assisted(-5.0 / 2.2046226218, pounds).proposedTarget?.weightKg)
+    }
+
+    @Test
+    fun aBackoffAddsSupport() {
+        val missed = listOf(8, 8, 6)
+        val stalled = listOf(failure(-20.0))
+        val config = linear().copy(stallThreshold = 2, backoffPercent = 10.0)
+
+        // 10 % of 20 kg is nearest to one step of 2.5 kg; 20 % of 25 kg are two.
+        val one = assisted(-20.0, config, missed, stalled)
+        assertEquals(ProgressionReasonCode.STALL_BACKOFF, one.reasonCode)
+        assertEquals(-22.5, one.proposedTarget?.weightKg)
+        assertEquals(-30.0, assisted(-25.0, config.copy(backoffPercent = 20.0), missed, stalled).proposedTarget?.weightKg)
+        // A load still stops at 0 kg.
+        val bodyweight = assisted(0.0, config, missed, stalled)
+        assertEquals(ProgressionReasonCode.BACKOFF_FLOOR_REACHED, bodyweight.reasonCode)
+        assertNull(bodyweight.proposedTarget)
+    }
+
+    @Test
+    fun mixedSupportIsConfirmedByTheEasiestSet() {
+        // Every set at or above the planned -20 kg: the set with the most support counts.
+        val confirmed = evaluate(target = -20.0, sets = sets(weights = listOf(-20.0, 0.0, 5.0)))
+        assertEquals(-17.5, confirmed.proposedTarget?.weightKg)
+        assertEquals(-20.0, confirmed.reasonArguments["minWeightKg"])
+        assertEquals(5.0, confirmed.reasonArguments["maxWeightKg"])
+
+        val easier = evaluate(target = -20.0, sets = sets(weights = listOf(-20.0, -25.0, -15.0)))
+        assertEquals("MIXED_LOADS", easier.reasonCode.name)
+        assertEquals(ProgressionStreakEffect.IGNORE, easier.streakEffect)
+        assertNull(easier.proposedTarget)
+    }
+
+    @Test
+    fun mixedSupportWithoutPlannedWeightStillAdvances() {
+        val result = evaluate(target = 0.0, sets = sets(weights = listOf(-20.0, -20.0, -22.5)))
+        assertEquals(-20.0, result.proposedTarget?.weightKg)
+
+        // One set without support: 0 kg was the own body weight, and the others fell short of it.
+        val partly = evaluate(target = 0.0, sets = sets(weights = listOf(0.0, 0.0, -5.0)))
+        assertEquals("MIXED_LOADS", partly.reasonCode.name)
+    }
+
+    @Test
+    fun brokenSupportValuesAreRejected() {
+        assertEquals(ProgressionReasonCode.CONFIG_INVALID, assisted(-1_000.5).reasonCode)
+        val brokenSet = evaluate(target = -20.0, sets = sets(weights = listOf(-20.0, -1_000.5, -20.0)))
+        assertEquals(ProgressionReasonCode.SET_VALUE_INVALID, brokenSet.reasonCode)
+    }
+
+    /** Three sets at the planned [weightKg]. */
+    private fun assisted(
+        weightKg: Double,
+        config: ProgressionConfigInput = linear(),
+        reps: List<Int> = listOf(8, 8, 8),
+        history: List<ProgressionPreviousOutcomeInput> = emptyList(),
+    ) = evaluate(config, sets(reps, List(3) { weightKg }), history, target = weightKg)
+
+    private fun failure(weightKg: Double): ProgressionPreviousOutcomeInput = json.decodeFromString(
+        """{"sourceTarget":{"sets":3,"reps":8,"weightKg":$weightKg},"streakEffect":"INCREMENT","successful":false}"""
+    )
+
     private fun linear(successes: Int = 1): ProgressionConfigInput = json.decodeFromString(
         """{"scheme":"LINEAR","incrementValue":2.5,"incrementUnit":"METRIC","incrementKg":2.5,"ruleRevision":2,"successThreshold":$successes}"""
     )
@@ -133,9 +216,10 @@ class ProgressionV2Test {
     private fun evaluate(
         config: ProgressionConfigInput = linear(),
         sets: List<ProgressionSetInput> = sets(),
-        history: List<ProgressionPreviousOutcomeInput> = emptyList()
+        history: List<ProgressionPreviousOutcomeInput> = emptyList(),
+        target: Double = 100.0,
     ) = engine.evaluate(ProgressionInput(
-        sourceTarget = ProgressionPlanTargetInput(99L, 10L, 20L, 30L, 0, target = ProgressionTargetInput(3, 8, 100.0), config = config),
+        sourceTarget = ProgressionPlanTargetInput(99L, 10L, 20L, 30L, 0, target = ProgressionTargetInput(3, 8, target), config = config),
         setsForTarget = sets,
         previousComparableOutcomesNewestFirst = history
     ))

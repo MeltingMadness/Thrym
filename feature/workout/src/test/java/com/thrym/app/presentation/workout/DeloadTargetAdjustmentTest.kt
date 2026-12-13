@@ -59,4 +59,10 @@ class DeloadTargetAdjustmentTest {
         assertEquals(8, adjusted.target.reps)
         assertEquals(planTarget().config, adjusted.config)
     }
+
+    @Test
+    fun `reduced intensity raises the assistance`() {
+        assertEquals(-23.0, applyDeloadToTarget(planTarget(weightKg = -20.0), DeloadMode.REDUCE_INTENSITY_BY_15_PERCENT).target.weightKg, 0.0)
+        assertEquals(-20.0, applyDeloadToTarget(planTarget(weightKg = -20.0), DeloadMode.HALVE_SET_VOLUME).target.weightKg, 0.0)
+    }
 }

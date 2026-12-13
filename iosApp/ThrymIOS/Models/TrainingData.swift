@@ -35,6 +35,7 @@ private enum ILDisplayNames {
         case "MASCHINE": return String(localized: "Maschine")
         case "KABEL": return String(localized: "Kabel")
         case "EIGENGEWICHT": return String(localized: "Eigengewicht")
+        case "ASSISTIERT": return String(localized: "Assistiert")
         default: return raw
         }
     }

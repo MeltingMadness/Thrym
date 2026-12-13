@@ -3,6 +3,7 @@ package com.thrym.app.data.repository
 import com.thrym.shared.progression.isProgressionWorkSet
 
 import com.thrym.shared.progression.ProgressionAutoApply
+import com.thrym.shared.workout.SetLoad
 import com.thrym.app.data.db.TransactionRunner
 import com.thrym.app.data.local.dao.ProgressionDao
 import com.thrym.app.data.local.dao.TrainingPlanDao
@@ -652,8 +653,7 @@ class ProgressionRepositoryImpl(
                     set.sessionId != target.sessionId ||
                     set.exerciseId != target.exerciseId ||
                     set.planTargetSnapshotId != target.id ||
-                    !set.weightKg.isFinite() ||
-                    set.weightKg < 0.0
+                    !SetLoad.isValidWeightKg(set.weightKg)
             }) {
             return null
         }
@@ -675,7 +675,7 @@ class ProgressionRepositoryImpl(
         if (countedSets.size != targetSets ||
             countedSets.any { it.id <= 0L } ||
             countedSets.map(WorkoutSet::id).distinct().size != countedSets.size ||
-            countedSets.any { !it.weightKg.isFinite() || it.weightKg < 0.0 }
+            countedSets.any { !SetLoad.isValidWeightKg(it.weightKg) }
         ) {
             return null
         }

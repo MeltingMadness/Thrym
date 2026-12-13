@@ -91,6 +91,26 @@ class ExerciseStatsViewModelTest {
     }
 
     @Test
+    fun `Unterstuetzung zaehlt im Gewichtsverlauf aber nicht im Volumen`() = runTest {
+        val exercise = Exercise(id = 1L, name = "Klimmzug", primaryMuscleGroup = MuscleGroup.RUECKEN, category = ExerciseCategory.ASSISTIERT)
+        exerciseRepo.addExercise(exercise)
+        val base = LocalDateTime.of(2026, 1, 1, 10, 0)
+        listOf(-25.0, -20.0).forEachIndexed { index, weightKg ->
+            statisticsRepo.addExerciseSet(WorkoutSet(id = index + 1L, sessionId = 1L, exerciseId = exercise.id,
+                setNumber = index + 1, reps = 8, weightKg = weightKg, setType = SetType.NORMAL, completedAt = base.plusMinutes(index * 5L)))
+        }
+        statisticsRepo.markSessionCompleted(1L)
+
+        val vm = createViewModel(exercise.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(-20f, vm.uiState.value.chartData.single().value)
+
+        vm.onMetricSelected(ChartMetric.VOLUME)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(vm.uiState.value.chartData.all { it.value == 0f })
+    }
+
+    @Test
     fun `statistik ignoriert aktive und zukuenftige Saetze`() = runTest {
         val exercise = Exercise(
             id = 1L,

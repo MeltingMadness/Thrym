@@ -18,12 +18,16 @@ class PlanSlotWeightPrefillTest {
         slotWeightKg: Double,
         hasSetTargets: Boolean = false,
         lastWorkSetWeightKg: Double? = null,
-        previousWorkoutWeightKg: Double? = null
+        previousWorkoutWeightKg: Double? = null,
+        category: String = "EIGENGEWICHT",
+        incrementKg: Double? = null
     ) = planSlotWeightPrefill(
         slot = PlannedSet(reps = 8, weightKg = slotWeightKg),
         hasSetTargets = hasSetTargets,
         lastWorkSetWeightKg = lastWorkSetWeightKg,
-        previousWorkoutWeightKg = previousWorkoutWeightKg
+        previousWorkoutWeightKg = previousWorkoutWeightKg,
+        category = category,
+        incrementKg = incrementKg
     )
 
     @Test
@@ -107,5 +111,38 @@ class PlanSlotWeightPrefillTest {
         val sets = listOf(previousSet(2, 12.5, SetType.FAILURE, 5).copy(reps = 9), previousSet(1, 10.0, SetType.NORMAL, 5).copy(reps = 8), previousSet(3, 5.0, SetType.DROP_SET, 9).copy(reps = 20))
         assertEquals(9, previousWorkoutWorkSetReps(sets))
         assertNull(previousWorkoutWorkSetReps(sets.takeLast(1)))
+    }
+
+    @Test
+    fun `planned assistance is a target and wins over the last workout`() {
+        assertEquals(
+            PlanSlotWeightPrefill(-20.0, PlanSlotWeightSource.PLAN),
+            prefill(slotWeightKg = -20.0, previousWorkoutWeightKg = -25.0)
+        )
+        assertEquals(
+            PlanSlotWeightPrefill(-25.0, PlanSlotWeightSource.LAST_WORKOUT),
+            prefill(slotWeightKg = 0.0, previousWorkoutWeightKg = -25.0, incrementKg = 2.5)
+        )
+    }
+
+    @Test
+    fun `the last progression step to the own body weight is not undone by the last workout`() {
+        assertEquals(
+            PlanSlotWeightPrefill(0.0, PlanSlotWeightSource.PLAN),
+            prefill(slotWeightKg = 0.0, previousWorkoutWeightKg = -2.5, category = "ASSISTIERT", incrementKg = 2.5)
+        )
+        // Without a progression nothing can have led there.
+        assertEquals(
+            PlanSlotWeightPrefill(-2.5, PlanSlotWeightSource.LAST_WORKOUT),
+            prefill(slotWeightKg = 0.0, previousWorkoutWeightKg = -2.5, category = "ASSISTIERT")
+        )
+    }
+
+    @Test
+    fun `an assisted exercise takes an added load from the plan and this workout but not from history`() {
+        assertEquals(2.5, prefill(slotWeightKg = 2.5, previousWorkoutWeightKg = 0.0, category = "ASSISTIERT").weightKg, 0.0)
+        assertEquals(2.5, prefill(slotWeightKg = 2.5, lastWorkSetWeightKg = 2.5, category = "ASSISTIERT").weightKg, 0.0)
+        assertEquals(0.0, prefill(slotWeightKg = 0.0, previousWorkoutWeightKg = 40.0, category = "ASSISTIERT").weightKg, 0.0)
+        assertEquals(false, weightEntry("ASSISTIERT", 2.5, 2.5, com.thrym.app.domain.model.UnitSystem.METRIC).assistance)
     }
 }

@@ -18,6 +18,7 @@
     <string name="exercise_category_maschine">Maschine</string>
     <string name="exercise_category_kabel">Kabel</string>
     <string name="exercise_category_eigengewicht">Eigengewicht</string>
+    <string name="exercise_category_assistiert">Assistiert</string>
 
     <string name="record_type_max_weight">Max Gewicht</string>
     <string name="record_type_max_reps">Max Wiederholungen</string>

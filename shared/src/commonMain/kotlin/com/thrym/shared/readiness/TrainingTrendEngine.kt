@@ -1,5 +1,6 @@
 package com.thrym.shared.readiness
 
+import com.thrym.shared.workout.SetLoad
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -602,7 +603,7 @@ object TrainingTrendEngine {
 
     /** Only [SetType.WARMUP] is excluded. A missing type is a work set with a note. */
     private fun TrendSetInput.isWorkSet(): Boolean {
-        if (!weightKg.isFinite() || weightKg < 0.0) return false
+        if (!SetLoad.isValidWeightKg(weightKg)) return false
         if (reps <= 0 || reps > MAX_REPS) return false
         return setType != SetType.WARMUP
     }

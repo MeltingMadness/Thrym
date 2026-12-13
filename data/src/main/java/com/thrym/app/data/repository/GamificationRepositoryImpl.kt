@@ -1,6 +1,5 @@
 package com.thrym.app.data.repository
 
-import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.GamificationRepository
@@ -15,6 +14,7 @@ import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.model.WeekStart
 import com.thrym.shared.recognition.MilestoneSession
 import com.thrym.shared.workout.RecordSetInput
+import com.thrym.shared.workout.SetLoad
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +61,7 @@ class GamificationRepositoryImpl(
                         )
                     },
                     categoryByExercise = exercises.associate { it.id to it.category.name },
-                    addedLoadExerciseIds = exercises.filter { it.category == ExerciseCategory.EIGENGEWICHT }.mapTo(HashSet()) { it.id },
+                    addedLoadExerciseIds = exercises.filter { SetLoad.isRelativeToBody(it.category.name) }.mapTo(HashSet()) { it.id },
                     acceptedIncreaseSessionIds = increases,
                     weekStart = WeekStart.valueOf(preferences.weekStart.name),
                     goalHistory = preferences.weeklyGoalHistory,

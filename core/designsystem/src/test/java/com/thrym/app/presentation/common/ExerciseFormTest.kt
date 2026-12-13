@@ -117,4 +117,21 @@ class ExerciseFormTest {
         // Still offered while this exercise is open, so the change can be undone.
         assertTrue(MuscleGroup.BEINE in moved.offeredGroups)
     }
+
+    @Test
+    fun `an assisted exercise has no load distribution`() {
+        val assisted = Exercise(
+            id = 91L,
+            name = "Klimmzug mit Band",
+            primaryMuscleGroup = MuscleGroup.RUECKEN,
+            category = ExerciseCategory.ASSISTIERT,
+            isCustom = true,
+            loadDistribution = true
+        )
+        val form = ExerciseForm.fromExercise(assisted)
+
+        assertFalse(form.offersLoadDistribution)
+        assertFalse(form.toCustomExercise(id = 91L).loadDistribution)
+        assertTrue(form.copy(category = ExerciseCategory.KABEL).offersLoadDistribution)
+    }
 }

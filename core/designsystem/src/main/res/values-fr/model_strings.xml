@@ -17,6 +17,7 @@
     <string name="exercise_category_maschine">Machine</string>
     <string name="exercise_category_kabel">Poulie</string>
     <string name="exercise_category_eigengewicht">Poids du corps</string>
+    <string name="exercise_category_assistiert">Assisté</string>
     <string name="record_type_max_weight">Charge max</string>
     <string name="record_type_max_reps">Répétitions max</string>
     <string name="record_type_max_volume">Volume max</string>

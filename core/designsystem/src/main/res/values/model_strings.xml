@@ -21,6 +21,7 @@
     <string name="exercise_category_maschine">Machine</string>
     <string name="exercise_category_kabel">Cable</string>
     <string name="exercise_category_eigengewicht">Bodyweight</string>
+    <string name="exercise_category_assistiert">Assisted</string>
 
     <string name="record_type_max_weight">Max weight</string>
     <string name="record_type_max_reps">Max reps</string>

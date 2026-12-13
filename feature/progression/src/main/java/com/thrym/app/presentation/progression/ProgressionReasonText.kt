@@ -6,6 +6,8 @@ import androidx.compose.ui.res.stringResource
 import com.thrym.app.domain.model.ProgressionReasonCode
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.util.WeightFormatting
+import com.thrym.app.presentation.common.plainLoadText
+import com.thrym.shared.workout.SetLoad
 import com.thrym.core.designsystem.R
 import com.thrym.feature.progression.R as ProgressionR
 import java.text.NumberFormat
@@ -49,14 +51,14 @@ fun ProgressionReasonText(
         ProgressionReasonCode.MANUAL_WEIGHT_DEVIATION -> {
             val expected = arguments.validNumber("expectedWeightKg")
             val actual = arguments.validNumber("actualWeightKg")
-            if (expected != null && actual != null && expected >= 0.0 && actual >= 0.0) {
+            if (expected != null && actual != null && SetLoad.isValidWeightKg(expected) && SetLoad.isValidWeightKg(actual)) {
                 stringResource(
                     if (item.countedSets.size == item.source.sets &&
                         isHistoricalPlanWeightDeviation(item.countedSets, item.source.weightKg, expected, actual))
                         ProgressionR.string.review_legacy_weight_comparison
                     else R.string.progression_review_reason_weight_deviation,
-                    WeightFormatting.formatWeight(expected, displayUnitSystem),
-                    WeightFormatting.formatWeight(actual, displayUnitSystem)
+                    plainLoadText(expected, displayUnitSystem),
+                    plainLoadText(actual, displayUnitSystem)
                 )
             } else {
                 unavailableReason()
@@ -200,6 +202,10 @@ private fun ProgressionReviewItemUi.validConfiguredStep() = configuredStep?.take
         step.originalValue.isFinite() &&
         step.originalValue > 0.0 &&
         abs(argumentValue - step.originalValue) <= STEP_TOLERANCE
+}?.let { step ->
+    // The last step out of support may be smaller than the configured one.
+    val actualWeightKg = reasonArguments.validNumber("actualWeightKg") ?: return@let step
+    step.copy(originalValue = SetLoad.takenStep(step.originalValue, step.kilograms, actualWeightKg))
 }
 
 private fun Map<String, Double>.validNumber(key: String): Double? =

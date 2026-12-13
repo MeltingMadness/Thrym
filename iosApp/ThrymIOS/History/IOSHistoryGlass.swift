@@ -163,7 +163,7 @@ struct IOSHistoryGlassRow: View {
     private var figures: String {
         let sets = data.map { $0.sets(for: session).filter(\.iosVisibleInHistory) } ?? []
         let exerciseCount = Set(sets.map(\.exerciseId)).count
-        let volume = sets.filter(\.iosCountsAsWorkSet).reduce(0) { $0 + max(0, $1.weightKg) * Double(max(0, $1.reps)) }
+        let volume = sets.filter(\.iosCountsAsWorkSet).reduce(0) { $0 + $1.volumeKg }
         var parts = [
             session.iosDurationSeconds < 60 ? String(localized: "< 1 min") : historyGlassMinutes(Int(session.iosDurationSeconds / 60)),
             ilExerciseCountText(exerciseCount)

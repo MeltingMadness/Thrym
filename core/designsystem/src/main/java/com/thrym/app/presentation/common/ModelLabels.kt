@@ -38,6 +38,7 @@ fun ExerciseCategory.labelRes(): Int = when (this) {
     ExerciseCategory.MASCHINE -> R.string.exercise_category_maschine
     ExerciseCategory.KABEL -> R.string.exercise_category_kabel
     ExerciseCategory.EIGENGEWICHT -> R.string.exercise_category_eigengewicht
+    ExerciseCategory.ASSISTIERT -> R.string.exercise_category_assistiert
 }
 
 @StringRes

@@ -3,6 +3,7 @@ package com.thrym.shared.deload
 import com.thrym.shared.backup.BackupProgressionTarget
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.model.DeloadMode
+import com.thrym.shared.workout.SetLoad
 import kotlin.math.round
 
 /**
@@ -28,7 +29,7 @@ object DeloadTargetAdjustment {
         DeloadMode.REDUCE_INTENSITY_BY_15_PERCENT -> BackupProgressionTarget(
             sets = sets,
             reps = reps,
-            weightKg = roundToOneDecimal(weightKg * 0.85),
+            weightKg = roundToOneDecimal(SetLoad.reducedKg(weightKg, 0.15)),
         )
     }
 

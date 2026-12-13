@@ -20,10 +20,6 @@ enum IOSWeightFormatter {
         unitSystem.uppercased() == "IMPERIAL" ? String(localized: "lb") : String(localized: "kg")
     }
 
-    static func kilograms(fromDisplayedValue value: Double, unitSystem: String) -> Double {
-        unitSystem.uppercased() == "IMPERIAL" ? value / poundsPerKilogram : value
-    }
-
     private static func number(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.locale = .current

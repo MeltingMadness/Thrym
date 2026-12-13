@@ -17,6 +17,7 @@
     <string name="exercise_category_maschine">Тренажёр</string>
     <string name="exercise_category_kabel">Блок</string>
     <string name="exercise_category_eigengewicht">Собственный вес</string>
+    <string name="exercise_category_assistiert">С поддержкой</string>
     <string name="record_type_max_weight">Макс. вес</string>
     <string name="record_type_max_reps">Макс. повторений</string>
     <string name="record_type_max_volume">Макс. объём</string>

@@ -91,7 +91,7 @@ class ForeignImportReviewTest {
         assertEquals("Bankdrücken Liftin", target.name)
         assertEquals(listOf("TRIZEPS"), target.secondaryMuscleGroups)
         assertEquals(2, review.preview().newExerciseCount)
-        assertEquals(2, review.merge(ForeignImportTexts("x", "y")).createdExerciseCount)
+        assertEquals(2, review.merge(ForeignImportTexts("x")).createdExerciseCount)
     }
 
     @Test

@@ -124,8 +124,11 @@
     <string name="workout_value_source_last_workout">Charge de ta dernière séance · modifiable</string>
     <string name="weight_bodyweight">Poids du corps</string>
     <string name="weight_bodyweight_plus_load">Poids du corps + %1$s</string>
+    <string name="weight_bodyweight_minus_load">Poids du corps −\u00A0%1$s</string>
     <string name="weight_added_load">Lest</string>
     <string name="weight_added_load_field_label">Lest (%1$s)</string>
+    <string name="weight_assistance">Assistance</string>
+    <string name="weight_assistance_field_label">Assistance (%1$s)</string>
     <string name="workout_edit_set_action">Modifier la série</string>
     <string name="workout_set_details_show">RPE / RIR · type de série · intention · disques</string>
     <string name="workout_set_details_hide">Masquer les détails</string>

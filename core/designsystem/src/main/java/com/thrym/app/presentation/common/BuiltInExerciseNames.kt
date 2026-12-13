@@ -103,6 +103,15 @@ object BuiltInExerciseNames {
         "Wadenheben an der Beinpresse" to R.string.exercise_builtin_leg_press_calf_raise,
         "Antirotations-Kabelzug (einarmig)" to R.string.exercise_builtin_single_arm_anti_rotation_cable_pull,
         "Pallof Press" to R.string.exercise_builtin_pallof_press,
+        "Klimmzug (assistiert)" to R.string.exercise_builtin_pull_up_assisted,
+        "Klimmzug (Untergriff, assistiert)" to R.string.exercise_builtin_chin_up_assisted,
+        "Dips (Brust, assistiert)" to R.string.exercise_builtin_chest_dip_assisted,
+        "Dips (Trizeps, assistiert)" to R.string.exercise_builtin_triceps_dip_assisted,
+        "Klimmzug (negativ)" to R.string.exercise_builtin_pull_up_negative,
+        "Klimmzug (Untergriff, negativ)" to R.string.exercise_builtin_chin_up_negative,
+        "Dips (Brust, negativ)" to R.string.exercise_builtin_chest_dip_negative,
+        "Dips (Trizeps, negativ)" to R.string.exercise_builtin_triceps_dip_negative,
+        "Liegestütze (negativ)" to R.string.exercise_builtin_push_up_negative,
     )
 
     /** German canonical names of all built-in exercises, as stored in the database. */

@@ -5,6 +5,7 @@ import com.thrym.shared.model.WeekStart
 import com.thrym.shared.recognition.MilestoneSession
 import com.thrym.shared.recognition.WeeklyGoalChange
 import com.thrym.shared.workout.RecordSetInput
+import com.thrym.shared.workout.SessionRecords
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -32,8 +33,8 @@ class GamificationEngineTest {
         GamificationInput(
             sessions = sessions,
             sets = sets,
-            categoryByExercise = mapOf(EX_BARBELL to "LANGHANTEL", EX_MACHINE to "MASCHINE", EX_PULLUP to "EIGENGEWICHT"),
-            addedLoadExerciseIds = setOf(EX_PULLUP),
+            categoryByExercise = mapOf(EX_BARBELL to "LANGHANTEL", EX_MACHINE to "MASCHINE", EX_PULLUP to "EIGENGEWICHT", EX_ASSISTED to "ASSISTIERT"),
+            addedLoadExerciseIds = setOf(EX_PULLUP, EX_ASSISTED),
             acceptedIncreaseSessionIds = increases,
             weekStart = WeekStart.MONDAY,
             goalHistory = goalHistory,
@@ -137,6 +138,45 @@ class GamificationEngineTest {
         )
 
         assertNull(state.entry(2, XpSource.RECORD))
+    }
+
+    @Test
+    fun supportEarnsRecordXpExactlyWhenSessionRecordsSeesARecord() {
+        // Two sessions of an exercise: kg × reps before and after, and whether the second is a record.
+        val cases = listOf(
+            Triple(-20.0 to 8, -17.5 to 8, true),
+            Triple(-20.0 to 8, -20.0 to 8, false),
+            Triple(-20.0 to 8, -25.0 to 8, false),
+            Triple(-20.0 to 8, -25.0 to 9, true), // more reps
+            Triple(-5.0 to 8, 0.0 to 5, true),
+            Triple(-5.0 to 8, 10.0 to 3, true),
+            Triple(0.0 to 8, -10.0 to 8, false),
+            Triple(0.0 to 8, 0.0 to 8, false),
+            Triple(0.0 to 8, 5.0 to 5, true),
+        )
+        for (exercise in listOf(EX_ASSISTED, EX_PULLUP, EX_MACHINE)) {
+            for ((before, after, isRecord) in cases) {
+                val sets = listOf(set(1, exercise, before.first, before.second), set(2, exercise, after.first, after.second))
+                val state = evaluate(listOf(session(1, monday), session(2, monday + 1)), sets)
+                val summary = SessionRecords.summarize(
+                    2, listOf(exercise), sets, if (exercise == EX_MACHINE) emptyList() else listOf(exercise),
+                )
+
+                val label = "exercise $exercise: $before -> $after"
+                assertEquals(isRecord, summary.recordCount > 0, label)
+                assertEquals(XpEntry(XpSource.RECORD, 1, 40).takeIf { isRecord }, state.entry(2, XpSource.RECORD), label)
+            }
+        }
+    }
+
+    @Test
+    fun repsWithSupportReachNoMark() {
+        val sessions = listOf(session(1, monday), session(2, monday + 1))
+        fun marks(kg: Double) = evaluate(sessions, listOf(set(1, EX_PULLUP, kg = kg, reps = 4), set(2, EX_PULLUP, kg = kg, reps = 12)))
+            .entry(2, XpSource.MARK)
+
+        assertEquals(1, marks(0.0)?.count)
+        assertNull(marks(-20.0))
     }
 
     @Test
@@ -341,5 +381,6 @@ class GamificationEngineTest {
         const val EX_BARBELL = 1L
         const val EX_MACHINE = 2L
         const val EX_PULLUP = 3L
+        const val EX_ASSISTED = 4L
     }
 }

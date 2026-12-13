@@ -535,6 +535,25 @@ class PlanEditorViewModelTest {
     }
 
     @Test
+    fun `target of an assisted exercise is typed unsigned and stored negative`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.addExercise(mockExercise1.copy(category = ExerciseCategory.ASSISTIERT))
+
+        viewModel.updateTargetWeightInput(0, "20")
+        advanceUntilIdle()
+
+        val row = viewModel.uiState.value.exercises.single()
+        assertTrue(row.targetWeightIsAssistance)
+        assertEquals("20", row.targetWeightInput)
+        assertEquals(-20.0, row.planExercise.targetWeightKg, 0.0)
+
+        viewModel.updateTargetWeightInput(0, "0")
+        // No negative zero in the store.
+        assertEquals(0.0 as Any, viewModel.uiState.value.exercises.single().planExercise.targetWeightKg as Any)
+    }
+
+    @Test
     fun `imperial target weight reopens as typed`() = runTest {
         preferencesRepository.updateUnitSystem(UnitSystem.IMPERIAL)
         val viewModel = createViewModel()

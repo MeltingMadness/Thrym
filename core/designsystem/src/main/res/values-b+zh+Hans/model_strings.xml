@@ -17,6 +17,7 @@
     <string name="exercise_category_maschine">器械</string>
     <string name="exercise_category_kabel">绳索</string>
     <string name="exercise_category_eigengewicht">自重</string>
+    <string name="exercise_category_assistiert">辅助</string>
     <string name="record_type_max_weight">最大重量</string>
     <string name="record_type_max_reps">最多次数</string>
     <string name="record_type_max_volume">最大训练量</string>

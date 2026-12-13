@@ -207,7 +207,7 @@ private struct IOSExerciseListRow: View {
                     }
                     // Like Android, the row names the load distribution when it is on.
                     Group {
-                        if exercise.loadDistribution {
+                        if exercise.usesLoadDistribution {
                             Text("\(exercise.primaryMuscleGroupDisplayName) · \(exercise.categoryDisplayName) · \(String(localized: "Lastverteilung"))")
                         } else {
                             Text("\(exercise.primaryMuscleGroupDisplayName) · \(exercise.categoryDisplayName)")
@@ -235,9 +235,7 @@ private struct IOSExerciseListRow: View {
                 Label(exercise.isArchived ? String(localized: "Aktivieren") : String(localized: "Archivieren"), systemImage: exercise.isArchived ? "archivebox.fill" : "archivebox")
             }
             if exercise.isCustom {
-                Button(role: .destructive, action: onDelete) {
-                    Label("Löschen", systemImage: "trash")
-                }
+                ThrymSwipeDeleteButton(action: onDelete)
             }
         }
     }

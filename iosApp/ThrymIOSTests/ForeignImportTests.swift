@@ -123,7 +123,9 @@ final class ForeignImportTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(rows["Latzug"]).needsCheck)
         XCTAssertTrue(try XCTUnwrap(rows["Qxv Testmove"]).createsExercise)
         XCTAssertEqual(try XCTUnwrap(rows["Qxv Testmove"]).targetExerciseId, -1)
-        XCTAssertTrue(try XCTUnwrap(rows["Klimmzug hoch (assistiert)"]).isAssisted)
+        let assisted = try XCTUnwrap(rows["Klimmzug hoch (assistiert)"])
+        XCTAssertTrue(assisted.isAssisted)
+        XCTAssertEqual(feature.draftForNewExercise(key: assisted.key)?.category, "ASSISTIERT")
 
         let latzug = try XCTUnwrap(rows["Latzug"])
         let confirmed = try XCTUnwrap(feature.confirmSuggestion(key: latzug.key))

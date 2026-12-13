@@ -27,6 +27,7 @@ import com.thrym.shared.readinessdata.SetIntentionRecord
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SessionRecords
+import com.thrym.shared.workout.SetLoad
 import com.thrym.shared.workout.withConsistentLoadDistributions
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1206,8 +1207,8 @@ class SharedStateStore(
         require(set.exerciseId > 0L) { "Workout set exercise id must be positive" }
         require(set.setNumber > 0) { "Workout set number must be positive" }
         require(set.reps >= 0) { "Workout set reps must be non-negative" }
-        require(set.weightKg.isFinite() && set.weightKg >= 0.0) {
-            "Workout set weight must be finite and non-negative"
+        require(SetLoad.isValidWeightKg(set.weightKg)) {
+            "Workout set weight is out of range"
         }
         require(set.completedAt >= 0L) { "Workout set timestamp must be non-negative" }
         require(set.setType != null && set.setType in SUPPORTED_BACKUP_SET_TYPES) {
