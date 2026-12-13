@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_card_week_tm">Неделя %1$d · ТМ %2$s</string>
+    <string name="training_max_card_week_tm_cd">Неделя %1$d, тренировочный максимум %2$s</string>
+    <string name="training_max_amrap_hint">Как можно больше чистых повторений, минимум %1$d</string>
+    <plurals name="training_max_amrap_target_cd">
+        <item quantity="one">%1$s, минимум %2$d повторение, как можно больше</item>
+        <item quantity="few">%1$s, минимум %2$d повторения, как можно больше</item>
+        <item quantity="many">%1$s, минимум %2$d повторений, как можно больше</item>
+        <item quantity="other">%1$s, минимум %2$d повторения, как можно больше</item>
+    </plurals>
+    <string name="training_max_amrap_empty_cd">Пока пусто. Как можно больше, минимум %1$d</string>
+    <string name="training_max_amrap_enter_reps">Введи, сколько повторений получилось.</string>
+    <string name="training_max_percent_of_tm_cd">%1$s от тренировочного максимума %2$s</string>
+    <string name="training_max_deload_note">Разгрузка: меньше подходов и легче, без работы на пределе</string>
+    <string name="training_max_recent_sets_position">Последние подходы на этом месте плана</string>
+    <string name="training_max_card_part">Часть %1$d из %2$d</string>
+</resources>

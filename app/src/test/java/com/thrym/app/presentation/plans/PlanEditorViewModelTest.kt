@@ -119,39 +119,39 @@ class PlanEditorViewModelTest {
         assertEquals(2, config.ruleRevision)
     }
 
-    @Test
-    fun `a plan with percentages is read-only for its targets and survives editing the rest`() = runTest {
-        val percent = PlanExercise(
-            exerciseId = mockExercise1.id,
-            exerciseName = mockExercise1.name,
-            orderIndex = 0,
-            targetSets = 1,
-            targetReps = 5,
-            targetWeightKg = 0.0,
-            setTargets = listOf(
-                PlannedSet("WARMUP", reps = 5, percent = 40.0, week = 1),
-                PlannedSet(reps = 5, percent = 85.0, amrap = true, week = 1),
-                PlannedSet(reps = 3, percent = 90.0, percentOfExerciseId = 2L, week = 2),
-                PlannedSet(reps = 3, percent = 70.5, week = 2)
-            ),
-            progressionConfig = ProgressionConfig.TrainingMax(
-                ProgressionScheme.TM_CYCLE, WeightStep(5.0, UnitSystem.IMPERIAL, 2.26796185), FailurePolicy(3, 10.0)
-            )
+    /** 5/3/1 with two weeks, one set by the training max of another exercise, and an unusual step. */
+    private val percentExercise = PlanExercise(
+        exerciseId = mockExercise1.id,
+        exerciseName = mockExercise1.name,
+        orderIndex = 0,
+        targetSets = 1,
+        targetReps = 5,
+        targetWeightKg = 0.0,
+        setTargets = listOf(
+            PlannedSet("WARMUP", reps = 5, percent = 40.0, week = 1),
+            PlannedSet(reps = 5, percent = 85.0, amrap = true, week = 1),
+            PlannedSet(reps = 3, percent = 90.0, percentOfExerciseId = 2L, week = 2),
+            PlannedSet(reps = 3, percent = 70.5, week = 2)
+        ),
+        progressionConfig = ProgressionConfig.TrainingMax(
+            ProgressionScheme.TM_CYCLE, WeightStep(5.0, UnitSystem.IMPERIAL, 2.26796185), FailurePolicy(3, 10.0)
         )
-        val planId = fakePlanRepo.seed(TrainingPlan(name = "5/3/1", category = "Kraft", exercises = listOf(percent)))
-        val vm = createViewModel(planId)
-        advanceUntilIdle()
-        val loaded = vm.uiState.value.exercises.single()
-        assertTrue(loaded.hasFixedTargets)
+    )
 
-        // Nothing that would replace the percentages or the rule has an effect.
-        vm.updateSetTargets(0, listOf(PlannedSet(reps = 8, weightKg = 60.0)))
-        vm.updateSetTargets(0, emptyList())
+    private suspend fun editorFor(exercise: PlanExercise): Pair<Long, PlanEditorViewModel> {
+        val planId = fakePlanRepo.seed(TrainingPlan(name = "5/3/1", category = "Kraft", exercises = listOf(exercise)))
+        return planId to createViewModel(planId)
+    }
+
+    @Test
+    fun `percentages weeks and their rule survive editing the rest of the plan`() = runTest {
+        val (planId, vm) = editorFor(percentExercise)
+        advanceUntilIdle()
+        assertEquals(mockExercise2, vm.uiState.value.referenceExercises[2L])
+
+        // The plain targets are not on screen for individual sets.
         vm.updateTargetSetsInput(0, "9")
         vm.updateTargetWeightInput(0, "80")
-        vm.openProgressionEditor(0)
-        assertNull(vm.uiState.value.progressionEditor)
-        assertEquals(loaded, vm.uiState.value.exercises.single())
         assertFalse(vm.uiState.value.hasUnsavedChanges)
 
         vm.updatePlanName("Neuer Name")
@@ -163,8 +163,93 @@ class PlanEditorViewModelTest {
         val saved = fakePlanRepo.getPlanById(planId)!!
         assertEquals("Neuer Name", saved.name)
         assertEquals("Kraft", saved.category)
-        assertEquals(percent.copy(restSeconds = 150), saved.exercises.first().copy(id = percent.id))
+        assertEquals(percentExercise.copy(restSeconds = 150), saved.exercises.first().copy(id = percentExercise.id))
         assertEquals(2, saved.exercises.size)
+    }
+
+    @Test
+    fun `the training max rule stays exactly as long as a set uses the own training max`() = runTest {
+        val (_, vm) = editorFor(percentExercise)
+        advanceUntilIdle()
+        fun exercise() = vm.uiState.value.exercises.single().planExercise
+
+        val threeWeeks = percentExercise.setTargets + PlannedSet(reps = 1, percent = 95.0, amrap = true, week = 3)
+        vm.updateSetTargets(0, threeWeeks)
+        assertEquals(threeWeeks, exercise().setTargets)
+        assertEquals("The work sets of week 1", 1, exercise().targetSets)
+        assertEquals(percentExercise.progressionConfig, exercise().progressionConfig)
+
+        vm.updateSetTargets(0, listOf(PlannedSet(reps = 3, percent = 90.0, percentOfExerciseId = 2L)))
+        assertEquals(ProgressionConfig.Manual(), exercise().progressionConfig)
+    }
+
+    @Test
+    fun `going back to equal sets drops the training max rule`() = runTest {
+        val (_, vm) = editorFor(percentExercise)
+        advanceUntilIdle()
+
+        vm.updateSetTargets(0, emptyList())
+
+        val item = vm.uiState.value.exercises.single()
+        assertEquals(ProgressionConfig.Manual(), item.planExercise.progressionConfig)
+        assertTrue(item.planExercise.setTargets.isEmpty())
+    }
+
+    @Test
+    fun `sets in percent offer only the rules of the training max`() = runTest {
+        val (_, vm) = editorFor(percentExercise.copy(progressionConfig = ProgressionConfig.Manual()))
+        advanceUntilIdle()
+
+        vm.openProgressionEditor(0)
+        vm.chooseProgressionScheme(ProgressionScheme.LINEAR)
+        assertEquals(ProgressionConfig.Manual(), vm.uiState.value.exercises.single().planExercise.progressionConfig)
+
+        vm.openProgressionEditor(0)
+        vm.chooseProgressionScheme(ProgressionScheme.TM_AMRAP)
+        val config = vm.uiState.value.exercises.single().planExercise.progressionConfig as ProgressionConfig.TrainingMax
+        assertEquals(ProgressionScheme.TM_AMRAP, config.scheme)
+        assertEquals(2.5, config.step.kilograms, 0.0)
+        assertNull(vm.uiState.value.progressionEditor)
+    }
+
+    @Test
+    fun `percentages of another exercise or on a bodyweight exercise allow no training max rule`() = runTest {
+        val ofAnother = percentExercise.copy(
+            setTargets = listOf(PlannedSet(reps = 3, percent = 90.0, percentOfExerciseId = 2L)),
+            progressionConfig = ProgressionConfig.Manual()
+        )
+        val (_, vm) = editorFor(ofAnother)
+        advanceUntilIdle()
+        vm.openProgressionEditor(0)
+        assertFalse(vm.uiState.value.progressionEditor!!.allowsTrainingMaxSchemes)
+        vm.chooseProgressionScheme(ProgressionScheme.TM_CYCLE)
+        assertEquals(ProgressionConfig.Manual(), vm.uiState.value.exercises.single().planExercise.progressionConfig)
+
+        val pullUp = Exercise(id = 3L, name = "Klimmzug", primaryMuscleGroup = MuscleGroup.RUECKEN, category = ExerciseCategory.EIGENGEWICHT)
+        fakeExerciseRepo.addExercise(pullUp)
+        val (_, bodyweight) = editorFor(ofAnother.copy(exerciseId = 3L, exerciseName = "Klimmzug"))
+        advanceUntilIdle()
+        bodyweight.openProgressionEditor(0)
+        assertNull(bodyweight.uiState.value.progressionEditor)
+    }
+
+    @Test
+    fun `cardio targets stay read-only`() = runTest {
+        val cardio = percentExercise.copy(
+            setTargets = listOf(PlannedSet(reps = 1, cardio = com.thrym.shared.workout.CardioBlock(durationSeconds = 600))),
+            progressionConfig = ProgressionConfig.Manual()
+        )
+        val (_, vm) = editorFor(cardio)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.exercises.single().hasFixedTargets)
+
+        vm.updateSetTargets(0, listOf(PlannedSet(reps = 8, weightKg = 60.0)))
+        vm.updateSetTargets(0, emptyList())
+        vm.openProgressionEditor(0)
+
+        assertNull(vm.uiState.value.progressionEditor)
+        assertEquals(cardio.setTargets, vm.uiState.value.exercises.single().planExercise.setTargets)
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
     }
 
     @Test

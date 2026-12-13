@@ -115,7 +115,7 @@ Jede weitere fachliche Regeländerung braucht eine neue **Regelrevision**.
 
 Eine Planübung kann statt `targetSets × targetReps @ Gewicht` eine Liste einzelner Satzvorgaben haben (`setTargetsJson`, Modell `PlannedSet` in `:shared`). Diese Vorgaben landen im Snapshot beim Workout-Start.
 
-Solche Vorgaben bleiben bewusst beim manuellen Schema: Top-Satz und leichtere Backoff-Sätze bilden unterschiedliche Ziele, die ein gemeinsamer Gewichtsschritt nicht passend beschreibt. Ein mit `FAILURE` protokollierter Satz erfüllt dabei eine normale Satzposition; ein expliziter `BACKOFF` seine Backoff-Position. Ältere als `NORMAL` gespeicherte Backoff-Sätze bleiben zuordenbar.
+Sätze mit festem Gewicht bleiben bewusst beim manuellen Schema: Top-Satz und leichtere Backoff-Sätze bilden unterschiedliche Ziele, die ein gemeinsamer Gewichtsschritt nicht passend beschreibt. Ein mit `FAILURE` protokollierter Satz erfüllt dabei eine normale Satzposition; ein expliziter `BACKOFF` seine Backoff-Position. Ältere als `NORMAL` gespeicherte Backoff-Sätze bleiben zuordenbar. Für Sätze in Prozent vom Trainingsmaximum gibt es zwei eigene Regeln, siehe [Trainingsmaximum](trainingsmaximum.md).
 
 Nach dem Workout bietet die Zusammenfassung „Planänderungen prüfen“ an. Dort lassen sich die **tatsächlich absolvierten** Satzwerte ausdrücklich als neue Vorgaben übernehmen („Satzwerte übernehmen“) oder der Plan bleibt unverändert. Offene, nicht absolvierte Vorgaben bleiben erhalten. Hat sich der Plan seit dem Workout-Start geändert, wird die Übernahme abgelehnt.
 
@@ -125,4 +125,4 @@ Die Regeln liegen im gemeinsamen Kern (`:shared`, `progression`). Android ruft s
 
 ## Nicht enthalten
 
-Prozentwellen, Training-Max-Blöcke, Periodisierung, automatische Planänderungen ohne Bestätigung, KI- oder Cloud-Empfehlungen, medizinische Bewertung.
+Automatische Planänderungen ohne Bestätigung, KI- oder Cloud-Empfehlungen, medizinische Bewertung.

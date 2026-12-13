@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_plural">Training maxes</string>
+    <string name="training_max_explanation">The training max is the weight your program calculates with. It is a little below your max for one rep.</string>
+    <string name="training_max_short">TM %1$s</string>
+    <string name="training_max_short_cd">Training max %1$s</string>
+    <string name="training_max_week_n">Week %1$d</string>
+    <string name="training_max_percent_of">%1$s of %2$s</string>
+    <string name="training_max_uses_tm_of">%1$s is based on %2$s</string>
+    <string name="training_max_start_hint">Thrym uses it to work out the weights of all sets. You can change it at any time.</string>
+    <string name="training_max_start_suggested">Suggested from your past sets</string>
+    <string name="training_max_start_no_suggestion">No matching sets yet. Enter a value or work it out from a set.</string>
+    <string name="training_max_share_title">Share of your max</string>
+    <string name="training_max_share_hint">90 percent is common. 85 percent is more cautious and suits a first start, for example with 5-3-1 for Beginners.</string>
+    <string name="training_max_input_direct">Enter directly</string>
+    <string name="training_max_input_from_set">Weight × reps</string>
+    <string name="training_max_from_set_hint">Use a heavy set you did with clean form, ideally 1 to 8 reps.</string>
+    <string name="training_max_from_set_result">Gives a training max of %1$s</string>
+    <string name="training_max_field_cd">Training max for %1$s in %2$s</string>
+    <string name="training_max_start_incomplete">Enter a training max for every exercise.</string>
+    <string name="training_max_program_choice_title">Choose a program</string>
+    <string name="training_max_program_choice_text">This plan belongs to several programs. Which one should the workout count toward?</string>
+    <string name="training_max_week_choice_title">Choose a week</string>
+    <string name="training_max_week_choice_text">This plan has its own sets for each week. The week after your last workout is preselected.</string>
+    <string name="training_max_review_title">New training max</string>
+    <string name="training_max_review_cycle_title">Cycle %1$d completed</string>
+    <string name="training_max_review_hint">Applies from the next workout.</string>
+    <string name="training_max_change_cd">%1$s: from %2$s to %3$s</string>
+    <string name="training_max_unchanged_line">%1$s stays at %2$s</string>
+    <plurals name="training_max_reason_top_set_reps">
+        <item quantity="one">%1$d rep in the %2$s set</item>
+        <item quantity="other">%1$d reps in the %2$s set</item>
+    </plurals>
+    <string name="training_max_reason_all_sets">All sets completed</string>
+    <string name="training_max_reason_cycle_done">Completed in every week</string>
+    <plurals name="training_max_reason_weeks_missed">
+        <item quantity="one">%1$d week missed</item>
+        <item quantity="other">%1$d weeks missed</item>
+    </plurals>
+    <string name="training_max_reason_top_set_missing">The heaviest set is missing in at least one week. You decide.</string>
+    <plurals name="training_max_reason_stalled">
+        <item quantity="one">%1$d workout without an increase</item>
+        <item quantity="other">%1$d workouts in a row without an increase</item>
+    </plurals>
+    <string name="training_max_option_increase">Increase to %1$s</string>
+    <string name="training_max_option_keep">Keep</string>
+    <string name="training_max_option_reduce">Reduce to %1$s</string>
+    <string name="training_max_accept_all">Apply all</string>
+    <string name="training_max_accept_cd">%1$s: apply %2$s</string>
+    <string name="training_max_adjust_cd">Adjust training max for %1$s</string>
+    <string name="training_max_keep_cd">Keep training max for %1$s</string>
+    <string name="training_max_later_hint">You can also find the suggestions with the meta plan.</string>
+    <string name="training_max_later_hint_workout">After your next workout with these exercises, Thrym checks the values again.</string>
+    <string name="training_max_auto_applied">Applied automatically</string>
+    <string name="training_max_suggestion_outdated">This suggestion no longer applies. Your training max has changed in the meantime.</string>
+    <string name="training_max_saved">Training max saved</string>
+    <string name="training_max_save_failed">The training max could not be saved.</string>
+    <plurals name="training_max_preview_set_cd">
+        <item quantity="one">%1$d rep at %2$s</item>
+        <item quantity="other">%1$d reps at %2$s</item>
+    </plurals>
+    <plurals name="training_max_preview_amrap_cd">
+        <item quantity="one">at least %1$d rep at %2$s, as many as possible</item>
+        <item quantity="other">at least %1$d reps at %2$s, as many as possible</item>
+    </plurals>
+    <string name="training_max_adjust">Adjust</string>
+    <string name="training_max_continue">Continue</string>
+    <string name="training_max_reps_minimum" translatable="false">%1$d+</string>
+    <string name="training_max_weight_reps" translatable="false">%1$s × %2$s</string>
+    <string name="training_max_change" translatable="false">%1$s → %2$s</string>
+</resources>

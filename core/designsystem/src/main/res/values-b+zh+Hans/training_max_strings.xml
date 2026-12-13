@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_plural">训练最大重量</string>
+    <string name="training_max_explanation">训练最大重量是方案用来计算的重量，略低于你单次能举起的最大重量。</string>
+    <string name="training_max_short">TM %1$s</string>
+    <string name="training_max_short_cd">训练最大重量 %1$s</string>
+    <string name="training_max_week_n">第 %1$d 周</string>
+    <string name="training_max_percent_of">%2$s的 %1$s</string>
+    <string name="training_max_uses_tm_of">%1$s按%2$s计算</string>
+    <string name="training_max_start_hint">Thrym 会据此计算所有组的重量。你可以随时修改。</string>
+    <string name="training_max_start_suggested">根据你以往的组给出的建议</string>
+    <string name="training_max_start_no_suggestion">还没有合适的组。请输入数值，或根据一组来计算。</string>
+    <string name="training_max_share_title">占最大重量的比例</string>
+    <string name="training_max_share_hint">通常使用百分之九十。百分之八十五更稳妥，适合刚开始时使用，例如 5-3-1 入门版。</string>
+    <string name="training_max_input_direct">直接输入</string>
+    <string name="training_max_input_from_set">重量 × 次数</string>
+    <string name="training_max_from_set_hint">请填写一组动作标准的大重量组，最好是 1 到 8 次。</string>
+    <string name="training_max_from_set_result">得出训练最大重量：%1$s</string>
+    <string name="training_max_field_cd">%1$s的训练最大重量，单位 %2$s</string>
+    <string name="training_max_start_incomplete">请为每个动作填写训练最大重量。</string>
+    <string name="training_max_program_choice_title">选择方案</string>
+    <string name="training_max_program_choice_text">此计划属于多个方案。这次训练要计入哪一个？</string>
+    <string name="training_max_week_choice_title">选择周次</string>
+    <string name="training_max_week_choice_text">此计划每周的组都不同。已预选你上次训练之后的那一周。</string>
+    <string name="training_max_review_title">新的训练最大重量</string>
+    <string name="training_max_review_cycle_title">第 %1$d 个周期已完成</string>
+    <string name="training_max_review_hint">从下一次训练开始生效。</string>
+    <string name="training_max_change_cd">%1$s：从 %2$s 到 %3$s</string>
+    <string name="training_max_unchanged_line">%1$s保持 %2$s</string>
+    <plurals name="training_max_reason_top_set_reps">
+        <item quantity="other">%2$s 组完成 %1$d 次</item>
+    </plurals>
+    <string name="training_max_reason_all_sets">所有组均已完成</string>
+    <string name="training_max_reason_cycle_done">每周都已完成</string>
+    <plurals name="training_max_reason_weeks_missed">
+        <item quantity="other">%1$d 周未完成</item>
+    </plurals>
+    <string name="training_max_reason_top_set_missing">至少有一周缺少最重的一组，请自行决定。</string>
+    <plurals name="training_max_reason_stalled">
+        <item quantity="other">连续 %1$d 次训练没有提高</item>
+    </plurals>
+    <string name="training_max_option_increase">提高到 %1$s</string>
+    <string name="training_max_option_keep">保持不变</string>
+    <string name="training_max_option_reduce">降低到 %1$s</string>
+    <string name="training_max_accept_all">全部应用</string>
+    <string name="training_max_accept_cd">%1$s：应用 %2$s</string>
+    <string name="training_max_adjust_cd">调整%1$s的训练最大重量</string>
+    <string name="training_max_keep_cd">保持%1$s的训练最大重量不变</string>
+    <string name="training_max_later_hint">你也可以在元计划中找到这些建议。</string>
+    <string name="training_max_later_hint_workout">下次完成包含这些动作的训练后，Thrym 会重新检查数值。</string>
+    <string name="training_max_auto_applied">已自动应用</string>
+    <string name="training_max_suggestion_outdated">该建议已失效。你的训练最大重量已经改变。</string>
+    <string name="training_max_saved">训练最大重量已保存</string>
+    <string name="training_max_save_failed">无法保存训练最大重量。</string>
+    <plurals name="training_max_preview_set_cd">
+        <item quantity="other">以 %2$s 做 %1$d 次</item>
+    </plurals>
+    <plurals name="training_max_preview_amrap_cd">
+        <item quantity="other">以 %2$s 至少做 %1$d 次，尽量多做</item>
+    </plurals>
+    <string name="training_max_adjust">调整</string>
+    <string name="training_max_continue">继续</string>
+</resources>

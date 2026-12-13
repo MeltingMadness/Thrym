@@ -55,14 +55,14 @@ final class TrainingMaxModelTests: XCTestCase {
 
     // MARK: - Plan editor
 
-    func testEditorShowsSetsOfATrainingMaxReadOnlyAndKeepsTheStoredExercise() throws {
+    func testEditorKeepsAnUntouchedExerciseWithATrainingMaxExactly() throws {
         let stored = ILPlanExercise(
             id: 4, planId: 2, exerciseId: 1, orderIndex: 0, targetSets: 2, targetReps: 5,
             setTargets: wave(bench: 7), progression: cycle, restSeconds: 180
         )
         // Pounds: converting the step to the input unit and back would change it.
         var draft = IOSPlanExerciseDraft(record: stored, unitSystem: "IMPERIAL")
-        XCTAssertTrue(draft.hasFixedTargets)
+        XCTAssertFalse(draft.hasFixedTargets)
         XCTAssertEqual(draft.progression.scheme, .trainingMaxCycle)
         XCTAssertEqual(try record(draft, orderIndex: 0), stored)
 
@@ -73,6 +73,18 @@ final class TrainingMaxModelTests: XCTestCase {
         expected.restSeconds = 90
         expected.supersetGroupId = 1
         XCTAssertEqual(try record(draft, orderIndex: 3), expected)
+    }
+
+    func testOnlyCardioTargetsAreFixed() throws {
+        let stored = ILPlanExercise(
+            id: 4, planId: 2, exerciseId: 1, targetSets: 1, targetReps: 1,
+            setTargets: [ILPlannedSet(reps: 1, cardio: intervals)]
+        )
+        var draft = IOSPlanExerciseDraft(record: stored, category: "CARDIO", unitSystem: "METRIC")
+        XCTAssertTrue(draft.hasFixedTargets)
+        XCTAssertFalse(draft.canChooseProgression(category: "CARDIO"))
+        draft.targetReps = "12"
+        XCTAssertEqual(try record(draft, orderIndex: 0), stored)
     }
 
     func testOrdinaryTargetsStayEditable() throws {
@@ -97,11 +109,12 @@ final class TrainingMaxModelTests: XCTestCase {
         XCTAssertThrowsError(try record(draft, orderIndex: 0))
     }
 
-    func testTrainingMaxRulesAreNamedButNotOffered() {
+    func testTrainingMaxRulesAreNotOfferedForEqualSets() {
         XCTAssertEqual(IOSProgressionScheme.selectable, [.manual, .linear, .double, .totalReps, .rpeRir])
         let name = String(localized: "Trainingsmaximum")
         for scheme in ["TM_CYCLE", "TM_AMRAP"] {
             XCTAssertEqual(IOSProgressionScheme(rawValue: scheme)?.title, name)
+            XCTAssertTrue(IOSProgressionScheme(rawValue: scheme)?.summary.hasPrefix("\(name) · ") == true)
             XCTAssertEqual(ILProgressionConfig(scheme: scheme).schemeDisplayName, name)
         }
         XCTAssertEqual(ILExercise(category: "CARDIO").categoryDisplayName, String(localized: "Cardio"))
@@ -133,7 +146,7 @@ final class TrainingMaxModelTests: XCTestCase {
         XCTAssertEqual(before, content.planExercises)
 
         var rows = before.map { IOSPlanExerciseDraft(record: $0, unitSystem: "METRIC") }
-        XCTAssertEqual(rows.map(\.hasFixedTargets), [true, true, false])
+        XCTAssertEqual(rows.map(\.hasFixedTargets), [false, before[1].setTargets.contains { $0.cardio != nil }, false])
         rows.swapAt(0, 1)
         rows[1].restSeconds = 240
         rows[2].targetReps = "12"

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.core.designsystem.R
+import com.thrym.app.presentation.trainingmax.WorkoutStartSheet
 import com.thrym.feature.plans.R as PlansR
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberMetaPlanExpansion
@@ -246,6 +247,13 @@ fun TrainingPlanListScreen(
                                 onToggle = { metaPlanExpansion.toggle(item.metaPlan.id, metaState.items.size) },
                                 onEdit = { onEditMetaPlan(item.metaPlan.id) },
                                 onDelete = { deleteMetaPlanId = item.metaPlan.id },
+                                programActions = ProgramActions(
+                                    onTrainingMaxes = { metaPlanViewModel.programs.openTrainingMaxes(item.metaPlan.id) },
+                                    onChangeWeek = { metaPlanViewModel.programs.openChangeWeek(item.metaPlan.id) },
+                                    onSuggestions = {
+                                        metaPlanViewModel.programs.openSuggestions(item.metaPlan.id, item.workouts.map { it.plan })
+                                    }
+                                ),
                                 onStartWorkout = { workout ->
                                     metaPlanViewModel.startWorkout(item.metaPlan.id, workout.plan) { sessionId, planId, metaPlanId ->
                                         onStartWorkout(sessionId, planId, metaPlanId)
@@ -261,6 +269,12 @@ fun TrainingPlanListScreen(
                 item(key = "fab_clearance") { Spacer(modifier = Modifier.height(FAB_CLEARANCE)) }
             }
         }
+
+        // The workout knows its meta plan itself, also one it was only assigned to at the start.
+        WorkoutStartSheet(viewModel.workoutStart) { sessionId, planId -> onStartWorkout(sessionId, planId, null) }
+        WorkoutStartSheet(metaPlanViewModel.workoutStart) { sessionId, planId -> onStartWorkout(sessionId, planId, null) }
+
+        MetaPlanProgramSheets(metaPlanViewModel.programs, metaState.items)
 
         deletePlanId?.let { id ->
             val plan = state.plans.firstOrNull { it.plan.id == id }?.plan

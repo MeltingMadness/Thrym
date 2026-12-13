@@ -93,6 +93,8 @@ fun ExercisePickerSheet(
     allowCreateCustomExercise: Boolean = false,
     onCreationError: ((String) -> Unit)? = null,
     singleSelection: Boolean = false,
+    // Leaves out exercises that make no sense for the purpose of the picker.
+    isOffered: (Exercise) -> Boolean = { true },
     // The button of the multi-selection hands over all picked exercises at once.
     onExercisesSelected: (List<Exercise>) -> Unit = { it.forEach(onExerciseSelected) },
     exerciseRepository: ExerciseRepository = koinInject(),
@@ -140,7 +142,8 @@ fun ExercisePickerSheet(
                 emit(emptyList())
             }
     }
-    val activeExercises by activeExercisesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allActiveExercises by activeExercisesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeExercises = remember(allActiveExercises) { allActiveExercises.filter(isOffered) }
     val recentIds by produceState(initialValue = emptyList<Long>(), workoutRepository) {
         try {
             workoutRepository.getAllCompletedSessions().collect { sessions ->

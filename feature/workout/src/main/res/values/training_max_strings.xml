@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_card_week_tm">Week %1$d · TM %2$s</string>
+    <string name="training_max_card_week_tm_cd">Week %1$d, training max %2$s</string>
+    <string name="training_max_amrap_hint">As many clean reps as possible, at least %1$d</string>
+    <plurals name="training_max_amrap_target_cd">
+        <item quantity="one">%1$s, at least %2$d rep, as many as possible</item>
+        <item quantity="other">%1$s, at least %2$d reps, as many as possible</item>
+    </plurals>
+    <string name="training_max_amrap_empty_cd">Still empty. As many as possible, at least %1$d</string>
+    <string name="training_max_amrap_enter_reps">Enter how many reps you did.</string>
+    <string name="training_max_percent_of_tm_cd">%1$s of the training max of %2$s</string>
+    <string name="training_max_deload_note">Deload: fewer and lighter sets, none to your limit</string>
+    <string name="training_max_recent_sets_position">Recent sets at this point in the plan</string>
+    <string name="training_max_card_part">Part %1$d of %2$d</string>
+</resources>

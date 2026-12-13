@@ -1,5 +1,16 @@
 package com.thrym.app.presentation.workout
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import com.thrym.app.presentation.common.rememberUiStrings
+import com.thrym.app.presentation.trainingmax.minimumRepsText
 import com.thrym.feature.workout.R as UxR
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +101,12 @@ internal fun ActiveSetCockpitCard(
     weightPlaceholder: String? = null,
     defaultReps: String = "",
     repsPlaceholder: String? = null,
+    /**
+     * The goal of a set with a percentage or with as many reps as possible. The minimum of the
+     * latter is shown as "3+" in the empty field, but never saved as the result: logging without a
+     * number asks for it.
+     */
+    goal: SetGoal? = null,
     defaultIntensity: String = "",
     intensityPlaceholder: String? = null,
     /**
@@ -197,9 +214,12 @@ internal fun ActiveSetCockpitCard(
         haptic.tick()
     }
 
+    val amrapMinimum = goal?.amrapMinimum
     val adjustReps: (Int) -> Unit = { delta ->
-        val current = repsInput.text.toIntOrNull() ?: repsPlaceholder?.toIntOrNull() ?: 0
-        val next = maxOf(0, current + delta)
+        val entered = repsInput.text.toIntOrNull()
+        val current = entered ?: amrapMinimum ?: repsPlaceholder?.toIntOrNull() ?: 0
+        // The first "+" of an empty field with a minimum arrives at that minimum.
+        val next = if (entered == null && amrapMinimum != null && delta > 0) current else maxOf(0, current + delta)
         val text = if (next > 0) next.toString() else ""
         repsInput = TextFieldValue(text, TextRange(text.length))
         haptic.tick()
@@ -222,12 +242,14 @@ internal fun ActiveSetCockpitCard(
         parseDecimal(weightInput.text)
     }
     val enteredReps = repsInput.text.toIntOrNull()
+    // The button stays active then and leads to the empty field.
+    val missesAmrapReps = amrapMinimum != null && (enteredReps == null || enteredReps <= 0)
     val canLog = !locked && activeSubmissionId == null &&
-        enteredReps != null && enteredReps > 0 &&
+        (missesAmrapReps || (enteredReps != null && enteredReps > 0)) &&
         enteredWeight != null && enteredWeight.isFinite() && enteredWeight >= 0
 
     val logAction = {
-        val reps = repsInput.text.toIntOrNull() ?: repsPlaceholder?.toIntOrNull()
+        val reps = repsInput.text.toIntOrNull() ?: repsPlaceholder?.toIntOrNull().takeIf { amrapMinimum == null }
         val weightKg = if (loadDistribution) {
             enteredLoadParts?.totalKg
         } else {
@@ -260,6 +282,19 @@ internal fun ActiveSetCockpitCard(
         }
     }
 
+    val repsFocus = remember { FocusRequester() }
+    var showsMissingReps by remember(setNumber) { mutableStateOf(false) }
+    val logOrAskForReps: () -> Unit = {
+        if (missesAmrapReps) {
+            showsMissingReps = true
+            repsFocus.requestFocus()
+        } else {
+            logAction()
+        }
+    }
+    val shownRepsPlaceholder = amrapMinimum?.let { rememberUiStrings().minimumRepsText(it) } ?: repsPlaceholder
+    val emptyRepsDescription = amrapMinimum?.let { stringResource(WorkoutR.string.training_max_amrap_empty_cd, it) }
+
     val liquidGlass = isLiquidGlass()
     if (simple != null) {
         SimpleSetInputRow(
@@ -286,7 +321,8 @@ internal fun ActiveSetCockpitCard(
                 if (it.text != repsInput.text) draft?.reps = it.text
                 repsInput = it
             },
-            repsPlaceholder = repsPlaceholder,
+            repsPlaceholder = shownRepsPlaceholder,
+            goal = goal,
             enteredReps = enteredReps,
             intensitySystem = intensitySystem,
             intensity = intensityInput.text,
@@ -387,6 +423,14 @@ internal fun ActiveSetCockpitCard(
             }
 
             valueSource?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.accentText) }
+            goal?.let {
+                Column {
+                    SetGoalText(it, unitSystem)
+                    // Above the fields: the keyboard covers what is below them.
+                    if (showsMissingReps && missesAmrapReps) AmrapRepsMissingText()
+                    it.amrapMinimum?.let { minimum -> AmrapHintText(minimum) }
+                }
+            }
             if (loadDistribution) {
                 LoadPartsInputFields(
                     input = loadPartsInput,
@@ -408,9 +452,12 @@ internal fun ActiveSetCockpitCard(
                     if (liquidGlass) {
                         GlassStepper(
                             label = stringResource(WorkoutR.string.workout_glass_reps),
+                            shortLabel = stringResource(R.string.common_reps_short),
                             value = repsInput,
                             onValueChange = { repsInput = it },
-                            placeholder = repsPlaceholder,
+                            placeholder = shownRepsPlaceholder,
+                            fieldModifier = Modifier.focusRequester(repsFocus),
+                            emptyDescription = emptyRepsDescription,
                             unit = null,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                             enabled = !locked,
@@ -421,11 +468,13 @@ internal fun ActiveSetCockpitCard(
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        androidx.compose.material3.OutlinedTextField(
-                            value = repsInput, onValueChange = { repsInput = it },
-                            label = { Text(stringResource(UxR.string.workout_reps_short)) }, singleLine = true,
-                            modifier = Modifier.weight(1f).testTag(LOAD_DISTRIBUTION_REPS_TAG), enabled = !locked,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
+                        RepsField(
+                            value = repsInput,
+                            onValueChange = { repsInput = it },
+                            emptyHint = shownRepsPlaceholder.takeIf { amrapMinimum != null },
+                            emptyDescription = emptyRepsDescription,
+                            enabled = !locked,
+                            modifier = Modifier.weight(1f).focusRequester(repsFocus).testTag(LOAD_DISTRIBUTION_REPS_TAG)
                         )
                     }
                 }
@@ -475,9 +524,12 @@ internal fun ActiveSetCockpitCard(
                     )
                     GlassStepper(
                         label = stringResource(WorkoutR.string.workout_glass_reps),
+                        shortLabel = stringResource(R.string.common_reps_short),
                         value = repsInput,
                         onValueChange = { repsInput = it },
-                        placeholder = repsPlaceholder,
+                        placeholder = shownRepsPlaceholder,
+                        fieldModifier = Modifier.focusRequester(repsFocus),
+                        emptyDescription = emptyRepsDescription,
                         unit = null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                         enabled = !locked,
@@ -518,11 +570,13 @@ internal fun ActiveSetCockpitCard(
                     modifier = Modifier.weight(1f).testTag(SET_WEIGHT_INPUT_TAG), enabled = !locked,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
                 )
-                androidx.compose.material3.OutlinedTextField(
-                    value = repsInput, onValueChange = { repsInput = it },
-                    label = { Text(stringResource(UxR.string.workout_reps_short)) }, singleLine = true,
-                    modifier = Modifier.weight(1f), enabled = !locked,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
+                RepsField(
+                    value = repsInput,
+                    onValueChange = { repsInput = it },
+                    emptyHint = shownRepsPlaceholder.takeIf { amrapMinimum != null },
+                    emptyDescription = emptyRepsDescription,
+                    enabled = !locked,
+                    modifier = Modifier.weight(1f).focusRequester(repsFocus)
                 )
             }
             TextButton(onClick = { showDetails = !showDetails }, colors = ThrymInteractiveColors.textButton()) {
@@ -809,9 +863,9 @@ internal fun ActiveSetCockpitCard(
             }
 
             if (liquidGlass) {
-                GlassPrimaryButton(text = btnText, enabled = canLog, onClick = logAction)
+                GlassPrimaryButton(text = btnText, enabled = canLog, onClick = logOrAskForReps)
             } else Button(
-                onClick = logAction,
+                onClick = logOrAskForReps,
                 enabled = canLog,
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -997,4 +1051,51 @@ internal fun SetIntentionChipRow(
             }
         }
     }
+}
+
+/**
+ * The reps field of the Ember look. [emptyHint] ("3+") stands in the empty field also without
+ * focus, where a placeholder would hide behind the label.
+ */
+@Composable
+private fun RepsField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    emptyHint: String?,
+    emptyDescription: String?,
+    enabled: Boolean,
+    modifier: Modifier
+) {
+    val hintColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val label = stringResource(UxR.string.workout_reps_short)
+    androidx.compose.material3.OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        enabled = enabled,
+        visualTransformation = if (emptyHint == null) {
+            VisualTransformation.None
+        } else {
+            VisualTransformation { text ->
+                if (text.isNotEmpty()) {
+                    TransformedText(text, OffsetMapping.Identity)
+                } else {
+                    TransformedText(
+                        AnnotatedString(emptyHint, SpanStyle(color = hintColor)),
+                        object : OffsetMapping {
+                            override fun originalToTransformed(offset: Int) = 0
+                            override fun transformedToOriginal(offset: Int) = 0
+                        }
+                    )
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        modifier = if (emptyDescription != null && value.text.isEmpty()) {
+            modifier.semantics { stateDescription = emptyDescription }
+        } else {
+            modifier
+        }
+    )
 }

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_week_of_cycle">第 %1$d 週／全 %2$d 週 · サイクル %3$d</string>
+    <string name="training_max_workout_done_cd">今週は完了</string>
+    <string name="training_max_workout_open_cd">今週はまだ</string>
+    <string name="training_max_workout_skipped_cd">今週はスキップ</string>
+    <plurals name="training_max_week_progress">
+        <item quantity="other">%2$d 回中 %1$d 回完了</item>
+    </plurals>
+    <string name="training_max_menu_change_week">週を変更</string>
+    <string name="training_max_change_week_text">選んだ週を最初から始め、すべてのトレーニングが未完了に戻ります。サイクルは変わらず、記録も残ります。</string>
+    <string name="training_max_change_week_failed">週を変更できませんでした。</string>
+    <plurals name="training_max_open_suggestions">
+        <item quantity="other">トレーニングマックスの提案 %1$d 件</item>
+    </plurals>
+    <string name="training_max_not_set">未設定</string>
+    <string name="training_max_edit_cd">%1$sのトレーニングマックスを変更</string>
+    <string name="training_max_history_entry_cd">%1$s：%2$s</string>
+    <string name="training_max_maxes_empty_title">トレーニングマックスはまだありません</string>
+    <string name="training_max_maxes_empty_text">最初のトレーニングを始めるときに Thrym がたずねます。</string>
+    <string name="training_max_shared_note">トレーニングマックスは、この種目を含むすべてのプログラムで共通です。</string>
+    <string name="training_max_advanced">詳細設定</string>
+    <string name="training_max_load_kind">重量の指定方法</string>
+    <string name="training_max_load_fixed">固定の重量</string>
+    <string name="training_max_load_percent">トレーニングマックスの割合</string>
+    <string name="training_max_reference_label">計算のもと</string>
+    <string name="training_max_reference_own">この種目</string>
+    <string name="training_max_reference_other">別の種目</string>
+    <string name="training_max_reference_hint">ほかの種目に合わせて重量を決めるときに選びます。例：スモウデッドリフトをデッドリフトから計算。</string>
+    <string name="training_max_amrap_toggle">できるだけ多く</string>
+    <string name="training_max_amrap_toggle_hint">入力した回数が最低回数になります。トレーニング中は 3+ のようにプラス付きで表示されます。</string>
+    <string name="training_max_weeks_title">週</string>
+    <string name="training_max_week_every">毎週</string>
+    <string name="training_max_week_add">週を追加</string>
+    <string name="training_max_week_add_hint">新しい週には最後の週のセットがコピーされます。</string>
+    <string name="training_max_week_remove">第 %1$d 週を削除</string>
+    <string name="training_max_weeks_meta_hint">週を自動で進めるのはメタプランだけです。ない場合は、開始のたびに Thrym が週をたずねます。</string>
+    <string name="training_max_scheme_after_cycle">サイクルごと</string>
+    <string name="training_max_scheme_after_top_set">トップセットのあと</string>
+    <string name="training_max_scheme_cycle_hint">すべての週が終わると、Thrym が新しいトレーニングマックスを提案します。毎週最低回数に届けば 1 段階上がります。</string>
+    <string name="training_max_scheme_top_set_hint">トレーニングのたびに、プラスの付いた最も重いセットで最低回数を何回上回ったかに応じて、Thrym が新しいトレーニングマックスを提案します。プラスの付いたセットがない場合は、全セットを達成すると 1 段階上がります。</string>
+    <string name="training_max_scheme_needs_percent">この設定には、その種目自身のトレーニングマックスの割合で指定したセットが 1 つ以上必要です。</string>
+    <string name="training_max_stall_weeks">下げるまでの未達成の週数</string>
+    <string name="training_max_stall_workouts">下げるまでの増加なしの回数</string>
+    <string name="training_max_error_percent">5～150 パーセントを 0.5 刻みで入力してください。</string>
+    <string name="training_max_error_week_gap">第 %1$d 週がありません。第 1 週から順に続けてください。</string>
+    <string name="training_max_error_week_empty">第 %1$d 週には本セットが 1 つ以上必要です。</string>
+    <string name="training_max_preview_week">第 %1$d 週：%2$s</string>
+    <plurals name="training_max_preview_group">
+        <item quantity="other">%2$s を %1$d セット</item>
+    </plurals>
+    <string name="training_max_preview_reference">トレーニングマックスの割合：%1$s</string>
+    <string name="training_max_preview_plus_note">5+ のようなプラスは、最低その回数を行い、そこから正しいフォームでできるだけ多く行うという意味です。</string>
+    <string name="training_max_preview_first_start">最初の開始時に Thrym がトレーニングマックスをたずね、すべての重量を計算します。</string>
+    <string name="training_max_copy_note_tm">自分用のコピーとして追加されます。内容はすべて変更できます。</string>
+</resources>

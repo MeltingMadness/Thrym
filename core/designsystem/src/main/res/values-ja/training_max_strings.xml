@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_plural">トレーニングマックス</string>
+    <string name="training_max_explanation">トレーニングマックスは、プログラムの計算に使う重量です。1 回だけ挙げられる最大重量より少し軽くします。</string>
+    <string name="training_max_short">TM %1$s</string>
+    <string name="training_max_short_cd">トレーニングマックス %1$s</string>
+    <string name="training_max_week_n">第 %1$d 週</string>
+    <string name="training_max_percent_of">%2$s の %1$s</string>
+    <string name="training_max_uses_tm_of">%1$sは%2$sをもとに計算します</string>
+    <string name="training_max_start_hint">Thrym はこの値から全セットの重量を計算します。いつでも変更できます。</string>
+    <string name="training_max_start_suggested">これまでのセットからの提案</string>
+    <string name="training_max_start_no_suggestion">参考にできるセットがまだありません。値を入力するか、1 セットから計算してください。</string>
+    <string name="training_max_share_title">最大重量に対する割合</string>
+    <string name="training_max_share_hint">一般的には 90 パーセントです。85 パーセントは控えめで、5-3-1 初心者向けなど、始めるときに向いています。</string>
+    <string name="training_max_input_direct">直接入力</string>
+    <string name="training_max_input_from_set">重量 × 回数</string>
+    <string name="training_max_from_set_hint">正しいフォームでできた重いセットを使います。1～8 回が理想です。</string>
+    <string name="training_max_from_set_result">トレーニングマックスは %1$s になります</string>
+    <string name="training_max_field_cd">%1$sのトレーニングマックス（%2$s）</string>
+    <string name="training_max_start_incomplete">すべての種目のトレーニングマックスを入力してください。</string>
+    <string name="training_max_program_choice_title">プログラムを選ぶ</string>
+    <string name="training_max_program_choice_text">このプランは複数のプログラムに含まれています。どのプログラムのトレーニングとして記録しますか？</string>
+    <string name="training_max_week_choice_title">週を選ぶ</string>
+    <string name="training_max_week_choice_text">このプランは週ごとにセットが異なります。前回のトレーニングの次の週が選ばれています。</string>
+    <string name="training_max_review_title">新しいトレーニングマックス</string>
+    <string name="training_max_review_cycle_title">サイクル %1$d 完了</string>
+    <string name="training_max_review_hint">次のトレーニングから反映されます。</string>
+    <string name="training_max_change_cd">%1$s：%2$s から %3$s へ</string>
+    <string name="training_max_unchanged_line">%1$sは %2$s のまま</string>
+    <plurals name="training_max_reason_top_set_reps">
+        <item quantity="other">%2$s のセットで %1$d 回</item>
+    </plurals>
+    <string name="training_max_reason_all_sets">全セット達成</string>
+    <string name="training_max_reason_cycle_done">すべての週で達成</string>
+    <plurals name="training_max_reason_weeks_missed">
+        <item quantity="other">未達成の週：%1$d</item>
+    </plurals>
+    <string name="training_max_reason_top_set_missing">少なくとも 1 週で最も重いセットの記録がありません。自分で決めてください。</string>
+    <plurals name="training_max_reason_stalled">
+        <item quantity="other">%1$d 回連続で増加なし</item>
+    </plurals>
+    <string name="training_max_option_increase">%1$s に上げる</string>
+    <string name="training_max_option_keep">変更しない</string>
+    <string name="training_max_option_reduce">%1$s に下げる</string>
+    <string name="training_max_accept_all">すべて適用</string>
+    <string name="training_max_accept_cd">%1$s：%2$s を適用</string>
+    <string name="training_max_adjust_cd">%1$sのトレーニングマックスを調整</string>
+    <string name="training_max_keep_cd">%1$sのトレーニングマックスを変更しない</string>
+    <string name="training_max_later_hint">提案はメタプランでも確認できます。</string>
+    <string name="training_max_later_hint_workout">次にこれらの種目でトレーニングしたあと、Thrym が値をもう一度確認します。</string>
+    <string name="training_max_auto_applied">自動で反映しました</string>
+    <string name="training_max_suggestion_outdated">この提案は無効になりました。トレーニングマックスがすでに変わっています。</string>
+    <string name="training_max_saved">トレーニングマックスを保存しました</string>
+    <string name="training_max_save_failed">トレーニングマックスを保存できませんでした。</string>
+    <plurals name="training_max_preview_set_cd">
+        <item quantity="other">%2$s で %1$d 回</item>
+    </plurals>
+    <plurals name="training_max_preview_amrap_cd">
+        <item quantity="other">%2$s で最低 %1$d 回、できるだけ多く</item>
+    </plurals>
+    <string name="training_max_adjust">調整</string>
+    <string name="training_max_continue">次へ</string>
+</resources>

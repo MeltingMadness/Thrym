@@ -38,6 +38,9 @@ class FakeWorkoutRepository : WorkoutRepository {
     var getPagedCompletedWorkoutSummariesFilteredCallCount = 0
     var lastPagedCompletedWorkoutSummariesFilter: Triple<Long?, Long?, Long?>? = null
 
+    /** The `week` of every start that created a workout. */
+    val startedWeeks = mutableListOf<Int?>()
+
     var failAddSet = false
     var failUpdateSet = false
     var failDeleteSet = false
@@ -86,6 +89,7 @@ class FakeWorkoutRepository : WorkoutRepository {
         // if one already exists, return its id and ignore the requested name/planId/metaPlanId.
         sessions.value.find { it.isActive }?.let { return it.session.id }
 
+        startedWeeks += week
         val id = nextSessionId++
         val session = WorkoutSession(
             id = id,

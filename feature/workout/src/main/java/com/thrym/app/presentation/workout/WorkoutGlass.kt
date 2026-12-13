@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.workout
 
+import androidx.compose.ui.semantics.stateDescription
 import com.thrym.feature.workout.R as UxR
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,15 +50,18 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thrym.app.domain.model.AppearanceStyle
@@ -268,6 +273,17 @@ private fun RailText(text: String, color: Color, weight: FontWeight = FontWeight
     Text(text = text, color = color, fontSize = 13.sp, fontWeight = weight, maxLines = 1)
 }
 
+/** The size of [text] on one line, in pixels. */
+@Composable
+private fun measuredTextSize(text: String, style: TextStyle): IntSize {
+    val measurer = rememberTextMeasurer()
+    return remember(text, style, measurer) { measurer.measure(text, style, maxLines = 1).size }
+}
+
+/** The width of [text] on one line, in pixels. */
+@Composable
+internal fun measuredTextWidth(text: String, style: TextStyle): Int = measuredTextSize(text, style).width
+
 /**
  * Large number with round −/+ buttons for the set cockpit. The number stays a text field, so
  * typing keeps working exactly as before.
@@ -285,7 +301,12 @@ internal fun GlassStepper(
     increaseLabel: String,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fieldModifier: Modifier = Modifier,
+    /** What TalkBack adds while the field is empty. */
+    emptyDescription: String? = null,
+    /** Shown instead of [label] where that does not fit. */
+    shortLabel: String? = null
 ) {
     val dark = isDarkGlass()
     val ink = if (dark) Color.White else GlassInk
@@ -298,14 +319,19 @@ internal fun GlassStepper(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = label.uppercase(currentLocale()),
-            style = AthleticLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-        Row(verticalAlignment = Alignment.Bottom) {
-            val numberStyle = TextStyle(
+        BoxWithConstraints {
+            val title = label.uppercase(currentLocale())
+            val fits = measuredTextWidth(title, AthleticLabel) <= constraints.maxWidth
+            Text(
+                text = if (fits || shortLabel == null) title else shortLabel.uppercase(currentLocale()),
+                style = AthleticLabel,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        BoxWithConstraints {
+            val baseStyle = TextStyle(
                 fontSize = 46.sp,
                 lineHeight = 48.sp,
                 fontWeight = FontWeight.Bold,
@@ -313,38 +339,56 @@ internal fun GlassStepper(
                 fontFeatureSettings = "tnum",
                 color = ink
             )
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                enabled = enabled,
-                singleLine = true,
-                textStyle = numberStyle,
-                keyboardOptions = keyboardOptions,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                // Shrink to the number so the unit sits right next to it.
-                modifier = Modifier
-                    .width(IntrinsicSize.Min)
-                    .widthIn(min = 28.dp)
-                    .semantics { contentDescription = label },
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.Center) {
-                        if (value.text.isEmpty()) {
-                            Text(
-                                text = placeholder ?: "–",
-                                style = numberStyle.copy(color = ink.copy(alpha = 0.35f))
-                            )
+            val unitText = unit?.let { stringResource(UxR.string.workout_number_unit_suffix, it) }
+            val unitStyle = LocalTextStyle.current.merge(fontSize = 18.sp)
+            // "67,5 kg" is wider than half a small screen: the number gives way, the unit stays whole.
+            val unitWidth = unitText?.let { measuredTextWidth(it, unitStyle) } ?: 0
+            val numberSize = measuredTextSize(value.text.ifEmpty { placeholder ?: "–" }, baseStyle)
+            val cursorSpace = with(LocalDensity.current) { 4.dp.toPx() }
+            val scale = ((constraints.maxWidth - unitWidth - cursorSpace) / numberSize.width.coerceAtLeast(1)).coerceIn(0.4f, 1f)
+            val numberStyle = baseStyle.copy(fontSize = baseStyle.fontSize * scale)
+            // A smaller number keeps the height, so the buttons of both steppers stay in line.
+            val minHeight = with(LocalDensity.current) { numberSize.height.toDp() }
+            Row(Modifier.heightIn(min = minHeight), verticalAlignment = Alignment.Bottom) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    enabled = enabled,
+                    singleLine = true,
+                    textStyle = numberStyle,
+                    keyboardOptions = keyboardOptions,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    // Shrink to the number so the unit sits right next to it.
+                    modifier = fieldModifier
+                        .width(IntrinsicSize.Min)
+                        .widthIn(min = 28.dp)
+                        .semantics {
+                            contentDescription = label
+                            if (emptyDescription != null && value.text.isEmpty()) stateDescription = emptyDescription
+                        },
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.Center) {
+                            if (value.text.isEmpty()) {
+                                Text(
+                                    text = placeholder ?: "–",
+                                    style = numberStyle.copy(color = ink.copy(alpha = 0.35f)),
+                                    maxLines = 1
+                                )
+                            }
+                            inner()
                         }
-                        inner()
                     }
-                }
-            )
-            if (unit != null) {
-                Text(
-                    text = stringResource(UxR.string.workout_number_unit_suffix, unit),
-                    fontSize = 18.sp,
-                    color = ink.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(bottom = 6.dp)
                 )
+                if (unitText != null) {
+                    Text(
+                        text = unitText,
+                        style = unitStyle,
+                        color = ink.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

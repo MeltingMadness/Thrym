@@ -20,7 +20,7 @@ struct IOSWorkoutFinishSheet: View {
                 ScrollView {
                     VStack(spacing: 12) {
                         ForEach(rows.filter { ($0.remainingPlannedSets ?? 0) > 0 }) { row in
-                            HStack { Text(row.exercise.displayName); Spacer(); Text("\(row.remainingPlannedSets ?? 0) offen").thrymSecondaryText() }
+                            HStack { Text(row.listTitle); Spacer(); Text("\(row.remainingPlannedSets ?? 0) offen").thrymSecondaryText() }
                         }
                     }
                 }.frame(maxHeight: 170)
@@ -53,6 +53,8 @@ struct IOSWorkoutCompletionScreen: View {
     @State private var showPlanChanges = false
     @State private var editPlan = false
     @State private var planApplied = false
+    @State private var trainingMaxReview = IOSTrainingMaxReview()
+    private static let trainingMaxCardID = "trainingMaxCard"
     /// Records of this workout (`IOSWorkoutRecords.summary`), computed outside `body`.
     @State private var recordSummary: IOSWorkoutRecordSummary?
     /// Round marks of this workout per exercise and its facts (number, weekly goal, jubilee, comeback).
@@ -74,19 +76,26 @@ struct IOSWorkoutCompletionScreen: View {
     private var celebrating: Bool { celebratedSessionID != Int(session.id) && (!loaded || showsCelebration) }
 
     var body: some View {
-        Group {
-            if celebrating {
-                celebration
-            } else if appearance == .liquidGlass {
-                glassBody
-            } else {
-                emberBody
+        ScrollViewReader { proxy in
+            Group {
+                if celebrating {
+                    celebration
+                } else if appearance == .liquidGlass {
+                    glassBody
+                } else {
+                    emberBody
+                }
+            }
+            // The card shrinks to one line above the visible part.
+            .onChange(of: trainingMaxReview.isPostponed) { _, isPostponed in
+                if isPostponed { proxy.scrollTo(Self.trainingMaxCardID, anchor: .center) }
             }
         }
         // The order joins the key: a restored screen gets the stored order after its first frame.
         .task(id: "\(session.id)-\(session.endTime ?? 0)-\(sets.count)-\(rows.map(\.id).joined(separator: ","))") {
             updateRecords()
         }
+        .trainingMaxReview($trainingMaxReview, scope: .session(session.id), unitSystem: unitSystem)
     }
 
     @ViewBuilder
@@ -151,6 +160,14 @@ struct IOSWorkoutCompletionScreen: View {
     }
 
     @ViewBuilder
+    private var trainingMaxCard: some View {
+        if !trainingMaxReview.isEmpty {
+            IOSTrainingMaxReviewCard(model: $trainingMaxReview, scope: .session(session.id), unitSystem: unitSystem)
+                .id(Self.trainingMaxCardID)
+        }
+    }
+
+    @ViewBuilder
     private var factsBlock: some View {
         if let facts {
             IOSCompletionFactsBlock(facts: facts)
@@ -198,10 +215,11 @@ struct IOSWorkoutCompletionScreen: View {
 
                 factsBlock
                 recordsCard
+                trainingMaxCard
 
                 ForEach(trained) { row in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(row.exercise.displayName).font(.geist(.headline, weight: .heavy))
+                        Text(row.listTitle).font(.geist(.headline, weight: .heavy))
                         ForEach(row.sets.filter { $0.reps > 0 }) { set in
                             setLine(set, addedLoad: row.exercise.tracksAddedLoad)
                                 .font(.geist(.subheadline))
@@ -214,7 +232,7 @@ struct IOSWorkoutCompletionScreen: View {
                     .liquidGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                 }
 
-                if session.planId != nil {
+                if session.planId != nil, rows.contains(where: \.takesPerformedValues) {
                     Button(planApplied ? String(localized: "Satzwerte übernommen") : String(localized: "Planänderungen prüfen")) { showPlanChanges = true }
                         .buttonStyle(.bordered).disabled(planApplied)
                 }
@@ -294,16 +312,17 @@ struct IOSWorkoutCompletionScreen: View {
                 metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.reduce(0) { $0 + $1.volumeKg }, unitSystem: unitSystem))
                 factsBlock
                 recordsCard
+                trainingMaxCard
                 ForEach(rows.filter { !$0.sets.isEmpty }) { row in
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(row.exercise.displayName).font(.geist(.headline))
+                        Text(row.listTitle).font(.geist(.headline))
                         ForEach(row.sets.filter { $0.reps > 0 }) { set in
                             setLine(set, addedLoad: row.exercise.tracksAddedLoad).font(.geist(.subheadline)).monospacedDigit()
                         }
                     }.padding().frame(maxWidth: .infinity, alignment: .leading)
                         .background(theme.palette(for: colorScheme).surface, in: RoundedRectangle(cornerRadius: 14))
                 }
-                if session.planId != nil {
+                if session.planId != nil, rows.contains(where: \.takesPerformedValues) {
                     Button(planApplied ? String(localized: "Satzwerte übernommen") : String(localized: "Planänderungen prüfen")) { showPlanChanges = true }
                         .buttonStyle(.bordered).disabled(planApplied)
                 }
@@ -343,6 +362,47 @@ struct IOSWorkoutCompletionScreen: View {
     }
 }
 
+private extension IOSWorkoutExerciseRow {
+    /// Whether the plan may take over what was done (`PlannedSets.takesPerformedValues`): not
+    /// percentages, sets of a week or cardio targets.
+    var takesPerformedValues: Bool {
+        target.map { target in target.setTargets.allSatisfy { !$0.usesWeekOrPercent && $0.cardio == nil } } ?? false
+    }
+}
+
+/// One planned set whose performed values differ from the plan.
+private struct IOSWorkoutPlanChange: Identifiable {
+    let id: String
+    let exerciseName: String
+    let setNumber: Int
+    let plan: String
+    let today: String
+}
+
+private struct IOSWorkoutPlanChangeCard: View {
+    let change: IOSWorkoutPlanChange
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(change.exerciseName) · Satz \(change.setNumber)").font(.geist(.headline))
+            // A grid keeps the values aligned whatever the label lengths.
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                GridRow {
+                    Text("Plan")
+                    Text(verbatim: change.plan)
+                }
+                GridRow {
+                    Text("Heute").thrymAccentText()
+                    Text(verbatim: change.today).thrymAccentText()
+                }
+            }
+            .monospacedDigit()
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
 private struct IOSWorkoutPlanChangesSheet: View {
     @Environment(IOSTrainingStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -357,6 +417,35 @@ private struct IOSWorkoutPlanChangesSheet: View {
     private func weightText(_ kilograms: Double) -> String {
         iosPlainLoadText(kilograms) { iosWorkoutDisplayWeight(kilograms: $0, unitSystem: unitSystem) }
     }
+    private var changes: [IOSWorkoutPlanChange] {
+        rows.filter(\.takesPerformedValues).flatMap(changes(in:))
+    }
+    private func changes(in row: IOSWorkoutExerciseRow) -> [IOSWorkoutPlanChange] {
+        guard let target = row.target else { return [] }
+        var slots = target.setTargets
+        if slots.isEmpty {
+            let planned = ILPlannedSet(reps: target.target.reps, weightKg: target.target.weightKg)
+            slots = Array(repeating: planned, count: min(100, max(0, target.target.sets)))
+        }
+        var result: [IOSWorkoutPlanChange] = []
+        for (index, match) in row.matchedSlots.enumerated() {
+            guard let match, slots.indices.contains(index), row.sets.indices.contains(match) else { continue }
+            let slot = slots[index]
+            let set = row.sets[match]
+            // The reps of an open-ended set are its minimum and stay in the plan.
+            let repsChanged = !slot.amrap && set.reps != slot.reps
+            guard repsChanged || set.weightKg != slot.weightKg else { continue }
+            let planReps = IOSTrainingMaxText.reps(slot.reps, amrap: slot.amrap)
+            result.append(IOSWorkoutPlanChange(
+                id: "\(row.id)-\(index)",
+                exerciseName: row.exercise.displayName,
+                setNumber: index + 1,
+                plan: "\(weightText(slot.weightKg)) × \(planReps)",
+                today: "\(weightText(set.weightKg)) × \(set.reps)"
+            ))
+        }
+        return result
+    }
     private let titles = [String(localized: "Nur dieses Training"), String(localized: "Satzwerte übernehmen"), String(localized: "Plan im Editor anpassen")]
     private let subtitles = [String(localized: "Plan unverändert lassen"), String(localized: "Nur ausgeführte Sätze aktualisieren · individuelle Vorgaben, manuelle Progression"), String(localized: "Übungen und Vorgaben selbst bearbeiten")]
     var body: some View {
@@ -365,33 +454,7 @@ private struct IOSWorkoutPlanChangesSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Wähle bewusst").font(.geist(.title, weight: .bold))
                     Text("Das Training ist gespeichert. Was soll für das nächste Training gelten?").thrymSecondaryText()
-                    ForEach(rows.filter { $0.target != nil }) { row in
-                        let target = row.target!
-                        let slots = target.setTargets.isEmpty ? Array(repeating: ILPlannedSet(reps: target.target.reps, weightKg: target.target.weightKg), count: min(100, max(0, target.target.sets))) : target.setTargets
-                        ForEach(Array(row.matchedSlots.enumerated()), id: \.offset) { index, match in
-                            if let match, slots.indices.contains(index), row.sets.indices.contains(match) {
-                                let set = row.sets[match]
-                                if set.reps != slots[index].reps || set.weightKg != slots[index].weightKg {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text("\(row.exercise.displayName) · Satz \(index + 1)").font(.geist(.headline))
-                                        // A grid keeps the values aligned whatever the label lengths.
-                                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                                            GridRow {
-                                                Text("Plan")
-                                                Text("\(weightText(slots[index].weightKg)) × \(slots[index].reps)")
-                                            }
-                                            GridRow {
-                                                Text("Heute").thrymAccentText()
-                                                Text("\(weightText(set.weightKg)) × \(set.reps)").thrymAccentText()
-                                            }
-                                        }
-                                        .monospacedDigit()
-                                    }.padding().frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-                                }
-                            }
-                        }
-                    }
+                    ForEach(changes) { IOSWorkoutPlanChangeCard(change: $0) }
                     ForEach(0..<3, id: \.self) { index in
                         Button { choice = index } label: {
                             HStack(alignment: .top, spacing: 12) {

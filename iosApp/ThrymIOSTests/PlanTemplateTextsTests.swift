@@ -18,7 +18,7 @@ final class PlanTemplateTextsTests: XCTestCase {
     }
 
     func testEveryTemplateAndDayCodeHasTextsAndNoneIsLeftOver() {
-        XCTAssertEqual(templates.count, 16)
+        XCTAssertEqual(templates.count, 19)
         XCTAssertEqual(Set(templates.map(\.id)), Set(IOSPlanTemplateTexts.programs.keys))
         let codes = templates.flatMap { $0.workouts.map(\.dayCode) }
         XCTAssertEqual(Set(codes), Set(IOSPlanTemplateTexts.days.keys))
@@ -88,5 +88,37 @@ final class PlanTemplateTextsTests: XCTestCase {
         let bodyweight = try XCTUnwrap(PlanTemplateCatalog.shared.find(id: "bodyweight")?.workouts.first?.exercises)
         XCTAssertEqual(bodyweight.first?.setsText, "3 × 5–8")
         XCTAssertEqual(bodyweight.map { $0.supersetText != nil }, Array(repeating: true, count: 6) + [false, false, false])
+    }
+
+    func testSetsInPercentReadAsOneLinePerWeek() throws {
+        func percent(_ value: Double) -> String { IOSTrainingMaxText.percent(value) }
+        func exercise(_ id: String, _ workout: Int, _ index: Int) throws -> PlanTemplateExercise {
+            try XCTUnwrap(PlanTemplateCatalog.shared.find(id: id)).workouts[workout].exercises[index]
+        }
+        let separator = ["zh", "ja"].contains(Locale(identifier: Bundle.main.preferredLocalizations[0]).language.languageCode?.identifier) ? "、" : ", "
+
+        let beginner = try exercise("fuenf_drei_eins_einsteiger", 0, 0)
+        let five = String(localized: "\(5) Sätze mit \("5 × \(percent(65))")")
+        let wave = ["5 × \(percent(65))", "5 × \(percent(75))", "5+ × \(percent(85))", five].joined(separator: separator)
+        XCTAssertEqual(beginner.percentLines.count, 3)
+        XCTAssertEqual(beginner.percentLines.first?.text, String(localized: "Woche \(1): \(wave)"))
+        XCTAssertNil(beginner.trainingMaxReferenceText)
+        // VoiceOver hears no "×" and no "+".
+        XCTAssertFalse(beginner.spokenText.contains("×"), beginner.spokenText)
+        XCTAssertFalse(beginner.spokenText.contains("+"), beginner.spokenText)
+
+        // The same every week: one line without a number.
+        let nsuns = try XCTUnwrap(PlanTemplateCatalog.shared.find(id: "nsuns_4"))
+        let week = String(localized: "Woche \(1)")
+        for exercise in nsuns.workouts.flatMap(\.exercises) where !exercise.setTargets.isEmpty {
+            XCTAssertEqual(exercise.percentLines.count, 1)
+            XCTAssertFalse(exercise.percentLines[0].text.hasPrefix(week))
+        }
+        XCTAssertTrue(nsuns.workouts.flatMap(\.exercises).contains { $0.trainingMaxReferenceText != nil })
+
+        for template in templates {
+            XCTAssertEqual(template.usesOpenEndedSets, template.usesTrainingMax, template.id)
+        }
+        XCTAssertTrue(try exercise("gzclp", 0, 0).percentLines.isEmpty)
     }
 }

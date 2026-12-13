@@ -23,6 +23,13 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     var previousSets: [ILWorkoutSet] = []
     /// Start of the workout `previousSets` come from; heads the list of the last sets.
     var previousSessionDate: Date?
+    /// Sets of a card with percentages during a deload (`TrainingMaxTargets.forDeload`); they
+    /// replace the planned ones on screen, the stored target stays.
+    var deloadSlots: [ILPlannedSet]?
+    /// Set while the plan has several cards of this exercise.
+    var part: IOSWorkoutCardPart?
+    /// The exercise whose training max the card calculates with, if it is another one.
+    var referenceExerciseName: String?
 
     var targetID: Int64? { target?.id }
 
@@ -40,11 +47,16 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     /// coach weight (`defaultWeightKg`) only fills "Ladung Mitte" when there is no model set; it is
     /// never spread over the three positions.
     var defaultLoadParts: ILLoadParts {
-        IOSLoadDistribution.prefill(currentSets: sets, previousSets: previousSets, fallbackTotalKg: defaultWeightKg)
+        // The weight of a percentage is fixed; an earlier workout had another one.
+        if usesPercent {
+            return IOSLoadDistribution.prefill(currentSets: [], previousSets: [], fallbackTotalKg: defaultWeightKg)
+        }
+        return IOSLoadDistribution.prefill(currentSets: sets, previousSets: previousSets, fallbackTotalKg: defaultWeightKg)
     }
 
     var loggingSlots: [ILPlannedSet] {
         guard let target else { return [] }
+        if let deloadSlots { return deloadSlots }
         if !target.setTargets.isEmpty {
             var remainingWork = displayTarget?.sets ?? target.target.sets
             return target.setTargets.compactMap { slot in
@@ -306,8 +318,8 @@ struct IOSWorkoutScreen: View {
                     plans: overview.freePlans,
                     metaPlans: overview.metaPlans.filter { !$0.workouts.isEmpty },
                     onStartFree: startFreeWorkout,
-                    onStartPlan: { plan in start { await store.startWorkout(name: plan.name, planId: plan.id) } },
-                    onStartWorkout: { workout, metaPlan in start { await store.startWorkout(workout, of: metaPlan) } },
+                    onStartPlan: { plan in start { await store.requestWorkoutStart(name: plan.name, planId: plan.id) } },
+                    onStartWorkout: { workout, metaPlan in start { await store.requestWorkoutStart(workout, of: metaPlan) } },
                     onCreatePlan: { store.selectedTab = 3 }
                 )
             }
@@ -626,7 +638,7 @@ struct IOSWorkoutScreen: View {
             let logged = rows.reduce(0) { $0 + $1.sets.count }
             IOSWorkoutGlassPauseScreen(
                 timer: timer,
-                exerciseName: row?.exercise.displayName ?? String(localized: "Übung"),
+                exerciseName: row?.listTitle ?? String(localized: "Übung"),
                 nextSetNumber: (usesSimpleLogging ? row?.activeTableNumber : nil) ?? row?.nextSetNumber ?? 1,
                 progressText: planned > 0 ? String(localized: "\(planned - open) / \(planned) Sätze") : ilSetCountText(logged),
                 onMinus: { adjustRestTimer(rowKey: timer.rowKey, by: -15) },
@@ -667,7 +679,7 @@ struct IOSWorkoutScreen: View {
                 entries: IOSWorkoutRestDock.dockTimers(restTimers.values).map { timer in
                     IOSWorkoutGlassRestDockStack.Entry(
                         timer: timer,
-                        exerciseName: rows.first { $0.id == timer.rowKey }?.exercise.displayName ?? String(localized: "Pause")
+                        exerciseName: rows.first { $0.id == timer.rowKey }?.listTitle ?? String(localized: "Pause")
                     )
                 },
                 maxHeight: IOSWorkoutGlassRestDockStack.maxHeight(viewportHeight: viewportHeight),
@@ -731,7 +743,7 @@ struct IOSWorkoutScreen: View {
                         let done = group.rows.allSatisfy { $0.target != nil && $0.isComplete }
                         return IOSWorkoutRailItem(
                             id: group.id,
-                            name: group.rows.map(\.exercise.displayName).joined(separator: " + "),
+                            name: group.rows.map(\.listTitle).joined(separator: " + "),
                             status: index == currentIndex ? .current : (done ? .done : .upcoming)
                         )
                     },
@@ -960,10 +972,23 @@ struct IOSWorkoutScreen: View {
                 lhs.orderIndex == rhs.orderIndex ? lhs.id < rhs.id : lhs.orderIndex < rhs.orderIndex
             }
 
+        let parts = IOSWorkoutCardPart.parts(of: targets)
+        let deloadMode = session.endTime == nil ? settings.state.deloadMode : "NONE"
         var rows: [IOSWorkoutExerciseRow] = []
         for target in targets {
             guard let exercise = exerciseByID[target.exerciseId] else { continue }
-            let previousSets = previousExerciseSets(exerciseID: exercise.id, currentSession: session, data: data)
+            let previousSets = Self.previousExerciseSets(
+                exerciseID: exercise.id,
+                currentSession: session,
+                data: data,
+                sharesHistory: settings.state.shareWeightHistoryAcrossContexts,
+                // With percentages the same exercise has other weights at another place of the plan.
+                position: target.setTargets.contains { $0.percent != nil } ? target.orderIndex : nil
+            )
+            let deloadSlots = IOSWorkoutProgramDeload.slots(
+                of: target, deloadMode: deloadMode, unitSystem: settings.state.unitSystem
+            )
+            let references = Set(target.setTargets.compactMap(\.percentOfExerciseId)).subtracting([exercise.id])
             let sets = sessionSets
                 .filter { $0.planTargetSnapshotId == target.id }
                 .sorted { lhs, rhs in lhs.setNumber == rhs.setNumber ? lhs.id < rhs.id : lhs.setNumber < rhs.setNumber }
@@ -971,7 +996,8 @@ struct IOSWorkoutScreen: View {
                 id: "target-\(target.id)",
                 exercise: exercise,
                 target: target,
-                displayTarget: session.endTime == nil ? deloadAdjustedTarget(target.target) : target.target,
+                displayTarget: deloadSlots.map(IOSWorkoutProgramDeload.summary)
+                    ?? (session.endTime == nil ? deloadAdjustedTarget(target.target) : target.target),
                 sets: sets,
                 previousWorkWeightKg: Self.lastWorkSet(of: previousSets)?.weightKg,
                 nextSetRecommendation: IOSWorkoutNextSetCoach.evaluate(
@@ -979,9 +1005,12 @@ struct IOSWorkoutScreen: View {
                     target: target,
                     intensitySystem: settings.state.intensitySystem
                 ),
-                deloadMode: session.endTime == nil ? settings.state.deloadMode : "NONE",
+                deloadMode: deloadMode,
                 previousSets: previousSets,
-                previousSessionDate: data.startDate(ofSessionWith: previousSets)
+                previousSessionDate: data.startDate(ofSessionWith: previousSets),
+                deloadSlots: deloadSlots,
+                part: parts[target.id],
+                referenceExerciseName: references.count == 1 ? references.first.flatMap { exerciseByID[$0]?.displayName } : nil
             ))
         }
 
@@ -990,7 +1019,12 @@ struct IOSWorkoutScreen: View {
             let sets = sessionSets
                 .filter { $0.planTargetSnapshotId == nil && $0.exerciseId == exerciseID }
                 .sorted { lhs, rhs in lhs.setNumber == rhs.setNumber ? lhs.id < rhs.id : lhs.setNumber < rhs.setNumber }
-            let previousSets = previousExerciseSets(exerciseID: exercise.id, currentSession: session, data: data)
+            let previousSets = Self.previousExerciseSets(
+                exerciseID: exercise.id,
+                currentSession: session,
+                data: data,
+                sharesHistory: settings.state.shareWeightHistoryAcrossContexts
+            )
             let previous = Self.lastWorkSet(of: previousSets)
             rows.append(IOSWorkoutExerciseRow(
                 id: "adhoc-\(exerciseID)",
@@ -1050,16 +1084,19 @@ struct IOSWorkoutScreen: View {
             .first
     }
 
-    /// All sets of the exercise in the most recent matching session that contains it.
-    private func previousExerciseSets(
+    /// All sets of the exercise in the most recent matching session that contains it. `position`
+    /// limits them to the card at the same place of the plan.
+    static func previousExerciseSets(
         exerciseID: Int64,
         currentSession: ILWorkoutSession,
-        data: ILTrainingData
+        data: ILTrainingData,
+        sharesHistory: Bool,
+        position: Int? = nil
     ) -> [ILWorkoutSet] {
         let candidates = data.workoutSessions
             .filter { session in
                 guard session.id != currentSession.id, session.endTime != nil else { return false }
-                if settings.state.shareWeightHistoryAcrossContexts {
+                if sharesHistory {
                     // Android's SharedPlan scope keeps history within the selected plan;
                     // genuinely free sessions use the global scope.
                     return currentSession.planId == nil || session.planId == currentSession.planId
@@ -1080,6 +1117,7 @@ struct IOSWorkoutScreen: View {
         for session in candidates {
             let exerciseSets = data.sets(for: session)
                 .filter { $0.exerciseId == exerciseID }
+                .filter { set in position == nil || data.planPosition(of: set) == position }
             // Android selects the most recent completed session that contains the
             // exercise. A warmup-only session therefore intentionally suppresses
             // an older work-set hint instead of leaking across sessions.
@@ -1100,10 +1138,9 @@ struct IOSWorkoutScreen: View {
         }
     }
 
-    private func start(_ startWorkout: @escaping () async -> Bool) {
+    private func start(_ startWorkout: @escaping () async -> IOSWorkoutStartOutcome) {
         Task {
-            let success = await startWorkout()
-            if !success {
+            if await startWorkout() == .failed {
                 localErrorMessage = store.errorMessage ?? String(localized: "Plan konnte nicht gestartet werden.")
             } else {
                 store.errorMessage = nil
@@ -1358,11 +1395,7 @@ struct IOSWorkoutScreen: View {
         let order = data.map { exerciseLayout(session: session, data: $0).rows.map(\.id) } ?? exerciseOrder
         Task {
             defer { isFinishing = false }
-            let success = await store.command("workout.finish", fields: [
-                "sessionId": session.id,
-                "autoApplyProgression": settings.state.autoApplyProgression,
-                "unitSystem": settings.state.unitSystem
-            ])
+            let success = await store.finishWorkout(sessionID: session.id)
             if success {
                 completedSessionID = Int(session.id)
                 // The completion screen lists the exercises in this order. The store
@@ -1445,7 +1478,7 @@ struct IOSWorkoutScreen: View {
         let row = rows.first { $0.id == timer.rowKey }
         IOSWorkoutRestTimerView(
             timer: timer,
-            title: row?.exercise.displayName,
+            title: row?.listTitle,
             accentColor: restTimerTint(for: timer.rowKey, groups: groups),
             onDismiss: { dismissRestTimer(rowKey: timer.rowKey) },
             onComplete: { dismissRestTimer(rowKey: timer.rowKey) }
@@ -1797,6 +1830,12 @@ private struct IOSWorkoutNotesSheet: View {
 
 private extension ILTrainingData {
     /// Start of the workout that `sets`, all of one workout, belong to.
+    /// Place of the card a set was logged for in its plan.
+    func planPosition(of set: ILWorkoutSet) -> Int? {
+        guard let targetID = set.planTargetSnapshotId else { return nil }
+        return workoutPlanTargets.first { $0.id == targetID }?.orderIndex
+    }
+
     func startDate(ofSessionWith sets: [ILWorkoutSet]) -> Date? {
         guard let sessionID = sets.first?.sessionId else { return nil }
         return workoutSessions.first { $0.id == sessionID }?.startDate

@@ -77,6 +77,8 @@ struct IOSDashboardGlassCommandCenter: View {
     let fallbackPlan: ILTrainingPlan?
     let data: ILTrainingData?
     let unitSystem: String
+    /// Week of the program the suggested workout belongs to; decides which sets count.
+    let programWeek: Int
     let isBusy: Bool
     let onResume: () -> Void
     let onStartFree: () -> Void
@@ -86,6 +88,7 @@ struct IOSDashboardGlassCommandCenter: View {
     let onChooseTraining: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.thrymTheme) private var theme
 
     private var planId: Int64? {
@@ -135,14 +138,21 @@ struct IOSDashboardGlassCommandCenter: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(exercises.prefix(3)) { exercise in
                         Divider().overlay(Color.primary.opacity(0.10))
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(exerciseName(exercise))
+                        // With very large text the sets stand below the name.
+                        let layout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                        layout {
+                            IOSWholeWords(exerciseName(exercise))
                                 .font(.geist(.body, weight: .bold))
-                            Spacer(minLength: 12)
-                            Text(target(exercise))
+                            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 12) }
+                            let target = target(exercise)
+                            Text(target.unbroken)
                                 .font(.geist(.subheadline))
                                 .monospacedDigit()
+                                .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
                                 .thrymSecondaryText()
+                                .accessibilityLabel(target.spoken)
                         }
                         .padding(.vertical, 9)
                         .accessibilityElement(children: .combine)
@@ -248,10 +258,16 @@ struct IOSDashboardGlassCommandCenter: View {
     }
 
     /// "3 × 8 · 82,5 kg", support "3 × 8 · −20 kg"; without a target weight only sets and reps.
-    private func target(_ exercise: ILPlanExercise) -> String {
+    /// Sets in percent differ from each other: "8 Sätze · 5+ × 85 %" names their heaviest.
+    private func target(_ exercise: ILPlanExercise) -> IOSPlannedSetsLine {
+        if exercise.setTargets.contains(where: { $0.usesWeekOrPercent || $0.amrap }),
+           let summary = IOSPlannedSetsText.summary(of: exercise.setTargets, week: programWeek, unitSystem: unitSystem) {
+            return summary
+        }
         let volume = "\(exercise.targetSets) × \(exercise.targetReps)"
-        guard exercise.targetWeightKg != 0 else { return volume }
-        return "\(volume) · \(ilLoadText(exercise.targetWeightKg, unitSystem: unitSystem, compact: true))"
+        guard exercise.targetWeightKg != 0 else { return IOSPlannedSetsLine(text: volume, spoken: volume) }
+        let text = "\(volume) · \(ilLoadText(exercise.targetWeightKg, unitSystem: unitSystem, compact: true))"
+        return IOSPlannedSetsLine(text: text, spoken: text)
     }
 }
 

@@ -70,10 +70,21 @@ data class ProgressionEditorUi(
     val backoffPercent: String,
     val unitSystem: UnitSystem,
     val successThreshold: String = "1",
+    /** Individual sets in percent: only "manual" and the training max schemes fit. */
+    val isForPercentTargets: Boolean = false,
+    /** See [PlanExerciseUi.allowsTrainingMaxSchemes]. */
+    val allowsTrainingMaxSchemes: Boolean = false,
     val originalStep: WeightStep? = null,
     val stepWasEdited: Boolean = false,
     val errors: Map<ProgressionField, String> = emptyMap()
 )
+
+/** Whether the chooser offers [scheme] for these targets. */
+internal fun ProgressionEditorUi.offers(scheme: ProgressionScheme): Boolean = when {
+    scheme == ProgressionScheme.MANUAL -> true
+    ProgressionSchemes.isTrainingMax(scheme.name) -> allowsTrainingMaxSchemes
+    else -> !isForPercentTargets
+}
 
 data class PlanExerciseUi(
     val planExercise: PlanExercise,
@@ -95,13 +106,19 @@ data class PlanExerciseUi(
     val targetWeightInputDirty: Boolean = false
 ) {
     /**
-     * Sets with a percentage of the training max, a week, AMRAP or cardio, or a rule based on the
-     * training max. The editor cannot change them yet; it shows them and saves them as they are.
+     * Cardio targets. The editor cannot change them yet; it shows them and saves them as they are.
      * Order, superset and rest time stay editable.
      */
-    val hasFixedTargets: Boolean
-        get() = PlannedSets.usesTrainingMaxFields(planExercise.setTargets) ||
-            ProgressionSchemes.isTrainingMax(planExercise.progressionConfig.scheme.name)
+    val hasFixedTargets: Boolean get() = planExercise.setTargets.any { it.cardio != null }
+
+    /** The training max schemes raise the own training max, so a set has to use it. */
+    val allowsTrainingMaxSchemes: Boolean
+        get() = exercise.hasExternalLoad && PlannedSets.usesOwnTrainingMax(planExercise.setTargets)
+
+    /** Individual sets leave no choice but "manual", unless percentages bring in the training max. */
+    val canChooseProgression: Boolean
+        get() = !hasFixedTargets &&
+            (planExercise.setTargets.isEmpty() || (exercise.hasExternalLoad && planExercise.setTargets.any { it.percent != null }))
 }
 
 data class PlanEditorUiState(
@@ -119,6 +136,8 @@ data class PlanEditorUiState(
     val isSaving: Boolean = false,
     val hasUnsavedChanges: Boolean = false,
     val targetInputErrors: Map<Int, Set<PlanExerciseNumericField>> = emptyMap(),
+    /** The exercises that percentages of other exercises refer to, for their names. */
+    val referenceExercises: Map<Long, Exercise> = emptyMap(),
     /** Global rest setting, shown for exercises that use "Default". */
     val globalRest: GlobalRestUi = GlobalRestUi()
 )
@@ -218,7 +237,11 @@ class PlanEditorViewModel(
                         )
                     }
                     val normalizedExercises = normalizeExercises(exerciseUis)
+                    val references = exerciseRepository.getExercisesByIds(
+                        plan.exercises.flatMap { PlannedSets.referencedExerciseIds(it.setTargets) }.distinct()
+                    )
                     _uiState.value = _uiState.value.copy(
+                        referenceExercises = references.associateBy { it.id },
                         planName = plan.name,
                         category = plan.category,
                         exercises = normalizedExercises,
@@ -421,13 +444,16 @@ class PlanEditorViewModel(
 
     fun openProgressionEditor(index: Int) {
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
-        val item = _uiState.value.exercises.getOrNull(index)?.takeUnless { it.hasFixedTargets } ?: return
+        val item = _uiState.value.exercises.getOrNull(index)?.takeIf { it.canChooseProgression } ?: return
         val unitSystem = _uiState.value.unitSystem
         _uiState.value = _uiState.value.copy(
             progressionEditor = draftFor(
                 exerciseIndex = index,
                 planExercise = item.planExercise,
                 unitSystem = unitSystem
+            ).copy(
+                isForPercentTargets = item.planExercise.setTargets.isNotEmpty(),
+                allowsTrainingMaxSchemes = item.allowsTrainingMaxSchemes
             )
         )
     }
@@ -445,6 +471,7 @@ class PlanEditorViewModel(
     fun selectProgressionScheme(scheme: ProgressionScheme) {
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
         val current = _uiState.value.progressionEditor ?: return
+        if (!current.offers(scheme)) return
         val exercise = _uiState.value.exercises.getOrNull(current.exerciseIndex)?.planExercise ?: return
         val next = when {
             scheme == ProgressionScheme.MANUAL -> manualDraft(
@@ -459,7 +486,12 @@ class PlanEditorViewModel(
             )
             else -> current.copy(scheme = scheme, errors = emptyMap())
         }
-        _uiState.value = _uiState.value.copy(progressionEditor = next)
+        _uiState.value = _uiState.value.copy(
+            progressionEditor = next.copy(
+                isForPercentTargets = current.isForPercentTargets,
+                allowsTrainingMaxSchemes = current.allowsTrainingMaxSchemes
+            )
+        )
     }
 
     fun updateProgressionField(field: ProgressionField, value: String) {
@@ -541,7 +573,7 @@ class PlanEditorViewModel(
         if (current.isSaving || current.isSaved || index !in current.exercises.indices) return
         val exercises = current.exercises.toMutableList()
         val item = exercises[index]
-        if (item.hasFixedTargets) return
+        if (item.planExercise.setTargets.isNotEmpty()) return
         val updated = transform(
             when (field) {
                 PlanExerciseNumericField.SETS -> item.copy(targetSetsInput = value)
@@ -577,6 +609,13 @@ class PlanEditorViewModel(
         updateExercise(index) { it.copy(restSeconds = seconds) }
     }
 
+    /** Keeps the exercise a percentage was just pointed to, so that its name can be shown. */
+    fun rememberReference(exercise: Exercise) {
+        _uiState.value = _uiState.value.copy(
+            referenceExercises = _uiState.value.referenceExercises + (exercise.id to exercise)
+        )
+    }
+
     fun updateSetTargets(index: Int, targets: List<com.thrym.shared.plans.PlannedSet>) {
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
         if (!com.thrym.shared.plans.PlannedSets.valid(targets)) return
@@ -585,14 +624,19 @@ class PlanEditorViewModel(
         val allowsAssistance = row.exercise.tracksAddedLoad || row.planExercise.targetWeightKg < 0.0 ||
             row.planExercise.setTargets.any { it.weightKg < 0.0 }
         if (!allowsAssistance && targets.any { it.weightKg < 0.0 }) return
-        val work = targets.filter { it.kind != "WARMUP" }
-        val first = work.firstOrNull()
+        val first = PlannedSets.forWeek(targets, week = 1).firstOrNull { it.isWorkSet }
+        val keepsScheme = if (targets.isEmpty()) {
+            !ProgressionSchemes.isTrainingMax(row.planExercise.progressionConfig.scheme.name)
+        } else {
+            ProgressionSchemes.isTrainingMax(row.planExercise.progressionConfig.scheme.name) &&
+                row.exercise.hasExternalLoad && PlannedSets.usesOwnTrainingMax(targets)
+        }
         val plan = row.planExercise.copy(
             setTargets = targets,
-            targetSets = if (targets.isEmpty()) row.planExercise.targetSets else work.size,
+            targetSets = if (targets.isEmpty()) row.planExercise.targetSets else PlannedSets.planSetCount(targets),
             targetReps = first?.reps ?: row.planExercise.targetReps,
             targetWeightKg = first?.weightKg ?: row.planExercise.targetWeightKg,
-            progressionConfig = if (targets.isEmpty()) row.planExercise.progressionConfig else ProgressionConfig.Manual()
+            progressionConfig = if (keepsScheme) row.planExercise.progressionConfig else ProgressionConfig.Manual()
         )
         setExercises(current.exercises.mapIndexed { i, item ->
             if (i == index) createPlanExerciseUi(plan, row.exercise, current.unitSystem) else item
@@ -1009,7 +1053,8 @@ class PlanEditorViewModel(
     ): ParsedTargetInputs {
         val errors = linkedMapOf<Int, Set<PlanExerciseNumericField>>()
         val parsed = exercises.mapIndexed { index, item ->
-            if (item.hasFixedTargets) return@mapIndexed item
+            // Individual sets carry the target themselves.
+            if (item.planExercise.setTargets.isNotEmpty()) return@mapIndexed item
             val sets = parsePositiveTargetInt(item.targetSetsInput)
             val reps = parsePositiveTargetInt(item.targetRepsInput)
             val weight = if (item.targetWeightInput.isBlank()) {

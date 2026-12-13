@@ -1,5 +1,7 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.app.presentation.trainingmax.TrainingMaxReview
+import com.thrym.app.presentation.trainingmax.TrainingMaxReviewCard
 import com.thrym.app.presentation.common.plainLoadText
 import com.thrym.app.presentation.common.setLoadContentDescription
 import com.thrym.app.presentation.common.setLoadTextWithDistribution
@@ -52,6 +54,10 @@ internal fun ExerciseWithSets.openSlotCount(): Int {
     return PlannedSets.matchedIndices(slots, sets.filter { it.reps > 0 }.map { it.setType.name }).count { it == null }
 }
 
+/** Percentages and weeks stay in the plan as they are, so there is nothing to take over for them. */
+private val ExerciseWithSets.takesPerformedValues: Boolean
+    get() = PlannedSets.takesPerformedValues((originalPlanTarget ?: planTarget)?.setTargets.orEmpty())
+
 /**
  * True when the workout has planned sets and none of them is open. A free workout has no last
  * set and never is. Ad-hoc rows and sets beyond the plan change nothing.
@@ -86,7 +92,7 @@ internal fun WorkoutFinishSheet(rows: List<ExerciseWithSets>, busy: Boolean, err
                 Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     rows.filter { it.openSlotCount() > 0 }.forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(row.exercise.localizedName(), Modifier.weight(1f)); Text(stringResource(R.string.workout_finish_open_count, row.openSlotCount()))
+                            Text(row.cardName(), Modifier.weight(1f)); Text(stringResource(R.string.workout_finish_open_count, row.openSlotCount()))
                         }
                     }
                 }
@@ -112,7 +118,7 @@ internal fun WorkoutFinishSheet(rows: List<ExerciseWithSets>, busy: Boolean, err
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<ExerciseWithSets>, recordInputs: List<RecordSetInput>?, facts: CompletionFacts?, celebration: SessionCelebration?, gamificationEnabled: Boolean, unitSystem: UnitSystem,
-    loaded: Boolean, finishState: WorkoutFinishState, onClose: () -> Unit, onDetails: () -> Unit, onPlanEditor: () -> Unit,
+    trainingMaxReview: TrainingMaxReview, loaded: Boolean, finishState: WorkoutFinishState, onClose: () -> Unit, onDetails: () -> Unit, onPlanEditor: () -> Unit,
     onProgression: () -> Unit, onRetryProgression: () -> Unit) {
     var showPlanChanges by rememberSaveable(session.id) { mutableStateOf(false) }
     var planApplied by rememberSaveable(session.id) { mutableStateOf(false) }
@@ -165,9 +171,11 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
             haptic.confirm()
         }
     }
+    // Before the logged sets: the next workout depends on these decisions.
+    val trainingMaxes: @Composable () -> Unit = { TrainingMaxReviewCard(trainingMaxReview, unitSystem) }
     // Follow-up actions are the same in both appearances.
     val followUps: @Composable () -> Unit = {
-        if (session.planId != null && rows.any { it.planTarget != null }) {
+        if (session.planId != null && rows.any { it.planTarget != null && it.takesPerformedValues }) {
             OutlinedButton(onClick = { showPlanChanges = true }, enabled = !planApplied, modifier = Modifier.fillMaxWidth(), colors = ThrymInteractiveColors.outlinedButton()) {
                 Text(stringResource(if (planApplied) R.string.workout_summary_plan_changes_applied else R.string.workout_summary_review_plan_changes))
             }
@@ -189,6 +197,7 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
             unitSystem = unitSystem,
             onClose = onClose,
             onDetails = onDetails,
+            trainingMaxes = trainingMaxes,
             followUps = followUps
         )
         return
@@ -237,6 +246,7 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
             SummaryMetric(stringResource(R.string.workout_summary_volume), WeightFormatting.formatVolume(sets.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }, unitSystem), Modifier.fillMaxWidth())
             facts?.let { CompletionFactsBlock(it) }
             recordSummary?.let { CompletionRecordsCard(it, rows, unitSystem, marks) }
+            trainingMaxes()
             rows.filter { it.sets.any { set -> set.reps > 0 } }.forEach { row ->
                 Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(row.exercise.localizedName(), style = MaterialTheme.typography.titleMedium)
@@ -275,7 +285,7 @@ private fun WorkoutPlanChangesSheet(sessionId: Long, rows: List<ExerciseWithSets
             Text(stringResource(R.string.workout_plan_changes_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.workout_plan_changes_intro))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                rows.filter { it.planTarget != null }.forEach { row ->
+                rows.filter { it.planTarget != null && it.takesPerformedValues }.forEach { row ->
                     val slots = (row.originalPlanTarget ?: row.planTarget)!!.loggingSlots()
                     val recorded = row.sets.filter { it.reps > 0 }
                     PlannedSets.matchedIndices(slots, recorded.map { it.setType.name }).forEachIndexed { index, match ->

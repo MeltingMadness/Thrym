@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -146,59 +151,83 @@ internal fun GlassRestDock(
     val countdown = info.timer.durationSeconds > 0
     val remaining = if (countdown) (info.timer.durationSeconds - elapsed).coerceAtLeast(0) else elapsed
     val fraction = if (countdown) remaining.toFloat() / info.timer.durationSeconds else 1f
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .liquidGlass(GlassLevel.STRONG, RoundedCornerShape(38.dp))
             .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(8.dp)
     ) {
-        Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = 4.dp.toPx()
-                drawCircle(ink.copy(alpha = 0.18f), radius = size.minDimension / 2 - stroke, style = Stroke(stroke))
-                drawArc(
-                    color = PauseTeal,
-                    startAngle = -90f,
-                    sweepAngle = 360f * fraction,
-                    useCenter = false,
-                    topLeft = Offset(stroke, stroke),
-                    size = androidx.compose.ui.geometry.Size(size.width - 2 * stroke, size.height - 2 * stroke),
-                    style = Stroke(stroke, cap = StrokeCap.Round)
+        val pauseTitle = pauseLabel.uppercase(currentLocale())
+        val skipStyle = LocalTextStyle.current.merge(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        // On a narrow screen or with large text the word on the button leaves no room for the rest
+        // of the dock; then the button shows a symbol.
+        val textsFit = with(LocalDensity.current) {
+            val skipWidth = measuredTextWidth(skipLabel, skipStyle).toDp() + SKIP_PADDING * 2
+            val left = maxWidth - DOCK_RING_SIZE - DOCK_GAP * 2 - skipWidth
+            left >= measuredTextWidth(pauseTitle, AthleticLabel).toDp()
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DOCK_GAP)) {
+            Box(Modifier.size(DOCK_RING_SIZE), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val stroke = 4.dp.toPx()
+                    drawCircle(ink.copy(alpha = 0.18f), radius = size.minDimension / 2 - stroke, style = Stroke(stroke))
+                    drawArc(
+                        color = PauseTeal,
+                        startAngle = -90f,
+                        sweepAngle = 360f * fraction,
+                        useCenter = false,
+                        topLeft = Offset(stroke, stroke),
+                        size = androidx.compose.ui.geometry.Size(size.width - 2 * stroke, size.height - 2 * stroke),
+                        style = Stroke(stroke, cap = StrokeCap.Round)
+                    )
+                }
+                Text(
+                    text = clock(remaining),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFeatureSettings = "tnum")
                 )
             }
-            Text(
-                text = clock(remaining),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                style = TextStyle(fontFeatureSettings = "tnum")
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(pauseLabel.uppercase(currentLocale()), style = AthleticLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = info.exerciseName,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Box(
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(if (dark) Color.White else PauseInk)
-                .clickable(role = Role.Button, onClick = onSkip)
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(skipLabel, color = if (dark) PauseInk else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = pauseTitle,
+                    style = AthleticLabel,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = info.exerciseName,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .then(if (textsFit) Modifier.heightIn(min = 48.dp) else Modifier.size(48.dp))
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(if (dark) Color.White else PauseInk)
+                    .clickable(role = Role.Button, onClick = onSkip)
+                    .padding(horizontal = if (textsFit) SKIP_PADDING else 0.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val skipInk = if (dark) PauseInk else Color.White
+                if (textsFit) {
+                    Text(skipLabel, color = skipInk, style = skipStyle, maxLines = 1)
+                } else {
+                    Icon(Icons.Default.SkipNext, contentDescription = skipLabel, tint = skipInk)
+                }
+            }
         }
     }
 }
+
+private val DOCK_RING_SIZE = 60.dp
+private val DOCK_GAP = 12.dp
+private val SKIP_PADDING = 18.dp
 
 /**
  * Displays the selected dock rows in a viewport three rows high. Additional countdowns scroll

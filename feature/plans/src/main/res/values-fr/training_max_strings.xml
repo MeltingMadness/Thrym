@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_week_of_cycle">Semaine %1$d sur %2$d · Cycle %3$d</string>
+    <string name="training_max_workout_done_cd">Fait cette semaine</string>
+    <string name="training_max_workout_open_cd">Encore à faire cette semaine</string>
+    <string name="training_max_workout_skipped_cd">Sautée cette semaine</string>
+    <plurals name="training_max_week_progress">
+        <item quantity="one">%1$d sur %2$d séance faite</item>
+        <item quantity="many">%1$d sur %2$d séances faites</item>
+        <item quantity="other">%1$d sur %2$d séances faites</item>
+    </plurals>
+    <string name="training_max_menu_change_week">Changer de semaine</string>
+    <string name="training_max_change_week_text">La semaine choisie recommence et toutes les séances sont à nouveau à faire. Le cycle reste le même et tes séances restent enregistrées.</string>
+    <string name="training_max_change_week_failed">Impossible de changer de semaine.</string>
+    <plurals name="training_max_open_suggestions">
+        <item quantity="one">%1$d proposition de max d’entraînement</item>
+        <item quantity="many">%1$d propositions de max d’entraînement</item>
+        <item quantity="other">%1$d propositions de max d’entraînement</item>
+    </plurals>
+    <string name="training_max_not_set">Pas encore défini</string>
+    <string name="training_max_edit_cd">Modifier le max d’entraînement pour %1$s</string>
+    <string name="training_max_history_entry_cd">%1$s : %2$s</string>
+    <string name="training_max_maxes_empty_title">Pas encore de max d’entraînement</string>
+    <string name="training_max_maxes_empty_text">Thrym te les demande au démarrage de la première séance.</string>
+    <string name="training_max_shared_note">Un max d’entraînement vaut pour tous les programmes avec cet exercice.</string>
+    <string name="training_max_advanced">Options avancées</string>
+    <string name="training_max_load_kind">Indiquer le poids en</string>
+    <string name="training_max_load_fixed">Poids fixe</string>
+    <string name="training_max_load_percent">Pourcentage du max d’entraînement</string>
+    <string name="training_max_reference_label">Basé sur</string>
+    <string name="training_max_reference_own">Cet exercice</string>
+    <string name="training_max_reference_other">Autre exercice</string>
+    <string name="training_max_reference_hint">Choisis un autre exercice si le poids doit en dépendre, par exemple le soulevé de terre sumo d’après le soulevé de terre.</string>
+    <string name="training_max_amrap_toggle">Autant de répétitions que possible</string>
+    <string name="training_max_amrap_toggle_hint">Le nombre saisi devient alors le minimum. Pendant la séance, il s’affiche avec un plus, par exemple 3+.</string>
+    <string name="training_max_weeks_title">Semaines</string>
+    <string name="training_max_week_every">Chaque semaine</string>
+    <string name="training_max_week_add">Ajouter une semaine</string>
+    <string name="training_max_week_add_hint">Une nouvelle semaine reprend les séries de la dernière.</string>
+    <string name="training_max_week_remove">Retirer la semaine %1$d</string>
+    <string name="training_max_weeks_meta_hint">Seul un méta-plan fait avancer les semaines. Sans lui, Thrym demande la semaine à chaque démarrage.</string>
+    <string name="training_max_scheme_after_cycle">Après chaque cycle</string>
+    <string name="training_max_scheme_after_top_set">Après la série principale</string>
+    <string name="training_max_scheme_cycle_hint">Thrym propose un nouveau max d’entraînement à la fin de toutes les semaines. Il augmente d’un palier si tu atteins le minimum chaque semaine.</string>
+    <string name="training_max_scheme_top_set_hint">Thrym propose un nouveau max d’entraînement après chaque séance, selon le nombre de répétitions au-delà du minimum dans la série la plus lourde avec un plus. Sans série avec un plus, il augmente d’un palier si tu réussis toutes les séries.</string>
+    <string name="training_max_scheme_needs_percent">Pour cela, l’exercice doit avoir au moins une série en pourcentage de son propre max d’entraînement.</string>
+    <string name="training_max_stall_weeks">Semaines manquées avant réduction</string>
+    <string name="training_max_stall_workouts">Séances sans hausse avant réduction</string>
+    <string name="training_max_error_percent">Saisis de 5 à 150 pour cent par pas de 0,5.</string>
+    <string name="training_max_error_week_gap">La semaine %1$d manque. Les semaines doivent se suivre sans trou à partir de la semaine 1.</string>
+    <string name="training_max_error_week_empty">La semaine %1$d a besoin d’au moins une série de travail.</string>
+    <string name="training_max_preview_week">Semaine %1$d : %2$s</string>
+    <plurals name="training_max_preview_group">
+        <item quantity="one">%1$d série de %2$s</item>
+        <item quantity="many">%1$d séries de %2$s</item>
+        <item quantity="other">%1$d séries de %2$s</item>
+    </plurals>
+    <string name="training_max_preview_reference">Pourcentage du max d’entraînement : %1$s</string>
+    <string name="training_max_preview_plus_note">Un plus, comme dans 5+, veut dire : au moins ce nombre, puis autant de répétitions propres que possible.</string>
+    <string name="training_max_preview_first_start">Au premier démarrage, Thrym te demande tes max d’entraînement et calcule tous les poids.</string>
+    <string name="training_max_copy_note_tm">Ajouté comme ta propre copie. Tu peux tout modifier.</string>
+</resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_week_of_cycle">Неделя %1$d из %2$d · Цикл %3$d</string>
+    <string name="training_max_workout_done_cd">Выполнено на этой неделе</string>
+    <string name="training_max_workout_open_cd">Ещё не выполнено на этой неделе</string>
+    <string name="training_max_workout_skipped_cd">Пропущено на этой неделе</string>
+    <plurals name="training_max_week_progress">
+        <item quantity="one">Выполнено: %1$d из %2$d тренировки</item>
+        <item quantity="few">Выполнено: %1$d из %2$d тренировок</item>
+        <item quantity="many">Выполнено: %1$d из %2$d тренировок</item>
+        <item quantity="other">Выполнено: %1$d из %2$d тренировок</item>
+    </plurals>
+    <string name="training_max_menu_change_week">Изменить неделю</string>
+    <string name="training_max_change_week_text">Выбранная неделя начнётся заново, все тренировки снова будут открыты. Цикл останется тем же, а твои тренировки сохранятся.</string>
+    <string name="training_max_change_week_failed">Не удалось изменить неделю.</string>
+    <plurals name="training_max_open_suggestions">
+        <item quantity="one">%1$d предложение по тренировочному максимуму</item>
+        <item quantity="few">%1$d предложения по тренировочному максимуму</item>
+        <item quantity="many">%1$d предложений по тренировочному максимуму</item>
+        <item quantity="other">%1$d предложения по тренировочному максимуму</item>
+    </plurals>
+    <string name="training_max_not_set">Ещё не задан</string>
+    <string name="training_max_edit_cd">Изменить тренировочный максимум: %1$s</string>
+    <string name="training_max_history_entry_cd">%1$s: %2$s</string>
+    <string name="training_max_maxes_empty_title">Тренировочных максимумов пока нет</string>
+    <string name="training_max_maxes_empty_text">Thrym спросит о них, когда ты начнёшь первую тренировку.</string>
+    <string name="training_max_shared_note">Тренировочный максимум действует во всех программах с этим упражнением.</string>
+    <string name="training_max_advanced">Дополнительно</string>
+    <string name="training_max_load_kind">Указывать вес как</string>
+    <string name="training_max_load_fixed">Фиксированный вес</string>
+    <string name="training_max_load_percent">Процент от тренировочного максимума</string>
+    <string name="training_max_reference_label">Расчёт от</string>
+    <string name="training_max_reference_own">Это упражнение</string>
+    <string name="training_max_reference_other">Другое упражнение</string>
+    <string name="training_max_reference_hint">Выбери другое упражнение, если вес должен зависеть от него, например становая тяга сумо от становой тяги.</string>
+    <string name="training_max_amrap_toggle">Как можно больше повторений</string>
+    <string name="training_max_amrap_toggle_hint">Введённое число станет минимумом. На тренировке оно показано с плюсом, например 3+.</string>
+    <string name="training_max_weeks_title">Недели</string>
+    <string name="training_max_week_every">Каждую неделю</string>
+    <string name="training_max_week_add">Добавить неделю</string>
+    <string name="training_max_week_add_hint">Новая неделя копирует подходы последней.</string>
+    <string name="training_max_week_remove">Убрать неделю %1$d</string>
+    <string name="training_max_weeks_meta_hint">Только метаплан сам переходит к следующей неделе. Без него Thrym спрашивает неделю при каждом старте.</string>
+    <string name="training_max_scheme_after_cycle">После каждого цикла</string>
+    <string name="training_max_scheme_after_top_set">После главного подхода</string>
+    <string name="training_max_scheme_cycle_hint">В конце всех недель Thrym предложит новый тренировочный максимум. Он вырастет на один шаг, если каждую неделю выполнен минимум.</string>
+    <string name="training_max_scheme_top_set_hint">После каждой тренировки Thrym предлагает новый тренировочный максимум в зависимости от того, сколько повторений сверх минимума выйдет в самом тяжёлом подходе с плюсом. Если подхода с плюсом нет, он вырастет на один шаг, когда выполнены все подходы.</string>
+    <string name="training_max_scheme_needs_percent">Для этого нужен хотя бы один подход в процентах от собственного тренировочного максимума упражнения.</string>
+    <string name="training_max_stall_weeks">Невыполненных недель до снижения</string>
+    <string name="training_max_stall_workouts">Тренировок без повышения до снижения</string>
+    <string name="training_max_error_percent">Введи от 5 до 150 процентов с шагом 0,5.</string>
+    <string name="training_max_error_week_gap">Не хватает недели %1$d. Недели должны идти без пропусков, начиная с первой.</string>
+    <string name="training_max_error_week_empty">В неделе %1$d нужен хотя бы один рабочий подход.</string>
+    <string name="training_max_preview_week">Неделя %1$d: %2$s</string>
+    <plurals name="training_max_preview_group">
+        <item quantity="one">%1$d подход по %2$s</item>
+        <item quantity="few">%1$d подхода по %2$s</item>
+        <item quantity="many">%1$d подходов по %2$s</item>
+        <item quantity="other">%1$d подхода по %2$s</item>
+    </plurals>
+    <string name="training_max_preview_reference">Процент от тренировочного максимума: %1$s</string>
+    <string name="training_max_preview_plus_note">Плюс, например 5+, означает: не меньше этого числа, а дальше как можно больше чистых повторений.</string>
+    <string name="training_max_preview_first_start">При первом старте Thrym спросит твои тренировочные максимумы и рассчитает все веса.</string>
+    <string name="training_max_copy_note_tm">Добавляется как твоя собственная копия. Изменить можно всё.</string>
+</resources>

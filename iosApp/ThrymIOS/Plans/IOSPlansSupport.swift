@@ -12,9 +12,10 @@ enum IOSProgressionScheme: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The rules the editor offers. The training max rules need sets in percent, which it cannot
-    /// edit yet; it only shows them, see `IOSPlanExerciseDraft.hasFixedTargets`.
+    /// The rules for equal sets. Those of the training max need sets in percent, see
+    /// `IOSProgressionEditorSheet`.
     static let selectable = allCases.filter { !$0.isTrainingMax }
+    static let trainingMaxRules = allCases.filter(\.isTrainingMax)
 
     var isTrainingMax: Bool { ProgressionSchemes.shared.isTrainingMax(scheme: rawValue) }
 
@@ -28,6 +29,18 @@ enum IOSProgressionScheme: String, CaseIterable, Identifiable {
         case .trainingMaxCycle, .trainingMaxAmrap: String(localized: "Trainingsmaximum")
         }
     }
+
+    /// When a training max rule suggests a new value; nil for the others.
+    var trainingMaxMoment: String? {
+        switch self {
+        case .trainingMaxCycle: String(localized: "Nach jedem Zyklus")
+        case .trainingMaxAmrap: String(localized: "Nach dem Topsatz")
+        default: nil
+        }
+    }
+
+    /// "Trainingsmaximum · Nach jedem Zyklus"
+    var summary: String { [title, trainingMaxMoment].compactMap { $0 }.joined(separator: " · ") }
 }
 
 struct IOSProgressionDraft: Equatable {
@@ -43,6 +56,17 @@ struct IOSProgressionDraft: Equatable {
     var stallThreshold = "2"
     var backoffPercent = "10"
     var successThreshold = "1"
+    /// The stored step as the fields show it. Left untouched it is stored exactly: converting it
+    /// to the other unit and back would change it.
+    private var storedStep: StoredStep?
+
+    private struct StoredStep: Equatable {
+        let text: String
+        let unit: String
+        let value: Double
+        let valueUnit: String
+        let kilograms: Double
+    }
 
     init(record: ILProgressionConfig = ILProgressionConfig(), unitSystem: String = "METRIC") {
         if let decodedScheme = IOSProgressionScheme(rawValue: record.scheme) {
@@ -60,6 +84,9 @@ struct IOSProgressionDraft: Equatable {
             let sourceKg = IOSWeight.kilograms(value: value, unit: sourceUnit)
             stepValue = IOSNumber.format(IOSWeight.display(kg: sourceKg, unit: stepUnit))
         }
+        if let kg = record.incrementKg, let value = record.incrementValue, let unit = record.incrementUnit {
+            storedStep = StoredStep(text: stepValue, unit: stepUnit, value: value, valueUnit: unit, kilograms: kg)
+        }
         if let value = record.minReps { minReps = String(value) }
         if let value = record.maxReps { maxReps = String(value) }
         if let value = record.targetTotalReps { totalReps = String(value) }
@@ -68,6 +95,16 @@ struct IOSProgressionDraft: Equatable {
         successThreshold = String(record.successThreshold)
         stallThreshold = String(record.stallThreshold)
         backoffPercent = IOSNumber.format(record.backoffPercent)
+    }
+
+    /// Changes the rule. The first step of a training max is one that plates allow in this unit.
+    mutating func choose(_ scheme: IOSProgressionScheme) {
+        if self.scheme == .manual, scheme.isTrainingMax, storedStep == nil,
+           IOSWeight.isImperial(stepUnit), stepValue == IOSNumber.format(2.5) {
+            stepValue = IOSNumber.format(5)
+        }
+        self.scheme = scheme
+        unsupportedScheme = nil
     }
 
     func validatedConfig() -> Result<ILProgressionConfig, IOSProgressionValidationError> {
@@ -90,11 +127,12 @@ struct IOSProgressionDraft: Equatable {
         }
         let stepKg = IOSWeight.kilograms(value: step, unit: stepUnit)
 
+        let untouched = storedStep.flatMap { $0.text == stepValue && $0.unit == stepUnit ? $0 : nil }
         var config = ILProgressionConfig(
             scheme: scheme.rawValue,
-            incrementValue: step,
-            incrementUnit: IOSWeight.isImperial(stepUnit) ? "IMPERIAL" : "METRIC",
-            incrementKg: stepKg,
+            incrementValue: untouched?.value ?? step,
+            incrementUnit: untouched?.valueUnit ?? (IOSWeight.isImperial(stepUnit) ? "IMPERIAL" : "METRIC"),
+            incrementKg: untouched?.kilograms ?? stepKg,
             stallThreshold: stall,
             backoffPercent: backoff,
             ruleRevision: scheme.isTrainingMax ? 1 : 2,
@@ -196,11 +234,56 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         restSeconds = nil
     }
 
-    /// Sets with a percentage of the training max, a week, AMRAP or cardio, or a rule based on
-    /// the training max. The editor cannot change them yet; it shows them and saves them as they
+    /// Cardio targets. The editor cannot change them yet; it shows them and saves them as they
     /// are. Order, superset and rest time stay editable. Same rule as Android.
-    var hasFixedTargets: Bool {
-        setTargets.contains(where: \.usesTrainingMaxFields) || progression.scheme.isTrainingMax
+    var hasFixedTargets: Bool { setTargets.contains { $0.cardio != nil } }
+
+    /// The training max rules raise the own training max, so a set has to use it.
+    func allowsTrainingMaxRules(category: String) -> Bool {
+        Self.hasExternalLoad(category: category)
+            && setTargets.contains { $0.percent != nil && $0.percentOfExerciseId == nil }
+    }
+
+    /// Individual sets leave no choice but "manual", unless percentages bring in the training max.
+    func canChooseProgression(category: String) -> Bool {
+        guard !hasFixedTargets else { return false }
+        return setTargets.isEmpty
+            || (Self.hasExternalLoad(category: category) && setTargets.contains { $0.percent != nil })
+    }
+
+    /// Whether a percentage of a training max can be lifted in an exercise of `category` at all.
+    static func hasExternalLoad(category: String) -> Bool {
+        !SetLoad.shared.isRelativeToBody(category: category) && !SetLoad.shared.isCardio(category: category)
+    }
+
+    /// The stored sets, or the simple target as equal sets, for the form of individual sets.
+    func startingTargets(unitSystem: String) -> [ILPlannedSet] {
+        guard setTargets.isEmpty else { return setTargets }
+        return Array(
+            repeating: ILPlannedSet(reps: Int(targetReps) ?? 10, weightKg: targetWeightKg(unitSystem: unitSystem) ?? 0),
+            count: min(100, max(1, Int(targetSets) ?? 3))
+        )
+    }
+
+    /// Takes over individual sets. Number, reps and weight next to them are those of week 1. A
+    /// training max rule stays as long as a set still uses the own training max.
+    mutating func apply(_ targets: [ILPlannedSet], category: String, unitSystem: String) {
+        let work = targets.ofWeek(1).filter(\.isWorkSet)
+        guard let first = work.first else { return }
+        setTargets = targets
+        targetSets = String(work.count)
+        targetReps = String(first.reps)
+        targetWeight = IOSWeightEntry.text(kilograms: first.weightKg, unitSystem: unitSystem)
+        weightEntry = IOSWeightEntry(category: category, prefilledKg: first.weightKg)
+        if !(progression.scheme.isTrainingMax && allowsTrainingMaxRules(category: category)) {
+            progression = IOSProgressionDraft(unitSystem: unitSystem)
+        }
+    }
+
+    /// Back to equal sets. Without percentages there is no rule for the training max.
+    mutating func useEqualSets(unitSystem: String) {
+        setTargets = []
+        if progression.scheme.isTrainingMax { progression = IOSProgressionDraft(unitSystem: unitSystem) }
     }
 
     /// The plan exercise to save: a copy of the stored one with the edited values.
@@ -219,7 +302,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         record.restSeconds = restSeconds
         if hasFixedTargets { return .success(record) }
 
-        guard setTargets.allSatisfy({ $0.reps > 0 && $0.reps <= 1000 && SetLoad.shared.isValidWeightKg(weightKg: $0.weightKg) }), setTargets.count <= 100 else {
+        guard PlannedSets.shared.valid(sets: setTargets.shared) else {
             return .failure(.init(message: String(localized: "Bitte prüfe die einzelnen Satzvorgaben.")))
         }
         guard let sets = IOSNumber.parseInt(targetSets), sets > 0,

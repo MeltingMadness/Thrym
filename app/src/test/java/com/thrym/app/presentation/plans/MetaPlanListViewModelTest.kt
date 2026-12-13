@@ -1,13 +1,39 @@
 package com.thrym.app.presentation.plans
 
+import com.thrym.app.domain.model.Exercise
+import com.thrym.app.domain.model.ExerciseCategory
+import com.thrym.app.domain.model.FailurePolicy
 import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MetaPlanRotationEvent
+import com.thrym.app.domain.model.MuscleGroup
+import com.thrym.app.domain.model.PlanExercise
+import com.thrym.app.domain.model.ProgressionConfig
+import com.thrym.app.domain.model.ProgressionScheme
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.model.WeightStep
 import com.thrym.app.domain.model.WorkoutSession
+import com.thrym.app.domain.util.AppLogger
+import com.thrym.app.fakes.FakeAppPreferencesRepository
+import com.thrym.app.fakes.FakeExerciseRepository
 import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
+import com.thrym.app.fakes.FakeProgressionRepository
+import com.thrym.app.fakes.FakeTrainingMaxRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
+import com.thrym.app.fakes.testWorkoutStartFlowFactory
+import com.thrym.app.presentation.trainingmax.ExerciseName
+import com.thrym.shared.backup.BackupTrainingMax
+import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.trainingmax.OpenTrainingMaxSuggestion
+import com.thrym.shared.trainingmax.ProgramStatus
+import com.thrym.shared.trainingmax.TrainingMaxChange
+import com.thrym.shared.trainingmax.TrainingMaxReason
+import com.thrym.shared.trainingmax.TrainingMaxSuggestion
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -34,6 +60,8 @@ class MetaPlanListViewModelTest {
     private lateinit var planRepo: FakeTrainingPlanRepository
     private lateinit var workoutRepo: FakeWorkoutRepository
     private lateinit var metaPlanRepo: FakeMetaTrainingPlanRepository
+    private val trainingMaxRepo = FakeTrainingMaxRepository()
+    private val exerciseRepo = FakeExerciseRepository()
 
     @Before
     fun setUp() {
@@ -41,10 +69,13 @@ class MetaPlanListViewModelTest {
         planRepo = FakeTrainingPlanRepository()
         workoutRepo = FakeWorkoutRepository()
         metaPlanRepo = FakeMetaTrainingPlanRepository(workoutRepo, planRepo)
+        mockkObject(AppLogger)
+        every { AppLogger.e(any(), any(), any()) } returns Unit
     }
 
     @After
     fun tearDown() {
+        unmockkObject(AppLogger)
         Dispatchers.resetMain()
     }
 
@@ -89,8 +120,7 @@ class MetaPlanListViewModelTest {
             isActive = false
         )
 
-        val vm = MetaPlanListViewModel(planRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
-        testDispatcher.scheduler.advanceUntilIdle()
+        val vm = createViewModel()
 
         val item = vm.uiState.value.items.firstOrNull { it.metaPlan.id == metaId }
         assertNotNull(item)
@@ -124,8 +154,7 @@ class MetaPlanListViewModelTest {
             isActive = false
         )
 
-        val vm = MetaPlanListViewModel(planRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
-        testDispatcher.scheduler.advanceUntilIdle()
+        val vm = createViewModel()
 
         val item = vm.uiState.value.items.firstOrNull { it.metaPlan.id == metaId }
         assertNotNull(item)
@@ -176,8 +205,7 @@ class MetaPlanListViewModelTest {
             isActive = false
         )
 
-        val vm = MetaPlanListViewModel(planRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
-        testDispatcher.scheduler.advanceUntilIdle()
+        val vm = createViewModel()
 
         val item = vm.uiState.value.items.firstOrNull { it.metaPlan.id == metaId }
         assertNotNull(item)
@@ -345,8 +373,7 @@ class MetaPlanListViewModelTest {
             isActive = false
         )
 
-        val vm = MetaPlanListViewModel(planRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
-        testDispatcher.scheduler.advanceUntilIdle()
+        val vm = createViewModel()
 
         val before = vm.uiState.value.items.first { it.metaPlan.id == metaId }
         assertEquals(planCId, before.nextWorkout?.plan?.id)
@@ -375,8 +402,7 @@ class MetaPlanListViewModelTest {
             )
         )
 
-        val vm = MetaPlanListViewModel(planRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
-        testDispatcher.scheduler.advanceUntilIdle()
+        val vm = createViewModel()
         assertEquals(planAId, vm.uiState.value.items.first().nextWorkout?.plan?.id)
 
         assertTrue(metaPlanRepo.skipCurrentSubPlan(metaId, planAId))
@@ -488,9 +514,179 @@ class MetaPlanListViewModelTest {
         )
     )
 
-    private fun createViewModel(): MetaPlanListViewModel =
-        MetaPlanListViewModel(planRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
-            .also { testDispatcher.scheduler.advanceUntilIdle() }
+    private fun createViewModel(): MetaPlanListViewModel = MetaPlanListViewModel(
+        planRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo),
+        trainingMaxRepo, FakeProgressionRepository(), exerciseRepo, FakeAppPreferencesRepository(),
+        strings = com.thrym.app.fakes.TestUiStrings
+    ).also { testDispatcher.scheduler.advanceUntilIdle() }
+
+    private fun percentPlan(
+        name: String,
+        exerciseId: Long,
+        sets: List<PlannedSet>,
+        scheme: ProgressionScheme = ProgressionScheme.TM_CYCLE
+    ) = TrainingPlan(
+        name = name,
+        exercises = listOf(
+            PlanExercise(
+                exerciseId = exerciseId, exerciseName = "", orderIndex = 0, targetSets = 1, targetReps = 5,
+                setTargets = sets,
+                progressionConfig = ProgressionConfig.TrainingMax(scheme, WeightStep(2.5, UnitSystem.METRIC, 2.5), FailurePolicy(2, 10.0))
+            )
+        )
+    )
+
+    private fun addExercises() {
+        exerciseRepo.addExercise(Exercise(1L, "Kreuzheben (Langhantel)", MuscleGroup.RUECKEN, category = ExerciseCategory.LANGHANTEL))
+        exerciseRepo.addExercise(Exercise(2L, "Sumo Kreuzheben", MuscleGroup.RUECKEN, category = ExerciseCategory.LANGHANTEL))
+    }
+
+    private fun suggestion(exerciseId: Long, metaPlanId: Long?) = OpenTrainingMaxSuggestion(
+        metaPlanId,
+        TrainingMaxSuggestion(
+            exerciseId = exerciseId,
+            scheme = if (metaPlanId == null) "TM_AMRAP" else "TM_CYCLE",
+            currentKg = 100.0,
+            suggested = TrainingMaxChange.INCREASE,
+            reason = TrainingMaxReason.REPS_REACHED,
+            increasedKg = 102.5,
+            reducedKg = 90.0,
+            decisionNotBefore = 1L,
+            sourceSessionId = null,
+            topSetReps = null
+        )
+    )
+
+    @Test
+    fun `a program shows its week, its training maxes and which workouts are done or skipped`() = runTest {
+        addExercises()
+        val weeks = (1..3).map { PlannedSet(reps = 5, percent = 80.0, week = it) }
+        val dayOne = planRepo.savePlan(percentPlan("Tag 1", exerciseId = 1L, sets = weeks))
+        val dayTwo = planRepo.savePlan(percentPlan("Tag 2", 2L, listOf(PlannedSet(reps = 5, percent = 50.0, percentOfExerciseId = 1L)), ProgressionScheme.TM_AMRAP))
+        val dayThree = planRepo.savePlan(TrainingPlan(name = "Tag 3"))
+        val programId = saveMetaPlan("5/3/1", dayOne, dayTwo, dayThree)
+        val otherId = saveMetaPlan("Ohne Programm", dayThree)
+        val start = LocalDateTime.now().minusHours(2)
+        workoutRepo.addSession(
+            WorkoutSession(id = 1L, startTime = start, endTime = start.plusHours(1), durationSeconds = 3600, planId = dayOne, metaPlanId = programId),
+            isActive = false
+        )
+        assertTrue(metaPlanRepo.skipCurrentSubPlan(programId, dayTwo))
+        trainingMaxRepo.programs.value = listOf(
+            ProgramStatus(metaPlanId = programId, cycle = 4, week = 2, weekCount = 3, donePlanIds = listOf(dayOne, dayTwo))
+        )
+        trainingMaxRepo.trainingMaxes.value = listOf(BackupTrainingMax(1, 1L, 100.0, 1_000), BackupTrainingMax(2, 1L, 105.0, 2_000))
+        trainingMaxRepo.suggestions.value = listOf(suggestion(1L, programId), suggestion(1L, programId + 100), suggestion(99L, null))
+
+        val vm = createViewModel()
+        val item = vm.uiState.value.items.single { it.metaPlan.id == programId }
+
+        assertEquals(ProgramWeekUi(week = 2, weekCount = 3, cycle = 4, doneCount = 2), item.program?.week)
+        assertEquals(
+            listOf(ProgramWorkoutState.DONE, ProgramWorkoutState.SKIPPED, ProgramWorkoutState.OPEN),
+            item.workouts.map { it.weekState }
+        )
+        val deadlift = item.program!!.trainingMaxes.single()
+        assertEquals(listOf(105.0, 100.0), deadlift.history.map { it.valueKg })
+        assertEquals(listOf(ExerciseName("Sumo Kreuzheben", false)), deadlift.usedBy)
+        assertEquals("Only the suggestion of this program", 1, item.program!!.suggestionCount)
+
+        val other = vm.uiState.value.items.single { it.metaPlan.id == otherId }
+        assertNull("A meta plan without program looks as before", other.program)
+        assertTrue(other.workouts.all { it.weekState == null })
+    }
+
+    @Test
+    fun `a program without weeks has training maxes and the suggestions after its workouts`() = runTest {
+        addExercises()
+        val plan = planRepo.savePlan(percentPlan("Tag 1", 1L, listOf(PlannedSet(reps = 1, percent = 95.0, amrap = true)), ProgressionScheme.TM_AMRAP))
+        saveMetaPlan("nSuns", plan)
+        trainingMaxRepo.suggestions.value = listOf(suggestion(1L, null), suggestion(2L, null))
+
+        val program = createViewModel().uiState.value.items.single().program!!
+
+        assertNull(program.week)
+        assertEquals(listOf(1L), program.trainingMaxes.map { it.exerciseId })
+        assertNull(program.trainingMaxes.single().currentKg)
+        assertEquals(1, program.suggestionCount)
+    }
+
+    @Test
+    fun `changing a training max stores one value, and leaving the sheet none`() = runTest {
+        addExercises()
+        saveMetaPlan("nSuns", planRepo.savePlan(percentPlan("Tag 1", 1L, listOf(PlannedSet(reps = 1, percent = 95.0)))))
+        trainingMaxRepo.trainingMaxes.value = listOf(BackupTrainingMax(1, 1L, 100.0, 1_000))
+        val vm = createViewModel()
+        val item = vm.uiState.value.items.single()
+        val programs = vm.programs
+        fun sheet() = programs.sheet.value as? ProgramSheet.TrainingMaxes
+
+        programs.openTrainingMaxes(item.metaPlan.id)
+        programs.editTrainingMax(item.program!!.trainingMaxes.single())
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(100.0, sheet()!!.request!!.initialKg!!, 0.0)
+        programs.dismiss()
+        assertNull("Back to the list", sheet()!!.request)
+        assertTrue(trainingMaxRepo.savedTrainingMaxes.isEmpty())
+
+        programs.editTrainingMax(item.program!!.trainingMaxes.single())
+        testDispatcher.scheduler.advanceUntilIdle()
+        trainingMaxRepo.failSave = true
+        programs.saveTrainingMax(mapOf(1L to 110.0))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue("The field stays with its value", sheet()!!.saveFailed && sheet()!!.request != null)
+
+        trainingMaxRepo.failSave = false
+        programs.saveTrainingMax(mapOf(1L to 110.0))
+        programs.saveTrainingMax(mapOf(1L to 110.0))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("A second tap is ignored", listOf(mapOf(1L to 110.0)), trainingMaxRepo.savedTrainingMaxes)
+        assertTrue(sheet()!!.hasSaved)
+        programs.dismiss()
+        assertNull(programs.sheet.value)
+    }
+
+    @Test
+    fun `changing the week closes the sheet, a failure keeps it open`() = runTest {
+        addExercises()
+        val plan = planRepo.savePlan(percentPlan("Tag 1", 1L, (1..3).map { PlannedSet(reps = 5, percent = 80.0, week = it) }))
+        val id = saveMetaPlan("5/3/1", plan)
+        trainingMaxRepo.programs.value = listOf(ProgramStatus(id, cycle = 1, week = 1, weekCount = 3, donePlanIds = emptyList()))
+        val vm = createViewModel()
+
+        vm.programs.openChangeWeek(id)
+        trainingMaxRepo.failSave = true
+        vm.programs.changeWeek(3)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(ProgramSheet.ChangeWeek(id, hasFailed = true), vm.programs.sheet.value)
+
+        trainingMaxRepo.failSave = false
+        vm.programs.changeWeek(3)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(vm.programs.sheet.value)
+        assertEquals(3, vm.uiState.value.items.single().program?.week?.week)
+    }
+
+    @Test
+    fun `the suggestion row opens the open suggestions of this program`() = runTest {
+        addExercises()
+        val plan = planRepo.savePlan(percentPlan("Tag 1", 1L, listOf(PlannedSet(reps = 1, percent = 95.0, week = 1), PlannedSet(reps = 1, percent = 95.0, week = 2))))
+        val id = saveMetaPlan("5/3/1", plan)
+        trainingMaxRepo.programs.value = listOf(ProgramStatus(id, cycle = 2, week = 1, weekCount = 2, donePlanIds = emptyList()))
+        trainingMaxRepo.suggestions.value = listOf(suggestion(1L, id), suggestion(2L, id + 1))
+        val vm = createViewModel()
+        val item = vm.uiState.value.items.single()
+
+        vm.programs.openSuggestions(id, item.workouts.map { it.plan })
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(1L), vm.programs.review.state.value.items.map { it.suggestion.exerciseId })
+
+        vm.programs.review.decide(mapOf(1L to 102.5))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, vm.uiState.value.items.single().program?.suggestionCount)
+        vm.programs.dismiss()
+        assertNull(vm.programs.sheet.value)
+    }
 }
 
 private fun java.time.LocalDateTime.toEpochMillis(): Long =

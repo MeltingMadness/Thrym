@@ -35,7 +35,12 @@ data class ExerciseWithSets(
     val sets: List<WorkoutSet>,
     val planTarget: WorkoutPlanTarget? = null,
     val originalPlanTarget: WorkoutPlanTarget? = null,
-    val previousSession: PreviousExerciseSessionUi? = null
+    /** With percentages only the sets at the same place of the plan, see [setsAtPlanPosition]. */
+    val previousSession: PreviousExerciseSessionUi? = null,
+    /** Set when the plan has several cards of this exercise, see [cardParts]. */
+    val part: CardPart? = null,
+    /** The exercise whose training max the weights come from, when it is another one. */
+    val trainingMaxOf: Exercise? = null
 ) {
     val supersetGroupId: Int?
         get() = planTarget?.supersetGroupId

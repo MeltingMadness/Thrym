@@ -20,6 +20,7 @@ struct IOSPlansScreen: View {
     @State private var editor: IOSPlansEditorPresentation?
     @State private var exerciseLibrary: IOSExerciseLibraryPresentation?
     @State private var pendingDelete: IOSPlansDeleteRequest?
+    @State private var programSheet: IOSProgramSheet?
     /// Lives here, so it outlasts a change of the tab or of the mode.
     @State private var expansion = IOSMetaPlanExpansion()
     @State private var isStarting = false
@@ -98,6 +99,7 @@ struct IOSPlansScreen: View {
         .sheet(item: $exerciseLibrary) { _ in
             IOSExerciseLibraryScreen()
         }
+        .sheet(item: $programSheet) { IOSProgramSheetContent(sheet: $0, unitSystem: unitSystem) }
         .confirmationDialog(
             pendingDelete.map { String(localized: "\($0.title) löschen?") } ?? String(localized: "Löschen?"),
             isPresented: Binding(
@@ -203,7 +205,7 @@ struct IOSPlansScreen: View {
                                 plan: plan,
                                 exerciseCount: exerciseCount(of: plan),
                                 onOpen: { editor = .plan(plan.id) },
-                                onStart: { Task { await start { await store.startWorkout(name: plan.name, planId: plan.id) } } },
+                                onStart: { Task { await start { await store.requestWorkoutStart(name: plan.name, planId: plan.id) } } },
                                 onDelete: { pendingDelete = .plan(plan) }
                             )
                             .id(IOSPlansRowID.plan(plan.id))
@@ -226,9 +228,11 @@ struct IOSPlansScreen: View {
                 }
                 .listRowBackground(Color.clear)
             } else {
+                let programs = store.programs(of: overview.metaPlans)
                 ForEach(overview.metaPlans) { entry in
                     IOSMetaPlanCard(
                         entry: entry,
+                        program: programs[entry.id],
                         isExpanded: expansion.isExpanded(entry, of: overview.metaPlans),
                         isBusy: isStarting || store.isBusy,
                         exerciseCount: exerciseCount,
@@ -236,10 +240,11 @@ struct IOSPlansScreen: View {
                         onEdit: { editor = .metaPlan(entry.id) },
                         onDelete: { pendingDelete = .metaPlan(entry) },
                         onStartWorkout: { workout in
-                            Task { await start { await store.startWorkout(workout, of: entry.plan) } }
+                            Task { await start { await store.requestWorkoutStart(workout, of: entry.plan) } }
                         },
                         onEditWorkout: { editor = .plan($0.id) },
-                        onDeleteWorkout: { pendingDelete = .plan($0) }
+                        onDeleteWorkout: { pendingDelete = .plan($0) },
+                        onProgram: { programSheet = IOSProgramSheet(kind: $0, metaPlanID: entry.id) }
                     )
                 }
             }
@@ -292,7 +297,7 @@ struct IOSPlansScreen: View {
         data?.planExercises.filter { $0.planId == plan.id }.count ?? 0
     }
 
-    private func start(_ startWorkout: () async -> Bool) async {
+    private func start(_ startWorkout: () async -> IOSWorkoutStartOutcome) async {
         guard !isStarting else { return }
         isStarting = true
         defer { isStarting = false }
@@ -315,17 +320,17 @@ private struct IOSPlansEntryRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            IOSSymbolRow {
                 Image(systemName: systemImage)
                     .font(.title3)
                     .foregroundStyle(Color.accentColor)
-                    .frame(width: 32)
+                    .frame(minWidth: 32)
+            } content: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.geist(.headline)).foregroundStyle(.primary)
-                    Text(subtitle).font(.geist(.caption)).thrymSecondaryText()
+                    IOSWholeWords(title).font(.geist(.headline)).foregroundStyle(.primary)
+                    IOSWholeWords(subtitle).font(.geist(.caption)).thrymSecondaryText()
                 }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 6)
+            } arrow: {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .thrymSecondaryText()

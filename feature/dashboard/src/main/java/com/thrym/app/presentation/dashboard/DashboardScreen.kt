@@ -99,6 +99,7 @@ import com.thrym.app.presentation.common.WeeklyMuscleVolumeCard
 import com.thrym.app.presentation.common.label
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberDateTimeFormatter
+import com.thrym.app.presentation.trainingmax.WorkoutStartSheet
 import com.thrym.feature.dashboard.R as DashboardR
 import org.koin.androidx.compose.koinViewModel
 
@@ -311,6 +312,9 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(dims.spacingXl))
             }
         }
+
+        // The workout knows its meta plan itself, also one it was only assigned to at the start.
+        WorkoutStartSheet(viewModel.workoutStart) { sessionId, planId -> onStartWorkout(sessionId, planId, null) }
 
         if (state.showPlanSelectionSheet) {
             PlanSelectionSheet(

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_card_week_tm">第 %1$d 週 · TM %2$s</string>
+    <string name="training_max_card_week_tm_cd">第 %1$d 週、トレーニングマックス %2$s</string>
+    <string name="training_max_amrap_hint">正しいフォームでできるだけ多く、最低 %1$d 回</string>
+    <plurals name="training_max_amrap_target_cd">
+        <item quantity="other">%1$s、最低 %2$d 回、できるだけ多く</item>
+    </plurals>
+    <string name="training_max_amrap_empty_cd">未入力。できるだけ多く、最低 %1$d 回</string>
+    <string name="training_max_amrap_enter_reps">できた回数を入力してください。</string>
+    <string name="training_max_percent_of_tm_cd">トレーニングマックス %2$s の %1$s</string>
+    <string name="training_max_deload_note">ディロード：セットを減らして軽くし、限界までは行いません</string>
+    <string name="training_max_recent_sets_position">プランのこの位置での最近のセット</string>
+    <string name="training_max_card_part">パート %1$d/%2$d</string>
+</resources>

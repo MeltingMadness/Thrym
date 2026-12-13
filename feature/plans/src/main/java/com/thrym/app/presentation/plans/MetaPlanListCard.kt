@@ -17,10 +17,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -52,10 +57,18 @@ import com.thrym.app.presentation.theme.semantic
 import com.thrym.app.presentation.theme.semanticText
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.core.designsystem.R
+import com.thrym.feature.plans.R as PlansR
+
+/** What the menu and the suggestion row of a program open. */
+internal class ProgramActions(
+    val onTrainingMaxes: () -> Unit,
+    val onChangeWeek: () -> Unit,
+    val onSuggestions: () -> Unit
+)
 
 /**
  * Meta plan card of the plans tab. The header names the next workout and toggles the list of
- * workouts; below them starts the next one.
+ * workouts; below them starts the next one. A program also shows its week and open suggestions.
  */
 @Composable
 internal fun MetaPlanListCard(
@@ -64,6 +77,7 @@ internal fun MetaPlanListCard(
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    programActions: ProgramActions,
     onStartWorkout: (MetaPlanWorkoutUi) -> Unit,
     onEditWorkout: (MetaPlanWorkoutUi) -> Unit,
     onDeleteWorkout: (MetaPlanWorkoutUi) -> Unit
@@ -74,9 +88,22 @@ internal fun MetaPlanListCard(
         semanticColor = MaterialTheme.semantic.violet,
         alpha = 0.68f
     ) {
-        MetaPlanHeader(item, expanded, onToggle, onEdit, onDelete)
+        MetaPlanHeader(item, expanded, onToggle, onEdit, onDelete, programActions)
+        item.program?.suggestionCount?.takeIf { it > 0 }?.let { count ->
+            SuggestionRow(count, programActions.onSuggestions, Modifier.testTag("meta_plan_suggestions_${item.metaPlan.id}"))
+        }
         AnimatedVisibility(visible = expanded) {
             Column(Modifier.fillMaxWidth()) {
+                item.program?.week?.let { week ->
+                    Text(
+                        text = pluralStringResource(
+                            PlansR.plurals.training_max_week_progress, item.workouts.size, week.doneCount, item.workouts.size
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = thrymDimens.spacingLg).padding(bottom = thrymDimens.spacingXs)
+                    )
+                }
                 item.workouts.forEach { workout ->
                     RowDivider()
                     MetaPlanWorkoutRow(
@@ -90,6 +117,39 @@ internal fun MetaPlanListCard(
                 MetaPlanFooter(item, onStartWorkout, onEdit)
             }
         }
+    }
+}
+
+/** The way to the suggestions that were left for later after a workout. */
+@Composable
+private fun SuggestionRow(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val dims = thrymDimens
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(start = dims.spacingLg, end = dims.spacingMd, top = dims.spacingXs, bottom = dims.spacingXs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(dims.spacingSm)
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.TrendingUp,
+            contentDescription = null,
+            tint = MaterialTheme.semanticText.violet,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = pluralStringResource(PlansR.plurals.training_max_open_suggestions, count, count),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -107,7 +167,8 @@ private fun MetaPlanHeader(
     expanded: Boolean,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    programActions: ProgramActions
 ) {
     val dims = thrymDimens
     val stateLabel = stringResource(if (expanded) R.string.common_expanded else R.string.common_collapsed)
@@ -131,6 +192,14 @@ private fun MetaPlanHeader(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
+            item.program?.week?.let { week ->
+                Text(
+                    text = stringResource(PlansR.string.training_max_week_of_cycle, week.week, week.weekCount, week.cycle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.semanticText.violet
+                )
+            }
             Text(
                 text = listOfNotNull(
                     pluralStringResource(R.plurals.meta_plans_workout_count, item.workouts.size, item.workouts.size),
@@ -142,7 +211,11 @@ private fun MetaPlanHeader(
         }
         MoreActionsMenu(
             name = item.metaPlan.name,
-            actions = listOf(
+            actions = listOfNotNull(
+                MenuAction(stringResource(R.string.training_max_plural), onClick = programActions.onTrainingMaxes)
+                    .takeIf { item.program?.trainingMaxes?.isNotEmpty() == true },
+                MenuAction(stringResource(PlansR.string.training_max_menu_change_week), onClick = programActions.onChangeWeek)
+                    .takeIf { item.program?.week != null },
                 MenuAction(stringResource(R.string.common_edit), onClick = onEdit),
                 MenuAction(stringResource(R.string.common_delete), destructive = true, onClick = onDelete)
             )
@@ -174,6 +247,10 @@ private fun MetaPlanWorkoutRow(
             .padding(start = dims.spacingLg, end = dims.spacingMd + 24.dp, top = dims.spacingXs, bottom = dims.spacingXs),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        workout.weekState?.let {
+            WeekStateIcon(it)
+            Spacer(Modifier.width(dims.spacingSm))
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -207,6 +284,22 @@ private fun MetaPlanWorkoutRow(
             )
         )
     }
+}
+
+/** Told apart by its shape as well, not only by the color. */
+@Composable
+private fun WeekStateIcon(state: ProgramWorkoutState) {
+    val (icon, description) = when (state) {
+        ProgramWorkoutState.DONE -> Icons.Default.CheckCircle to PlansR.string.training_max_workout_done_cd
+        ProgramWorkoutState.SKIPPED -> Icons.Default.SkipNext to PlansR.string.training_max_workout_skipped_cd
+        ProgramWorkoutState.OPEN -> Icons.Default.RadioButtonUnchecked to PlansR.string.training_max_workout_open_cd
+    }
+    Icon(
+        imageVector = icon,
+        contentDescription = stringResource(description),
+        tint = if (state == ProgramWorkoutState.DONE) MaterialTheme.semanticText.success else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp)
+    )
 }
 
 @Composable

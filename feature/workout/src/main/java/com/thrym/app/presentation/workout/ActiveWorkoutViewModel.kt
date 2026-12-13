@@ -16,6 +16,7 @@ import com.thrym.app.presentation.common.exerciseName
 import com.thrym.app.presentation.common.labelRes
 import com.thrym.app.presentation.common.toUserDetail
 import com.thrym.app.presentation.common.tracksAddedLoad
+import com.thrym.app.presentation.trainingmax.TrainingMaxReview
 import com.thrym.feature.workout.R as UxR
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -25,8 +26,10 @@ import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionOutcome
 import com.thrym.app.domain.model.ProgressionSuggestionStatus
+import com.thrym.app.domain.model.PreviousExerciseSession
 import com.thrym.app.domain.model.PreviousSessionScope
 import com.thrym.app.domain.model.SetType
+import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
@@ -127,6 +130,9 @@ class ActiveWorkoutViewModel(
      */
     val completionFacts: StateFlow<CompletionFacts?> = _completionFacts.asStateFlow()
 
+    /** The suggestions for new training maxes after this workout, see [reviewTrainingMaxes]. */
+    val trainingMaxReview = TrainingMaxReview(trainingMaxRepository, progressionRepository, exerciseRepository, viewModelScope)
+
     private val _completionLoaded = MutableStateFlow(false)
 
     /**
@@ -162,9 +168,10 @@ class ActiveWorkoutViewModel(
             .map { it.shareWeightHistoryAcrossContexts }
             .distinctUntilChanged()
 
+    /** With the unit of the app, in which a deload rounds its percentages; without a deload it does not matter. */
     private val deloadMode =
         appPreferencesRepository.preferences
-            .map { it.deloadMode }
+            .map { it.deloadMode to if (it.deloadMode == null) UnitSystem.METRIC else it.unitSystem }
             .distinctUntilChanged()
 
     private val exercisesWithSets = combine(
@@ -173,7 +180,7 @@ class ActiveWorkoutViewModel(
         planTargets,
         shareWeightHistoryAcrossContexts,
         deloadMode
-    ) { sets, added, targets, shareAcrossContexts, activeDeloadMode ->
+    ) { sets, added, targets, shareAcrossContexts, (activeDeloadMode, unitSystem) ->
         val orderedTargets = targets.orEmpty().sortedWith(
             compareBy(WorkoutPlanTarget::orderIndex, WorkoutPlanTarget::id)
         )
@@ -181,7 +188,8 @@ class ActiveWorkoutViewModel(
         val exerciseIds = (
             orderedTargets.map { it.exerciseId } + adHocExercises.map { it.id }
         ).distinct()
-        val exercisesById = exerciseRepository.getExercisesByIds(exerciseIds).associateBy { it.id }
+        val referenceIds = orderedTargets.flatMap { target -> target.setTargets.mapNotNull { it.percentOfExerciseId } }
+        val exercisesById = exerciseRepository.getExercisesByIds((exerciseIds + referenceIds).distinct()).associateBy { it.id }
         val previousSessionsByExercise = try {
             workoutRepository.getPreviousSessionDataForExercises(
                 currentSessionId = sessionId,
@@ -199,15 +207,21 @@ class ActiveWorkoutViewModel(
             emptyMap()
         }
 
+        val previousSessions = orderedTargets.associate { target ->
+            target.id to previousSessionsByExercise[target.exerciseId]?.let { atPlanPosition(target, it) }
+        }
+        val parts = cardParts(orderedTargets)
         val plannedRows = orderedTargets.mapNotNull { target ->
             val exercise = exercisesById[target.exerciseId] ?: return@mapNotNull null
-            val previousSession = previousSessionsByExercise[exercise.id]
+            val previousSession = previousSessions[target.id]
             ExerciseWithSets(
                 key = WorkoutExerciseKey.Planned(target.id),
                 exercise = exercise,
                 sets = sets.filter { it.planTargetSnapshotId == target.id }
                     .sortedBy { it.setNumber },
-                planTarget = applyDeloadToTarget(target, activeDeloadMode),
+                planTarget = applyDeloadToTarget(target, activeDeloadMode, unitSystem),
+                part = parts[target.id],
+                trainingMaxOf = target.setTargets.firstNotNullOfOrNull { it.percentOfExerciseId }?.let(exercisesById::get),
                 originalPlanTarget = target,
                 previousSession = previousSession?.let {
                     PreviousExerciseSessionUi(
@@ -328,6 +342,21 @@ class ActiveWorkoutViewModel(
             )
         }.associateBy { it.setId }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /**
+     * The previous workout of an exercise with percentages holds only the sets of this very card:
+     * 5-3-1 and the 5 × 10 after it have nothing to tell each other. Null when there are none.
+     */
+    private suspend fun atPlanPosition(
+        target: WorkoutPlanTarget,
+        previous: PreviousExerciseSession
+    ): PreviousExerciseSession? {
+        if (!TrainingPrograms.usesPercent(target.setTargets)) return previous
+        val previousTargets = progressionRepository.observeTargetsForSession(previous.sessionId).first()
+        val sets = setsAtPlanPosition(target, previousTargets, previous.sets)
+        if (sets.isEmpty()) return null
+        return previous.copy(sets = sets, lastWorkSetWeightKg = sets.lastOrNull { !it.isWarmup }?.weightKg)
+    }
 
     private fun loadMarkerHistory(exerciseIds: List<Long>) {
         viewModelScope.launch {
@@ -796,7 +825,8 @@ class ActiveWorkoutViewModel(
                         planTarget = plannedTarget,
                         deloadMode = prefs.deloadMode,
                         previousSets = persistedSets,
-                        newSetType = setType
+                        newSetType = setType,
+                        unitSystem = prefs.unitSystem
                     )
                     restTimers.replace { currentTimers ->
                         if (setType == SetType.WARMUP || exerciseComplete) {
@@ -1262,6 +1292,7 @@ class ActiveWorkoutViewModel(
         try {
             val result = progressionRepository.generateOutcomesForSession(completedSessionId)
             autoApplyIncreases(completedSessionId)
+            reviewTrainingMaxes(completedSessionId)
             operationState.update {
                 it.copy(
                     finishState = if (result.reviewItemCount > 0 || result.insertedCount > 0) {
@@ -1277,6 +1308,7 @@ class ActiveWorkoutViewModel(
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
+            reviewTrainingMaxes(completedSessionId)
             operationState.update {
                 it.copy(
                     finishState = WorkoutFinishState.GenerationFailed(
@@ -1292,6 +1324,17 @@ class ActiveWorkoutViewModel(
                     e
                 )
             }
+        }
+    }
+
+    /**
+     * Offers what this workout suggests for the training max: the result of its own top set, and at
+     * the end of a cycle every exercise of its program. Older suggestions wait at the meta plan.
+     */
+    private suspend fun reviewTrainingMaxes(completedSessionId: Long) {
+        val program = runCatching { workoutRepository.getSessionById(completedSessionId)?.metaPlanId }.getOrNull()
+        trainingMaxReview.observe(waitsAtMetaPlan = program != null) { open ->
+            open.suggestion.sourceSessionId == completedSessionId || (program != null && open.metaPlanId == program)
         }
     }
 
@@ -1319,7 +1362,7 @@ class ActiveWorkoutViewModel(
                 progressionRepository.acceptSuggestions(selected)
                 progressionRepository.reconcileOutstandingSuggestions()
             }
-            trainingMaxRepository.applyAutomaticIncreases()
+            trainingMaxReview.applyAutomaticIncreases()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             runCatching {

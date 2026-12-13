@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_plural">Trainingsmaxima</string>
+    <string name="training_max_explanation">Das Trainingsmaximum ist das Gewicht, mit dem dein Programm rechnet. Es liegt etwas unter deinem Maximum für eine Wiederholung.</string>
+    <string name="training_max_short">TM %1$s</string>
+    <string name="training_max_short_cd">Trainingsmaximum %1$s</string>
+    <string name="training_max_week_n">Woche %1$d</string>
+    <string name="training_max_percent_of">%1$s von %2$s</string>
+    <string name="training_max_uses_tm_of">%1$s rechnet mit %2$s</string>
+    <string name="training_max_start_hint">Thrym berechnet daraus die Gewichte aller Sätze. Du kannst den Wert jederzeit ändern.</string>
+    <string name="training_max_start_suggested">Vorschlag aus deinen bisherigen Sätzen</string>
+    <string name="training_max_start_no_suggestion">Noch keine passenden Sätze. Trag einen Wert ein oder rechne ihn aus einem Satz aus.</string>
+    <string name="training_max_share_title">Anteil an deinem Maximum</string>
+    <string name="training_max_share_hint">90 Prozent ist üblich. 85 Prozent ist vorsichtiger und passt für den Einstieg, etwa bei 5-3-1 für Einsteiger.</string>
+    <string name="training_max_input_direct">Direkt eingeben</string>
+    <string name="training_max_input_from_set">Gewicht × Wiederholungen</string>
+    <string name="training_max_from_set_hint">Nimm einen schweren Satz, den du sauber geschafft hast, am besten mit 1 bis 8 Wiederholungen.</string>
+    <string name="training_max_from_set_result">Ergibt ein Trainingsmaximum von %1$s</string>
+    <string name="training_max_field_cd">Trainingsmaximum für %1$s in %2$s</string>
+    <string name="training_max_start_incomplete">Trag für jede Übung ein Trainingsmaximum ein.</string>
+    <string name="training_max_program_choice_title">Programm wählen</string>
+    <string name="training_max_program_choice_text">Dieser Plan gehört zu mehreren Programmen. Für welches soll das Training zählen?</string>
+    <string name="training_max_week_choice_title">Woche wählen</string>
+    <string name="training_max_week_choice_text">Dieser Plan hat für jede Woche eigene Sätze. Vorgewählt ist die Woche nach deinem letzten Training.</string>
+    <string name="training_max_review_title">Neues Trainingsmaximum</string>
+    <string name="training_max_review_cycle_title">Zyklus %1$d abgeschlossen</string>
+    <string name="training_max_review_hint">Gilt ab dem nächsten Training.</string>
+    <string name="training_max_change_cd">%1$s: von %2$s auf %3$s</string>
+    <string name="training_max_unchanged_line">%1$s bleibt bei %2$s</string>
+    <plurals name="training_max_reason_top_set_reps">
+        <item quantity="one">%1$d Wdh. im %2$s-Satz</item>
+        <item quantity="other">%1$d Wdh. im %2$s-Satz</item>
+    </plurals>
+    <string name="training_max_reason_all_sets">Alle Sätze geschafft</string>
+    <string name="training_max_reason_cycle_done">In allen Wochen geschafft</string>
+    <plurals name="training_max_reason_weeks_missed">
+        <item quantity="one">%1$d Woche verfehlt</item>
+        <item quantity="other">%1$d Wochen verfehlt</item>
+    </plurals>
+    <string name="training_max_reason_top_set_missing">In mindestens einer Woche fehlt der schwerste Satz. Entscheide selbst.</string>
+    <plurals name="training_max_reason_stalled">
+        <item quantity="one">%1$d Training ohne Steigerung</item>
+        <item quantity="other">%1$d Trainings in Folge ohne Steigerung</item>
+    </plurals>
+    <string name="training_max_option_increase">Erhöhen auf %1$s</string>
+    <string name="training_max_option_keep">Unverändert</string>
+    <string name="training_max_option_reduce">Verringern auf %1$s</string>
+    <string name="training_max_accept_all">Alle übernehmen</string>
+    <string name="training_max_accept_cd">%1$s: %2$s übernehmen</string>
+    <string name="training_max_adjust_cd">Trainingsmaximum für %1$s anpassen</string>
+    <string name="training_max_keep_cd">Trainingsmaximum für %1$s unverändert lassen</string>
+    <string name="training_max_later_hint">Du findest die Vorschläge auch beim Meta-Plan.</string>
+    <string name="training_max_later_hint_workout">Nach dem nächsten Training mit diesen Übungen prüft Thrym die Werte neu.</string>
+    <string name="training_max_auto_applied">Automatisch übernommen</string>
+    <string name="training_max_suggestion_outdated">Der Vorschlag gilt nicht mehr. Dein Trainingsmaximum hat sich inzwischen geändert.</string>
+    <string name="training_max_saved">Trainingsmaximum gespeichert</string>
+    <string name="training_max_save_failed">Das Trainingsmaximum konnte nicht gespeichert werden.</string>
+    <plurals name="training_max_preview_set_cd">
+        <item quantity="one">%1$d Wiederholung mit %2$s</item>
+        <item quantity="other">%1$d Wiederholungen mit %2$s</item>
+    </plurals>
+    <plurals name="training_max_preview_amrap_cd">
+        <item quantity="one">mindestens %1$d Wiederholung mit %2$s, so viele wie möglich</item>
+        <item quantity="other">mindestens %1$d Wiederholungen mit %2$s, so viele wie möglich</item>
+    </plurals>
+    <string name="training_max_adjust">Anpassen</string>
+    <string name="training_max_continue">Weiter</string>
+</resources>

@@ -110,4 +110,23 @@
     <string name="plan_template_day_back">Espalda</string>
     <string name="plan_template_day_shoulders">Hombros</string>
     <string name="plan_template_day_arms">Brazos</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_title">5-3-1 para principiantes</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_summary">Tres semanas de subida y luego algo más de peso</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_about">Sentadilla, press de banca, peso muerto y press militar en tres días por semana, dos cada día. Tras tres series cada vez más pesadas vienen cinco más ligeras de 5 repeticiones. La extensión de tríceps, el jalón y la sentadilla búlgara del final son solo sugerencias; puedes cambiarlas.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_progress">El programa va en ciclos de tres semanas. En la tercera serie, haz todas las repeticiones limpias que puedas. Si en las tres semanas llegas al menos al número indicado, Thrym sugiere después un máximo de entrenamiento más alto: un paso pequeño para press de banca y press militar, uno mayor para sentadilla y peso muerto. Si fallas una semana, se queda igual; a partir de dos, es un 10 por ciento menos.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_credit">Se basa en el método 5/3/1 descrito por Jim Wendler. Sin relación con él y sin su aprobación. Todos los detalles están en sus libros.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_title">5-3-1 con 5×10</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_summary">Un básico al día, primero pesado y luego con volumen</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_about">Cuatro días, cada uno con un básico: press militar, peso muerto, press de banca o sentadilla. Tras tres series pesadas haces el mismo ejercicio en cinco series de 10 repeticiones con la mitad de tu máximo de entrenamiento. Esta versión se conoce como «Boring But Big». Se suma un ejercicio de espalda o abdomen que puedes cambiar.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_progress">El programa va en ciclos de tres semanas. En la tercera serie pesada, haz todas las repeticiones limpias que puedas. Si en las tres semanas llegas al menos al número indicado, Thrym sugiere después un máximo de entrenamiento más alto, y las series de 10 suben con él. Si fallas una semana, se queda igual; a partir de dos, es un 10 por ciento menos.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_credit">Se basa en el método 5/3/1 descrito por Jim Wendler. Sin relación con él y sin su aprobación. Todos los detalles están en sus libros.</string>
+    <string name="plan_template_nsuns_4_title">nSuns, 4 días</string>
+    <string name="plan_template_nsuns_4_summary">Muchas series pesadas y más peso cada semana</string>
+    <string name="plan_template_nsuns_4_about">Cuatro días largos con dos básicos cada uno: primero nueve series del principal y luego ocho más ligeras de un segundo. Encaja si dominas los ejercicios y tienes unos 75 minutos largos. Lo demás es libre; añade si quieres algo para espalda y abdomen.</string>
+    <string name="plan_template_nsuns_4_progress">En las series con un más, haz todas las repeticiones limpias que puedas. Cuenta la más pesada, 1+: a partir de 2 repeticiones, Thrym sugiere un máximo de entrenamiento más alto, y a partir de 6, dos pasos. En press de banca solo decide el tercer día. El press militar sube cuando completas todas las series. Tras tres entrenamientos sin subir, Thrym sugiere un 10 por ciento menos.</string>
+    <string name="plan_template_nsuns_4_credit">Idea del programa: u/nSuns. Descripción y adaptación: Thrym.</string>
+    <string name="plan_template_day_press">Press militar</string>
+    <string name="plan_template_day_deadlift">Peso muerto</string>
+    <string name="plan_template_day_bench">Press de banca</string>
+    <string name="plan_template_day_squat">Sentadilla</string>
 </resources>

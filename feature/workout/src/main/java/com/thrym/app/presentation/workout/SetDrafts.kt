@@ -21,8 +21,16 @@ internal data class SetDraft(
     /** The three load fields; null without load distribution. */
     val loadPrefill: LoadPrefill?,
     /** Where the weight of a planned set comes from; null outside the plan. */
-    val weightSource: PlanSlotWeightSource? = null
-)
+    val weightSource: PlanSlotWeightSource? = null,
+    /** The goal of a set with a percentage or with as many reps as possible; its [reps] stay empty. */
+    val goal: SetGoal? = null
+) {
+    /**
+     * The minimum of a set with as many reps as possible. What was done has to be entered, so this
+     * number is never taken for the result.
+     */
+    val amrapMinimum: Int? get() = goal?.amrapMinimum
+}
 
 /** The sets that count as logged, in logging order. */
 internal val ExerciseWithSets.loggedSets: List<WorkoutSet>
@@ -84,10 +92,16 @@ internal fun ExerciseWithSets.planSlotDraft(
     return SetDraft(
         entry = entry,
         prefillKg = SetLoad.usableKg(category, prefill.weightKg),
-        reps = (if (hasSetTargets) slot.reps else lastWorkSet?.reps ?: slot.reps).toString(),
-        repsPlaceholder = targetRepsText(),
+        reps = when {
+            slot.amrap -> ""
+            hasSetTargets -> slot.reps.toString()
+            else -> (lastWorkSet?.reps ?: slot.reps).toString()
+        },
+        // The "3+" of a set with as many reps as possible is added where it is shown.
+        repsPlaceholder = if (slot.amrap) null else targetRepsText(),
         loadPrefill = loadPrefill(prefill.weightKg, entry.assistance, assumedSets),
-        weightSource = prefill.source
+        weightSource = prefill.source,
+        goal = slot.goal()
     )
 }
 

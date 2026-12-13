@@ -2375,6 +2375,37 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `finishing offers the training max of this workout and leaves older ones to the meta plan`() = runTest {
+        fun open(exerciseId: Long, sourceSessionId: Long) = com.thrym.shared.trainingmax.OpenTrainingMaxSuggestion(
+            metaPlanId = null,
+            suggestion = com.thrym.shared.trainingmax.TrainingMaxSuggestion(
+                exerciseId = exerciseId,
+                scheme = "TM_AMRAP",
+                currentKg = 80.0,
+                suggested = com.thrym.shared.trainingmax.TrainingMaxChange.INCREASE,
+                reason = com.thrym.shared.trainingmax.TrainingMaxReason.REPS_REACHED,
+                increasedKg = 82.5,
+                reducedKg = 72.5,
+                decisionNotBefore = 1L,
+                sourceSessionId = sourceSessionId,
+                topSetReps = 3
+            )
+        )
+        exerciseRepo.addExercise(testExercise.copy(id = 2L, name = "Kniebeuge"))
+        workoutRepo.addSetDirectly(exerciseSet(id = 400L, sessionId = sessionId, reps = 3, weightKg = 80.0))
+        val trainingMaxes = com.thrym.app.fakes.FakeTrainingMaxRepository().apply {
+            suggestions.value = listOf(open(testExercise.id, sessionId), open(2L, sessionId + 1))
+        }
+        val vm = createViewModel(trainingMaxes = trainingMaxes)
+        assertTrue(vm.trainingMaxReview.state.value.isEmpty)
+
+        vm.finishWorkout()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(testExercise.id), vm.trainingMaxReview.state.value.items.map { it.suggestion.exerciseId })
+    }
+
+    @Test
     fun `finishWorkout with sets calls finishWorkout instead of deleteSession`() = runTest {
         workoutRepo.addSetDirectly(
             com.thrym.app.domain.model.WorkoutSet(

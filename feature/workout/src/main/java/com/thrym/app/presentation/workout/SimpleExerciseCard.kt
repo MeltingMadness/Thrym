@@ -125,6 +125,7 @@ internal fun SimpleExerciseCard(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
+                    ProgramLines(exerciseWithSets, unitSystem, details = true)
                     simpleTargetText(exerciseWithSets, unitSystem)?.let {
                         Text(
                             text = it,
@@ -144,6 +145,7 @@ internal fun SimpleExerciseCard(
             if (previousSession != null) {
                 PreviousSessionDisclosure(
                     previousSession = previousSession,
+                    atPlanPosition = exerciseWithSets.usesPercent,
                     expanded = showPreviousSession,
                     onToggle = { showPreviousSession = !showPreviousSession },
                     addedLoad = addedLoad,
@@ -197,6 +199,7 @@ internal fun SimpleExerciseCard(
                             weightPlaceholder = entry.placeholder,
                             defaultReps = row.draft.reps,
                             repsPlaceholder = row.draft.repsPlaceholder,
+                            goal = row.draft.goal,
                             intensitySystem = rowIntensitySystem,
                             unitSystem = unitSystem,
                             addedLoad = addedLoad,
@@ -245,7 +248,9 @@ internal fun SimpleExerciseCard(
             }
             if (exerciseWithSets.isPlanDone()) {
                 Text(
-                    text = stringResource(R.string.workout_target_completed),
+                    text = stringResource(
+                        if (exerciseWithSets.usesPercent) R.string.workout_exercise_done else R.string.workout_target_completed
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.semanticText.success,
@@ -256,10 +261,13 @@ internal fun SimpleExerciseCard(
     }
 }
 
-/** "Target 3 × 8 · 80 kg"; without a plan null, without a plan weight only sets and reps. */
+/**
+ * "Target 3 × 8 · 80 kg"; without a plan null, without a plan weight only sets and reps. With
+ * percentages every set has its own target, so there is none for the exercise.
+ */
 @Composable
 private fun simpleTargetText(row: ExerciseWithSets, unitSystem: UnitSystem): String? {
-    val planTarget = row.planTarget ?: return null
+    val planTarget = row.planTarget?.takeUnless { row.usesPercent } ?: return null
     val target = planTarget.target
     val previousKg = row.previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg)
     val load = if (target.weightKg != 0.0 || planTarget.isBodyweightTarget(previousKg)) {
@@ -292,12 +300,16 @@ internal fun SimpleClosedBlock(rows: List<ExerciseWithSets>, onOpen: () -> Unit)
             horizontalArrangement = Arrangement.spacedBy(dims.spacingSm),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
+            Column(Modifier.weight(1f)) {
+                Text(text = name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                rows.singleOrNull()?.part?.let {
+                    Text(
+                        text = cardPartText(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Text(
                 text = if (progress.planned > 0) {
                     stringResource(R.string.workout_exercise_progress, progress.logged, progress.planned)

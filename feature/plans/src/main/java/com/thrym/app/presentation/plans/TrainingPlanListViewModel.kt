@@ -13,6 +13,7 @@ import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.toMetaPlanMembers
 import com.thrym.app.presentation.common.toUserMessage
+import com.thrym.app.presentation.trainingmax.WorkoutStartFlowFactory
 import com.thrym.shared.plans.MetaPlanMembership
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,8 +48,12 @@ class TrainingPlanListViewModel(
     private val exerciseRepository: ExerciseRepository,
     private val workoutRepository: WorkoutRepository,
     private val metaTrainingPlanRepository: MetaTrainingPlanRepository,
+    workoutStartFlowFactory: WorkoutStartFlowFactory,
     private val strings: UiStrings
 ) : ViewModel() {
+
+    /** Asks for what a plan with percentages needs before its start; see `WorkoutStartSheet`. */
+    val workoutStart = workoutStartFlowFactory.create(viewModelScope)
 
     private val _uiState = MutableStateFlow(PlanListUiState())
     val uiState: StateFlow<PlanListUiState> = _uiState
@@ -116,18 +121,17 @@ class TrainingPlanListViewModel(
                     return@launch
                 }
 
-                val sessionId = workoutRepository.startWorkout(
-                    name = plan.name,
-                    planId = plan.id,
-                    metaPlanId = null
-                )
-                onSessionCreated(sessionId, plan.id)
+                workoutStart.begin(plan, metaPlanId = null, onError = ::showStartError, onStarted = onSessionCreated)
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    error = e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_start), strings)
-                )
+                showStartError(e)
             }
         }
+    }
+
+    private fun showStartError(e: Exception) {
+        _uiState.value = _uiState.value.copy(
+            error = e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_start), strings)
+        )
     }
 
     fun clearError() {

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_week_of_cycle">Woche %1$d von %2$d · Zyklus %3$d</string>
+    <string name="training_max_workout_done_cd">Diese Woche erledigt</string>
+    <string name="training_max_workout_open_cd">Diese Woche noch offen</string>
+    <string name="training_max_workout_skipped_cd">Diese Woche übersprungen</string>
+    <plurals name="training_max_week_progress">
+        <item quantity="one">%1$d von %2$d Workout erledigt</item>
+        <item quantity="other">%1$d von %2$d Workouts erledigt</item>
+    </plurals>
+    <string name="training_max_menu_change_week">Woche ändern</string>
+    <string name="training_max_change_week_text">Die gewählte Woche beginnt von vorn, alle Workouts sind wieder offen. Der Zyklus bleibt derselbe, und deine Trainings bleiben gespeichert.</string>
+    <string name="training_max_change_week_failed">Die Woche konnte nicht geändert werden.</string>
+    <plurals name="training_max_open_suggestions">
+        <item quantity="one">%1$d Vorschlag fürs Trainingsmaximum</item>
+        <item quantity="other">%1$d Vorschläge fürs Trainingsmaximum</item>
+    </plurals>
+    <string name="training_max_not_set">Noch nicht gesetzt</string>
+    <string name="training_max_edit_cd">Trainingsmaximum für %1$s ändern</string>
+    <string name="training_max_history_entry_cd">%1$s: %2$s</string>
+    <string name="training_max_maxes_empty_title">Noch keine Trainingsmaxima</string>
+    <string name="training_max_maxes_empty_text">Thrym fragt danach, wenn du das erste Training startest.</string>
+    <string name="training_max_shared_note">Ein Trainingsmaximum gilt für alle Programme mit dieser Übung.</string>
+    <string name="training_max_advanced">Erweitert</string>
+    <string name="training_max_load_kind">Gewicht angeben als</string>
+    <string name="training_max_load_fixed">Festes Gewicht</string>
+    <string name="training_max_load_percent">Prozent vom Trainingsmaximum</string>
+    <string name="training_max_reference_label">Rechnet mit</string>
+    <string name="training_max_reference_own">Diese Übung</string>
+    <string name="training_max_reference_other">Andere Übung</string>
+    <string name="training_max_reference_hint">Wähle eine andere Übung, wenn sich das Gewicht nach ihr richten soll, etwa Sumo Kreuzheben nach Kreuzheben.</string>
+    <string name="training_max_amrap_toggle">So viele Wiederholungen wie möglich</string>
+    <string name="training_max_amrap_toggle_hint">Die eingetragene Zahl ist dann das Minimum. Im Training steht sie mit einem Plus, etwa 3+.</string>
+    <string name="training_max_weeks_title">Wochen</string>
+    <string name="training_max_week_every">Jede Woche</string>
+    <string name="training_max_week_add">Woche hinzufügen</string>
+    <string name="training_max_week_add_hint">Eine neue Woche übernimmt die Sätze der letzten.</string>
+    <string name="training_max_week_remove">Woche %1$d entfernen</string>
+    <string name="training_max_weeks_meta_hint">Nur ein Meta-Plan zählt die Wochen weiter. Ohne ihn fragt Thrym bei jedem Start nach der Woche.</string>
+    <string name="training_max_scheme_after_cycle">Nach jedem Zyklus</string>
+    <string name="training_max_scheme_after_top_set">Nach dem Topsatz</string>
+    <string name="training_max_scheme_cycle_hint">Thrym schlägt am Ende aller Wochen ein neues Trainingsmaximum vor. Es steigt um einen Schritt, wenn du in jeder Woche die Mindestzahl schaffst.</string>
+    <string name="training_max_scheme_top_set_hint">Thrym schlägt nach jedem Training ein neues Trainingsmaximum vor, je nachdem, wie viele Wiederholungen du im schwersten Satz mit Plus über das Minimum hinaus schaffst. Ohne Satz mit Plus steigt es um einen Schritt, wenn du alle Sätze schaffst.</string>
+    <string name="training_max_scheme_needs_percent">Dafür braucht die Übung mindestens einen Satz in Prozent ihres eigenen Trainingsmaximums.</string>
+    <string name="training_max_stall_weeks">Verfehlte Wochen bis zum Verringern</string>
+    <string name="training_max_stall_workouts">Trainings ohne Steigerung bis zum Verringern</string>
+    <string name="training_max_error_percent">Gib 5 bis 150 Prozent in Schritten von 0,5 ein.</string>
+    <string name="training_max_error_week_gap">Woche %1$d fehlt. Die Wochen müssen ohne Lücke ab Woche 1 zählen.</string>
+    <string name="training_max_error_week_empty">Woche %1$d braucht mindestens einen Arbeitssatz.</string>
+    <string name="training_max_preview_week">Woche %1$d: %2$s</string>
+    <plurals name="training_max_preview_group">
+        <item quantity="one">%1$d Satz mit %2$s</item>
+        <item quantity="other">%1$d Sätze mit %2$s</item>
+    </plurals>
+    <string name="training_max_preview_reference">Prozent vom Trainingsmaximum: %1$s</string>
+    <string name="training_max_preview_plus_note">Ein Plus wie bei 5+ heißt: mindestens so viele, und dann so viele saubere Wiederholungen wie möglich.</string>
+    <string name="training_max_preview_first_start">Beim ersten Start fragt Thrym nach deinen Trainingsmaxima und rechnet alle Gewichte aus.</string>
+    <string name="training_max_copy_note_tm">Wird als eigene Kopie angelegt. Du kannst alles ändern.</string>
+</resources>

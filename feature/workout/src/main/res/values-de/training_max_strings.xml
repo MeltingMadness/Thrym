@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_card_week_tm">Woche %1$d · TM %2$s</string>
+    <string name="training_max_card_week_tm_cd">Woche %1$d, Trainingsmaximum %2$s</string>
+    <string name="training_max_amrap_hint">So viele saubere Wiederholungen wie möglich, mindestens %1$d</string>
+    <plurals name="training_max_amrap_target_cd">
+        <item quantity="one">%1$s, mindestens %2$d Wiederholung, so viele wie möglich</item>
+        <item quantity="other">%1$s, mindestens %2$d Wiederholungen, so viele wie möglich</item>
+    </plurals>
+    <string name="training_max_amrap_empty_cd">Noch leer. So viele wie möglich, mindestens %1$d</string>
+    <string name="training_max_amrap_enter_reps">Trag ein, wie viele Wiederholungen du geschafft hast.</string>
+    <string name="training_max_percent_of_tm_cd">%1$s vom Trainingsmaximum %2$s</string>
+    <string name="training_max_deload_note">Deload: weniger Sätze und leichter, kein Satz bis ans Limit</string>
+    <string name="training_max_recent_sets_position">Letzte Sätze an dieser Stelle im Plan</string>
+    <string name="training_max_card_part">Teil %1$d von %2$d</string>
+</resources>

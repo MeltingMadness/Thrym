@@ -23,6 +23,36 @@ struct IOSInstalledPlanTemplate: Equatable {
     let planID: Int64
 }
 
+/// A start that waits for answers of the user (`IOSWorkoutStartSheet`). Nothing is stored yet.
+struct IOSWorkoutStartRequest: Identifiable, Equatable {
+    /// The screen that shows the questions: a sheet cannot be presented over another one from below.
+    enum Host { case root, metaPlanEditor }
+
+    let id = UUID()
+    let name: String
+    let planID: Int64
+    let metaPlanID: Int64?
+    let preparation: ILWorkoutStartPreparation
+    let host: Host
+}
+
+enum IOSWorkoutStartOutcome: Equatable {
+    case started
+    /// The questions are on screen now; the sheet starts the workout itself.
+    case asking
+    /// `errorMessage` says why.
+    case failed
+}
+
+/// A training max "Steigerungen automatisch übernehmen" raised.
+struct IOSAutomaticTrainingMax: Equatable, Identifiable {
+    let exerciseID: Int64
+    let previousKg: Double
+    let valueKg: Double
+
+    var id: Int64 { exerciseID }
+}
+
 /// One observable projection of the durable Kotlin store for every screen.
 /// A failed load stays visible; it never becomes an apparently empty training history.
 @MainActor
@@ -44,6 +74,10 @@ final class IOSTrainingStore {
     var historyMode: IOSHistoryMode = .trainings
     /// Grows each time History has to return to its root, e.g. to drop an open workout detail.
     private(set) var historyRootRequest = 0
+    /// A start that first has to ask for a program, a week or training maxes.
+    var startRequest: IOSWorkoutStartRequest?
+    /// What was raised automatically for a workout, by session id; the completion screen names it.
+    private(set) var automaticTrainingMaxes: [Int64: [IOSAutomaticTrainingMax]] = [:]
     /// Centrally bound to the settings in `RootView`. The deload mode is authoritative for every
     /// workout start, so a started session always records a concrete deload state. Defaults to
     /// `false` until the settings are bound.
@@ -338,9 +372,118 @@ final class IOSTrainingStore {
             unitSystem: unitSystem,
             autoApplyProgression: autoApplyProgression
         )
+        let before = data?.trainingMaxes ?? []
         let success = await command("workout.start", fields: fields)
-        if success { selectedTab = 1 }
+        if success {
+            selectedTab = 1
+            if let id = data?.activeSession?.id { noteAutomaticTrainingMaxes(sessionID: id, before: before) }
+        }
         return success
+    }
+
+    /// Every start of a plan goes through here: it asks first if a program, a week or a training
+    /// max is missing. A plan without any of that starts at once, as it always did. During a
+    /// workout nothing is asked: the store opens that one or declines, so no answer would count.
+    func requestWorkoutStart(
+        name: String,
+        planId: Int64,
+        metaPlanId: Int64? = nil,
+        host: IOSWorkoutStartRequest.Host = .root
+    ) async -> IOSWorkoutStartOutcome {
+        // A second tap while the questions are open, or while a start is being saved.
+        guard !isBusy, startRequest?.host != host else { return .asking }
+        if data?.activeSession == nil,
+           let preparation = startPreparation(planId: planId, metaPlanId: metaPlanId), preparation.asks {
+            errorMessage = nil
+            startRequest = IOSWorkoutStartRequest(
+                name: name,
+                planID: planId,
+                metaPlanID: metaPlanId,
+                preparation: preparation,
+                host: host
+            )
+            return .asking
+        }
+        return await startWorkout(name: name, planId: planId, metaPlanId: metaPlanId) ? .started : .failed
+    }
+
+    /// What a start needs, or nil if no plan has weeks or percentages.
+    func startPreparation(planId: Int64, metaPlanId: Int64? = nil, week: Int? = nil) -> ILWorkoutStartPreparation? {
+        guard data?.hasPrograms == true else { return nil }
+        return decoded(feature.workoutStartJson(planId: planId, metaPlanId: metaPlanId ?? 0, week: Int32(week ?? 0)))
+    }
+
+    /// `workout.finish` with the settings bound in `RootView`. Remembers what was raised.
+    func finishWorkout(sessionID: Int64) async -> Bool {
+        let before = data?.trainingMaxes ?? []
+        let success = await command("workout.finish", fields: [
+            "sessionId": sessionID,
+            "autoApplyProgression": autoApplyProgression,
+            "unitSystem": unitSystem
+        ])
+        if success { noteAutomaticTrainingMaxes(sessionID: sessionID, before: before) }
+        return success
+    }
+
+    /// One line per exercise: raised at the start and again at the end reads as one change.
+    private func noteAutomaticTrainingMaxes(sessionID: Int64, before: [ILTrainingMax]) {
+        guard let data else { return }
+        let known = Set(before.map(\.id))
+        var raised = automaticTrainingMaxes[sessionID] ?? []
+        for entry in data.trainingMaxes where !known.contains(entry.id) {
+            guard let previous = before.filter({ $0.exerciseId == entry.exerciseId })
+                .max(by: { ($0.recordedAt, $0.id) < ($1.recordedAt, $1.id) }) else { continue }
+            let index = raised.firstIndex { $0.exerciseID == entry.exerciseId }
+            // A value the user entered in between starts a new change.
+            let continued = index.map { raised[$0] }.flatMap { $0.valueKg == previous.valueKg ? $0 : nil }
+            let change = IOSAutomaticTrainingMax(
+                exerciseID: entry.exerciseId,
+                previousKg: continued?.previousKg ?? previous.valueKg,
+                valueKg: entry.valueKg
+            )
+            if let index { raised[index] = change } else { raised.append(change) }
+        }
+        automaticTrainingMaxes[sessionID] = raised.isEmpty ? nil : raised
+    }
+
+    // MARK: - Training max and programs
+
+    /// Stores a first value, a correction or a decision. Each one closes the open suggestions of
+    /// its exercise, also an unchanged value.
+    @discardableResult
+    func setTrainingMaxes(_ valuesKg: [(exerciseID: Int64, valueKg: Double)]) async -> Bool {
+        await command("trainingmax.set", fields: [
+            "values": valuesKg.map { ["exerciseId": $0.exerciseID, "valueKg": $0.valueKg] }
+        ])
+    }
+
+    /// The first training max to offer from the recorded sets; nil without a usable one.
+    func firstTrainingMaxKg(exerciseID: Int64, sharePercent: Double) -> Double? {
+        let value = feature.firstTrainingMaxKg(exerciseId: exerciseID, sharePercent: sharePercent, unitSystem: unitSystem)
+        return value > 0 ? value : nil
+    }
+
+    /// The first training maxes to offer, by share of the maximum.
+    func firstTrainingMaxes(exerciseID: Int64) -> [IOSTrainingMaxShare: Double] {
+        Dictionary(uniqueKeysWithValues: IOSTrainingMaxShare.allCases.compactMap { share in
+            firstTrainingMaxKg(exerciseID: exerciseID, sharePercent: share.rawValue).map { (share, $0) }
+        })
+    }
+
+    /// Every suggestion nobody has decided yet.
+    var trainingMaxSuggestions: [ILOpenTrainingMaxSuggestion] {
+        guard data?.trainingMaxes.isEmpty == false else { return [] }
+        return decoded(feature.trainingMaxSuggestionsJson(unitSystem: unitSystem)) ?? []
+    }
+
+    /// Cycle and week of every program.
+    var programStatuses: [ILProgramStatus] {
+        guard data?.hasPrograms == true else { return [] }
+        return decoded(feature.programsJson()) ?? []
+    }
+
+    private func decoded<T: Decodable>(_ json: String?) -> T? {
+        json.flatMap { try? JSONDecoder().decode(T.self, from: Data($0.utf8)) }
     }
 
     /// Conservatively records that an already-running session happened under a

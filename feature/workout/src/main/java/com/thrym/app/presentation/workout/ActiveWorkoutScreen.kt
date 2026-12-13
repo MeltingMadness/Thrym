@@ -6,11 +6,14 @@ import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -118,14 +121,14 @@ private fun RestDockRow.glassPauseInfo(exercises: List<ExerciseWithSets>, simple
     val exercise = exercises.find { it.key == exerciseKey }
     return GlassPauseInfo(
         timer = timer,
-        exerciseName = exercise?.exercise?.localizedName().orEmpty(),
+        exerciseName = exercise?.cardName().orEmpty(),
         // The simple view numbers its table by plan slot.
         nextSetNumber = exercise?.takeIf { simpleView }?.simpleNextSetNumber()
             ?: ((exercise?.sets?.count { it.reps > 0 } ?: 0) + 1)
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun ActiveWorkoutScreen(
@@ -175,6 +178,8 @@ fun ActiveWorkoutScreen(
     var seenRestStarts by rememberSaveable { mutableStateOf(listOf<Long>()) }
     var restStartsInitialized by remember { mutableStateOf(false) }
     var dockHeight by remember { mutableStateOf(0.dp) }
+    // The rest dock would cover the set being typed, and above the keyboard there is little room.
+    val keyboardOpen by rememberUpdatedState(WindowInsets.isImeVisible)
     var listHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
     val currentRestTimers by rememberUpdatedState(state.restTimers)
@@ -279,6 +284,7 @@ fun ActiveWorkoutScreen(
             celebration = completionCelebration,
             gamificationEnabled = preferences.gamificationEnabled,
             unitSystem = preferences.unitSystem,
+            trainingMaxReview = viewModel.trainingMaxReview,
             loaded = completionLoaded,
             finishState = state.finishState,
             onClose = onWorkoutFinished,
@@ -384,7 +390,7 @@ fun ActiveWorkoutScreen(
                     val entry = entryCoordinates[target]?.takeIf { it.isAttached } ?: return null
                     val bounds = list.localBoundingBoxOf(entry, clipBounds = false)
                     val padding = with(density) { dims.spacingMd.toPx() }
-                    val bottomInset = if (liquidGlass && currentRestTimers.isNotEmpty()) {
+                    val bottomInset = if (liquidGlass && currentRestTimers.isNotEmpty() && !keyboardOpen) {
                         with(density) { dockHeight.toPx() }
                     } else {
                         padding
@@ -703,7 +709,7 @@ fun ActiveWorkoutScreen(
                         start = dims.spacingMd,
                         end = dims.spacingMd,
                         top = dims.spacingMd,
-                        bottom = if (liquidGlass && state.restTimers.isNotEmpty()) {
+                        bottom = if (liquidGlass && state.restTimers.isNotEmpty() && !keyboardOpen) {
                             dims.spacingMd + dockHeight
                         } else {
                             dims.spacingMd
@@ -887,30 +893,32 @@ fun ActiveWorkoutScreen(
             val pinnedRow = resolvePinnedRestRow(pauseRowKey, state.restTimers, nowMillis)
             val pauseShown = liquidGlass && dockRows.isNotEmpty() && pauseOpen && pinnedRow != null
             if (liquidGlass && dockRows.isNotEmpty()) {
-                GlassRestDockStack(
-                    rows = dockRows.map { it.stableKey to it.glassPauseInfo(state.exercisesWithSets, simpleView) },
-                    pauseLabel = stringResource(WorkoutR.string.workout_glass_pause),
-                    skipLabel = stringResource(WorkoutR.string.workout_glass_pause_skip_short),
-                    openLabel = stringResource(WorkoutR.string.workout_glass_pause_open),
-                    onOpen = { stableKey ->
-                        val row = dockRows.firstOrNull { it.stableKey == stableKey }
-                        if (row != null && currentRestTimers[row.exerciseKey]?.startTime == row.timer.startTime) {
-                            pauseRowKey = stableKey
-                            pauseOpen = true
-                        }
-                    },
-                    onSkip = { stableKey ->
-                        val row = dockRows.firstOrNull { it.stableKey == stableKey }
-                        if (row != null && currentRestTimers[row.exerciseKey]?.startTime == row.timer.startTime) {
-                            viewModel.dismissRestTimer(row.exerciseKey)
-                        }
-                    },
-                    visibleRows = visibleRestDockRows(listHeight.value, dims.spacingMd.value),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { size -> dockHeight = with(density) { size.height.toDp() } }
-                        .padding(horizontal = dims.spacingMd, vertical = dims.spacingMd)
-                )
+                if (!keyboardOpen) {
+                    GlassRestDockStack(
+                        rows = dockRows.map { it.stableKey to it.glassPauseInfo(state.exercisesWithSets, simpleView) },
+                        pauseLabel = stringResource(WorkoutR.string.workout_glass_pause),
+                        skipLabel = stringResource(WorkoutR.string.workout_glass_pause_skip_short),
+                        openLabel = stringResource(WorkoutR.string.workout_glass_pause_open),
+                        onOpen = { stableKey ->
+                            val row = dockRows.firstOrNull { it.stableKey == stableKey }
+                            if (row != null && currentRestTimers[row.exerciseKey]?.startTime == row.timer.startTime) {
+                                pauseRowKey = stableKey
+                                pauseOpen = true
+                            }
+                        },
+                        onSkip = { stableKey ->
+                            val row = dockRows.firstOrNull { it.stableKey == stableKey }
+                            if (row != null && currentRestTimers[row.exerciseKey]?.startTime == row.timer.startTime) {
+                                viewModel.dismissRestTimer(row.exerciseKey)
+                            }
+                        },
+                        visibleRows = visibleRestDockRows(listHeight.value, dims.spacingMd.value),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { size -> dockHeight = with(density) { size.height.toDp() } }
+                            .padding(horizontal = dims.spacingMd, vertical = dims.spacingMd)
+                    )
+                }
                 if (pauseShown) {
                     val pinnedKey = pinnedRow.exerciseKey
                     val pinnedStart = pinnedRow.timer.startTime

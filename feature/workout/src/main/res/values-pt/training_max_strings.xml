@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_card_week_tm">Semana %1$d · TM %2$s</string>
+    <string name="training_max_card_week_tm_cd">Semana %1$d, máximo de treino %2$s</string>
+    <string name="training_max_amrap_hint">O máximo de repetições limpas, pelo menos %1$d</string>
+    <plurals name="training_max_amrap_target_cd">
+        <item quantity="one">%1$s, pelo menos %2$d repetição, o máximo possível</item>
+        <item quantity="many">%1$s, pelo menos %2$d repetições, o máximo possível</item>
+        <item quantity="other">%1$s, pelo menos %2$d repetições, o máximo possível</item>
+    </plurals>
+    <string name="training_max_amrap_empty_cd">Ainda vazio. O máximo possível, pelo menos %1$d</string>
+    <string name="training_max_amrap_enter_reps">Informe quantas repetições você fez.</string>
+    <string name="training_max_percent_of_tm_cd">%1$s do máximo de treino de %2$s</string>
+    <string name="training_max_deload_note">Deload: menos séries e mais leves, nenhuma no limite</string>
+    <string name="training_max_recent_sets_position">Últimas séries neste ponto do plano</string>
+    <string name="training_max_card_part">Parte %1$d de %2$d</string>
+</resources>
