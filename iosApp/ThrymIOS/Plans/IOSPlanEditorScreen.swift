@@ -148,7 +148,8 @@ struct IOSPlanEditorScreen: View {
             }
             Button("Abbrechen", role: .cancel) {}
         } message: {
-            Text("Der Plan und seine Ziele werden entfernt. Bereits aufgezeichnete Trainings bleiben erhalten.")
+            let general = String(localized: "Der Plan und seine Ziele werden entfernt. Bereits aufgezeichnete Trainings bleiben erhalten.")
+            Text([general, planID.flatMap { store.planOverview.rotationDeleteHint(planID: $0) }].compactMap { $0 }.joined(separator: " "))
         }
     }
 

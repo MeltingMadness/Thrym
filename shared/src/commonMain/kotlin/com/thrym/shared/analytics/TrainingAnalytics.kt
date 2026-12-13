@@ -23,6 +23,7 @@ data class TrainingAnalytics(
     val weeklyVolume: List<TrainingVolumeBin>,
     val exerciseStatistics: List<TrainingExerciseStatistics>,
     val readiness: TrainingReadiness,
+    /** One entry per meta-plan with workouts; the first one is the suggestion of the home screen. */
     val metaRotationSuggestions: List<MetaRotationSuggestion>,
 )
 

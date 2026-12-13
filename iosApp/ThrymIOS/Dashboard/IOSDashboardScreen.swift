@@ -117,7 +117,7 @@ struct IOSDashboardScreen: View {
             Button("Abbrechen", role: .cancel) { skipSuggestion = nil }
         } message: {
             if let suggestion = skipSuggestion {
-                Text("Der nächste gültige Teilplan von \(suggestion.metaPlanName) wird übersprungen. Diese Entscheidung bleibt in der Rotation gespeichert.")
+                Text("Das nächste Workout von \(suggestion.metaPlanName) wird übersprungen. Diese Entscheidung bleibt in der Rotation gespeichert.")
             }
         }
         .task(id: settings.state.weekStart) {

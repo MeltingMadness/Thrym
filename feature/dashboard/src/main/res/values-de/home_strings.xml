@@ -8,7 +8,7 @@
     <string name="dashboard_progression_review">Progression prüfen</string>
     <string name="dashboard_other_plan">Anderer Plan</string>
     <string name="dashboard_more">Mehr</string>
-    <string name="dashboard_skip_subplan">Teilplan überspringen</string>
+    <string name="dashboard_skip_subplan">Workout überspringen</string>
     <string name="dashboard_skip_confirm">%1$s in der Rotation überspringen?</string>
     <string name="dashboard_checkin_today">Check-in für heute</string>
     <string name="dashboard_daily_form">Tagesform</string>

@@ -22,8 +22,8 @@
     <string name="dashboard_load_failed">Dashboard konnte nicht geladen werden.</string>
     <string name="dashboard_workout_already_active">Es ist bereits ein anderes Training aktiv. Bitte setze es fort oder beende es zuerst.</string>
     <string name="dashboard_plan_changed">Der vorgeschlagene Plan hat sich geändert. Bitte erneut versuchen.</string>
-    <string name="dashboard_skip_failed">Teilplan konnte nicht übersprungen werden: %1$s</string>
-    <string name="dashboard_meta_plan_invalid">Meta-Plan ist unvollständig oder enthält keine gültigen Unterpläne.</string>
+    <string name="dashboard_skip_failed">Workout konnte nicht übersprungen werden: %1$s</string>
+    <string name="dashboard_meta_plan_invalid">Meta-Plan ist unvollständig oder enthält keine gültigen Workouts.</string>
     <string name="dashboard_meta_start_failed">Meta-Plan-Training konnte nicht gestartet werden: %1$s</string>
     <string name="dashboard_workout_auto_name">Training %1$s</string>
     <string name="dashboard_start_failed">Training konnte nicht gestartet werden: %1$s</string>

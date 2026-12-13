@@ -293,7 +293,11 @@ class IosTrainingFeature {
                 items = command.requiredArray("items").decodeList<BackupMetaPlanItem>(),
             )
 
-            "metaplan.delete" -> activeStore.deleteMetaTrainingPlan(command.requiredLong("id"))
+            // With "deletePlans" the plans that no other meta-plan uses go in the same write.
+            "metaplan.delete" -> activeStore.deleteMetaTrainingPlan(
+                metaPlanId = command.requiredLong("id"),
+                deletePlans = command.optionalBool("deletePlans") ?: false,
+            )
 
             "metaplan.skip" -> check(
                 activeStore.skipMetaPlan(

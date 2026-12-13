@@ -19,6 +19,8 @@ import com.thrym.shared.backup.PersonalRecordRebuilder
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
+import com.thrym.shared.plans.MetaPlanMember
+import com.thrym.shared.plans.MetaPlanMembership
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataValidator
@@ -53,6 +55,73 @@ private fun resolveMetaRotation(
             .thenBy { it.index },
     )
     .map { it.value }
+
+/** Workouts and rotation events of one meta-plan at one moment. */
+private class MetaRotation(
+    /** Existing workouts in the order of the meta-plan; a repeated workout appears once. */
+    val orderedPlanIds: List<Long>,
+    val lastEventAtByPlanId: Map<Long, Long>,
+) {
+    val nextPlanId: Long? = resolveMetaRotation(orderedPlanIds, lastEventAtByPlanId).firstOrNull()
+}
+
+/**
+ * Rotation ordering intentionally follows [com.thrym.shared.analytics.SharedTrainingAnalytics]:
+ * completed sessions with future start times are ignored, future skip timestamps are ignored,
+ * plans without events come first, then the oldest event and finally the current item order.
+ */
+private fun BackupPayloadV1.metaRotation(metaPlanId: Long, now: Long): MetaRotation {
+    val existingPlanIds = trainingPlans.map { it.id }.toSet()
+    val lastEventAtByPlanId = mutableMapOf<Long, Long>()
+    fun addEvent(planId: Long, eventAt: Long) {
+        lastEventAtByPlanId[planId] = maxOf(lastEventAtByPlanId[planId] ?: Long.MIN_VALUE, eventAt)
+    }
+    workoutSessions
+        .filter { it.endTime != null && it.startTime <= now && it.metaPlanId == metaPlanId }
+        .forEach { session -> session.planId?.let { addEvent(it, session.startTime) } }
+    metaPlanSkips
+        .filter { it.metaPlanId == metaPlanId && it.skippedAt <= now }
+        .forEach { addEvent(it.trainingPlanId, it.skippedAt) }
+    return MetaRotation(
+        orderedPlanIds = metaPlanItems
+            .filter { it.metaPlanId == metaPlanId && it.trainingPlanId in existingPlanIds }
+            .sortedBy { it.orderIndex }
+            .map { it.trainingPlanId }
+            .distinct(),
+        lastEventAtByPlanId = lastEventAtByPlanId,
+    )
+}
+
+/**
+ * The graph without [planIds]. Sessions and sets stay and only lose their link to the plan; the
+ * plans' targets, progression suggestions, meta-plan items and skips go with them.
+ */
+private fun BackupPayloadV1.withoutTrainingPlans(planIds: Set<Long>): BackupPayloadV1 {
+    val targetIds = workoutPlanTargets
+        .filter { it.planId in planIds }
+        .map { it.id }
+        .toSet()
+    return copy(
+        trainingPlans = trainingPlans.filterNot { it.id in planIds },
+        planExercises = planExercises.filterNot { it.planId in planIds },
+        metaPlanItems = metaPlanItems.filterNot { it.trainingPlanId in planIds },
+        metaPlanSkips = metaPlanSkips.filterNot { it.trainingPlanId in planIds },
+        workoutSessions = workoutSessions.map { session ->
+            if (session.planId?.let(planIds::contains) == true) session.copy(planId = null) else session
+        },
+        workoutSets = workoutSets.map { set ->
+            if (set.planTargetSnapshotId?.let(targetIds::contains) == true) {
+                set.copy(planTargetSnapshotId = null)
+            } else {
+                set
+            }
+        },
+        workoutPlanTargets = workoutPlanTargets.filterNot { it.planId in planIds },
+        progressionSuggestions = progressionSuggestions.filterNot {
+            it.planId in planIds || it.sourceTargetSnapshotId in targetIds
+        },
+    )
+}
 
 private fun Long.incrementIfSafe(): Long =
     if (this == Long.MAX_VALUE) Long.MAX_VALUE else this + 1L
@@ -491,31 +560,7 @@ class SharedStateStore(
         require(current.trainingPlans.any { it.id == planId }) {
             "Training plan $planId does not exist"
         }
-        val targetIds = current.workoutPlanTargets
-            .filter { it.planId == planId }
-            .map { it.id }
-            .toSet()
-        val updated = current.copy(
-            trainingPlans = current.trainingPlans.filterNot { it.id == planId },
-            planExercises = current.planExercises.filterNot { it.planId == planId },
-            metaPlanItems = current.metaPlanItems.filterNot { it.trainingPlanId == planId },
-            metaPlanSkips = current.metaPlanSkips.filterNot { it.trainingPlanId == planId },
-            workoutSessions = current.workoutSessions.map { session ->
-                if (session.planId == planId) session.copy(planId = null) else session
-            },
-            workoutSets = current.workoutSets.map { set ->
-                if (set.planTargetSnapshotId?.let(targetIds::contains) == true) {
-                    set.copy(planTargetSnapshotId = null)
-                } else {
-                    set
-                }
-            },
-            workoutPlanTargets = current.workoutPlanTargets.filterNot { it.planId == planId },
-            progressionSuggestions = current.progressionSuggestions.filterNot {
-                it.planId == planId || it.sourceTargetSnapshotId in targetIds
-            },
-        )
-        persistAndPublish(updated)
+        persistAndPublish(current.withoutTrainingPlans(setOf(planId)))
     }
 
     /** Saves a meta-plan and replaces its ordered sub-plan rows in one transaction. */
@@ -559,17 +604,36 @@ class SharedStateStore(
         metaPlanId
     }
 
-    suspend fun deleteMetaTrainingPlan(metaPlanId: Long) = mutex.withLock {
+    /**
+     * Deletes a meta-plan; its sessions stay in the history without the link to it.
+     *
+     * Its training plans stay as standalone plans. With [deletePlans] the plans that no other
+     * meta-plan uses are deleted in the same write, with the consequences of
+     * [deleteTrainingPlan] for each of them.
+     */
+    suspend fun deleteMetaTrainingPlan(
+        metaPlanId: Long,
+        deletePlans: Boolean = false,
+    ) = mutex.withLock {
         val current = snapshot()
         require(current.metaTrainingPlans.any { it.id == metaPlanId }) {
             "Meta-training plan $metaPlanId does not exist"
         }
+        val planIdsToDelete = if (deletePlans) {
+            MetaPlanMembership.exclusivePlanIds(
+                metaPlanId = metaPlanId,
+                members = current.metaPlanItems.map { MetaPlanMember(it.metaPlanId, it.trainingPlanId) },
+            ).toSet()
+        } else {
+            emptySet()
+        }
+        val remaining = current.withoutTrainingPlans(planIdsToDelete)
         persistAndPublish(
-            current.copy(
-                metaTrainingPlans = current.metaTrainingPlans.filterNot { it.id == metaPlanId },
-                metaPlanItems = current.metaPlanItems.filterNot { it.metaPlanId == metaPlanId },
-                metaPlanSkips = current.metaPlanSkips.filterNot { it.metaPlanId == metaPlanId },
-                workoutSessions = current.workoutSessions.map { session ->
+            remaining.copy(
+                metaTrainingPlans = remaining.metaTrainingPlans.filterNot { it.id == metaPlanId },
+                metaPlanItems = remaining.metaPlanItems.filterNot { it.metaPlanId == metaPlanId },
+                metaPlanSkips = remaining.metaPlanSkips.filterNot { it.metaPlanId == metaPlanId },
+                workoutSessions = remaining.workoutSessions.map { session ->
                     if (session.metaPlanId == metaPlanId) session.copy(metaPlanId = null) else session
                 },
             ),
@@ -582,9 +646,6 @@ class SharedStateStore(
      * The complete read/resolve/insert operation runs under the same mutex as every other state
      * mutation. This mirrors Android's Room transaction: stale dashboard state, a concurrent
      * plan edit, a second tap, and an active workout all fail without writing a skip row.
-     * Rotation ordering intentionally follows [SharedTrainingAnalytics]: completed sessions with
-     * future start times are ignored, future skip timestamps are ignored, plans without events
-     * come first, then the oldest event and finally the current item order.
      */
     suspend fun skipMetaPlan(
         metaPlanId: Long,
@@ -595,50 +656,13 @@ class SharedStateStore(
 
         val metaPlan = current.metaTrainingPlans.firstOrNull { it.id == metaPlanId }
             ?: return@withLock false
-        val plansById = current.trainingPlans.associateBy { it.id }
-        val orderedPlanIds = current.metaPlanItems
-            .asSequence()
-            .filter { it.metaPlanId == metaPlan.id }
-            .sortedBy { it.orderIndex }
-            .mapNotNull { plansById[it.trainingPlanId]?.id }
-            .distinct()
-            .toList()
-        if (orderedPlanIds.size < 2 || expectedTrainingPlanId !in orderedPlanIds) {
+        val now = nowEpochMillis().coerceAtLeast(0L)
+        val rotation = current.metaRotation(metaPlan.id, now)
+        if (rotation.orderedPlanIds.size < 2 || rotation.nextPlanId != expectedTrainingPlanId) {
             return@withLock false
         }
 
-        val now = nowEpochMillis().coerceAtLeast(0L)
-        val lastEventAtByPlanId = mutableMapOf<Long, Long>()
-        current.workoutSessions
-            .asSequence()
-            .filter {
-                it.endTime != null &&
-                    it.startTime <= now &&
-                    it.metaPlanId == metaPlan.id &&
-                    it.planId != null
-            }
-            .forEach { session ->
-                val planId = requireNotNull(session.planId)
-                lastEventAtByPlanId[planId] = maxOf(
-                    lastEventAtByPlanId[planId] ?: Long.MIN_VALUE,
-                    session.startTime,
-                )
-            }
-        current.metaPlanSkips
-            .asSequence()
-            .filter { it.metaPlanId == metaPlan.id && it.skippedAt <= now }
-            .forEach { skip ->
-                lastEventAtByPlanId[skip.trainingPlanId] = maxOf(
-                    lastEventAtByPlanId[skip.trainingPlanId] ?: Long.MIN_VALUE,
-                    skip.skippedAt,
-                )
-            }
-
-        val currentPlanId = resolveMetaRotation(orderedPlanIds, lastEventAtByPlanId).firstOrNull()
-            ?: return@withLock false
-        if (currentPlanId != expectedTrainingPlanId) return@withLock false
-
-        val greatestAnchor = lastEventAtByPlanId.values.maxOrNull()
+        val greatestAnchor = rotation.lastEventAtByPlanId.values.maxOrNull()
         val effectiveSkippedAt = if (greatestAnchor != null && now <= greatestAnchor) {
             greatestAnchor.incrementIfSafe()
         } else {
@@ -662,6 +686,11 @@ class SharedStateStore(
      * supplied identifier still describes that session. Starting a different requested workout
      * while one is active is rejected before any mutation so a stale iOS command cannot silently
      * switch the user into another plan.
+     *
+     * A new session for a meta-plan without a named plan starts the next workout of the rotation,
+     * the one [skipMetaPlan] would skip. Without its plan the session would have no targets and
+     * the rotation would not advance. It is named after that workout if [name] is blank or only
+     * repeats the meta-plan. A meta-plan without workouts still starts an empty session.
      */
     suspend fun startWorkout(
         name: String = "",
@@ -702,18 +731,28 @@ class SharedStateStore(
         }
         val sessionId = nextId(current.workoutSessions.map { it.id })
         val start = nowEpochMillis().coerceAtLeast(0L)
+        val rotationPlanId = metaPlanId
+            ?.takeIf { planId == null }
+            ?.let { current.metaRotation(it, start).nextPlanId }
+        val startedPlanId = planId ?: rotationPlanId
+        val metaPlanName = current.metaTrainingPlans.firstOrNull { it.id == metaPlanId }?.name
+        val sessionName = if (rotationPlanId != null && (name.isBlank() || name == metaPlanName)) {
+            current.trainingPlans.first { it.id == rotationPlanId }.name
+        } else {
+            name
+        }
         val session = com.thrym.shared.backup.BackupWorkoutSession(
             id = sessionId,
             startTime = start,
             endTime = null,
             durationSeconds = 0L,
-            name = name,
+            name = sessionName,
             notes = "",
-            planId = planId,
+            planId = startedPlanId,
             metaPlanId = metaPlanId,
             isDeload = isDeload,
         )
-        val planExercises = planId?.let { id ->
+        val planExercises = startedPlanId?.let { id ->
             current.planExercises
                 .filter { it.planId == id }
                 .sortedBy { it.orderIndex }
@@ -723,7 +762,7 @@ class SharedStateStore(
             BackupWorkoutPlanTarget(
                 id = nextTargetId++,
                 sessionId = sessionId,
-                planId = requireNotNull(planId),
+                planId = requireNotNull(startedPlanId),
                 exerciseId = exercise.exerciseId,
                 orderIndex = exercise.orderIndex,
                 supersetGroupId = exercise.supersetGroupId,

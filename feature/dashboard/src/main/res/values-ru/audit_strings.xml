@@ -21,8 +21,8 @@
     <string name="dashboard_load_failed">Не удалось загрузить главную.</string>
     <string name="dashboard_workout_already_active">Уже идёт другая тренировка. Сначала продолжи или заверши её.</string>
     <string name="dashboard_plan_changed">Предложенный план изменился. Попробуй ещё раз.</string>
-    <string name="dashboard_skip_failed">Не удалось пропустить подплан: %1$s</string>
-    <string name="dashboard_meta_plan_invalid">Метаплан неполный или не содержит допустимых подпланов.</string>
+    <string name="dashboard_skip_failed">Не удалось пропустить тренировку: %1$s</string>
+    <string name="dashboard_meta_plan_invalid">Метаплан неполный или не содержит допустимых тренировок.</string>
     <string name="dashboard_meta_start_failed">Не удалось начать тренировку по метаплану: %1$s</string>
     <string name="dashboard_workout_auto_name">Тренировка %1$s</string>
     <string name="dashboard_start_failed">Не удалось начать тренировку: %1$s</string>

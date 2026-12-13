@@ -417,28 +417,26 @@
     <string name="plan_selection_free_workout_subtitle">Train without a template</string>
     <string name="plan_selection_meta_title">Meta plans</string>
     <string name="plan_selection_meta_empty">No meta plans yet.</string>
-    <string name="plan_selection_meta_continue_with">Next: %1$s</string>
+    <string name="plan_selection_meta_continue_with">Up next: %1$s</string>
     <string name="plan_selection_meta_skip">Skip</string>
     <string name="plan_selection_meta_rotation">Rotation: %1$s</string>
     <string name="plan_selection_meta_last_done">Last done: %1$s</string>
-    <string name="plan_selection_meta_subplan_last_done" translatable="false">%1$s · %2$s</string>
     <string name="plan_selection_meta_last_done_today">Today</string>
     <string name="plan_selection_meta_last_done_yesterday">Yesterday</string>
     <string name="plan_selection_meta_last_done_never">Not done yet</string>
     <string name="meta_plans_add_cd">Create meta plan</string>
-    <string name="meta_plans_edit_cd">Edit meta plan</string>
     <string name="meta_plans_empty_title">No meta plans</string>
-    <string name="meta_plans_empty_subtitle">Combine multiple sub-plans into a rotation.</string>
+    <string name="meta_plans_empty_subtitle">Combine multiple workouts into a rotation.</string>
     <string name="meta_plans_delete_title">Delete meta plan?</string>
-    <string name="meta_plans_delete_text">Meta plan %1$s will be removed.</string>
+    <string name="meta_plans_delete_text">Meta plan %1$s will be deleted. Your workout history is kept.</string>
     <string name="meta_plan_editor_title_new">New meta plan</string>
     <string name="meta_plan_editor_title_edit">Edit meta plan</string>
     <string name="meta_plan_editor_save_cd">Save meta plan</string>
     <string name="meta_plan_editor_name_label">Meta plan name</string>
-    <string name="meta_plan_editor_available_subplans">Select sub-plans</string>
-    <string name="meta_plan_editor_add_subplan_cd">Add sub-plan</string>
+    <string name="meta_plan_editor_available_subplans">Select workouts</string>
+    <string name="meta_plan_editor_add_subplan_cd">Add workout</string>
     <string name="meta_plan_editor_subplan_order">Order</string>
-    <string name="meta_plan_editor_subplan_order_empty">No sub-plans selected.</string>
+    <string name="meta_plan_editor_subplan_order_empty">No workouts selected.</string>
     <string name="settings_theme_scheme_title">Color scheme</string>
     <string name="settings_scheme_amber" translatable="false">Amber</string>
     <string name="settings_scheme_deep_cyan" translatable="false">Deep Cyan</string>

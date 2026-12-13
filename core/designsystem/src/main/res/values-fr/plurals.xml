@@ -20,11 +20,6 @@
         <item quantity="many">il y a %1$d jours</item>
         <item quantity="other">il y a %1$d jours</item>
     </plurals>
-    <plurals name="meta_plans_subplan_count">
-        <item quantity="one">%1$d sous-plan</item>
-        <item quantity="many">%1$d sous-plans</item>
-        <item quantity="other">%1$d sous-plans</item>
-    </plurals>
     <plurals name="workout_finish_remaining">
         <item quantity="one">%1$d série prévue restante. %2$d sur %3$d effectuées.</item>
         <item quantity="many">%1$d séries prévues restantes. %2$d sur %3$d effectuées.</item>

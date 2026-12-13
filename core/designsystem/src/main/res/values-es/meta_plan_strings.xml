@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_edit">Editar</string>
+    <string name="common_expanded">Desplegado</string>
+    <string name="common_collapsed">Contraído</string>
+    <string name="common_more_actions_cd">Más acciones para %1$s</string>
+    <string name="meta_plans_next_badge">A continuación</string>
+    <string name="meta_plans_start_workout">Empezar %1$s</string>
+    <string name="meta_plans_no_workouts">Aún no hay entrenamientos. Añádelos en el editor del metaplan.</string>
+    <string name="meta_plans_delete_only">Solo el metaplan</string>
+    <string name="plans_delete_text_rotation">También desaparecerá de la rotación de %1$s.</string>
+    <plurals name="meta_plans_workout_count">
+        <item quantity="one">%1$d entrenamiento</item>
+        <item quantity="many">%1$d entrenamientos</item>
+        <item quantity="other">%1$d entrenamientos</item>
+    </plurals>
+    <plurals name="meta_plans_other_workouts">
+        <item quantity="one">%1$d entrenamiento más</item>
+        <item quantity="many">%1$d entrenamientos más</item>
+        <item quantity="other">%1$d entrenamientos más</item>
+    </plurals>
+    <plurals name="plans_in_meta_plans">
+        <item quantity="one">%1$d plan en metaplanes</item>
+        <item quantity="many">%1$d planes en metaplanes</item>
+        <item quantity="other">%1$d planes en metaplanes</item>
+    </plurals>
+    <plurals name="meta_plans_delete_with_plans">
+        <item quantity="one">Metaplan y %1$d plan</item>
+        <item quantity="many">Metaplan y %1$d planes</item>
+        <item quantity="other">Metaplan y %1$d planes</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_return">
+        <item quantity="one">Si eliminas solo el metaplan, %1$d entrenamiento aparecerá después en «Planes».</item>
+        <item quantity="many">Si eliminas solo el metaplan, %1$d entrenamientos aparecerán después en «Planes».</item>
+        <item quantity="other">Si eliminas solo el metaplan, %1$d entrenamientos aparecerán después en «Planes».</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_shared">
+        <item quantity="one">%1$d plan se conserva en cualquier caso porque también está en otro metaplan.</item>
+        <item quantity="many">%1$d planes se conservan en cualquier caso porque también están en otros metaplanes.</item>
+        <item quantity="other">%1$d planes se conservan en cualquier caso porque también están en otros metaplanes.</item>
+    </plurals>
+</resources>

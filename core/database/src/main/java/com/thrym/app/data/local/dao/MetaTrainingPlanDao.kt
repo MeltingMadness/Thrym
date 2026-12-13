@@ -12,6 +12,8 @@ import com.thrym.app.data.local.entity.MetaPlanItemEntity
 import com.thrym.app.data.local.entity.MetaPlanSkipEntity
 import com.thrym.app.data.local.entity.MetaTrainingPlanEntity
 import com.thrym.app.domain.util.resolveMetaPlanRotation
+import com.thrym.shared.plans.MetaPlanMember
+import com.thrym.shared.plans.MetaPlanMembership
 import kotlinx.coroutines.flow.Flow
 
 data class MetaTrainingPlanWithItems(
@@ -131,6 +133,29 @@ interface MetaTrainingPlanDao {
     suspend fun deleteMetaPlanAndDetachSessions(metaPlanId: Long) {
         detachSessionsFromMetaPlan(metaPlanId)
         deleteMetaPlan(metaPlanId)
+    }
+
+    @Query("UPDATE workout_sessions SET planId = NULL WHERE planId IN (:planIds)")
+    suspend fun detachSessionsFromPlans(planIds: List<Long>)
+
+    @Query("DELETE FROM training_plans WHERE id IN (:planIds)")
+    suspend fun deletePlans(planIds: List<Long>)
+
+    /**
+     * Deletes the meta-plan together with the plans no other meta-plan uses. Which plans these
+     * are is decided inside the transaction, so a stale dialog cannot take a plan that was added
+     * to another meta-plan meanwhile. Each plan goes with the same consequences as in
+     * [TrainingPlanDao.deletePlanAndDetachSessions].
+     */
+    @Transaction
+    suspend fun deleteMetaPlanWithExclusivePlans(metaPlanId: Long) {
+        val planIds = MetaPlanMembership.exclusivePlanIds(
+            metaPlanId = metaPlanId,
+            members = getAllMetaPlanItemsList().map { MetaPlanMember(it.metaPlanId, it.trainingPlanId) }
+        )
+        deleteMetaPlanAndDetachSessions(metaPlanId)
+        detachSessionsFromPlans(planIds)
+        deletePlans(planIds)
     }
 
     @Query("DELETE FROM meta_training_plans")

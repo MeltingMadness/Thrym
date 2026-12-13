@@ -4,6 +4,8 @@ import com.thrym.app.domain.model.MetaPlanRotationEvent
 import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.util.resolveMetaPlanRotation
+import com.thrym.shared.plans.MetaPlanMember
+import com.thrym.shared.plans.MetaPlanMembership
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -11,7 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class FakeMetaTrainingPlanRepository(
-    private val workoutRepository: FakeWorkoutRepository? = null
+    private val workoutRepository: FakeWorkoutRepository? = null,
+    private val trainingPlanRepository: FakeTrainingPlanRepository? = null
 ) : MetaTrainingPlanRepository {
 
     private val metaPlans = MutableStateFlow<List<MetaTrainingPlan>>(emptyList())
@@ -61,9 +64,14 @@ class FakeMetaTrainingPlanRepository(
         return id
     }
 
-    override suspend fun deleteMetaPlan(metaPlanId: Long) {
+    override suspend fun deleteMetaPlan(metaPlanId: Long, deletePlans: Boolean) {
+        val exclusivePlanIds = MetaPlanMembership.exclusivePlanIds(
+            metaPlanId = metaPlanId,
+            members = metaPlans.value.flatMap { plan -> plan.items.map { MetaPlanMember(plan.id, it.trainingPlanId) } }
+        )
         metaPlans.value = metaPlans.value.filterNot { it.id == metaPlanId }
         skips.value = skips.value.filterNot { it.metaPlanId == metaPlanId }
+        if (deletePlans) exclusivePlanIds.forEach { trainingPlanRepository?.deletePlan(it) }
     }
 
     override suspend fun skipCurrentSubPlan(

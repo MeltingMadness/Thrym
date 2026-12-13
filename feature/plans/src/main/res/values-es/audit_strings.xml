@@ -11,9 +11,6 @@
     <string name="meta_plan_editor_discard_text">Perderás los cambios si sales del editor.</string>
     <string name="meta_plan_editor_discard_confirm">Descartar</string>
     <string name="meta_plan_editor_discard_cancel">Seguir editando</string>
-    <string name="meta_plans_last_done_today">Última vez: hoy</string>
-    <string name="meta_plans_last_done_yesterday">Última vez: ayer</string>
-    <string name="meta_plans_last_done_never">Aún no hay entrenamientos en esta rotación</string>
     <string name="plan_editor_progression_choice_hint">Toca para aplicar la selección. Después guarda el plan arriba.</string>
     <string name="plan_editor_progression_details">Ajustar detalles</string>
     <string name="plan_targets_simple">Simple</string>
@@ -42,20 +39,15 @@
     <string name="plan_save_failed">No se pudo guardar el plan: %1$s</string>
     <string name="meta_plan_load_failed">No se pudo cargar el metaplan.</string>
     <string name="meta_plan_load_failed_detail">No se pudo cargar el metaplan: %1$s</string>
-    <string name="meta_plan_children_load_failed">No se pudieron cargar los subplanes: %1$s</string>
+    <string name="meta_plan_children_load_failed">No se pudieron cargar los planes: %1$s</string>
     <string name="meta_plan_name_required">Introduce un nombre.</string>
-    <string name="meta_plan_children_required">Elige al menos un subplan.</string>
+    <string name="meta_plan_children_required">Elige al menos un entrenamiento.</string>
     <string name="meta_plan_save_failed">No se pudo guardar el metaplan: %1$s</string>
     <string name="meta_plans_load_failed">No se pudieron cargar los metaplanes: %1$s</string>
     <string name="meta_plan_delete_failed">No se pudo eliminar el metaplan: %1$s</string>
     <string name="plan_action_delete">Eliminando plan</string>
     <string name="plan_action_start">Iniciando entrenamiento</string>
     <string name="plan_workout_already_active">Ya hay otro entrenamiento en curso. Continúalo o termínalo primero.</string>
-    <plurals name="meta_plans_last_done_days">
-        <item quantity="one">Última vez: hace %1$d día</item>
-        <item quantity="many">Última vez: hace %1$d días</item>
-        <item quantity="other">Última vez: hace %1$d días</item>
-    </plurals>
     <plurals name="plan_target_summary">
         <item quantity="one">%1$d · %2$s · %3$s · %4$d rep.</item>
         <item quantity="many">%1$d · %2$s · %3$s · %4$d reps</item>

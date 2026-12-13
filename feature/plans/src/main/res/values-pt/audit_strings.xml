@@ -11,9 +11,6 @@
     <string name="meta_plan_editor_discard_text">Suas alterações serão perdidas se você sair do editor.</string>
     <string name="meta_plan_editor_discard_confirm">Descartar</string>
     <string name="meta_plan_editor_discard_cancel">Continuar editando</string>
-    <string name="meta_plans_last_done_today">Última vez: hoje</string>
-    <string name="meta_plans_last_done_yesterday">Última vez: ontem</string>
-    <string name="meta_plans_last_done_never">Ainda sem treinos nesta rotação</string>
     <string name="plan_editor_progression_choice_hint">Toque para aplicar a seleção. Depois salve o plano no topo.</string>
     <string name="plan_editor_progression_details">Ajustar detalhes</string>
     <string name="plan_targets_simple">Simples</string>
@@ -42,20 +39,15 @@
     <string name="plan_save_failed">Não foi possível salvar o plano: %1$s</string>
     <string name="meta_plan_load_failed">Não foi possível carregar o metaplano.</string>
     <string name="meta_plan_load_failed_detail">Não foi possível carregar o metaplano: %1$s</string>
-    <string name="meta_plan_children_load_failed">Não foi possível carregar os subplanos: %1$s</string>
+    <string name="meta_plan_children_load_failed">Não foi possível carregar os planos: %1$s</string>
     <string name="meta_plan_name_required">Informe um nome.</string>
-    <string name="meta_plan_children_required">Selecione pelo menos um subplano.</string>
+    <string name="meta_plan_children_required">Selecione pelo menos um treino.</string>
     <string name="meta_plan_save_failed">Não foi possível salvar o metaplano: %1$s</string>
     <string name="meta_plans_load_failed">Não foi possível carregar os metaplanos: %1$s</string>
     <string name="meta_plan_delete_failed">Não foi possível excluir o metaplano: %1$s</string>
     <string name="plan_action_delete">Excluindo plano</string>
     <string name="plan_action_start">Iniciando treino</string>
     <string name="plan_workout_already_active">Já há outro treino em andamento. Retome ou encerre esse treino primeiro.</string>
-    <plurals name="meta_plans_last_done_days">
-        <item quantity="one">Última vez: há %1$d dia</item>
-        <item quantity="many">Última vez: há %1$d dias</item>
-        <item quantity="other">Última vez: há %1$d dias</item>
-    </plurals>
     <plurals name="plan_target_summary">
         <item quantity="one">%1$d · %2$s · %3$s · %4$d rep.</item>
         <item quantity="many">%1$d · %2$s · %3$s · %4$d reps</item>

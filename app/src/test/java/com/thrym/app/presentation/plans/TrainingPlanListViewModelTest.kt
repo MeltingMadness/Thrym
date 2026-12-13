@@ -2,10 +2,13 @@ package com.thrym.app.presentation.plans
 
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
+import com.thrym.app.domain.model.MetaTrainingPlan
+import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.fakes.FakeExerciseRepository
+import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +33,7 @@ class TrainingPlanListViewModelTest {
     private lateinit var planRepo: FakeTrainingPlanRepository
     private lateinit var exerciseRepo: FakeExerciseRepository
     private lateinit var workoutRepo: FakeWorkoutRepository
+    private lateinit var metaPlanRepo: FakeMetaTrainingPlanRepository
 
     @Before
     fun setUp() {
@@ -37,6 +41,7 @@ class TrainingPlanListViewModelTest {
         planRepo = FakeTrainingPlanRepository()
         exerciseRepo = FakeExerciseRepository()
         workoutRepo = FakeWorkoutRepository()
+        metaPlanRepo = FakeMetaTrainingPlanRepository(workoutRepo, planRepo)
     }
 
     @After
@@ -70,7 +75,7 @@ class TrainingPlanListViewModelTest {
         planRepo.savePlan(TrainingPlan(name = "Plan A", exercises = sharedExercises))
         planRepo.savePlan(TrainingPlan(name = "Plan B", exercises = sharedExercises))
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
 
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -80,7 +85,7 @@ class TrainingPlanListViewModelTest {
 
     @Test
     fun `startPlanWorkout startet neue Session wenn keine aktive Session existiert`() = runTest {
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
         val plan = TrainingPlan(id = 101L, name = "Push", exercises = emptyList())
         var createdSessionId: Long? = null
@@ -109,7 +114,7 @@ class TrainingPlanListViewModelTest {
             ),
             isActive = true
         )
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
         val plan = TrainingPlan(id = 101L, name = "Push", exercises = emptyList())
         var callbackCalled = false
@@ -138,11 +143,34 @@ class TrainingPlanListViewModelTest {
             )
         )
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = vm.uiState.value
         assertEquals(3L, state.plans.first { it.plan.id == pushId }.lastDoneDaysAgo)
         assertEquals(null, state.plans.first { it.plan.id == pullId }.lastDoneDaysAgo)
+    }
+
+    @Test
+    fun `plans lists only plans outside of meta plans and counts the others`() = runTest {
+        val pushId = planRepo.savePlan(TrainingPlan(name = "Push"))
+        val pullId = planRepo.savePlan(TrainingPlan(name = "Pull"))
+        val freeId = planRepo.savePlan(TrainingPlan(name = "Ganzkörper"))
+        fun items(vararg ids: Long) =
+            ids.mapIndexed { index, id -> MetaTrainingPlanItem(trainingPlanId = id, orderIndex = index) }
+        val firstId = metaPlanRepo.saveMetaPlan(MetaTrainingPlan(name = "PPL", items = items(pushId, pullId, pushId)))
+        metaPlanRepo.saveMetaPlan(MetaTrainingPlan(name = "PP", items = items(pullId)))
+
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(freeId), vm.uiState.value.plans.map { it.plan.id })
+        assertEquals(2, vm.uiState.value.plansInMetaPlansCount)
+
+        metaPlanRepo.deleteMetaPlan(firstId)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(setOf(pushId, freeId), vm.uiState.value.plans.mapTo(mutableSetOf()) { it.plan.id })
+        assertEquals(1, vm.uiState.value.plansInMetaPlansCount)
     }
 }

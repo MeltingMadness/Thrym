@@ -11,9 +11,6 @@
     <string name="meta_plan_editor_discard_text">Deine Änderungen gehen verloren, wenn du den Editor verlässt.</string>
     <string name="meta_plan_editor_discard_confirm">Verwerfen</string>
     <string name="meta_plan_editor_discard_cancel">Weiter bearbeiten</string>
-    <string name="meta_plans_last_done_today">Zuletzt absolviert: heute</string>
-    <string name="meta_plans_last_done_yesterday">Zuletzt absolviert: gestern</string>
-    <string name="meta_plans_last_done_never">Noch kein Training in dieser Rotation</string>
     <string name="plan_editor_progression_choice_hint">Antippen übernimmt die Auswahl. Danach den Plan oben speichern.</string>
     <string name="plan_editor_progression_details">Details anpassen</string>
     <string name="plan_targets_simple">Einfach</string>
@@ -42,19 +39,15 @@
     <string name="plan_save_failed">Plan konnte nicht gespeichert werden: %1$s</string>
     <string name="meta_plan_load_failed">Meta-Plan konnte nicht geladen werden.</string>
     <string name="meta_plan_load_failed_detail">Meta-Plan konnte nicht geladen werden: %1$s</string>
-    <string name="meta_plan_children_load_failed">Unterpläne konnten nicht geladen werden: %1$s</string>
+    <string name="meta_plan_children_load_failed">Pläne konnten nicht geladen werden: %1$s</string>
     <string name="meta_plan_name_required">Bitte gib einen Namen ein.</string>
-    <string name="meta_plan_children_required">Bitte wähle mindestens einen Unterplan.</string>
+    <string name="meta_plan_children_required">Bitte wähle mindestens ein Workout.</string>
     <string name="meta_plan_save_failed">Meta-Plan konnte nicht gespeichert werden: %1$s</string>
     <string name="meta_plans_load_failed">Meta-Pläne konnten nicht geladen werden: %1$s</string>
     <string name="meta_plan_delete_failed">Meta-Plan konnte nicht gelöscht werden: %1$s</string>
     <string name="plan_action_delete">Plan löschen</string>
     <string name="plan_action_start">Training starten</string>
     <string name="plan_workout_already_active">Es ist bereits ein anderes Training aktiv. Bitte setze es fort oder beende es zuerst.</string>
-    <plurals name="meta_plans_last_done_days">
-        <item quantity="one">Zuletzt absolviert: vor %1$d Tag</item>
-        <item quantity="other">Zuletzt absolviert: vor %1$d Tagen</item>
-    </plurals>
     <plurals name="plan_target_summary">
         <item quantity="one">%1$d · %2$s · %3$s · %4$d Wdh.</item>
         <item quantity="other">%1$d · %2$s · %3$s · %4$d Wdh.</item>

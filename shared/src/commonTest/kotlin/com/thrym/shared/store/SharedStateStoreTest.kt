@@ -645,6 +645,118 @@ class SharedStateStoreTest {
     }
 
     @Test
+    fun startingAMetaPlanWithoutAPlanStartsTheNextWorkoutOfTheRotation() = runTest {
+        var now = 1_000L
+        val store = newStore(MemoryPersistence()) { now }
+        val push = store.savePlanWithExercise("Push")
+        val pull = store.savePlanWithExercise("Pull")
+        val meta = store.saveMeta("Split", push, pull)
+
+        // Callers without a plan know only the meta-plan's name.
+        val first = store.startWorkout(name = "Split", metaPlanId = meta)
+        store.snapshot().workoutSessions.single().let {
+            assertEquals(push to meta, it.planId to it.metaPlanId)
+            assertEquals("Push", it.name)
+        }
+        assertEquals(push, store.snapshot().workoutPlanTargets.single().planId)
+        assertEquals(first, store.startWorkout(name = "Split", metaPlanId = meta))
+        store.finishWorkout(first)
+
+        now = 2_000L
+        val second = store.startWorkout(metaPlanId = meta)
+        store.snapshot().workoutSessions.single { it.id == second }.let {
+            assertEquals(pull, it.planId)
+            assertEquals("Pull", it.name)
+        }
+        store.finishWorkout(second)
+
+        now = 3_000L
+        // A named plan always wins over the rotation.
+        val chosen = store.startWorkout(name = "Pull", planId = pull, metaPlanId = meta)
+        assertEquals(pull, store.snapshot().workoutSessions.single { it.id == chosen }.planId)
+    }
+
+    @Test
+    fun startingAMetaPlanWithoutWorkoutsStaysAnEmptySession() = runTest {
+        val store = newStore(MemoryPersistence())
+        val meta = store.saveMeta("Split")
+
+        store.startWorkout(name = "Split", metaPlanId = meta)
+
+        val session = store.snapshot().workoutSessions.single()
+        assertEquals(null to meta, session.planId to session.metaPlanId)
+        assertEquals("Split", session.name)
+        assertTrue(store.snapshot().workoutPlanTargets.isEmpty())
+    }
+
+    @Test
+    fun deletingAMetaPlanKeepsItsPlansByDefault() = runTest {
+        val store = newStore(MemoryPersistence())
+        val push = store.savePlanWithExercise("Push")
+        val meta = store.saveMeta("Split", push)
+        store.finishWorkout(store.startWorkout(name = "Push", planId = push, metaPlanId = meta))
+
+        store.deleteMetaTrainingPlan(meta)
+
+        val after = store.snapshot()
+        assertTrue(after.metaTrainingPlans.isEmpty())
+        assertEquals(listOf(push), after.trainingPlans.map { it.id })
+        assertEquals(push to null, after.workoutSessions.single().let { it.planId to it.metaPlanId })
+        assertEquals(1, after.workoutPlanTargets.size)
+    }
+
+    @Test
+    fun deletingAMetaPlanWithItsPlansIsOneWriteAndKeepsSharedPlansAndHistory() = runTest {
+        var now = 1_000L
+        val persistence = MemoryPersistence()
+        val store = newStore(persistence) { now }
+        val push = store.savePlanWithExercise("Push")
+        val shared = store.savePlanWithExercise("Pull")
+        val standalone = store.savePlanWithExercise("Legs")
+        val meta = store.saveMeta("Split", push, shared, push)
+        val otherMeta = store.saveMeta("Other", shared)
+
+        val session = store.startWorkout(name = "Push", planId = push, metaPlanId = meta)
+        store.addSet(
+            BackupWorkoutSet(
+                id = 0L,
+                sessionId = session,
+                exerciseId = exercise.id,
+                setNumber = 1,
+                reps = 8,
+                weightKg = 60.0,
+                setType = NORMAL_SET_TYPE,
+                completedAt = now,
+                planTargetSnapshotId = store.snapshot().workoutPlanTargets.single().id,
+            ),
+        )
+        store.finishWorkout(session)
+        now = 2_000L
+        assertTrue(store.skipMetaPlan(meta, shared))
+
+        val before = store.snapshot()
+        persistence.failWrites = true
+        assertFailsWith<IllegalStateException> { store.deleteMetaTrainingPlan(meta, deletePlans = true) }
+        assertEquals(before, store.snapshot())
+        persistence.failWrites = false
+
+        val writes = persistence.writeCount
+        store.deleteMetaTrainingPlan(meta, deletePlans = true)
+
+        assertEquals(writes + 1, persistence.writeCount)
+        val after = store.snapshot()
+        assertEquals(listOf(shared, standalone), after.trainingPlans.map { it.id })
+        assertEquals(listOf(shared, standalone), after.planExercises.map { it.planId })
+        assertEquals(listOf(otherMeta), after.metaTrainingPlans.map { it.id })
+        assertEquals(listOf(otherMeta to shared), after.metaPlanItems.map { it.metaPlanId to it.trainingPlanId })
+        assertTrue(after.metaPlanSkips.isEmpty())
+        assertTrue(after.workoutPlanTargets.isEmpty())
+        assertEquals(null to null, after.workoutSessions.single().let { it.planId to it.metaPlanId })
+        assertEquals(before.workoutSets.single().copy(planTargetSnapshotId = null), after.workoutSets.single())
+        assertEquals(before.personalRecords, after.personalRecords)
+    }
+
+    @Test
     fun importKeepsPayloadExercisesAndOnlyAppendsNewerBuiltIns() = runTest {
         val store = newStore(MemoryPersistence())
         val imported = store.snapshot().copy(
@@ -1046,6 +1158,29 @@ class SharedStateStoreTest {
 
     /** The built-ins of catalog version 2 and later; IronLog shipped the 79 before them. */
     private val builtInsAfterIronLog = DefaultExerciseCatalog.exercises().drop(79).map { it.name }
+
+    private suspend fun SharedStateStore.savePlanWithExercise(name: String): Long = saveTrainingPlan(
+        BackupTrainingPlan(id = 0L, name = name, createdAt = 0L),
+        listOf(
+            BackupPlanExercise(
+                id = 0L,
+                planId = 0L,
+                exerciseId = exercise.id,
+                orderIndex = 0,
+                targetSets = 3,
+                targetReps = 8,
+                targetWeightKg = 60.0,
+            ),
+        ),
+    )
+
+    private suspend fun SharedStateStore.saveMeta(name: String, vararg planIds: Long): Long =
+        saveMetaTrainingPlan(
+            BackupMetaTrainingPlan(id = 0L, name = name, createdAt = 0L),
+            planIds.mapIndexed { index, planId ->
+                BackupMetaPlanItem(id = 0L, metaPlanId = 0L, trainingPlanId = planId, orderIndex = index)
+            },
+        )
 
     private fun newStore(
         persistence: MemoryPersistence,

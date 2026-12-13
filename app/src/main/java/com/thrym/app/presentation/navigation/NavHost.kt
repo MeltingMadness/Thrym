@@ -239,8 +239,8 @@ fun ThrymNavHost(
                 onEditPlan = { planId ->
                     navController.navigate(Screen.PlanEditor.createRoute(planId))
                 },
-                onStartWorkout = { sessionId, planId ->
-                    navController.navigate(Screen.ActiveWorkout.createRoute(sessionId, planId))
+                onStartWorkout = { sessionId, planId, metaPlanId ->
+                    navController.navigate(Screen.ActiveWorkout.createRoute(sessionId, planId, metaPlanId ?: 0L))
                 },
                 onCreateMetaPlan = {
                     navController.navigate(Screen.MetaPlanEditorNew.route)

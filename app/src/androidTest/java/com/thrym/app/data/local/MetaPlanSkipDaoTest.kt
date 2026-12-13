@@ -200,6 +200,35 @@ class MetaPlanSkipDaoTest {
         assertEquals(expected, flowAggregate)
     }
 
+    @Test
+    fun deletingWithPlansKeepsSharedPlansAndHistory() = runBlocking {
+        val exclusiveId = insertPlan("Push")
+        val sharedId = insertPlan("Pull")
+        val freeId = insertPlan("Free")
+        val metaPlanId = seedMetaPlan(exclusiveId, sharedId, exclusiveId)
+        val otherMetaPlanId = seedMetaPlan(sharedId)
+        val sessionIds = listOf(exclusiveId, sharedId).map { planId ->
+            database.workoutSessionDao().insert(
+                WorkoutSessionEntity(
+                    startTime = 1000L,
+                    endTime = 2000L,
+                    durationSeconds = 1L,
+                    planId = planId,
+                    metaPlanId = metaPlanId
+                )
+            )
+        }
+
+        dao.deleteMetaPlanWithExclusivePlans(metaPlanId)
+
+        assertEquals(null, database.trainingPlanDao().getPlanById(exclusiveId))
+        assertTrue(listOf(sharedId, freeId).all { database.trainingPlanDao().getPlanById(it) != null })
+        assertEquals(listOf(otherMetaPlanId), dao.getAllMetaPlanItemsList().map { it.metaPlanId })
+        val sessions = sessionIds.map { database.workoutSessionDao().getSessionById(it)!! }
+        assertEquals(listOf(null, sharedId), sessions.map { it.planId })
+        assertEquals(listOf(null, null), sessions.map { it.metaPlanId })
+    }
+
     private suspend fun insertPlan(name: String): Long =
         database.trainingPlanDao().insertPlan(
             TrainingPlanEntity(id = 0L, name = name, createdAt = 1L)

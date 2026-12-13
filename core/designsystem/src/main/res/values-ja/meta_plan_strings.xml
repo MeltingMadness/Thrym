@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_edit">編集</string>
+    <string name="common_expanded">展開中</string>
+    <string name="common_collapsed">折りたたみ中</string>
+    <string name="common_more_actions_cd">%1$s のその他の操作</string>
+    <string name="meta_plans_next_badge">次</string>
+    <string name="meta_plans_start_workout">%1$s を開始</string>
+    <string name="meta_plans_no_workouts">まだトレーニングはありません。メタプランのエディターで追加できます。</string>
+    <string name="meta_plans_delete_only">メタプランのみ</string>
+    <string name="plans_delete_text_rotation">次のローテーションからもなくなります：%1$s。</string>
+    <plurals name="meta_plans_workout_count">
+        <item quantity="other">トレーニング %1$d 件</item>
+    </plurals>
+    <plurals name="meta_plans_other_workouts">
+        <item quantity="other">ほかのトレーニング %1$d 件</item>
+    </plurals>
+    <plurals name="plans_in_meta_plans">
+        <item quantity="other">メタプラン内のプラン %1$d 件</item>
+    </plurals>
+    <plurals name="meta_plans_delete_with_plans">
+        <item quantity="other">メタプランとプラン %1$d 件</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_return">
+        <item quantity="other">メタプランだけを削除すると、トレーニング %1$d 件は「プラン」に表示されます。</item>
+    </plurals>
+    <plurals name="meta_plans_delete_text_shared">
+        <item quantity="other">プラン %1$d 件は、ほかのメタプランでも使われているため、どちらの場合も残ります。</item>
+    </plurals>
+</resources>

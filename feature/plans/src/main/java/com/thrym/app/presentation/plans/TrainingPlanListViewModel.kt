@@ -8,9 +8,12 @@ import com.thrym.app.domain.error.toAppError
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.repository.ExerciseRepository
+import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
+import com.thrym.app.domain.util.toMetaPlanMembers
 import com.thrym.app.presentation.common.toUserMessage
+import com.thrym.shared.plans.MetaPlanMembership
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -32,7 +35,9 @@ data class PlanListItem(
 )
 
 data class PlanListUiState(
+    /** The plans that are in no meta plan; the others are listed with their meta plan. */
     val plans: List<PlanListItem> = emptyList(),
+    val plansInMetaPlansCount: Int = 0,
     val isLoading: Boolean = true,
     val error: String? = null
 )
@@ -41,6 +46,7 @@ class TrainingPlanListViewModel(
     private val planRepository: TrainingPlanRepository,
     private val exerciseRepository: ExerciseRepository,
     private val workoutRepository: WorkoutRepository,
+    private val metaTrainingPlanRepository: MetaTrainingPlanRepository,
     private val strings: UiStrings
 ) : ViewModel() {
 
@@ -56,26 +62,26 @@ class TrainingPlanListViewModel(
             combine(
                 planRepository.getAllPlans(),
                 exerciseRepository.getAllExercises(),
-                workoutRepository.observeLastSessionPerPlan()
-            ) { plans, exercises, lastSessions ->
+                workoutRepository.observeLastSessionPerPlan(),
+                metaTrainingPlanRepository.getAllMetaPlans()
+            ) { plans, exercises, lastSessions, metaPlans ->
                 val exerciseById = exercises.associateBy { it.id }
                 val lastStartByPlanId = lastSessions.associateBy({ it.planId }, { it.lastStartTime })
-                val today = LocalDate.now()
-                plans.map { plan ->
+                val memberPlanIds = MetaPlanMembership.memberPlanIds(
+                    metaPlans.toMetaPlanMembers(plans.mapTo(mutableSetOf()) { it.id })
+                )
+                val freePlans = plans.filterNot { it.id in memberPlanIds }.map { plan ->
                     PlanListItem(
                         plan = plan,
                         exercises = plan.exercises.map { exerciseById[it.exerciseId] },
-                        lastDoneDaysAgo = lastStartByPlanId[plan.id]?.let { millis ->
-                            ChronoUnit.DAYS.between(
-                                Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate(),
-                                today
-                            )
-                        }
+                        lastDoneDaysAgo = lastStartByPlanId[plan.id]?.toDaysAgo()
                     )
                 }
-            }.collect { items ->
+                freePlans to memberPlanIds.size
+            }.collect { (freePlans, memberCount) ->
                 _uiState.value = _uiState.value.copy(
-                    plans = items,
+                    plans = freePlans,
+                    plansInMetaPlansCount = memberCount,
                     isLoading = false,
                     error = null
                 )
@@ -128,3 +134,9 @@ class TrainingPlanListViewModel(
         _uiState.value = _uiState.value.copy(error = null)
     }
 }
+
+/** Calendar days from this point in time (epoch millis) until today. */
+internal fun Long.toDaysAgo(): Long = ChronoUnit.DAYS.between(
+    Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate(),
+    LocalDate.now()
+)
