@@ -311,6 +311,10 @@
     <string name="settings_week_start_title">週の始まり</string>
     <string name="settings_week_start_monday">月曜日</string>
     <string name="settings_week_start_sunday">日曜日</string>
+    <string name="settings_workout_logging_style_title">トレーニング画面</string>
+    <string name="settings_workout_logging_style_simple">シンプル</string>
+    <string name="settings_workout_logging_style_detailed">詳細</string>
+    <string name="settings_workout_logging_style_hint">「シンプル」はセット、重量、回数だけを表示します。RPE や RIR を入力しないと、トレーニング中の重量の提案は表示されません。</string>
     <string name="settings_default_warmup_title">ウォームアップセットを既定にする</string>
     <string name="settings_default_warmup_subtitle">新しいセットはウォームアップセットとして始まります</string>
     <string name="settings_keep_screen_on_title">トレーニング中は画面をオンのままにする</string>

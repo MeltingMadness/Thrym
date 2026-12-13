@@ -1,6 +1,5 @@
 package com.thrym.app.presentation.workout
 
-import com.thrym.app.domain.model.weightStep
 import com.thrym.shared.workout.SessionSetBadge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -82,7 +81,6 @@ import com.thrym.app.presentation.theme.IconSize
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.semantic
 import com.thrym.app.presentation.theme.semanticText
-import com.thrym.shared.workout.SetLoad
 
 @Composable
 internal fun ExerciseCard(
@@ -111,21 +109,40 @@ internal fun ExerciseCard(
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls? = null,
     /** Applied to the input of the next planned set, the target of the superset jump. */
-    nextSetEntryModifier: Modifier = Modifier
+    nextSetEntryModifier: Modifier = Modifier,
+    /** Set in the simple workout view, which draws the open exercise as [SimpleExerciseCard]. */
+    simpleTapGuard: LogTapGuard? = null,
+    simpleDrafts: SimpleSetDrafts = SimpleSetDrafts()
 ) {
+    if (simpleTapGuard != null) {
+        // Its own place in the composition: switching the view drops every value not yet logged.
+        SimpleExerciseCard(
+            exerciseWithSets = exerciseWithSets,
+            intensitySystem = intensitySystem,
+            unitSystem = unitSystem,
+            isLogging = isLogging,
+            logSuccessSubmissions = logSuccessSubmissions,
+            updateInFlightBySet = updateInFlightBySet,
+            updateSuccessCountBySet = updateSuccessCountBySet,
+            setIntentions = setIntentions,
+            setBadges = setBadges,
+            tapGuard = simpleTapGuard,
+            drafts = simpleDrafts,
+            onLogSet = onLogSet,
+            onUpdateSet = onUpdateSet,
+            onDeleteSet = onDeleteSet,
+            haptic = haptic,
+            moveControls = moveControls,
+            activeRowModifier = nextSetEntryModifier
+        )
+        return
+    }
     val dims = thrymDimens
     val planTarget = exerciseWithSets.planTarget
     val previousSession = exerciseWithSets.previousSession
-    val rowIntensitySystem = if (
-        intensitySystem == IntensitySystem.OFF && planTarget?.config is ProgressionConfig.RpeRir
-    ) {
-        IntensitySystem.RPE
-    } else {
-        intensitySystem
-    }
+    val rowIntensitySystem = exerciseWithSets.rowIntensitySystem(intensitySystem)
     val addedLoad = exerciseWithSets.exercise.tracksAddedLoad
     val category = exerciseWithSets.exercise.category.name
-    val weightHintKg = targetWeightHintKg(planTarget, previousSession?.lastWorkSetWeightKg, category)
     val loadDistribution = exerciseWithSets.usesLoadDistribution
     // RPE_RIR plan targets show what to enter into the intensity field; the
     // stored RPE is 10 - RIR when the RIR scale is active, so the hint mirrors
@@ -139,15 +156,10 @@ internal fun ExerciseCard(
         formatRpeValue(hint)
     }
     var showPreviousSession by remember(exerciseWithSets.key) { mutableStateOf(false) }
-    val loggedSets = exerciseWithSets.sets.filter { it.reps > 0 }
+    val loggedSets = exerciseWithSets.loggedSets
     val completedWorkSets = loggedSets.count { (it.setType == SetType.NORMAL || it.setType == SetType.FAILURE) }
     val slots = planTarget?.loggingSlots().orEmpty()
     val targetSetCount = slots.size
-    // Three fields for the next set: the model set of the previous workout (same set, else its
-    // last), else this workout's last set, else [fallbackKg] in "mid". Plan targets stay totals.
-    val previousSets = previousSession?.sets.orEmpty()
-    fun loadPrefill(fallbackKg: Double, assistance: Boolean) =
-        if (loadDistribution && !assistance) loadDistributionPrefill(loggedSets, previousSets, fallbackKg) else null
 
     ThrymSurfaceCard(
         modifier = Modifier.fillMaxWidth(),
@@ -312,16 +324,8 @@ internal fun ExerciseCard(
                         } else {
                             val isNextToLog = setIndex - 1 == nextSlotIndex
                             if (isNextToLog) {
-                                val prefill = planSlotWeightPrefill(
-                                    slot = slot,
-                                    hasSetTargets = planTarget.setTargets.isNotEmpty(),
-                                    lastWorkSetWeightKg = loggedSets.lastOrNull { (it.setType == SetType.NORMAL || it.setType == SetType.FAILURE) }?.weightKg,
-                                    previousWorkoutWeightKg = previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg),
-                                    category = category,
-                                    incrementKg = planTarget.config.weightStep?.kilograms
-                                )
-                                val entry = weightEntry(category, prefill.weightKg, weightHintKg, unitSystem)
-                                val partsPrefill = loadPrefill(prefill.weightKg, entry.assistance)
+                                val draft = exerciseWithSets.planSlotDraft(slot, unitSystem)
+                                val entry = draft.entry
                                 val coachHint = nextSetRecommendation?.recommendedWeightKg?.let {
                                     stringResource(
                                         WorkoutR.string.workout_audit_coach_suggestion,
@@ -330,27 +334,27 @@ internal fun ExerciseCard(
                                 }
                                 ActiveSetCockpitCard(
                                     setNumber = setIndex,
-                                    setType = when (slot.kind) { "WARMUP" -> SetType.WARMUP; "BACKOFF" -> SetType.BACKOFF; else -> SetType.NORMAL },
+                                    setType = slot.slotSetType(),
                                     isExtraOrAdHoc = false,
                                     isEditMode = false,
                                     coachHint = coachHint,
                                     valueSource = stringResource(
-                                        when (partsPrefill?.source) {
+                                        when (draft.loadPrefill?.source) {
                                             LoadPrefillSource.PREVIOUS_SAME_SET,
                                             LoadPrefillSource.PREVIOUS_LAST_SET -> R.string.workout_value_source_last_workout
                                             LoadPrefillSource.THIS_WORKOUT -> R.string.workout_value_source_last_set
-                                            LoadPrefillSource.FALLBACK, null -> when (prefill.source) {
+                                            LoadPrefillSource.FALLBACK, null -> when (draft.weightSource) {
                                                 PlanSlotWeightSource.LAST_SET -> R.string.workout_value_source_last_set
                                                 PlanSlotWeightSource.LAST_WORKOUT -> R.string.workout_value_source_last_workout
-                                                PlanSlotWeightSource.PLAN -> R.string.workout_value_source_plan
+                                                PlanSlotWeightSource.PLAN, null -> R.string.workout_value_source_plan
                                             }
                                         }
                                     ),
                                     coachRecommendation = nextSetRecommendation,
                                     defaultWeight = entry.text,
                                     weightPlaceholder = entry.placeholder,
-                                    defaultReps = (if (planTarget.setTargets.isEmpty()) loggedSets.lastOrNull { (it.setType == SetType.NORMAL || it.setType == SetType.FAILURE) }?.reps ?: slot.reps else slot.reps).toString(),
-                                    repsPlaceholder = if (planTarget.target.reps > 0) planTarget.target.reps.toString() else null,
+                                    defaultReps = draft.reps,
+                                    repsPlaceholder = draft.repsPlaceholder,
                                     defaultIntensity = "",
                                     intensityPlaceholder = intensityPlaceholder,
                                     intensitySystem = rowIntensitySystem,
@@ -358,7 +362,7 @@ internal fun ExerciseCard(
                                     addedLoad = addedLoad,
                                     assistance = entry.assistance,
                                     loadDistribution = loadDistribution && !entry.assistance,
-                                    defaultLoadParts = partsPrefill?.parts,
+                                    defaultLoadParts = draft.loadPrefill?.parts,
                                     locked = isLogging,
                                     completedSubmissions = logSuccessSubmissions,
                                     plateCalculatorEnabled = plateCalculatorEnabled,
@@ -408,7 +412,8 @@ internal fun ExerciseCard(
                     var showExtraInput by remember { mutableStateOf(false) }
                     AnimatedVisibility(visible = showExtraInput) {
                         val nextExtraSetNumber = loggedSets.size + 1
-                        val entry = weightEntry(category, loggedSets.lastOrNull()?.weightKg ?: weightHintKg, weightHintKg, unitSystem)
+                        val draft = exerciseWithSets.extraSetDraft(unitSystem)
+                        val entry = draft.entry
                         ActiveSetCockpitCard(
                             setNumber = nextExtraSetNumber,
                             setType = if (defaultWarmupFlag) SetType.WARMUP else SetType.NORMAL,
@@ -417,8 +422,8 @@ internal fun ExerciseCard(
                             coachHint = null,
                             defaultWeight = entry.text,
                             weightPlaceholder = entry.placeholder,
-                            defaultReps = (loggedSets.lastOrNull()?.reps ?: planTarget.target.reps).toString(),
-                            repsPlaceholder = if (planTarget.target.reps > 0) planTarget.target.reps.toString() else null,
+                            defaultReps = draft.reps,
+                            repsPlaceholder = draft.repsPlaceholder,
                             defaultIntensity = "",
                             intensityPlaceholder = intensityPlaceholder,
                             intensitySystem = rowIntensitySystem,
@@ -426,7 +431,7 @@ internal fun ExerciseCard(
                             addedLoad = addedLoad,
                             assistance = entry.assistance,
                             loadDistribution = loadDistribution && !entry.assistance,
-                            defaultLoadParts = loadPrefill(planTarget.target.weightKg, entry.assistance)?.parts,
+                            defaultLoadParts = draft.loadPrefill?.parts,
                             locked = isLogging,
                             completedSubmissions = logSuccessSubmissions,
                             plateCalculatorEnabled = plateCalculatorEnabled,
@@ -471,13 +476,8 @@ internal fun ExerciseCard(
                     Spacer(modifier = Modifier.height(dims.spacingXs))
 
                     val nextSetNumber = loggedSets.size + 1
-                    val entry = weightEntry(
-                        category = category,
-                        prefillKg = loggedSets.lastOrNull()?.weightKg ?: previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg)
-                            ?.let { SetLoad.prefillKg(category, it) },
-                        hintKg = previousSession?.lastWorkSetWeightKg?.let { SetLoad.prefillKg(category, it) },
-                        unitSystem = unitSystem
-                    )
+                    val draft = exerciseWithSets.freeSetDraft(unitSystem)
+                    val entry = draft.entry
                     ActiveSetCockpitCard(
                         setNumber = nextSetNumber,
                         setType = if (defaultWarmupFlag) SetType.WARMUP else SetType.NORMAL,
@@ -486,8 +486,8 @@ internal fun ExerciseCard(
                         coachHint = null,
                         defaultWeight = entry.text,
                         weightPlaceholder = entry.placeholder,
-                        defaultReps = (loggedSets.lastOrNull()?.reps ?: previousSession?.sets?.let(::previousWorkoutWorkSetReps))?.toString().orEmpty(),
-                        repsPlaceholder = null,
+                        defaultReps = draft.reps,
+                        repsPlaceholder = draft.repsPlaceholder,
                         defaultIntensity = "",
                         intensityPlaceholder = intensityPlaceholder,
                         intensitySystem = rowIntensitySystem,
@@ -495,7 +495,7 @@ internal fun ExerciseCard(
                         addedLoad = addedLoad,
                         assistance = entry.assistance,
                         loadDistribution = loadDistribution && !entry.assistance,
-                        defaultLoadParts = loadPrefill(0.0, entry.assistance)?.parts,
+                        defaultLoadParts = draft.loadPrefill?.parts,
                         locked = isLogging,
                         completedSubmissions = logSuccessSubmissions,
                         plateCalculatorEnabled = plateCalculatorEnabled,

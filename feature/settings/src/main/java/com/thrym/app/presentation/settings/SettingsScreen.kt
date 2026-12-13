@@ -77,6 +77,7 @@ import com.thrym.app.domain.model.AppearanceStyle
 import com.thrym.app.domain.model.ThemeScheme
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeekStart
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.ThrymSurfaceCard
@@ -452,6 +453,36 @@ fun SettingsScreen(
                             colors = ThrymInteractiveColors.filterChip()
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(dims.spacingXs))
+
+                    Text(
+                        text = stringResource(id = R.string.settings_workout_logging_style_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
+                    ) {
+                        FilterChip(
+                            selected = state.preferences.workoutLoggingStyle == WorkoutLoggingStyle.SIMPLE,
+                            onClick = { viewModel.updateWorkoutLoggingStyle(WorkoutLoggingStyle.SIMPLE) },
+                            label = { Text(stringResource(id = R.string.settings_workout_logging_style_simple)) },
+                            colors = ThrymInteractiveColors.filterChip()
+                        )
+                        FilterChip(
+                            selected = state.preferences.workoutLoggingStyle == WorkoutLoggingStyle.DETAILED,
+                            onClick = { viewModel.updateWorkoutLoggingStyle(WorkoutLoggingStyle.DETAILED) },
+                            label = { Text(stringResource(id = R.string.settings_workout_logging_style_detailed)) },
+                            colors = ThrymInteractiveColors.filterChip()
+                        )
+                    }
+                    Text(
+                        text = stringResource(id = R.string.settings_workout_logging_style_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
                     Spacer(modifier = Modifier.height(dims.spacingXs))
 

@@ -7,6 +7,7 @@ import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.model.ThemeScheme
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeekStart
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ReminderScheduler
 import com.thrym.shared.model.Weekday
@@ -41,6 +42,10 @@ internal class AndroidSharedAppPreferencesRepository(
 
     override suspend fun updateAppearanceStyle(appearanceStyle: com.thrym.shared.model.AppearanceStyle) {
         delegate.updateAppearanceStyle(appearanceStyle.toApp())
+    }
+
+    override suspend fun updateWorkoutLoggingStyle(workoutLoggingStyle: com.thrym.shared.model.WorkoutLoggingStyle) {
+        delegate.updateWorkoutLoggingStyle(workoutLoggingStyle.toApp())
     }
 
     override suspend fun updateUseDynamicColor(enabled: Boolean) {
@@ -147,6 +152,7 @@ internal fun AppPreferences.toShared(): com.thrym.shared.model.AppPreferences =
         themeMode = themeMode.toShared(),
         themeScheme = themeScheme.toShared(),
         appearanceStyle = appearanceStyle.toShared(),
+        workoutLoggingStyle = workoutLoggingStyle.toShared(),
         useDynamicColor = useDynamicColor,
         reducedMotion = reducedMotion,
         defaultWarmupFlag = defaultWarmupFlag,
@@ -179,6 +185,7 @@ internal fun com.thrym.shared.model.AppPreferences.toApp(): AppPreferences =
         themeMode = themeMode.toApp(),
         themeScheme = themeScheme.toApp(),
         appearanceStyle = appearanceStyle.toApp(),
+        workoutLoggingStyle = workoutLoggingStyle.toApp(),
         useDynamicColor = useDynamicColor,
         reducedMotion = reducedMotion,
         defaultWarmupFlag = defaultWarmupFlag,
@@ -246,6 +253,11 @@ internal fun com.thrym.app.domain.model.AppearanceStyle.toShared(): com.thrym.sh
     com.thrym.shared.model.AppearanceStyle.valueOf(name)
 
 internal fun com.thrym.shared.model.AppearanceStyle.toApp(): com.thrym.app.domain.model.AppearanceStyle = com.thrym.app.domain.model.AppearanceStyle.valueOf(name)
+
+internal fun WorkoutLoggingStyle.toShared(): com.thrym.shared.model.WorkoutLoggingStyle =
+    com.thrym.shared.model.WorkoutLoggingStyle.valueOf(name)
+
+internal fun com.thrym.shared.model.WorkoutLoggingStyle.toApp(): WorkoutLoggingStyle = WorkoutLoggingStyle.valueOf(name)
 
 internal fun IntensitySystem.toShared(): com.thrym.shared.model.IntensitySystem =
     com.thrym.shared.model.IntensitySystem.valueOf(name)

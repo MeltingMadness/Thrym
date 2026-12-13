@@ -11,6 +11,7 @@ import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.model.ThemeScheme
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeekStart
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.shared.recognition.WeeklyGoalChange
@@ -54,6 +55,10 @@ class AppPreferencesRepositoryImpl(
             ?.let { runCatching { com.thrym.app.domain.model.AppearanceStyle.valueOf(it) }.getOrNull() }
             ?: com.thrym.app.domain.model.AppearanceStyle.LIQUID_GLASS
 
+        val workoutLoggingStyle = prefs[AppPreferenceKeys.WORKOUT_LOGGING_STYLE]
+            ?.let { runCatching { WorkoutLoggingStyle.valueOf(it) }.getOrNull() }
+            ?: WorkoutLoggingStyle.DETAILED
+
         val intensitySystem = prefs[AppPreferenceKeys.INTENSITY_SYSTEM]
             ?.let { runCatching { IntensitySystem.valueOf(it) }.getOrNull() }
             ?: IntensitySystem.RPE
@@ -71,6 +76,7 @@ class AppPreferencesRepositoryImpl(
             themeMode = themeMode,
             themeScheme = themeScheme,
             appearanceStyle = appearanceStyle,
+            workoutLoggingStyle = workoutLoggingStyle,
             useDynamicColor = prefs[AppPreferenceKeys.USE_DYNAMIC_COLOR] ?: false,
             reducedMotion = prefs[AppPreferenceKeys.REDUCED_MOTION] ?: false,
             defaultWarmupFlag = prefs[AppPreferenceKeys.DEFAULT_WARMUP_FLAG] ?: false,
@@ -124,6 +130,12 @@ class AppPreferencesRepositoryImpl(
     override suspend fun updateAppearanceStyle(appearanceStyle: com.thrym.app.domain.model.AppearanceStyle) {
         context.appPreferencesDataStore.edit { prefs ->
             prefs[AppPreferenceKeys.APPEARANCE_STYLE] = appearanceStyle.name
+        }
+    }
+
+    override suspend fun updateWorkoutLoggingStyle(workoutLoggingStyle: WorkoutLoggingStyle) {
+        context.appPreferencesDataStore.edit { prefs ->
+            prefs[AppPreferenceKeys.WORKOUT_LOGGING_STYLE] = workoutLoggingStyle.name
         }
     }
 

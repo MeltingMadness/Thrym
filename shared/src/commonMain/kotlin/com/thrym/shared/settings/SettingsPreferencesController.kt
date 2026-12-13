@@ -9,6 +9,7 @@ import com.thrym.shared.model.AppearanceStyle
 import com.thrym.shared.model.ThemeScheme
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.model.WeekStart
+import com.thrym.shared.model.WorkoutLoggingStyle
 import com.thrym.shared.recognition.WeeklyGoalChange
 import com.thrym.shared.recognition.WeeklyGoalRules
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ interface SharedAppPreferencesRepository {
     suspend fun updateThemeMode(themeMode: ThemeMode)
     suspend fun updateThemeScheme(themeScheme: ThemeScheme)
     suspend fun updateAppearanceStyle(appearanceStyle: AppearanceStyle)
+    suspend fun updateWorkoutLoggingStyle(workoutLoggingStyle: WorkoutLoggingStyle)
     suspend fun updateUseDynamicColor(enabled: Boolean)
     suspend fun updateReducedMotion(enabled: Boolean)
     suspend fun updateDefaultWarmupFlag(enabled: Boolean)
@@ -114,6 +116,10 @@ class SettingsPreferencesController(
 
     fun updateAppearanceStyle(appearanceStyle: AppearanceStyle) {
         controllerScope.launch { appPreferencesRepository.updateAppearanceStyle(appearanceStyle) }
+    }
+
+    fun updateWorkoutLoggingStyle(workoutLoggingStyle: WorkoutLoggingStyle) {
+        controllerScope.launch { appPreferencesRepository.updateWorkoutLoggingStyle(workoutLoggingStyle) }
     }
 
     fun updateUseDynamicColor(enabled: Boolean) {

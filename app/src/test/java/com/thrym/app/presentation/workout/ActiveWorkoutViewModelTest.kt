@@ -2261,6 +2261,31 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `a set logged again by hand withdraws the retry of its failed save`() = runTest {
+        workoutRepo.failAddSet = true
+        val vm = createViewModel()
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        vm.logSet(exerciseId = 1L, reps = 10, weightKg = 80.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNotNull(vm.uiState.value.error)
+
+        // Another exercise does not touch the open retry.
+        workoutRepo.failAddSet = false
+        vm.logSet(exerciseId = 2L, reps = 10, weightKg = 40.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNotNull(vm.uiState.value.error)
+
+        vm.logSet(exerciseId = 1L, reps = 10, weightKg = 80.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(vm.uiState.value.error)
+        vm.retryLastError()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, workoutRepo.getSetsForSessionList(sessionId).count { it.exerciseId == 1L })
+
+        collector.cancel()
+    }
+
+    @Test
     fun `updateSet bei reps kleiner gleich 0 persistiert nicht und behaelt Bearbeitung`() = runTest {
         val vm = createViewModel()
         val collector = backgroundScope.launch { vm.uiState.collect { } }

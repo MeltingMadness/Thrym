@@ -64,6 +64,19 @@ struct SettingsScreen: View {
                     }
 
                     Section("Training") {
+                        Picker("Trainingsansicht", selection: Binding(
+                            get: { viewModel.state.workoutLoggingStyle },
+                            set: viewModel.updateWorkoutLoggingStyle
+                        )) {
+                            ForEach(viewModel.workoutLoggingStyleOptions, id: \.self) { option in
+                                Text(viewModel.label(for: option)).tag(option)
+                            }
+                        }
+
+                        Text("„Einfach“ zeigt nur Satz, Gewicht und Wiederholungen. Ohne RPE- oder RIR-Angaben entfallen die Gewichtsvorschläge im Training.")
+                            .font(.geist(.footnote))
+                            .thrymSecondaryText()
+
                         Picker("Intensität", selection: Binding(
                             get: { viewModel.state.intensitySystem },
                             set: viewModel.updateIntensitySystem

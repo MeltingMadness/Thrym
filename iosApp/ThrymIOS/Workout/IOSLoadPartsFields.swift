@@ -17,6 +17,10 @@ struct IOSLoadPartsFields: View {
     @Binding var input: IOSLoadPartsInput
     let unitSystem: String
     var style: Style = .form
+    /// Off where the sum already shows elsewhere; an invalid field is still named.
+    var showsSum = true
+    /// Each change focuses the first invalid field, else "Ladung oben".
+    var focusRequest = 0
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -40,6 +44,9 @@ struct IOSLoadPartsFields: View {
                 }
             }
             sumLine
+        }
+        .onChange(of: focusRequest) { _, _ in
+            focused = IOSLoadPosition.allCases.first(where: input.isInvalid) ?? .top
         }
         .toolbar {
             // The decimal pad has no return key: "Nächstes Feld" walks Ladung oben →
@@ -156,9 +163,11 @@ struct IOSLoadPartsFields: View {
     @ViewBuilder
     private var sumLine: some View {
         if let parts = input.kilograms(unitSystem: unitSystem) {
-            Text(IOSLoadDistribution.totalText(parts.totalKg, unitSystem: unitSystem))
-                .font(.geist(.subheadline, weight: .semibold).monospacedDigit())
-                .thrymSecondaryText()
+            if showsSum {
+                Text(IOSLoadDistribution.totalText(parts.totalKg, unitSystem: unitSystem))
+                    .font(.geist(.subheadline, weight: .semibold).monospacedDigit())
+                    .thrymSecondaryText()
+            }
         } else {
             Text("Bitte gib ein gültiges Gewicht ein.")
                 .font(.geist(.caption))

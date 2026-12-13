@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_simple_column_set">Série</string>
+    <string name="workout_simple_column_reps">Reps</string>
+    <string name="workout_simple_target">Meta %1$s</string>
+    <string name="workout_simple_more_cd">Opções de %1$s</string>
+    <string name="workout_simple_add_set">Outra série</string>
+    <string name="workout_simple_warmup_set">Série de aquecimento</string>
+    <string name="workout_simple_drop_set">Drop set</string>
+    <string name="workout_simple_backoff">Back-off</string>
+    <string name="workout_simple_move_up">Mover para cima</string>
+    <string name="workout_simple_move_down">Mover para baixo</string>
+</resources>

@@ -27,6 +27,7 @@ import xml.etree.ElementTree as ET
 # Smoke gate contract: these classes MUST have executed at least one test.
 EXPECTED_TEST_CLASSES = (
     "com.thrym.app.presentation.navigation.NavigationSmokeTest",
+    "com.thrym.app.presentation.navigation.SimpleWorkoutFlowTest",
     "com.thrym.app.data.local.ThrymDatabaseMigrationTest",
     "com.thrym.app.data.backup.BackupLifecycleRoundTripTest",
     "com.thrym.app.data.local.ProgressionCoachLifecycleTest",

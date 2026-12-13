@@ -23,6 +23,7 @@ final class IOSSettingsViewModel: ObservableObject {
     let themeModeOptions: [String]
     let themeSchemeOptions: [String]
     let appearanceStyleOptions: [String]
+    let workoutLoggingStyleOptions: [String]
     let intensitySystemOptions: [String]
     let deloadModeOptions: [String]
     let weekdayOptions: [String]
@@ -37,6 +38,7 @@ final class IOSSettingsViewModel: ObservableObject {
         themeModeOptions = feature.themeModeOptions()
         themeSchemeOptions = feature.themeSchemeOptions()
         appearanceStyleOptions = feature.appearanceStyleOptions()
+        workoutLoggingStyleOptions = feature.workoutLoggingStyleOptions()
         intensitySystemOptions = feature.intensitySystemOptions()
         deloadModeOptions = feature.deloadModeOptions()
         weekdayOptions = feature.weekdayOptions()
@@ -73,6 +75,10 @@ final class IOSSettingsViewModel: ObservableObject {
 
     func updateAppearanceStyle(_ value: String) {
         feature.updateAppearanceStyle(value: value)
+    }
+
+    func updateWorkoutLoggingStyle(_ value: String) {
+        feature.updateWorkoutLoggingStyle(value: value)
     }
 
     func updateIntensitySystem(_ value: String) {
@@ -447,6 +453,8 @@ final class IOSSettingsViewModel: ObservableObject {
         case "PULSE": return String(localized: "Pulse")
         case "EMBER": return String(localized: "Ember")
         case "LIQUID_GLASS": return String(localized: "Liquid Glass")
+        case "SIMPLE": return String(localized: "Einfach")
+        case "DETAILED": return String(localized: "Ausführlich")
         case "OFF": return String(localized: "Aus")
         case "RPE": return String(localized: "RPE")
         case "RIR": return String(localized: "RIR")
@@ -526,6 +534,7 @@ struct SettingsFormState {
     var themeMode: String
     var themeScheme: String
     var appearanceStyle: String
+    var workoutLoggingStyle: String
     var useDynamicColor: Bool
     var reducedMotion: Bool
     var defaultWarmupFlag: Bool
@@ -562,6 +571,7 @@ struct SettingsFormState {
         themeMode: String,
         themeScheme: String,
         appearanceStyle: String = "LIQUID_GLASS",
+        workoutLoggingStyle: String = "DETAILED",
         useDynamicColor: Bool,
         reducedMotion: Bool,
         defaultWarmupFlag: Bool,
@@ -595,6 +605,7 @@ struct SettingsFormState {
         self.themeMode = themeMode
         self.themeScheme = themeScheme
         self.appearanceStyle = appearanceStyle
+        self.workoutLoggingStyle = workoutLoggingStyle
         self.useDynamicColor = useDynamicColor
         self.reducedMotion = reducedMotion
         self.defaultWarmupFlag = defaultWarmupFlag
@@ -660,6 +671,7 @@ struct SettingsFormState {
         themeMode = sharedState.themeMode
         themeScheme = sharedState.themeScheme
         appearanceStyle = sharedState.appearanceStyle
+        workoutLoggingStyle = sharedState.workoutLoggingStyle
         useDynamicColor = sharedState.useDynamicColor
         reducedMotion = sharedState.reducedMotion
         defaultWarmupFlag = sharedState.defaultWarmupFlag

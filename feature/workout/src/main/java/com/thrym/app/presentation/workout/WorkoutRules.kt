@@ -113,14 +113,16 @@ internal fun previousWorkoutWorkSetReps(previousSets: List<WorkoutSet>): Int? =
  * its last work set, else the last work set of this workout ([currentSets]); a model set without
  * distribution puts its total into "mid". [fallbackTotalKg] (what the single weight field would
  * be prefilled with, e.g. the plan target) goes into "mid" when there is no model set. The plan
- * target is never redistributed; show it as a hint as before.
+ * target is never redistributed; show it as a hint as before. [assumedSets] count as logged after
+ * [currentSets]; the simple view previews the slots after the next one with them.
  */
 fun loadDistributionPrefill(
     currentSets: List<WorkoutSet>,
     previousSets: List<WorkoutSet>,
-    fallbackTotalKg: Double
+    fallbackTotalKg: Double,
+    assumedSets: List<LoadSample> = emptyList()
 ): LoadPrefill = LoadDistribution.prefill(
-    currentSets = currentSets.withoutAssistance().sortedWith(loggingOrder).map { it.toLoadSample() },
+    currentSets = currentSets.withoutAssistance().sortedWith(loggingOrder).map { it.toLoadSample() } + assumedSets,
     previousSets = previousSets.withoutAssistance().sortedWith(loggingOrder).map { it.toLoadSample() },
     fallbackTotalKg = fallbackTotalKg.coerceAtLeast(0.0)
 )

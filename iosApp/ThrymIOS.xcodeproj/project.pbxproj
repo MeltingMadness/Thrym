@@ -58,6 +58,7 @@
 		4E8E8D657128A78649180D91 /* IOSStatisticsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6C525C5F153A16EBC353C51 /* IOSStatisticsScreen.swift */; };
 		4EDC10180EC500E2E49FA0B7 /* IOSWorkoutExercisePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F110EA869723823AF99EA9 /* IOSWorkoutExercisePicker.swift */; };
 		515FB9D6ABB9F036712ADAC0 /* IOSRecognition.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE5A0F9DD6CC6C94440E6185 /* IOSRecognition.swift */; };
+		51659925446B7CD79D0EC13C /* IOSWorkoutSimpleCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD841392248A3AFF88BB9DD /* IOSWorkoutSimpleCard.swift */; };
 		563D4900414C76F11063DC2C /* IOSGamification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 480EFA64640DCC677788A06F /* IOSGamification.swift */; };
 		5ACBCD167629AA8DF5847CF5 /* NumberInputFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C5F6B19C89596525D066C2 /* NumberInputFormatTests.swift */; };
 		5B3A946D7318148052FC8A9E /* IOSWorkoutFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08B61A56EC5B76B344A0B6AB /* IOSWorkoutFormatting.swift */; };
@@ -79,6 +80,7 @@
 		6FEB5F9EFFE4180461321A48 /* IOSLoadDistribution.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38021E7A2A57A70DCFA0879A /* IOSLoadDistribution.swift */; };
 		7022F82939E5099EE7259E8D /* IOSDashboardScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03AD6F3E304A10130A9DF070 /* IOSDashboardScreen.swift */; };
 		746A98C55667640D4AF4E007 /* IndividualSetTargetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4962E29F512124C8B5C10963 /* IndividualSetTargetsTests.swift */; };
+		7E9B34BF05C88C219D58DCFE /* IOSWorkoutSimpleLogging.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF7B0EC6E1FB2112143FF37 /* IOSWorkoutSimpleLogging.swift */; };
 		83EFD6FCDC75BAB5C3B7CA58 /* IOSWorkoutSuperset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 776FF4C0E45990C16F2728D2 /* IOSWorkoutSuperset.swift */; };
 		8436ECBCD7C2E0A7E34D37A9 /* IOSHistoryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B21EECD6390D3A31BBA78E9 /* IOSHistoryScreen.swift */; };
 		84A727C49BCBF6CDBEB2A179 /* ThrymSwipeDeleteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0865EDB9681CEF4C86F7CC4F /* ThrymSwipeDeleteButton.swift */; };
@@ -107,6 +109,7 @@
 		B41BD415DB559E3E47EC29AB /* MuscleGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E973396BDB4A73499017E50 /* MuscleGroups.swift */; };
 		B64146B4A52DDB3852663236 /* BinaryFileDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C550CDDEA21B550C78312E /* BinaryFileDocument.swift */; };
 		BA3968065D314047D901169A /* IOSSettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BA98C683E5E4AF013C34F55 /* IOSSettingsViewModel.swift */; };
+		BE87BAA17D639D5DC2759586 /* WorkoutSimpleLoggingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D0A857B7AC2171E2D6AB08 /* WorkoutSimpleLoggingTests.swift */; };
 		C0F5FED8DF09955F7A93E1A3 /* Geist-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8D66E0D6C780D99643A8D982 /* Geist-ExtraBold.ttf */; };
 		C4777276DFB6130FA191CA71 /* RestTimerActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F172440D051894A6127991 /* RestTimerActivityAttributes.swift */; };
 		C80BB50656822CDF39C46418 /* ThrymMetricRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 543F401A78D5C96A1EF9C75C /* ThrymMetricRing.swift */; };
@@ -173,6 +176,7 @@
 		175CDFFC00E37243DD0A1389 /* Shared.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Shared.framework; path = "../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/Shared.framework"; sourceTree = SOURCE_ROOT; };
 		18566A034E4D999DC5889B2D /* ProgressionDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressionDraftTests.swift; sourceTree = "<group>"; };
 		1BA98C683E5E4AF013C34F55 /* IOSSettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSSettingsViewModel.swift; sourceTree = "<group>"; };
+		1DD841392248A3AFF88BB9DD /* IOSWorkoutSimpleCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutSimpleCard.swift; sourceTree = "<group>"; };
 		22038BAAD150DAC3631D5C67 /* AssistedLoadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistedLoadTests.swift; sourceTree = "<group>"; };
 		22EB9C83245895F54F157452 /* Geist-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Geist-Regular.ttf; sourceTree = "<group>"; };
 		2359EA6854A042AFE4135A8C /* ThrymCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymCard.swift; sourceTree = "<group>"; };
@@ -272,12 +276,14 @@
 		D92093E19C4350932AB17523 /* RecognitionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecognitionTests.swift; sourceTree = "<group>"; };
 		D9874E75EFD4E071277479B2 /* DashboardWeekStripTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardWeekStripTests.swift; sourceTree = "<group>"; };
 		DD69F10A8DB983705BD2DDAA /* RestTimerAdjustTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerAdjustTests.swift; sourceTree = "<group>"; };
+		DDF7B0EC6E1FB2112143FF37 /* IOSWorkoutSimpleLogging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutSimpleLogging.swift; sourceTree = "<group>"; };
 		DEBACD6BEF413F46BA596137 /* IOSOpenSourceLicensesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSOpenSourceLicensesScreen.swift; sourceTree = "<group>"; };
 		E005FFFFA9545DCDCCC7F06B /* ThrymIOS.app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; name = ThrymIOS.app; path = ThrymIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB00E307D3548D90E540F3DF /* IOSWorkoutExerciseCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutExerciseCard.swift; sourceTree = "<group>"; };
 		EB1EF8771785034FDC3F5CAF /* ThrymWidgets.appex */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.app-extension"; name = ThrymWidgets.appex; path = ThrymWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB7BB1CE6F7B229C510E6660 /* Geist-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Geist-Italic.ttf; sourceTree = "<group>"; };
 		EF71A3812FF8405BE18D438E /* ForeignImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForeignImportTests.swift; sourceTree = "<group>"; };
+		F4D0A857B7AC2171E2D6AB08 /* WorkoutSimpleLoggingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSimpleLoggingTests.swift; sourceTree = "<group>"; };
 		F82746BA2B8B358877C9053B /* ExerciseCreationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseCreationTests.swift; sourceTree = "<group>"; };
 		F8374BCAC5F0C3B2B08B511A /* IOSWorkoutSetEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutSetEditor.swift; sourceTree = "<group>"; };
 		F8B516F6F542CE6506348215 /* ExerciseDisplayNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDisplayNameTests.swift; sourceTree = "<group>"; };
@@ -482,6 +488,8 @@
 			61E8938B6497E648E5132A9F /* IOSWorkoutRestTimer.swift */,
 			6DDEE657B9E610EEE48DAF5D /* IOSWorkoutScreen.swift */,
 			F8374BCAC5F0C3B2B08B511A /* IOSWorkoutSetEditor.swift */,
+			1DD841392248A3AFF88BB9DD /* IOSWorkoutSimpleCard.swift */,
+			DDF7B0EC6E1FB2112143FF37 /* IOSWorkoutSimpleLogging.swift */,
 			5A4B30723AC61668DC29AC4E /* IOSWorkoutStartView.swift */,
 			776FF4C0E45990C16F2728D2 /* IOSWorkoutSuperset.swift */,
 		);
@@ -585,6 +593,7 @@
 			F8D2C3D7F2108D243F350B81 /* WorkoutLastSetsTests.swift */,
 			62750B74336F1AAA48D132A0 /* WorkoutRecordsTests.swift */,
 			CB67C04D1909008666D4B2AB /* WorkoutRestTimerPersistenceTests.swift */,
+			F4D0A857B7AC2171E2D6AB08 /* WorkoutSimpleLoggingTests.swift */,
 		);
 			path = ThrymIOSTests;
 			sourceTree = "<group>";
@@ -823,6 +832,8 @@
 				15940760C4BFBEF6E77765E1 /* IOSWorkoutRestTimer.swift in Sources */, 
 				9C0741F51BC07A9038086982 /* IOSWorkoutScreen.swift in Sources */, 
 				2890A5F4C453F4E9CD5A1ECF /* IOSWorkoutSetEditor.swift in Sources */, 
+				51659925446B7CD79D0EC13C /* IOSWorkoutSimpleCard.swift in Sources */, 
+				7E9B34BF05C88C219D58DCFE /* IOSWorkoutSimpleLogging.swift in Sources */, 
 				9DBA38D1A2E509EEEC35DB4D /* IOSWorkoutStartView.swift in Sources */, 
 				83EFD6FCDC75BAB5C3B7CA58 /* IOSWorkoutSuperset.swift in Sources */, 
 				B64146B4A52DDB3852663236 /* BinaryFileDocument.swift in Sources */, 
@@ -881,6 +892,7 @@
 				FB8C56C26D7DEF0FE091E019 /* WorkoutLastSetsTests.swift in Sources */, 
 				1F7F4DD9381A11CB545125E6 /* WorkoutRecordsTests.swift in Sources */, 
 				336D8F7D69FEA96F40791BB2 /* WorkoutRestTimerPersistenceTests.swift in Sources */, 
+				BE87BAA17D639D5DC2759586 /* WorkoutSimpleLoggingTests.swift in Sources */, 
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

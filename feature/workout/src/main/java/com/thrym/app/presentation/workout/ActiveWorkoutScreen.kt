@@ -1,6 +1,7 @@
 package com.thrym.app.presentation.workout
 
 import android.annotation.SuppressLint
+import android.os.SystemClock
 import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +85,7 @@ import com.thrym.core.designsystem.R
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.domain.model.AppPreferences
 import com.thrym.app.domain.model.SetType
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.LoadingScreen
@@ -112,12 +114,14 @@ import com.thrym.app.presentation.workout.lockscreen.RequestRestTimerNotificatio
 private data class MoveAnchor(val key: String, val fromIndex: Int, val offset: Int)
 
 @Composable
-private fun RestDockRow.glassPauseInfo(exercises: List<ExerciseWithSets>): GlassPauseInfo {
+private fun RestDockRow.glassPauseInfo(exercises: List<ExerciseWithSets>, simpleView: Boolean): GlassPauseInfo {
     val exercise = exercises.find { it.key == exerciseKey }
     return GlassPauseInfo(
         timer = timer,
         exerciseName = exercise?.exercise?.localizedName().orEmpty(),
-        nextSetNumber = (exercise?.sets?.count { it.reps > 0 } ?: 0) + 1
+        // The simple view numbers its table by plan slot.
+        nextSetNumber = exercise?.takeIf { simpleView }?.simpleNextSetNumber()
+            ?: ((exercise?.sets?.count { it.reps > 0 } ?: 0) + 1)
     )
 }
 
@@ -133,9 +137,15 @@ fun ActiveWorkoutScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val appPreferencesRepository: AppPreferencesRepository = koinInject()
-    val preferences by appPreferencesRepository.preferences.collectAsStateWithLifecycle(
-        initialValue = AppPreferences()
+    val loadedPreferences by appPreferencesRepository.preferences.collectAsStateWithLifecycle<AppPreferences?>(
+        initialValue = null
     )
+    val preferences = loadedPreferences ?: AppPreferences()
+    // "Einfach" in the settings: only sets, weight and reps, see SimpleExerciseCard.
+    val simpleView = preferences.workoutLoggingStyle == WorkoutLoggingStyle.SIMPLE
+    val simpleTapGuard = remember { LogTapGuard() }
+    val activeSessionId = (state.sessionPhase as? ActiveWorkoutSessionPhase.Active)?.session?.id
+    val simpleDrafts = remember(activeSessionId, simpleView) { SimpleSetDrafts() }
     RequestRestTimerNotificationPermission(
         restRunning = state.restTimers.isNotEmpty(),
         lockScreenEnabled = preferences.lockScreenRestTimerEnabled,
@@ -317,6 +327,8 @@ fun ActiveWorkoutScreen(
             }
             is ActiveWorkoutSessionPhase.Active -> Unit
         }
+        // Nothing for this moment, so the other workout view never flashes up.
+        if (loadedPreferences == null) return@ThrymScreenScaffold
 
         Box(
             modifier = Modifier
@@ -333,11 +345,20 @@ fun ActiveWorkoutScreen(
                     group.exercises.any { it.planTarget != null && it.openSlotCount() > 0 }
                 }
                 val focusGroupKey = exerciseGroups.getOrNull(focusGroupIndex)?.key
-                // Head and rail mark the exercise just added, else the plan's focus.
-                val currentGroupIndex = exerciseGroups.currentGroupIndex(focusGroupIndex, addedFocusKey)
+                // Head and rail mark the exercise just added, else the plan's focus. The simple
+                // view has exactly this block open; a tap on another one moves the mark there.
+                val currentGroupIndex = if (simpleView) {
+                    exerciseGroups.simpleOpenGroupIndex(focusGroupIndex, addedFocusKey, state.lastAddedExerciseKey)
+                } else {
+                    exerciseGroups.currentGroupIndex(focusGroupIndex, addedFocusKey)
+                }
                 val isExpanded: (ExerciseWithSets, Int) -> Boolean = { exerciseWithSets, groupIndex ->
-                    expansionOverrides[exerciseWithSets.key.stableListKey()]
-                        ?: (exerciseWithSets.planTarget == null || groupIndex == focusGroupIndex)
+                    if (simpleView) {
+                        groupIndex == currentGroupIndex
+                    } else {
+                        expansionOverrides[exerciseWithSets.key.stableListKey()]
+                            ?: (exerciseWithSets.planTarget == null || groupIndex == focusGroupIndex)
+                    }
                 }
                 val currentIsExpanded by rememberUpdatedState(isExpanded)
                 val currentGroups by rememberUpdatedState(exerciseGroups)
@@ -423,7 +444,9 @@ fun ActiveWorkoutScreen(
                         snapshotFlow { currentGroups.indexOfExercise(target) }.first { it >= 0 }
                     } ?: return@LaunchedEffect
                     addedFocusKey = target
-                    expansionOverrides = currentGroups.expansionForAddedFocus(target, expansionOverrides, currentIsExpanded)
+                    if (!simpleView) {
+                        expansionOverrides = currentGroups.expansionForAddedFocus(target, expansionOverrides, currentIsExpanded)
+                    }
                     // Let the closed cards and the opened set entry lay out first.
                     withFrameNanos { }
                     withFrameNanos { }
@@ -465,8 +488,48 @@ fun ActiveWorkoutScreen(
                     if (previousStillOpen) return@LaunchedEffect
                     // The plan moved on: the exercise added earlier is no longer the current one.
                     if (previousKey != null) addedFocusKey = null
-                    val index = exerciseGroups.indexOfFirst { it.key == focusGroupKey }
+                    // On first load, also after a rotation, the simple view shows its open block,
+                    // which a tap may have moved away from the plan's focus.
+                    val index = if (simpleView && previousKey == null) {
+                        currentGroupIndex
+                    } else {
+                        exerciseGroups.indexOfFirst { it.key == focusGroupKey }
+                    }
                     if (index > 0) listState.animateScrollToItem(index)
+                }
+                val listScope = rememberCoroutineScope()
+                // Simple view: once the block opened by a tap has its last planned set, the
+                // workout goes back to the plan's focus, the same as after the focus block itself.
+                val markedBlockOpen = exerciseGroups.getOrNull(exerciseGroups.indexOfExercise(addedFocusKey))
+                    ?.let { group -> group.exercises.any { it.openSlotCount() > 0 } } == true
+                val previousMark = remember { arrayOfNulls<Pair<String?, Boolean>>(1) }
+                LaunchedEffect(addedFocusKey, markedBlockOpen) {
+                    val finished = !markedBlockOpen && previousMark[0] == addedFocusKey to true
+                    previousMark[0] = addedFocusKey to markedBlockOpen
+                    if (!simpleView || addedFocusKey == null || !finished) return@LaunchedEffect
+                    addedFocusKey = null
+                    if (focusGroupIndex >= 0) listScope.launch {
+                        if (reducedMotion) listState.scrollToItem(focusGroupIndex) else listState.animateScrollToItem(focusGroupIndex)
+                    }
+                }
+                // Simple view: opens the tapped block and closes the other one. The tapped line
+                // stays under the finger, then the list moves on only as far as its active row
+                // needs to be seen.
+                val openBlock: (Int) -> Unit = openBlock@{ groupIndex ->
+                    // The second tap of a double tap on the check may land on a line that moved up.
+                    if (!simpleTapGuard.isSettled(SystemClock.uptimeMillis())) return@openBlock
+                    val group = exerciseGroups[groupIndex]
+                    val groupKey = group.key
+                    val exerciseKey = (group.exercises.firstOrNull { it.openSlotCount() > 0 } ?: group.exercises.first())
+                        .key.stableListKey()
+                    val offset = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == groupKey }?.offset
+                    addedFocusKey = exerciseKey
+                    offset?.let { listState.requestScrollToItem(groupIndex, -it) }
+                    listScope.launch {
+                        withFrameNanos { }
+                        withFrameNanos { }
+                        entryDistance(exerciseKey)?.takeIf { it > 0f }?.let { glide(it, SUPERSET_CORRECTION_MILLIS) }
+                    }
                 }
                 val plannedSetCount = state.exercisesWithSets.sumOf { it.planTarget?.loggingSlots()?.size ?: 0 }
                 val openPlannedSetCount = state.exercisesWithSets.sumOf { it.openSlotCount() }
@@ -513,7 +576,13 @@ fun ActiveWorkoutScreen(
                                 exerciseGroups[index].exercises.filter { isExpanded(it, index) }
                             }
                             .map { it.key.stableListKey() }
-                        expansionOverrides = expansionOverrides + pinned.associateWith { true }
+                        if (simpleView) {
+                            // The open block stays the open one, also if another becomes the focus.
+                            addedFocusKey = exerciseGroups.getOrNull(currentGroupIndex)
+                                ?.exercises?.first()?.key?.stableListKey()
+                        } else {
+                            expansionOverrides = expansionOverrides + pinned.associateWith { true }
+                        }
                         // A block that is the first visible one already stays put, and keeps
                         // the slide animation that a requested scroll would reset.
                         val visibleItems = listState.layoutInfo.visibleItemsInfo
@@ -539,7 +608,7 @@ fun ActiveWorkoutScreen(
                             ?: stringResource(id = R.string.workout_title_default)
                         val currentIndex = currentGroupIndex.takeIf { it >= 0 }
                         GlassWorkoutHeader(
-                            label = if (currentIndex != null && exerciseGroups.isNotEmpty()) {
+                            label = if (!simpleView && currentIndex != null && exerciseGroups.isNotEmpty()) {
                                 stringResource(
                                     WorkoutR.string.workout_glass_exercise_position,
                                     sessionName,
@@ -550,7 +619,7 @@ fun ActiveWorkoutScreen(
                                 sessionName
                             },
                             startTime = session.startTime,
-                            progressText = listOf(
+                            progressText = listOfNotNull(
                                 if (plannedSetCount > 0) {
                                     pluralStringResource(
                                         R.plurals.workout_header_progress_planned,
@@ -561,12 +630,12 @@ fun ActiveWorkoutScreen(
                                 } else {
                                     pluralStringResource(R.plurals.workout_header_progress_free, loggedSetCount, loggedSetCount)
                                 },
-                                WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem)
+                                if (simpleView) null else WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem)
                             ).joinToString(" · "),
                             finishLabel = stringResource(id = R.string.workout_finish_action),
                             onFinish = viewModel::showFinishDialog
                         )
-                        if (exerciseGroups.isNotEmpty()) {
+                        if (exerciseGroups.isNotEmpty() && !simpleView) {
                             GlassExerciseRail(
                                 items = exerciseGroups.mapIndexed { index, group ->
                                     val done = group.exercises.all {
@@ -603,7 +672,7 @@ fun ActiveWorkoutScreen(
                         loggedSetCount = loggedSetCount,
                         plannedSetCount = plannedSetCount,
                         completedPlannedSetCount = plannedSetCount - openPlannedSetCount,
-                        volumeText = WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem)
+                        volumeText = if (simpleView) null else WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem)
                     ) {
                         state.restTimers.forEach { (exerciseKey, timer) ->
                             val exerciseWithSets = state.exercisesWithSets.find { it.key == exerciseKey }
@@ -646,6 +715,10 @@ fun ActiveWorkoutScreen(
                             modifier = if (reducedMotion) Modifier else Modifier.animateItem(),
                             verticalArrangement = Arrangement.spacedBy(dims.spacingXs)
                         ) {
+                            if (simpleView && groupIndex != currentGroupIndex) {
+                                SimpleClosedBlock(group.exercises) { openBlock(groupIndex) }
+                                return@Column
+                            }
                             group.supersetGroupId?.let { supersetGroupId ->
                                 SupersetHeader(
                                     groupId = supersetGroupId,
@@ -703,7 +776,7 @@ fun ActiveWorkoutScreen(
                                                 if (setType != SetType.WARMUP) {
                                                     exerciseGroups.nextSupersetMember(exerciseWithSets.key)?.let { next ->
                                                         val nextKey = next.stableListKey()
-                                                        expansionOverrides = expansionOverrides + (nextKey to true)
+                                                        if (!simpleView) expansionOverrides = expansionOverrides + (nextKey to true)
                                                         supersetPauseSkip[0] = exerciseWithSets.key
                                                         supersetJumpSetCount[0] = state.exercisesWithSets.sumOf { it.sets.size }
                                                         supersetJumpRestTimers[0] = state.restTimers
@@ -739,7 +812,9 @@ fun ActiveWorkoutScreen(
                                             },
                                             nextSetEntryModifier = Modifier.onGloballyPositioned {
                                                 entryCoordinates[expansionKey] = it
-                                            }
+                                            },
+                                            simpleTapGuard = simpleTapGuard.takeIf { simpleView },
+                                            simpleDrafts = simpleDrafts
                                         )
                                     }
                                 }
@@ -801,7 +876,8 @@ fun ActiveWorkoutScreen(
                     pauseOpen = false
                     pauseRowKey = null
                 }
-                if (liquidGlass) decision.openKey?.takeIf { it != skipPauseFor }?.let { key ->
+                // The simple view never opens the full-screen pause by itself; the dock does on a tap.
+                if (liquidGlass && !simpleView) decision.openKey?.takeIf { it != skipPauseFor }?.let { key ->
                     pauseRowKey = key.stableListKey()
                     pauseOpen = true
                 }
@@ -812,7 +888,7 @@ fun ActiveWorkoutScreen(
             val pauseShown = liquidGlass && dockRows.isNotEmpty() && pauseOpen && pinnedRow != null
             if (liquidGlass && dockRows.isNotEmpty()) {
                 GlassRestDockStack(
-                    rows = dockRows.map { it.stableKey to it.glassPauseInfo(state.exercisesWithSets) },
+                    rows = dockRows.map { it.stableKey to it.glassPauseInfo(state.exercisesWithSets, simpleView) },
                     pauseLabel = stringResource(WorkoutR.string.workout_glass_pause),
                     skipLabel = stringResource(WorkoutR.string.workout_glass_pause_skip_short),
                     openLabel = stringResource(WorkoutR.string.workout_glass_pause_open),
@@ -844,7 +920,7 @@ fun ActiveWorkoutScreen(
                     val context = LocalContext.current
                     val resources = LocalResources.current
                     GlassPauseScreen(
-                        info = pinnedRow.glassPauseInfo(state.exercisesWithSets),
+                        info = pinnedRow.glassPauseInfo(state.exercisesWithSets, simpleView),
                         progressText = if (plannedSetCount > 0) {
                             pluralStringResource(
                                 R.plurals.workout_header_progress_planned,

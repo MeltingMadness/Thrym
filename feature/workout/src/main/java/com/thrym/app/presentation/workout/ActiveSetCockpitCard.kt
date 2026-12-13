@@ -135,6 +135,8 @@ internal fun ActiveSetCockpitCard(
     onLog: (Int, Double, SetType, String, Long, SetIntention?, LoadParts?) -> Unit,
     onCancelEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    /** Simple workout view: the same input and the same way of saving, drawn as a table row. */
+    simple: SimpleSetInput? = null,
     modifier: Modifier = Modifier
 ) {
     val dims = thrymDimens
@@ -152,21 +154,25 @@ internal fun ActiveSetCockpitCard(
     LaunchedEffect(defaultIntention) {
         if (!intentionDirty) currentIntention = defaultIntention
     }
+    val draft = simple?.draft
     val initialWeight = if ((addedLoad || assistance) && defaultWeight.isBlank()) "0" else defaultWeight
     var weightInput by remember(setNumber, initialWeight, assistance) {
-        mutableStateOf(TextFieldValue(initialWeight, TextRange(initialWeight.length)))
+        val text = draft?.weight ?: initialWeight
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
     var repsInput by remember(setNumber, defaultReps) {
-        mutableStateOf(TextFieldValue(defaultReps, TextRange(defaultReps.length)))
+        val text = draft?.reps ?: defaultReps
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
     var intensityInput by remember(setNumber, defaultIntensity) {
-        mutableStateOf(TextFieldValue(defaultIntensity, TextRange(defaultIntensity.length)))
+        val text = draft?.intensity(intensitySystem) ?: defaultIntensity
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
     val locale = currentLocale()
     val initialLoadParts = remember(setNumber, defaultLoadParts, unitSystem, locale) {
         defaultLoadParts?.let { LoadPartsInput.fromParts(it, unitSystem, locale) } ?: LoadPartsInput()
     }
-    var loadPartsInput by remember(initialLoadParts) { mutableStateOf(initialLoadParts) }
+    var loadPartsInput by remember(initialLoadParts) { mutableStateOf(draft?.loadParts ?: initialLoadParts) }
     var activeSubmissionId by remember(setNumber) { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(activeSubmissionId, completedSubmissions) {
@@ -199,7 +205,105 @@ internal fun ActiveSetCockpitCard(
         haptic.tick()
     }
 
+    // Fields still showing the prefill keep its exact kg (no lb rounding drift).
+    val enteredLoadParts = if (!loadDistribution) {
+        null
+    } else if (defaultLoadParts != null) {
+        loadPartsInput.toLoadPartsKg(unitSystem, unchangedFrom = initialLoadParts, original = defaultLoadParts)
+    } else {
+        loadPartsInput.toLoadPartsKg(unitSystem)
+    }
+    val enteredWeight = if (loadDistribution) {
+        // The total in the user's unit, summed as typed so 20 + 22.5 stays 42.5.
+        enteredLoadParts?.let { loadPartsInput.displayTotal() }
+    } else if (weightInput.text.isBlank()) {
+        null
+    } else {
+        parseDecimal(weightInput.text)
+    }
+    val enteredReps = repsInput.text.toIntOrNull()
+    val canLog = !locked && activeSubmissionId == null &&
+        enteredReps != null && enteredReps > 0 &&
+        enteredWeight != null && enteredWeight.isFinite() && enteredWeight >= 0
+
+    val logAction = {
+        val reps = repsInput.text.toIntOrNull() ?: repsPlaceholder?.toIntOrNull()
+        val weightKg = if (loadDistribution) {
+            enteredLoadParts?.totalKg
+        } else {
+            val weightVal = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal)
+            weightVal?.let { WeightFormatting.convertToKg(it, unitSystem) }
+        }
+        if (reps != null && reps > 0 && weightKg != null && weightKg >= 0 && weightKg.isFinite()) {
+            val submissionId = nextSubmissionId()
+            activeSubmissionId = submissionId
+            haptic.confirm()
+            onLog(
+                reps,
+                SetLoad.signedWeightKg(weightKg, assistance && !loadDistribution),
+                currentSetType,
+                if (intensitySystem != IntensitySystem.OFF) intensityInput.text else "",
+                submissionId,
+                // null = the user made no deliberate choice, so an edit keeps
+                // the stored answer instead of erasing it.
+                if (intentionDirty) currentIntention else null,
+                if (isEditMode) {
+                    LoadDistribution.partsToSave(
+                        stored = storedLoadParts,
+                        entered = enteredLoadParts,
+                        fieldsUnchanged = loadPartsInput == initialLoadParts
+                    )
+                } else {
+                    enteredLoadParts
+                }
+            )
+        }
+    }
+
     val liquidGlass = isLiquidGlass()
+    if (simple != null) {
+        SimpleSetInputRow(
+            simple = simple,
+            setNumber = setNumber,
+            setType = currentSetType,
+            isEditMode = isEditMode,
+            weightInput = weightInput,
+            onWeightChange = {
+                if (it.text != weightInput.text) draft?.weight = it.text
+                weightInput = it
+            },
+            weightPlaceholder = weightPlaceholder,
+            assistance = assistance,
+            addedLoad = addedLoad,
+            loadParts = if (loadDistribution) loadPartsInput else null,
+            onLoadPartsChange = {
+                draft?.loadParts = it
+                loadPartsInput = it
+            },
+            enteredWeight = enteredWeight,
+            repsInput = repsInput,
+            onRepsChange = {
+                if (it.text != repsInput.text) draft?.reps = it.text
+                repsInput = it
+            },
+            repsPlaceholder = repsPlaceholder,
+            enteredReps = enteredReps,
+            intensitySystem = intensitySystem,
+            intensity = intensityInput.text,
+            onIntensityChange = {
+                draft?.setIntensity(intensitySystem, it)
+                intensityInput = TextFieldValue(it, TextRange(it.length))
+                haptic.tick()
+            },
+            unitSystem = unitSystem,
+            locked = locked,
+            onLog = logAction,
+            onCancel = onCancelEdit,
+            onDelete = onDelete,
+            modifier = modifier
+        )
+        return
+    }
     CockpitContainer(liquidGlass = liquidGlass, modifier = modifier.padding(vertical = dims.spacingXs)) {
         Column(
             modifier = Modifier
@@ -673,60 +777,6 @@ internal fun ActiveSetCockpitCard(
 
             }
 
-            // Fields still showing the prefill keep its exact kg (no lb rounding drift).
-            val enteredLoadParts = if (!loadDistribution) {
-                null
-            } else if (defaultLoadParts != null) {
-                loadPartsInput.toLoadPartsKg(unitSystem, unchangedFrom = initialLoadParts, original = defaultLoadParts)
-            } else {
-                loadPartsInput.toLoadPartsKg(unitSystem)
-            }
-            val enteredWeight = if (loadDistribution) {
-                // The total in the user's unit, summed as typed so 20 + 22.5 stays 42.5.
-                enteredLoadParts?.let { loadPartsInput.displayTotal() }
-            } else if (weightInput.text.isBlank()) {
-                null
-            } else {
-                parseDecimal(weightInput.text)
-            }
-            val enteredReps = repsInput.text.toIntOrNull()
-            val canLog = !locked && activeSubmissionId == null &&
-                enteredReps != null && enteredReps > 0 &&
-                enteredWeight != null && enteredWeight.isFinite() && enteredWeight >= 0
-
-            val logAction = {
-                    val reps = repsInput.text.toIntOrNull() ?: repsPlaceholder?.toIntOrNull()
-                    val weightKg = if (loadDistribution) {
-                        enteredLoadParts?.totalKg
-                    } else {
-                        val weightVal = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal)
-                        weightVal?.let { WeightFormatting.convertToKg(it, unitSystem) }
-                    }
-                    if (reps != null && reps > 0 && weightKg != null && weightKg >= 0 && weightKg.isFinite()) {
-                        val submissionId = nextSubmissionId()
-                        activeSubmissionId = submissionId
-                        haptic.confirm()
-                        onLog(
-                            reps,
-                            SetLoad.signedWeightKg(weightKg, assistance && !loadDistribution),
-                            currentSetType,
-                            if (intensitySystem != IntensitySystem.OFF) intensityInput.text else "",
-                            submissionId,
-                            // null = the user made no deliberate choice, so an edit keeps
-                            // the stored answer instead of erasing it.
-                            if (intentionDirty) currentIntention else null,
-                            if (isEditMode) {
-                                LoadDistribution.partsToSave(
-                                    stored = storedLoadParts,
-                                    entered = enteredLoadParts,
-                                    fieldsUnchanged = loadPartsInput == initialLoadParts
-                                )
-                            } else {
-                                enteredLoadParts
-                            }
-                        )
-                    }
-            }
             val btnText = when {
                 isEditMode -> stringResource(R.string.workout_update_set_button, setNumber)
                 enteredWeight != null && enteredReps != null -> {
@@ -837,9 +887,9 @@ private fun LoadPartsInput.displayTotal(): Double? {
     return Math.round(values.sum() * 100.0) / 100.0
 }
 
-/** RPE/RIR chips of the Liquid Glass set input under their label. */
+/** RPE/RIR chips of the Liquid Glass set input and of the simple view under their label. */
 @Composable
-private fun GlassIntensitySection(
+internal fun GlassIntensitySection(
     intensitySystem: IntensitySystem,
     selected: String,
     onSelect: (String) -> Unit

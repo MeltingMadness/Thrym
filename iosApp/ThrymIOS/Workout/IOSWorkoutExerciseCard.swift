@@ -224,7 +224,7 @@ struct IOSWorkoutMoveControls: View {
 /// Ember: plain surface. Liquid Glass: glass, the open exercise on the strong level.
 /// The card's surface and edge. Glass draws its own edge in the card shape; Ember gets a hairline
 /// in exactly the same shape as its background, so no second outline sits off the corners.
-private struct IOSWorkoutCardSurface: ViewModifier {
+struct IOSWorkoutCardSurface: ViewModifier {
     let liquidGlass: Bool
     let open: Bool
     let ember: Color
@@ -327,12 +327,21 @@ private struct IOSWorkoutSetRow: View {
     }
 }
 
-private struct IOSWorkoutInlineSetEntry: View {
+/// The entry of the next set and the only way to log one. `simpleNumber` picks the table line of the
+/// simple view (`IOSWorkoutSimpleActiveLine`) instead of the full entry; both share this state and
+/// `save()`.
+struct IOSWorkoutInlineSetEntry: View {
     @EnvironmentObject private var settings: IOSSettingsViewModel
     @Environment(\.thrymAppearance) private var appearance
     let row: IOSWorkoutExerciseRow
     let sessionID: Int64
     let unitSystem: String
+    /// Number of the table line in the simple view, nil in the detailed one.
+    let simpleNumber: Int?
+    /// Simple view only: shared by all lines of the workout.
+    let tapGuard: IOSWorkoutLogTapGuard?
+    /// Simple view only: keeps the entered values while the exercise is closed.
+    let drafts: IOSWorkoutEntryDrafts?
     let onSave: (ILWorkoutSet, ILSetIntention) async -> Bool
     @State private var weight: String
     /// Whether `weight` is a load or the support; fixed by the prefilled weight.
@@ -343,22 +352,41 @@ private struct IOSWorkoutInlineSetEntry: View {
     private let prefilledLoadParts: ILLoadParts
     private let prefilledLoadInput: IOSLoadPartsInput
     @State private var reps: String
-    @State private var intensity = ""
+    @State private var intensity: String
     @State private var intention: ILSetIntention = .unknown
     @State private var kind: IOSWorkoutSetType
     @State private var busy = false
     @State private var error: String?
+    /// Simple view only: the focused field and a request to focus the three weights.
+    @FocusState private var focusedField: IOSWorkoutSimpleEntry.Field?
+    @State private var loadFocusRequest = 0
 
-    init(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String, onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool) {
-        self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.onSave = onSave
-        _weight = State(initialValue: IOSWeightEntry.text(kilograms: row.defaultWeightKg, unitSystem: unitSystem))
+    init(
+        row: IOSWorkoutExerciseRow,
+        sessionID: Int64,
+        unitSystem: String,
+        simpleNumber: Int? = nil,
+        tapGuard: IOSWorkoutLogTapGuard? = nil,
+        drafts: IOSWorkoutEntryDrafts? = nil,
+        intensitySystem: String = "OFF",
+        onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool
+    ) {
+        self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.simpleNumber = simpleNumber; self.tapGuard = tapGuard; self.drafts = drafts; self.onSave = onSave
+        let draft = drafts?[IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem)]?.restored(
+            prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
+            intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.target)
+        )
+        _weight = State(initialValue: draft?.weight ?? (simpleNumber == nil
+            ? IOSWeightEntry.text(kilograms: row.defaultWeightKg, unitSystem: unitSystem)
+            : IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem).weight))
+        _intensity = State(initialValue: draft?.intensity ?? "")
         weightEntry = row.weightEntry
         prefilledLoadParts = row.usesLoadDistribution ? row.defaultLoadParts : .zero
         prefilledLoadInput = row.usesLoadDistribution
             ? IOSLoadPartsInput(parts: prefilledLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()
-        _loadInput = State(initialValue: prefilledLoadInput)
-        _reps = State(initialValue: row.targetReps > 0 ? String(row.targetReps) : "")
+        _loadInput = State(initialValue: draft?.loads ?? prefilledLoadInput)
+        _reps = State(initialValue: draft?.reps ?? (row.targetReps > 0 ? String(row.targetReps) : ""))
         _kind = State(initialValue: IOSWorkoutSetType(rawValue: row.nextPlannedSet?.kind ?? "NORMAL") ?? .normal)
     }
     private var source: String {
@@ -373,7 +401,9 @@ private struct IOSWorkoutInlineSetEntry: View {
         return row.target == nil ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
     }
     var body: some View {
-        if appearance == .liquidGlass {
+        if let simpleNumber {
+            simpleBody(number: simpleNumber)
+        } else if appearance == .liquidGlass {
             glassBody
         } else {
             emberBody
@@ -394,6 +424,93 @@ private struct IOSWorkoutInlineSetEntry: View {
     private func adjustReps(_ delta: Int) {
         let next = max(0, (IOSNumber.parseInt(reps) ?? 0) + delta)
         reps = next > 0 ? String(next) : ""
+    }
+
+    /// Simple view: the active line of the set table, in both appearances.
+    private func simpleBody(number: Int) -> some View {
+        let total = loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: prefilledLoadInput, original: prefilledLoadParts)?.totalKg
+        return IOSWorkoutSimpleActiveLine(
+            number: number,
+            word: row.tableSetType.tableWord,
+            weightHead: weightEntry.shortLabel(addedLoad: row.exercise.tracksAddedLoad, unitSystem: unitSystem),
+            weight: row.usesLoadDistribution ? nil : $weight,
+            loadTotal: total.map { iosTableWeightText(kilograms: $0, assistanceColumn: false, unitSystem: unitSystem) } ?? "–",
+            reps: $reps,
+            focus: $focusedField,
+            isBusy: busy,
+            onLog: { Task { await save() } }
+        ) {
+            if row.usesLoadDistribution {
+                IOSLoadPartsFields(
+                    input: $loadInput,
+                    unitSystem: unitSystem,
+                    style: appearance == .liquidGlass ? .glass : .ember,
+                    showsSum: false,
+                    focusRequest: loadFocusRequest
+                )
+            }
+            if row.showsTableIntensity, intensityScale != "OFF" {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("ANSTRENGUNG · \(intensityScale)")
+                        .font(.geist(.caption2, weight: .bold))
+                        .tracking(0.8)
+                        .thrymSecondaryText()
+                    IOSWorkoutGlassIntensityBar(options: intensityOptions, selection: $intensity)
+                        // Seven values side by side have no room to grow further.
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                }
+            }
+            if let error { Text(error).font(.geist(.caption)).foregroundStyle(.red) }
+        }
+        // A corrected earlier set or a new deload mode changes the prefill: fields still showing
+        // the old one follow, typed values stay.
+        .onChange(of: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem)) { old, new in
+            if weight == old.weight { weight = new.weight }
+            if loadInput == old.loads { loadInput = new.loads }
+            if reps == old.reps { reps = new.reps }
+        }
+        // An effort chosen on one scale would be read, and saved, as a value of the other.
+        .onChange(of: intensityScale) { _, _ in intensity = "" }
+        .onChange(of: draft) { _, draft in drafts?[entryID] = draft }
+    }
+
+    private var entryID: String {
+        IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem)
+    }
+
+    private var draft: IOSWorkoutEntryDraft {
+        IOSWorkoutEntryDraft(
+            prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
+            weight: weight,
+            loads: loadInput,
+            reps: reps,
+            intensity: intensity,
+            intensityScale: intensityScale
+        )
+    }
+
+    /// Input strings in the locale's format ("7.5" / "7,5"); the parser takes both.
+    private var intensityOptions: [String] {
+        (intensityScale == "RIR" ? [0, 1, 2, 3, 4] : [7, 7.5, 8, 8.5, 9, 9.5, 10])
+            .map { IOSNumber.format($0, fractionDigits: 1) }
+    }
+
+    /// Simple view: whether the check may log now. Without a weight or reps it moves the focus
+    /// into that field instead.
+    private func simpleEntryIsReady() -> Bool {
+        if let tapGuard, !tapGuard.isOpen() { return false }
+        error = nil
+        switch IOSWorkoutSimpleEntry.missingField(row: row, weight: weight, loads: loadInput, reps: reps, unitSystem: unitSystem) {
+        case .weight where row.usesLoadDistribution:
+            focusedField = nil
+            loadFocusRequest += 1
+            return false
+        case let field?:
+            focusedField = field
+            return false
+        case nil:
+            return true
+        }
     }
 
     /// Liquid Glass: large steppers, intensity as a visible bar, bright confirm pill.
@@ -453,12 +570,7 @@ private struct IOSWorkoutInlineSetEntry: View {
                         .font(.geist(.caption, weight: .bold))
                         .tracking(0.8)
                         .thrymSecondaryText()
-                    // Input strings in the locale's format ("7.5" / "7,5"); the parser takes both.
-                    IOSWorkoutGlassIntensityBar(
-                        options: (intensityScale == "RIR" ? [0, 1, 2, 3, 4] : [7, 7.5, 8, 8.5, 9, 9.5, 10])
-                            .map { IOSNumber.format($0, fractionDigits: 1) },
-                        selection: $intensity
-                    )
+                    IOSWorkoutGlassIntensityBar(options: intensityOptions, selection: $intensity)
                 }
             }
             DisclosureGroup("Satztyp · Absicht") {
@@ -542,6 +654,7 @@ private struct IOSWorkoutInlineSetEntry: View {
         }
     }
     private func save() async {
+        guard simpleNumber == nil || (!busy && simpleEntryIsReady()) else { return }
         let loadParts = row.usesLoadDistribution
             ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: prefilledLoadInput, original: prefilledLoadParts)
             : nil
@@ -553,13 +666,21 @@ private struct IOSWorkoutInlineSetEntry: View {
         guard kg.isFinite else { error = String(localized: "Gewicht ist ungültig."); return }
         let rpe: Double?
         do {
-            rpe = try iosWorkoutStoredIntensityForSave(existingRPE: nil, inputText: intensity, configuredSystem: settings.state.intensitySystem, planTarget: row.target)
+            // The simple view never saves an intensity it does not show.
+            let inputText = simpleNumber == nil || row.showsTableIntensity ? intensity : ""
+            rpe = try iosWorkoutStoredIntensityForSave(existingRPE: nil, inputText: inputText, configuredSystem: settings.state.intensitySystem, planTarget: row.target)
         } catch { self.error = String(localized: "Bitte Intensität unter RPE / RIR prüfen."); return }
         busy = true
         defer { busy = false }
+        tapGuard?.block()
         let set = ILWorkoutSet(sessionId: sessionID, exerciseId: row.exercise.id, setNumber: row.nextSetNumber, reps: count, weightKg: kg,
-            setType: kind.rawValue, completedAt: Int64(Date().timeIntervalSince1970 * 1000), rpe: rpe, planTargetSnapshotId: row.targetID)
+            setType: (simpleNumber == nil ? kind : row.tableSetType).rawValue, completedAt: Int64(Date().timeIntervalSince1970 * 1000), rpe: rpe, planTargetSnapshotId: row.targetID)
             .withLoadParts(loadParts)
-        if !(await onSave(set, intention)) { error = String(localized: "Satz konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten.") }
+        if await onSave(set, intention) {
+            drafts?[entryID] = nil
+            tapGuard?.block()
+        } else {
+            error = String(localized: "Satz konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten.")
+        }
     }
 }

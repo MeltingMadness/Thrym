@@ -197,12 +197,20 @@ struct IOSWorkoutScreen: View {
     /// and rail mark it as current until the plan's focus block moves on.
     @State private var addedFocusRowID: String?
     @State private var addFocusScrollRequest = IOSWorkoutCardScrollRequest(rowID: "", token: 0)
+    /// Simple view: the exercise tapped open. It wins over the plan's focus until the plan moves
+    /// on or the tapped block is done (`IOSWorkoutTappedBlock`).
+    @State private var tappedRowID: String?
+    @State private var logTapGuard = IOSWorkoutLogTapGuard()
+    @State private var entryDrafts = IOSWorkoutEntryDrafts()
     /// Record markers of the logged sets by set id (`IOSWorkoutRecords.setBadges`).
     @State private var setBadges: [Int64: SessionSetBadge] = [:]
 
     private var data: ILTrainingData? { store.data }
 
     private var activeSession: ILWorkoutSession? { data?.activeSession }
+
+    /// "Trainingsansicht: Einfach": one open exercise with a table, see `IOSWorkoutSimpleCard`.
+    private var usesSimpleLogging: Bool { settings.state.usesSimpleWorkoutLogging }
 
     var body: some View {
         screenContent
@@ -273,7 +281,10 @@ struct IOSWorkoutScreen: View {
                 deletedSet = nil
                 undoToken = nil
                 addedFocusRowID = nil
+                tappedRowID = nil
+                entryDrafts.removeAll()
             }
+            .onChange(of: usesSimpleLogging) { _, _ in entryDrafts.removeAll() }
     }
 
     /// Keeping the data branch separate from the sheet/lifecycle modifiers makes each
@@ -326,7 +337,7 @@ struct IOSWorkoutScreen: View {
     }
 
     private func setEditorSheet(context: IOSWorkoutSetEditorContext) -> some View {
-        IOSWorkoutSetEditor(context: context, onSave: saveSet)
+        IOSWorkoutSetEditor(context: context, onSave: saveSet, onDelete: deleteSet)
     }
 
     @ViewBuilder
@@ -412,6 +423,7 @@ struct IOSWorkoutScreen: View {
         let badges = setBadges
         let liquidGlass = appearance == .liquidGlass
         let allPlannedSetsDone = rows.allPlannedSetsDone
+        let openGroupID = usesSimpleLogging ? simpleOpenGroupID(layout: layout, session: session, data: data) : nil
         ScrollViewReader { proxy in
         ScrollView {
             // Not lazy: with a ticking rest timer at the top, a LazyVStack re-estimated its
@@ -421,6 +433,8 @@ struct IOSWorkoutScreen: View {
                 Group {
                     if liquidGlass {
                         discardConfirmation(glassWorkoutHeader(session: session, layout: layout, proxy: proxy))
+                    } else if usesSimpleLogging {
+                        discardConfirmation(simpleWorkoutHeader(session: session, rows: rows))
                     } else {
                         workoutHeader(session: session)
                     }
@@ -452,8 +466,15 @@ struct IOSWorkoutScreen: View {
                     .padding(.vertical, 30)
                 } else {
                     ForEach(layout.groups) { group in
-                        exerciseRenderGroup(group, layout: layout, sessionID: session.id, setBadges: badges)
-                            .id(group.id)
+                        Group {
+                            if usesSimpleLogging, group.id != openGroupID {
+                                IOSWorkoutCollapsedBlock(rows: group.rows) { openBlock(group) }
+                                    .padding(.horizontal)
+                            } else {
+                                exerciseRenderGroup(group, layout: layout, sessionID: session.id, setBadges: badges)
+                            }
+                        }
+                        .id(group.id)
                     }
                 }
 
@@ -507,14 +528,17 @@ struct IOSWorkoutScreen: View {
                 glassRestDock(rows: rows)
             } else {
             HStack(spacing: 12) {
-                discardConfirmation(Button {
-                    showingCancelConfirmation = true
-                } label: {
-                    Label("Verwerfen", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
+                // The simple view has "Verwerfen" in the head's menu.
+                if !usesSimpleLogging {
+                    discardConfirmation(Button {
+                        showingCancelConfirmation = true
+                    } label: {
+                        Label("Verwerfen", systemImage: "trash")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.red))
                 }
-                .buttonStyle(.bordered)
-                .tint(.red))
 
                 let finishButton = Button {
                     showingFinishConfirmation = true
@@ -560,7 +584,18 @@ struct IOSWorkoutScreen: View {
             // that puts another open block first leaves it, as on Android.
             guard let previous, !layout.hasOpenPlannedSets(groupID: previous) else { return }
             addedFocusRowID = nil
+            tappedRowID = nil
         }
+        .modifier(IOSWorkoutOpenBlockTracking(
+            tappedBlock: layout.tappedBlock(rowID: tappedRowID),
+            openGroupID: openGroupID,
+            // An added exercise has its own jump to its set entry.
+            scrolls: addedFocusRowID == nil || layout.groupID(containing: addedFocusRowID) != openGroupID,
+            onTappedBlockFinished: { tappedRowID = nil },
+            onScroll: { groupID in
+                withAnimation(reduceMotion || theme.reducedMotion ? nil : .snappy) { proxy.scrollTo(groupID) }
+            }
+        ))
         .onChange(of: finishScrollRequest) { _, _ in
             // The card is the last item of the lazy stack: let it appear for one turn, then
             // scroll it above the dock or bar.
@@ -587,7 +622,7 @@ struct IOSWorkoutScreen: View {
             IOSWorkoutGlassPauseScreen(
                 timer: timer,
                 exerciseName: row?.exercise.displayName ?? String(localized: "Übung"),
-                nextSetNumber: row?.nextSetNumber ?? 1,
+                nextSetNumber: (usesSimpleLogging ? row?.activeTableNumber : nil) ?? row?.nextSetNumber ?? 1,
                 progressText: planned > 0 ? String(localized: "\(planned - open) / \(planned) Sätze") : ilSetCountText(logged),
                 onMinus: { adjustRestTimer(rowKey: timer.rowKey, by: -15) },
                 onPlus: { adjustRestTimer(rowKey: timer.rowKey, by: 30) },
@@ -672,17 +707,20 @@ struct IOSWorkoutScreen: View {
             total + row.sets.reduce(0.0) { $0 + $1.volumeKg }
         }
         let progress = planned > 0 ? String(localized: "\(planned - open) / \(planned) Sätze") : ilSetCountText(logged)
+        // The simple view shows no volume and no rail.
+        let simple = usesSimpleLogging
+        let label = simple ? nil : currentIndex.map { String(localized: "\(name) · Übung \($0 + 1) von \(groups.count)") }
         return VStack(alignment: .leading, spacing: 12) {
             IOSWorkoutGlassHeader(
-                label: currentIndex.map { String(localized: "\(name) · Übung \($0 + 1) von \(groups.count)") } ?? name,
+                label: label ?? name,
                 startDate: session.startDate,
-                progressText: "\(progress) · \(ilVolumeText(volume.rounded(), unitSystem: settings.state.unitSystem))",
+                progressText: simple ? progress : "\(progress) · \(ilVolumeText(volume.rounded(), unitSystem: settings.state.unitSystem))",
                 hasNotes: !session.notes.isEmpty,
                 onNotes: { showingNotes = true },
                 onDiscard: { showingCancelConfirmation = true },
                 onFinish: { showingFinishConfirmation = true }
             )
-            if !groups.isEmpty {
+            if !simple, !groups.isEmpty {
                 IOSWorkoutGlassRail(
                     items: groups.enumerated().map { index, group in
                         let done = group.rows.allSatisfy { $0.target != nil && $0.isComplete }
@@ -743,30 +781,52 @@ struct IOSWorkoutScreen: View {
             ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
                 // Superset members move with their header, so only single cards get arrows.
                 let single = movable && group.supersetGroupID == nil
-                IOSWorkoutExerciseCard(
-                    row: row,
-                    unitSystem: settings.state.unitSystem,
-                    intensitySystem: settings.state.intensitySystem,
-                    onAddSet: { presentNewSet(for: row, sessionID: sessionID) },
-                    onApplyCoachWeight: { weightKg in
-                        presentNewSet(
-                            for: row,
+                Group {
+                    if usesSimpleLogging {
+                        IOSWorkoutSimpleCard(
+                            row: row,
+                            unitSystem: settings.state.unitSystem,
+                            intensitySystem: settings.state.intensitySystem,
                             sessionID: sessionID,
-                            suggestedWeightKg: weightKg,
-                            defaultSetType: .normal
+                            setBadges: setBadges,
+                            tapGuard: logTapGuard,
+                            drafts: entryDrafts,
+                            onAddSet: { presentNewSet(for: row, sessionID: sessionID, defaultSetType: $0) },
+                            onEditSet: { presentEditSet($0, row: row, sessionID: sessionID) },
+                            onDeleteSet: deleteSet,
+                            onSaveSet: saveSet,
+                            canMoveUp: canMoveUp,
+                            canMoveDown: canMoveDown,
+                            onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
                         )
-                    },
-                    onEditSet: { set in presentEditSet(set, row: row, sessionID: sessionID) },
-                    onDeleteSet: deleteSet,
-                    sessionID: sessionID,
-                    onSaveSet: saveSet,
-                    setBadges: setBadges,
-                    showsOriginBadge: activeSession?.planId != nil,
-                    canMoveUp: canMoveUp,
-                    canMoveDown: canMoveDown,
-                    onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
-                    onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
-                )
+                    } else {
+                        IOSWorkoutExerciseCard(
+                            row: row,
+                            unitSystem: settings.state.unitSystem,
+                            intensitySystem: settings.state.intensitySystem,
+                            onAddSet: { presentNewSet(for: row, sessionID: sessionID) },
+                            onApplyCoachWeight: { weightKg in
+                                presentNewSet(
+                                    for: row,
+                                    sessionID: sessionID,
+                                    suggestedWeightKg: weightKg,
+                                    defaultSetType: .normal
+                                )
+                            },
+                            onEditSet: { set in presentEditSet(set, row: row, sessionID: sessionID) },
+                            onDeleteSet: deleteSet,
+                            sessionID: sessionID,
+                            onSaveSet: saveSet,
+                            setBadges: setBadges,
+                            showsOriginBadge: activeSession?.planId != nil,
+                            canMoveUp: canMoveUp,
+                            canMoveDown: canMoveDown,
+                            onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                        )
+                    }
+                }
                 .padding(.horizontal)
                 .modifier(IOSWorkoutSupersetStripe(
                     tint: IOSWorkoutSupersetTint.color(for: group.supersetGroupID, index: index)
@@ -792,6 +852,61 @@ struct IOSWorkoutScreen: View {
             data: data,
             unitSystem: settings.state.unitSystem
         )
+    }
+
+    /// Simple view: the open block, see `IOSWorkoutExerciseLayout.openGroupID`.
+    private func simpleOpenGroupID(layout: IOSWorkoutExerciseLayout, session: ILWorkoutSession, data: ILTrainingData) -> String? {
+        let added = IOSWorkoutExerciseLayout.adHocExerciseIDs(added: adHocExerciseIDs, sets: data.sets(for: session))
+        return layout.openGroupID(
+            tappedRowID: tappedRowID,
+            addedFocusRowID: addedFocusRowID,
+            lastAddedRowID: added.last.map { "adhoc-\($0)" }
+        )
+    }
+
+    private func openBlock(_ group: IOSWorkoutExerciseRenderGroup) {
+        // The second tap of a double tap on the check may land on a line that moved up.
+        guard logTapGuard.isOpen() else { return }
+        withAnimation(reduceMotion || theme.reducedMotion ? nil : .snappy) {
+            markOpen(rowID: group.rows.first?.id)
+        }
+    }
+
+    /// The marked block replaces an exercise added earlier: once it is done, the plan decides.
+    private func markOpen(rowID: String?) {
+        tappedRowID = rowID
+        addedFocusRowID = nil
+    }
+
+    /// Ember head of the simple view: name, set progress, time and the menu Liquid Glass has too.
+    private func simpleWorkoutHeader(session: ILWorkoutSession, rows: [IOSWorkoutExerciseRow]) -> some View {
+        let planned = rows.plannedSetCount
+        let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
+        let logged = rows.reduce(0) { $0 + $1.sets.count }
+        return HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(session.name.isEmpty ? String(localized: "Freies Training") : session.name)
+                    .font(.geist(.title2, weight: .bold))
+                Text(planned > 0 ? String(localized: "\(planned - open) / \(planned) Sätze") : ilSetCountText(logged))
+                    .font(.geist(.subheadline).monospacedDigit())
+                    .thrymSecondaryText()
+            }
+            Spacer(minLength: 8)
+            IOSWorkoutElapsedView(startDate: session.startDate)
+            Menu {
+                Button(session.notes.isEmpty ? String(localized: "Notiz") : String(localized: "Notiz bearbeiten"), systemImage: "note.text") {
+                    showingNotes = true
+                }
+                Button("Training verwerfen", systemImage: "trash", role: .destructive) { showingCancelConfirmation = true }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Weitere Aktionen")
+        }
+        .padding(.horizontal)
     }
 
     private func workoutHeader(session: ILWorkoutSession) -> some View {
@@ -1010,6 +1125,7 @@ struct IOSWorkoutScreen: View {
         }
         guard let rowID = change.focusRowID else { return }
         addedFocusRowID = rowID
+        tappedRowID = nil
         addFocusScrollRequest = IOSWorkoutCardScrollRequest(rowID: rowID, token: addFocusScrollRequest.token + 1)
         announce([alreadyThere ? first.displayName : String(localized: "\(first.displayName) hinzugefügt")])
     }
@@ -1024,8 +1140,16 @@ struct IOSWorkoutScreen: View {
     /// `orderIndex` or superset id, so coach, plan write-back and readiness are untouched.
     private func moveExercise(rowID: String, direction: SessionOrderMove) {
         guard let session = activeSession, session.endTime == nil, let data else { return }
-        guard let next = exerciseLayout(session: session, data: data).move(key: rowID, direction: direction) else { return }
-        withAnimation(reduceMotion || theme.reducedMotion ? nil : .default) { exerciseOrder = next }
+        let layout = exerciseLayout(session: session, data: data)
+        guard let next = layout.move(key: rowID, direction: direction) else { return }
+        withAnimation(reduceMotion || theme.reducedMotion ? nil : .default) {
+            // Simple view: the open block stays the open one, also if another becomes the focus.
+            if usesSimpleLogging,
+               let openRowID = layout.firstRowID(groupID: simpleOpenGroupID(layout: layout, session: session, data: data)) {
+                markOpen(rowID: openRowID)
+            }
+            exerciseOrder = next
+        }
         IOSWorkoutExerciseOrderPersistence.save(next, for: session)
     }
 
@@ -1360,7 +1484,8 @@ struct IOSWorkoutScreen: View {
                 defaultRestSeconds: settings.state.defaultRestTimeSeconds
             )
         )
-        let opensPause = mayOpenPause && appearance == .liquidGlass &&
+        // The simple view stays on the table; a tap on the dock row opens the pause.
+        let opensPause = mayOpenPause && !usesSimpleLogging && appearance == .liquidGlass &&
             IOSWorkoutRestDock.opensPause(starting: timer, running: restTimers)
         restTimers[rowKey] = timer
         IOSWorkoutRestTimerPersistence.upsert(timer)
@@ -1478,6 +1603,31 @@ struct IOSWorkoutCardScrollRequest: Equatable {
 
     /// The superset jump: one calm glide (Android uses the same 550 ms ease in and out).
     static let supersetAnimation = Animation.easeInOut(duration: 0.55)
+}
+
+/// Simple view: ends a tap that has done its job and keeps the block that opens in sight. The
+/// scroll is minimal, so a block already visible does not move.
+private struct IOSWorkoutOpenBlockTracking: ViewModifier {
+    let tappedBlock: IOSWorkoutTappedBlock
+    let openGroupID: String?
+    let scrolls: Bool
+    let onTappedBlockFinished: () -> Void
+    let onScroll: (String) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: tappedBlock) { previous, current in
+                if current.isFinished(after: previous) { onTappedBlockFinished() }
+            }
+            .onChange(of: openGroupID) { _, groupID in
+                guard scrolls, let groupID else { return }
+                // The block first lays out open for one turn.
+                Task { @MainActor in
+                    await Task.yield()
+                    onScroll(groupID)
+                }
+            }
+    }
 }
 
 private struct IOSWorkoutAlert: Identifiable {
