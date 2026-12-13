@@ -16,9 +16,9 @@
     <string name="history_glass_week_current">This week</string>
     <string name="history_glass_week_last">Last week</string>
     <string name="history_glass_week_number">Week %1$d</string>
-    <string name="history_glass_minutes" translatable="false">%1$d min</string>
-    <string name="history_glass_under_minute" translatable="false">&lt; 1 min</string>
-    <string name="history_glass_hours_minutes" translatable="false">%1$d h %2$d min</string>
+    <string name="history_glass_minutes">%1$d min</string>
+    <string name="history_glass_under_minute">&lt; 1 min</string>
+    <string name="history_glass_hours_minutes">%1$d h %2$d min</string>
     <plurals name="history_glass_week_workouts">
         <item quantity="one">%d workout</item>
         <item quantity="other">%d workouts</item>
@@ -27,7 +27,7 @@
         <item quantity="one">%d exercise</item>
         <item quantity="other">%d exercises</item>
     </plurals>
-    <string name="history_duration_minutes" translatable="false">%1$d min</string>
+    <string name="history_duration_minutes">%1$d min</string>
     <string name="history_intentions_load_failed">Couldn\'t load set intentions.</string>
     <string name="history_set_save_failed">Couldn\'t save set</string>
     <string name="history_set_delete_failed">Couldn\'t delete set</string>

@@ -116,8 +116,29 @@ internal fun ExerciseCard(
     nextSetEntryModifier: Modifier = Modifier,
     /** Set in the simple workout view, which draws the open exercise as [SimpleExerciseCard]. */
     simpleTapGuard: LogTapGuard? = null,
-    simpleDrafts: SimpleSetDrafts = SimpleSetDrafts()
+    simpleDrafts: SimpleSetDrafts = SimpleSetDrafts(),
+    /** What a cardio exercise needs instead of the set input, see [CardioExerciseCard]. */
+    cardio: CardioCardInput
 ) {
+    if (exerciseWithSets.exercise.category.isCardio) {
+        CardioExerciseCard(
+            exerciseWithSets = exerciseWithSets,
+            simple = simpleTapGuard != null,
+            expanded = expanded,
+            onToggleExpanded = onToggleExpanded,
+            tracksIntensity = intensitySystem != IntensitySystem.OFF,
+            unitSystem = unitSystem,
+            isLogging = isLogging,
+            updateInFlightBySet = updateInFlightBySet,
+            updateSuccessCountBySet = updateSuccessCountBySet,
+            input = cardio,
+            onDeleteSet = onDeleteSet,
+            haptic = haptic,
+            moveControls = moveControls,
+            openBlockModifier = nextSetEntryModifier
+        )
+        return
+    }
     if (simpleTapGuard != null) {
         // Its own place in the composition: switching the view drops every value not yet logged.
         SimpleExerciseCard(
@@ -175,60 +196,21 @@ internal fun ExerciseCard(
             val exerciseName = exerciseWithSets.exercise.localizedName()
             val openSlots = exerciseWithSets.openSlotCount()
             val isDone = planTarget != null && targetSetCount > 0 && openSlots == 0
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        onClickLabel = stringResource(
-                            if (expanded) R.string.workout_exercise_collapse_cd else R.string.workout_exercise_expand_cd,
-                            exerciseName
-                        ),
-                        onClick = onToggleExpanded
-                    )
-                    .padding(vertical = dims.spacingXs),
-                verticalAlignment = Alignment.CenterVertically
+            ExerciseCardHead(
+                name = exerciseName,
+                expanded = expanded,
+                onToggleExpanded = onToggleExpanded,
+                plannedCount = targetSetCount,
+                openCount = openSlots,
+                loggedCount = loggedSets.size,
+                moveControls = moveControls
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = exerciseName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    // The exercise carries the strongest marker of its sets: a mark before "PR".
-                    // It sits under the name so that a long name does not break inside a word.
-                    val exerciseBadges = loggedSets.mapNotNull { setBadges[it.id] }
-                    (exerciseBadges.firstOrNull { it.mark != null } ?: exerciseBadges.firstOrNull())?.let {
-                        RecordMarker(it, Modifier.padding(top = 2.dp))
-                    }
+                // The exercise carries the strongest marker of its sets: a mark before "PR".
+                // It sits under the name so that a long name does not break inside a word.
+                val exerciseBadges = loggedSets.mapNotNull { setBadges[it.id] }
+                (exerciseBadges.firstOrNull { it.mark != null } ?: exerciseBadges.firstOrNull())?.let {
+                    RecordMarker(it, Modifier.padding(top = 2.dp))
                 }
-                val progressText = if (targetSetCount > 0) {
-                    stringResource(R.string.workout_exercise_progress, targetSetCount - openSlots, targetSetCount)
-                } else if (loggedSets.isNotEmpty()) {
-                    loggedSets.size.toString()
-                } else {
-                    null
-                }
-                progressText?.let {
-                    Text(
-                        text = it,
-                        style = AthleticLabel,
-                        color = if (isDone) MaterialTheme.semanticText.success else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = dims.spacingXs)
-                    )
-                }
-                if (expanded && moveControls != null) {
-                    ExerciseMoveButtons(
-                        controls = moveControls,
-                        moveUpDescription = stringResource(WorkoutR.string.workout_exercise_move_up_cd, exerciseName),
-                        moveDownDescription = stringResource(WorkoutR.string.workout_exercise_move_down_cd, exerciseName)
-                    )
-                }
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(IconSize.sm)
-                )
             }
 
             val usesPercent = exerciseWithSets.usesPercent
@@ -536,6 +518,74 @@ internal fun ExerciseCard(
                 }
             }
         }
+    }
+}
+
+/** The head of a detailed exercise card: name, progress, moving, and a tap to open or close it. */
+@Composable
+internal fun ExerciseCardHead(
+    name: String,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    /** Sets the plan asks for, 0 without a plan; then only the logged sets count. */
+    plannedCount: Int,
+    openCount: Int,
+    loggedCount: Int,
+    moveControls: ExerciseMoveControls?,
+    marker: @Composable () -> Unit = {}
+) {
+    val dims = thrymDimens
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(
+                    if (expanded) R.string.workout_exercise_collapse_cd else R.string.workout_exercise_expand_cd,
+                    name
+                ),
+                onClick = onToggleExpanded
+            )
+            .padding(vertical = dims.spacingXs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            marker()
+        }
+        val progressText = when {
+            plannedCount > 0 -> stringResource(R.string.workout_exercise_progress, plannedCount - openCount, plannedCount)
+            loggedCount > 0 -> loggedCount.toString()
+            else -> null
+        }
+        progressText?.let {
+            Text(
+                text = it,
+                style = AthleticLabel,
+                color = if (plannedCount > 0 && openCount == 0) {
+                    MaterialTheme.semanticText.success
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.padding(horizontal = dims.spacingXs)
+            )
+        }
+        if (expanded && moveControls != null) {
+            ExerciseMoveButtons(
+                controls = moveControls,
+                moveUpDescription = stringResource(WorkoutR.string.workout_exercise_move_up_cd, name),
+                moveDownDescription = stringResource(WorkoutR.string.workout_exercise_move_down_cd, name)
+            )
+        }
+        Icon(
+            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(IconSize.sm)
+        )
     }
 }
 

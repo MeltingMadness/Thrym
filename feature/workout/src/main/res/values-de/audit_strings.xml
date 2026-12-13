@@ -67,4 +67,5 @@
         <item quantity="one">%1$d Übung hinzufügen</item>
         <item quantity="other">%1$d Übungen hinzufügen</item>
     </plurals>
+    <string name="workout_glass_unit_minutes">min</string>
 </resources>

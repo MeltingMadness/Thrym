@@ -1,5 +1,6 @@
 package com.thrym.app.data.repository
 
+import com.thrym.shared.cardio.CardioFigures
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SetLoad
@@ -58,7 +59,8 @@ private fun SessionWithSets.toCompletedWorkoutSummary(): CompletedWorkoutSummary
         session = session.toDomain(),
         exerciseCount = sets.map { it.exerciseId }.distinct().size,
         setCount = sets.size,
-        totalVolume = totalVolume
+        totalVolume = totalVolume,
+        cardio = sets.mapNotNull { it.cardio }.takeIf { it.isNotEmpty() }?.let(CardioFigures::total)
     )
 }
 
@@ -266,7 +268,8 @@ class WorkoutRepositoryImpl(
             }
             setDao.update(updated)
             applySetIntention(updated.id, intention)
-            if (updated != stored) markPendingSuggestionsStale(stored.sessionId)
+            // Cardio never counts for the progression, so no suggestion rests on it.
+            if (updated != stored && stored.cardio == null) markPendingSuggestionsStale(stored.sessionId)
             recalculatePersonalRecords(stored.exerciseId)
         }
     }
@@ -277,7 +280,7 @@ class WorkoutRepositoryImpl(
             requireCompletedSession(stored.sessionId)
             setDao.deleteSet(setId)
             readinessRepository?.pruneSetIntentions(listOf(setId))
-            markPendingSuggestionsStale(stored.sessionId)
+            if (stored.cardio == null) markPendingSuggestionsStale(stored.sessionId)
             recalculatePersonalRecords(stored.exerciseId)
         }
     }
@@ -617,7 +620,7 @@ class WorkoutRepositoryImpl(
                     sessionId = sessionId,
                     sessionStart = sessionStart,
                     sets = domainSets,
-                    lastWorkSetWeightKg = domainSets.lastOrNull { !it.isWarmup }?.weightKg
+                    lastWorkSetWeightKg = domainSets.lastOrNull { !it.isWarmup && it.isStrengthSet }?.weightKg
                 )
             }
             .toMap()

@@ -24,4 +24,13 @@ interface StatisticsRepository {
     /** Analytics-only work sets bounded by both set completion and session start. */
     suspend fun getWorkSetsCompletedBetween(sinceEpochMillis: Long, untilEpochMillis: Long): List<WorkoutSet> =
         getWorkSetsCompletedSince(sinceEpochMillis)
+
+    /**
+     * Cardio blocks of finished workouts up to [nowEpochMillis], of one exercise or of all.
+     * [com.thrym.shared.cardio.CardioFigures] makes the exercise page and the weekly minutes of them.
+     */
+    suspend fun getCardioSets(
+        nowEpochMillis: Long,
+        exerciseId: Long? = null
+    ): List<com.thrym.shared.cardio.CardioSetRecord> = emptyList()
 }

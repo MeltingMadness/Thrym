@@ -5,9 +5,11 @@ import com.thrym.app.data.local.entity.EpochConverter
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.model.PlanExercise
+import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.repository.TrainingPlanRepository
-import com.thrym.shared.backup.PlanCategory
+import com.thrym.shared.cardio.CardioPlan
+import com.thrym.shared.plans.PlanCategories
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.progression.ProgressionSchemes
 import kotlinx.coroutines.flow.Flow
@@ -44,9 +46,13 @@ class TrainingPlanRepositoryImpl(
     }
 
     override suspend fun savePlan(plan: TrainingPlan): Long {
+        val cardioIds = trainingPlanDao.getCardioExerciseIds().toSet()
         val requested = plan.exercises.map { exercise ->
+            val isCardio = exercise.exerciseId in cardioIds
+            val setTargets = CardioPlan.fittingSetTargets(isCardio, exercise.setTargets)
             // After an exercise swap the reference can point at the exercise itself.
-            exercise.copy(setTargets = PlannedSets.withoutOwnReference(exercise.setTargets, exercise.exerciseId))
+            exercise.copy(setTargets = PlannedSets.withoutOwnReference(setTargets, exercise.exerciseId))
+                .let { if (isCardio) it.asCardio() else it }
         }
         require(requested.all {
             PlannedSets.valid(it.setTargets) &&
@@ -55,8 +61,11 @@ class TrainingPlanRepositoryImpl(
         require(plan.exercises.all { com.thrym.shared.plans.PlanRestTime.isValidOrDefault(it.restSeconds) }) { "Invalid rest time" }
         val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
 
-        val category = PlanCategory.normalized(plan.category)
-        require(PlanCategory.isValid(category)) { "Invalid plan category" }
+        val category = PlanCategories.resolve(
+            plan.category,
+            if (plan.category.isNullOrBlank()) emptyList()
+            else trainingPlanDao.getAllPlansList().filterNot { it.id == plan.id }.map { it.category }
+        )
         val entity = if (plan.id == 0L) {
             TrainingPlanEntity(
                 id = 0L,
@@ -88,6 +97,20 @@ class TrainingPlanRepositoryImpl(
     override suspend fun deletePlan(planId: Long) {
         trainingMaxRepository.advancingWeeksIfPresent { trainingPlanDao.deletePlanAndDetachSessions(planId) }
     }
+
+    override suspend fun setCategory(planId: Long, category: String?) =
+        trainingPlanDao.setPlanCategory(planId, category)
+
+    override suspend fun renameCategory(from: String, to: String) =
+        trainingPlanDao.renamePlanCategory(from, to)
+
+    /** A cardio exercise in a plan: no weight, no reps and nothing that could progress. */
+    private fun PlanExercise.asCardio(): PlanExercise = copy(
+        targetSets = CardioPlan.storedBlockCount(targetSets, setTargets),
+        targetReps = CardioPlan.PLACEHOLDER_REPS,
+        targetWeightKg = 0.0,
+        progressionConfig = ProgressionConfig.Manual()
+    )
 
     private fun normalizePlanExercises(exercises: List<PlanExercise>): List<PlanExercise> {
         if (exercises.isEmpty()) return emptyList()

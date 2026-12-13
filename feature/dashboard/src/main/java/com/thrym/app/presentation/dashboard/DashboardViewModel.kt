@@ -2,6 +2,11 @@ package com.thrym.app.presentation.dashboard
 
 import com.thrym.app.presentation.common.toSharedWeekStart
 import com.thrym.shared.recognition.TrainingMilestones
+import com.thrym.app.presentation.cardio.CardioSummary
+import com.thrym.app.presentation.cardio.cardioSumUnit
+import com.thrym.shared.cardio.CardioFigures
+import com.thrym.shared.cardio.CardioProfile
+import com.thrym.shared.cardio.CardioWeek
 import com.thrym.shared.gamification.LevelProgress
 import com.thrym.shared.recognition.WeeklyGoalEngine
 import com.thrym.shared.recognition.WeeklyGoalSession
@@ -200,6 +205,10 @@ data class DashboardUiState(
     /** Seven days from the configured week start; empty until loaded. */
     val weekDays: List<DashboardWeekDay> = emptyList(),
     val volumeThisWeekKg: Double = 0.0,
+    /** Cardio of the running week, null without any. */
+    val cardioThisWeek: CardioSummary? = null,
+    /** Cardio minutes per week, oldest first; empty without any in these weeks, null if loading failed. */
+    val cardioWeeks: List<CardioWeek>? = emptyList(),
     /** Weekly goal and streak; null while loading or when the goal is switched off. */
     val weeklyGoal: WeeklyGoalStatus? = null,
     /** Days since the last workout when they make a pause (21 or more), else null. */
@@ -947,6 +956,31 @@ class DashboardViewModel(
                     weekStart to volume
                 }
 
+                val cardioSets = try {
+                    statisticsRepository.getCardioSets(nowEpochMillis)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    AppLogger.w("DashboardVM", "Cardio nicht geladen: ${e.message}", e)
+                    null
+                }
+                val cardioWeeks = cardioSets?.let { sets ->
+                    CardioFigures.weeks(sets, now.toEpochDay(), preferences.weekStart.toSharedWeekStart())
+                        .takeIf { weeks -> weeks.any { it.minutes > 0 } }.orEmpty()
+                }
+                val cardioThisWeek = cardioSets.orEmpty().filter { it.epochDay >= currentWeekStart.toEpochDay() }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { sets ->
+                        val measured = sets.filter { it.block.distanceMeters != null }.map { it.exerciseId }.distinct()
+                        CardioSummary(
+                            total = CardioFigures.total(sets.map { it.block }),
+                            distanceUnit = cardioSumUnit(
+                                exerciseRepository.getExercisesByIds(measured).map { CardioProfile.forExercise(it.name) },
+                                preferences.unitSystem
+                            ),
+                            isOnlyCardio = volumeByWeek.last().second <= 0.0
+                        )
+                    }
+
                 val deload = runCatching { deloadRepository.assess() }
                     .onFailure { error ->
                         AppLogger.w("DashboardVM", "Deload-Analyse fehlgeschlagen: ${error.message}", error)
@@ -988,6 +1022,8 @@ class DashboardViewModel(
                         workoutsThisMonth = workoutsThisMonth,
                         weekDays = weekDays,
                         volumeThisWeekKg = volumeByWeek.lastOrNull()?.second ?: 0.0,
+                        cardioThisWeek = cardioThisWeek,
+                        cardioWeeks = cardioWeeks,
                         weeklyGoal = weeklyGoal,
                         pauseDays = pauseDays,
                         level = level,

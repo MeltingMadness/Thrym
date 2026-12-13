@@ -146,8 +146,11 @@ class IronLogBackupFixtureImportTest {
                 builtIns.map { Triple(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups) }
             )
             assertEquals("BEINE", custom.single { it.name == "Beinpresse 45° (Studio Süd)" }.primaryMuscleGroup)
-            // CARDIO came with schema 18, IronLog never wrote it.
-            assertEquals((ExerciseCategory.entries - ExerciseCategory.CARDIO).map { it.name }.toSet(), db.exercises.map { it.category }.toSet())
+            // IronLog never wrote CARDIO; only the built-ins the import adds have it.
+            assertTrue(payload.exercises.none { it.category == ExerciseCategory.CARDIO.name })
+            assertEquals(ExerciseCategory.entries.map { it.name }.toSet(), db.exercises.map { it.category }.toSet())
+            assertEquals(14, db.exercises.count { it.category == ExerciseCategory.CARDIO.name })
+            assertTrue(db.exercises.none { it.isCustom && it.category == ExerciseCategory.CARDIO.name })
 
             assertEquals(listOf(false, false, false, true, null, false, null), db.sessions.map { it.isDeload })
             assertEquals(1, db.sessions.count { it.endTime == null })

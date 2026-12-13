@@ -2,6 +2,7 @@ package com.thrym.app.fakes
 
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.repository.TrainingPlanRepository
+import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -28,5 +29,15 @@ class FakeTrainingPlanRepository : TrainingPlanRepository {
 
     override suspend fun deletePlan(planId: Long) {
         plans.value = plans.value.filter { it.id != planId }
+    }
+
+    override suspend fun setCategory(planId: Long, category: String?) {
+        val resolved = PlanCategories.resolve(category, plans.value.filterNot { it.id == planId }.map { it.category })
+        plans.value = plans.value.map { if (it.id == planId) it.copy(category = resolved) else it }
+    }
+
+    override suspend fun renameCategory(from: String, to: String) {
+        val renamed = PlanCategories.renamed(plans.value.map { it.category }, from, to)
+        plans.value = plans.value.zip(renamed) { plan, category -> plan.copy(category = category) }
     }
 }

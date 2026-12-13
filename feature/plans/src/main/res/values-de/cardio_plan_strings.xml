@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_blocks_label">Blöcke</string>
+    <string name="cardio_target_toggle">Mit Ziel</string>
+    <string name="cardio_target_title">Ziel je Block</string>
+    <string name="cardio_target_hint">Zeit und Intervalle stehen im Training schon im Feld. Die Strecke trägst du selbst ein.</string>
+    <string name="cardio_target_edit_cd">Ziel für %1$s ändern</string>
+    <string name="cardio_target_mixed">Die Blöcke haben verschiedene Ziele. Wenn du etwas änderst, gilt es für alle.</string>
+    <string name="cardio_target_check">Prüfe das Ziel für %1$s.</string>
+</resources>

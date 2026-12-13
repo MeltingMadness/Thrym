@@ -158,12 +158,14 @@ private fun AchievementsList(
             }
         }
         item(key = "xp_footer") {
-            Text(
-                text = stringResource(HistoryR.string.achievements_xp_footer, GamificationEngine.MAX_XP_PER_SESSION),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
+                listOf(
+                    stringResource(HistoryR.string.achievements_xp_footer, GamificationEngine.MAX_XP_PER_SESSION),
+                    stringResource(R.string.cardio_xp_note)
+                ).forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         item {
             Spacer(modifier = Modifier.height(dims.spacingXl))

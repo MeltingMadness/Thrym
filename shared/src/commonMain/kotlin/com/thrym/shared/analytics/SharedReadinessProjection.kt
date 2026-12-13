@@ -379,6 +379,8 @@ object SharedReadinessProjection {
         if (planId == null) return emptyList()
         return payload.planExercises
             .filter { it.planId == planId && it.setTargets.none { target -> target.cardio != null } }
+            // Cardio without a target shows only by its category.
+            .filterNot { row -> exerciseById[row.exerciseId]?.let { SetLoad.isCardio(it.category) } == true }
             .sortedBy { it.orderIndex }
             .mapNotNull { exerciseById[it.exerciseId]?.primaryMuscleGroup }
             .mapNotNull(::canonicalMuscle)

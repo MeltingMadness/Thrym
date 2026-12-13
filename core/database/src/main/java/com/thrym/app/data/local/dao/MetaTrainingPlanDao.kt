@@ -14,6 +14,7 @@ import com.thrym.app.data.local.entity.MetaTrainingPlanEntity
 import com.thrym.app.domain.util.resolveMetaPlanRotation
 import com.thrym.shared.plans.MetaPlanMember
 import com.thrym.shared.plans.MetaPlanMembership
+import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 
 data class MetaTrainingPlanWithItems(
@@ -105,6 +106,24 @@ interface MetaTrainingPlanDao {
 
     @Update
     suspend fun updateMetaPlan(plan: MetaTrainingPlanEntity)
+
+    /** Changes only the category; items, week and cycle stay. */
+    @Transaction
+    suspend fun setMetaPlanCategory(metaPlanId: Long, category: String?) {
+        val plans = getAllMetaPlansList()
+        val plan = checkNotNull(plans.firstOrNull { it.id == metaPlanId }) { "Meta plan $metaPlanId does not exist" }
+        val resolved = PlanCategories.resolve(category, plans.filterNot { it.id == metaPlanId }.map { it.category })
+        if (resolved != plan.category) updateMetaPlan(plan.copy(category = resolved))
+    }
+
+    /** Renames a category on every meta-plan that has it, see [PlanCategories.renamed]. */
+    @Transaction
+    suspend fun renameMetaPlanCategory(from: String, to: String) {
+        val plans = getAllMetaPlansList()
+        PlanCategories.renamed(plans.map { it.category }, from, to).forEachIndexed { index, category ->
+            if (category != plans[index].category) updateMetaPlan(plans[index].copy(category = category))
+        }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItems(items: List<MetaPlanItemEntity>)

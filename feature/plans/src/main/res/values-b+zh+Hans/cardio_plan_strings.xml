@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_blocks_label">段数</string>
+    <string name="cardio_target_toggle">设置目标</string>
+    <string name="cardio_target_title">每段目标</string>
+    <string name="cardio_target_hint">训练时，时间和间歇已自动填好。距离由你自己填写。</string>
+    <string name="cardio_target_edit_cd">更改 %1$s 的目标</string>
+    <string name="cardio_target_mixed">各段的目标不同。你的更改将应用于所有段。</string>
+    <string name="cardio_target_check">请检查 %1$s 的目标。</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.thrym.app.presentation.statistics
 
+import com.thrym.shared.workout.CardioBlock
+import com.thrym.shared.cardio.CardioSetRecord
 import androidx.lifecycle.SavedStateHandle
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
@@ -421,5 +423,27 @@ class ExerciseStatsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(emptyList<MuscleVolume>(), vm.uiState.value.weeklyMuscleVolume)
+    }
+
+    @Test
+    fun `cardio exercise shows its bests and workouts instead of weights`() = runTest {
+        val jogging = Exercise(id = 5L, name = "Joggen", primaryMuscleGroup = MuscleGroup.BEINE, category = ExerciseCategory.CARDIO)
+        exerciseRepo.addExercise(jogging)
+        fun record(id: Long, block: CardioBlock) =
+            CardioSetRecord(setId = id, sessionId = id, exerciseId = 5L, completedAt = id * 86_400_000, epochDay = id, block = block)
+        statisticsRepo.cardioSets += listOf(
+            record(1, CardioBlock(durationSeconds = 1800, distanceMeters = 5000.0)),
+            record(2, CardioBlock(durationSeconds = 3600))
+        )
+
+        val vm = createViewModel(jogging.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        val stats = state.cardio!!
+        assertEquals(listOf(2L, 1L), stats.sessions.map { it.sessionId })
+        assertEquals(2L, stats.longestTime?.sessionId)
+        assertEquals(1L, stats.bestPace?.sessionId)
+        assertTrue(state.chartData.isEmpty() && state.recentSets.isEmpty() && !state.isLoading)
     }
 }

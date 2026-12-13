@@ -32,4 +32,8 @@
     <string name="history_action_load_plans">プランを読み込み中</string>
     <string name="history_action_delete_workout">トレーニングを削除中</string>
     <string name="history_set_backoff">バックオフセット %1$d</string>
+    <string name="history_glass_minutes">%1$d 分</string>
+    <string name="history_duration_minutes">%1$d 分</string>
+    <string name="history_glass_under_minute">&lt; 1 分</string>
+    <string name="history_glass_hours_minutes">%1$d 時間 %2$d 分</string>
 </resources>

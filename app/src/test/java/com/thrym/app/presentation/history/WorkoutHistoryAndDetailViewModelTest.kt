@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.history
 
+import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.LoadParts
 import androidx.lifecycle.SavedStateHandle
 import com.thrym.app.domain.model.Exercise
@@ -398,4 +399,25 @@ class WorkoutHistoryAndDetailViewModelTest {
         reasonArguments = mapOf("stepOriginalValue" to 2.5),
         streakEffect = ProgressionStreakEffect.INCREMENT
     )
+
+    @Test
+    fun `updateCardio korrigiert einen Block und laesst Satznummer und Zeitpunkt stehen`() = runTest {
+        val now = LocalDateTime.now()
+        val set = WorkoutSet(
+            id = 101L, sessionId = 7L, exerciseId = 5L, setNumber = 1, reps = 0, weightKg = 0.0, rpe = 7.0,
+            completedAt = now.minusDays(1), cardio = CardioBlock(durationSeconds = 1800)
+        )
+        workoutRepo.addSession(WorkoutSession(id = 7L, startTime = now.minusDays(1), endTime = now), isActive = false)
+        workoutRepo.addSetDirectly(set)
+        val vm = detailViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val corrected = CardioBlock(durationSeconds = 1860, distanceMeters = 5200.0)
+
+        vm.updateCardio(set.id, corrected, rpe = null)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(set.copy(cardio = corrected, rpe = null), workoutRepo.getSetsForSessionList(7L).single())
+        assertEquals(corrected, vm.uiState.value.exercises.single().sets.single().cardio)
+        assertEquals(1, visibleHistorySets(vm.uiState.value.exercises.single().sets).size)
+    }
 }

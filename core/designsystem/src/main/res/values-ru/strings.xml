@@ -160,6 +160,7 @@
     <string name="workout_detail_title">Подробности тренировки</string>
     <string name="workout_detail_not_found_title">Тренировка не найдена</string>
     <string name="workout_detail_not_found_subtitle">Этой тренировки больше нет или ссылка недействительна.</string>
+    <string name="workout_detail_duration">Длительность: %1$d мин</string>
     <string name="workout_detail_meta">Длительность: %1$d мин · Объём: %2$s</string>
     <string name="workout_detail_record_cd">Личный рекорд</string>
     <string name="workout_detail_progression_title">Тренер прогрессии</string>
@@ -515,4 +516,6 @@
     <string name="plan_editor_progression_success_threshold">Успешных тренировок до повышения</string>
     <string name="plan_editor_progression_error_success_threshold">Выбери от 1 до 6 сопоставимых успехов подряд.</string>
     <string name="plan_editor_progression_success_hint">Все рабочие подходы должны достичь цели. Разгрузки пропускаются; другой вес или другая цель начинают подтверждение заново.</string>
+    <string name="workout_summary_duration_minutes">%1$d мин</string>
+    <string name="workout_summary_duration_under_minute">&lt; 1 мин</string>
 </resources>

@@ -378,6 +378,8 @@ private struct IOSHistorySummary {
     let setCount: Int
     let volumeKg: Double
     let durationSeconds: Int64
+    let cardioSets: [ILWorkoutSet]
+    let exercises: [ILExercise]
 
     static let empty = IOSHistorySummary(sessions: [], data: ILTrainingData())
 
@@ -391,12 +393,20 @@ private struct IOSHistorySummary {
         volumeKg = visibleSets
             .filter(\.iosCountsAsWorkSet)
             .reduce(0) { $0 + $1.volumeKg }
+        cardioSets = visibleSets.filter { $0.cardio != nil }
+        exercises = data.exercises
+    }
+
+    func cardio(unitSystem: String) -> IOSCardioSummary? {
+        IOSCardioSummary(sets: cardioSets, exercises: exercises, unitSystem: unitSystem)
     }
 }
 
 private struct IOSHistorySummaryCard: View {
     let summary: IOSHistorySummary
     let unitSystem: String
+
+    private var cardio: IOSCardioSummary? { summary.cardio(unitSystem: unitSystem) }
 
     var body: some View {
         ThrymCard(title: String(localized: "Zusammenfassung"), subtitle: String(localized: "Gefilterte abgeschlossene Trainings")) {
@@ -408,7 +418,8 @@ private struct IOSHistorySummaryCard: View {
             .accessibilityLabel(
                 "\(ilWorkoutCountText(summary.sessionCount)), \(ilSetCountText(summary.setCount)), " +
                     "\(IOSWeightFormatter.format(summary.volumeKg, unitSystem: unitSystem)), " +
-                    "\(IOSHistoryFormatting.duration(seconds: summary.durationSeconds))"
+                    "\(IOSHistoryFormatting.duration(seconds: summary.durationSeconds))" +
+                    (cardio.map { ", \($0.namedLine.spoken)" } ?? "")
             )
         }
     }
@@ -418,6 +429,9 @@ private struct IOSHistorySummaryCard: View {
         IOSHistoryMetric(title: String(localized: "Sätze"), value: "\(summary.setCount)", systemImage: "list.number")
         IOSHistoryMetric(title: String(localized: "Volumen"), value: IOSWeightFormatter.format(summary.volumeKg, unitSystem: unitSystem), systemImage: "scalemass")
         IOSHistoryMetric(title: String(localized: "Zeit"), value: IOSHistoryFormatting.duration(seconds: summary.durationSeconds), systemImage: "timer")
+        ForEach(cardio?.figures ?? [], id: \.title) { figure in
+            IOSHistoryMetric(title: figure.title, value: figure.value.text, systemImage: "figure.run")
+        }
     }
 }
 
@@ -478,6 +492,13 @@ private struct IOSHistorySessionRow: View {
             }
             .font(.geist(.caption))
             .thrymSecondaryText()
+            if let cardio = IOSCardioSummary(sets: visibleSets, exercises: data?.exercises ?? [], unitSystem: unitSystem) {
+                Label(cardio.line.text, systemImage: "figure.run")
+                    .font(.geist(.caption))
+                    .thrymSecondaryText()
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(cardio.namedLine.spoken)
+            }
             if !session.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(session.notes)
                     .font(.geist(.caption))
@@ -529,15 +550,19 @@ struct IOSHistoryDetailScreen: View {
             }
         }
         .sheet(item: $editingSet) { set in
-            IOSHistorySetEditor(
-                set: set,
-                exercise: data?.exercises.first(where: { $0.id == set.exerciseId }),
-                unitSystem: settings.state.unitSystem,
-                isWorking: store.isBusy,
-                intention: store.intention(forSetId: set.id),
-                onSave: { updated, intention in saveSet(updated, intention: intention) },
-                onCancel: { editingSet = nil }
-            )
+            if set.cardio != nil, let exercise = data?.exercises.first(where: { $0.id == set.exerciseId }) {
+                cardioEditor(set: set, exercise: exercise)
+            } else {
+                IOSHistorySetEditor(
+                    set: set,
+                    exercise: data?.exercises.first(where: { $0.id == set.exerciseId }),
+                    unitSystem: settings.state.unitSystem,
+                    isWorking: store.isBusy,
+                    intention: store.intention(forSetId: set.id),
+                    onSave: { updated, intention in saveSet(updated, intention: intention) },
+                    onCancel: { editingSet = nil }
+                )
+            }
         }
         .sheet(isPresented: $showNotesEditor) {
             if let session {
@@ -553,21 +578,28 @@ struct IOSHistoryDetailScreen: View {
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("OK")))
         }
         .confirmationDialog(
-            "Satz löschen?",
+            pendingSetDelete?.cardio == nil ? String(localized: "Satz löschen?") : String(localized: "Block löschen"),
             isPresented: Binding(
                 get: { pendingSetDelete != nil },
                 set: { if !$0 { pendingSetDelete = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("Satz löschen", role: .destructive) {
+            Button(
+                pendingSetDelete?.cardio == nil ? String(localized: "Satz löschen") : String(localized: "Block löschen"),
+                role: .destructive
+            ) {
                 guard let set = pendingSetDelete else { return }
                 pendingSetDelete = nil
                 deleteSet(set)
             }
             Button("Abbrechen", role: .cancel) { pendingSetDelete = nil }
         } message: {
-            Text("Der Satz wird dauerhaft aus diesem Training entfernt.")
+            if pendingSetDelete?.cardio == nil {
+                Text("Der Satz wird dauerhaft aus diesem Training entfernt.")
+            } else {
+                Text("Der Block wird dauerhaft aus diesem Training entfernt.")
+            }
         }
         .confirmationDialog(
             "Training löschen?",
@@ -633,6 +665,7 @@ struct IOSHistoryDetailScreen: View {
                     session: session,
                     planName: planName,
                     sets: sessionSets,
+                    exercises: data.exercises,
                     unitSystem: settings.state.unitSystem,
                     onEditNotes: { showNotesEditor = true },
                     onDeleteNotes: { showNotesDelete = true }
@@ -669,6 +702,18 @@ struct IOSHistoryDetailScreen: View {
                 alert = IOSHistoryAlert(title: String(localized: "Satz konnte nicht gespeichert werden"), message: store.errorMessage ?? String(localized: "Bitte prüfe die Werte."))
             }
         }
+    }
+
+    private func cardioEditor(set: ILWorkoutSet, exercise: ILExercise) -> some View {
+        IOSCardioSetEditor(
+            context: IOSCardioSetEditorContext(exercise: exercise, stored: set, unitSystem: settings.state.unitSystem),
+            onSave: { block, rpe in
+                var updated = set
+                updated.cardio = block
+                updated.rpe = rpe
+                return await store.saveSet(updated)
+            }
+        )
     }
 
     private func deleteSet(_ set: ILWorkoutSet) {
@@ -722,6 +767,7 @@ private struct IOSHistoryDetailHeader: View {
     let session: ILWorkoutSession
     let planName: String?
     let sets: [ILWorkoutSet]
+    let exercises: [ILExercise]
     let unitSystem: String
     let onEditNotes: () -> Void
     let onDeleteNotes: () -> Void
@@ -753,8 +799,17 @@ private struct IOSHistoryDetailHeader: View {
     }
 
     @ViewBuilder private var metrics: some View {
+        let cardio = IOSCardioSummary(sets: sets, exercises: exercises, unitSystem: unitSystem)
         Label(ilSetCountText(sets.count), systemImage: "list.number")
-        Label(IOSWeightFormatter.format(volumeKg, unitSystem: unitSystem), systemImage: "scalemass")
+        // Cardio moves no weight: "0 kg" would say nothing.
+        if cardio?.isOnlyCardio != true {
+            Label(IOSWeightFormatter.format(volumeKg, unitSystem: unitSystem), systemImage: "scalemass")
+        }
+        if let cardio {
+            Label(cardio.line.text, systemImage: "figure.run")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(cardio.namedLine.spoken)
+        }
         Label(IOSHistoryFormatting.duration(seconds: session.iosDurationSeconds), systemImage: "timer")
     }
 }
@@ -781,8 +836,16 @@ private struct IOSHistoryExerciseSection: View {
                 }
             }
 
-            ForEach(sets) { set in
-                IOSHistorySetRow(set: set, unitSystem: unitSystem, addedLoad: exercise?.tracksAddedLoad == true, onEdit: { onEdit(set) }, onDelete: { onDelete(set) })
+            ForEach(Array(sets.enumerated()), id: \.element.id) { index, set in
+                if let block = set.cardio {
+                    IOSHistoryCardioRow(
+                        number: index + 1, rpe: set.rpe,
+                        line: IOSCardioFormat(exercise: exercise, unitSystem: unitSystem).result(block),
+                        onEdit: { onEdit(set) }, onDelete: { onDelete(set) }
+                    )
+                } else {
+                    IOSHistorySetRow(set: set, unitSystem: unitSystem, addedLoad: exercise?.tracksAddedLoad == true, onEdit: { onEdit(set) }, onDelete: { onDelete(set) })
+                }
                 if set.id != sets.last?.id { Divider() }
             }
         }
@@ -827,6 +890,38 @@ private struct IOSHistorySetRow: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Aktionen für Satz \(set.setNumber)")
+        }
+        .padding(.vertical, 5)
+    }
+}
+
+private struct IOSHistoryCardioRow: View {
+    let number: Int
+    let rpe: Double?
+    let line: IOSPlannedSetsLine
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Block \(number)").font(.geist(.caption, weight: .semibold)).thrymSecondaryText()
+                Text(line.unbroken).font(.geist(.body).monospacedDigit()).accessibilityLabel(line.spoken)
+                if let rpe, rpe.isFinite {
+                    Text("RPE \(IOSHistoryFormatting.number(rpe))").font(.geist(.caption)).thrymSecondaryText()
+                }
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 4)
+            Menu {
+                Button("Block bearbeiten", systemImage: "pencil", action: onEdit)
+                Button("Block löschen", systemImage: "trash", role: .destructive, action: onDelete)
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Aktionen für \(String(localized: "Block \(number)"))")
         }
         .padding(.vertical, 5)
     }

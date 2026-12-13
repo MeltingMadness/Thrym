@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.history
 
+import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.LoadParts
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.feature.history.R as UxR
@@ -119,6 +120,14 @@ class WorkoutDetailViewModel(
                 )
             ) { "Assistance needs an exercise that counts from the body weight" }
             workoutRepository.updateCompletedSet(edited, intention)
+        }
+    }
+
+    /** Corrects a cardio block of this finished session. */
+    fun updateCardio(setId: Long, block: CardioBlock, rpe: Double?, onSaved: () -> Unit = {}) {
+        val set = _uiState.value.exercises.flatMap { it.sets }.firstOrNull { it.id == setId } ?: return
+        runEdit(strings.get(UxR.string.history_set_save_failed), onSaved) {
+            workoutRepository.updateCompletedSet(set.copy(cardio = block, rpe = rpe), intention = null)
         }
     }
 

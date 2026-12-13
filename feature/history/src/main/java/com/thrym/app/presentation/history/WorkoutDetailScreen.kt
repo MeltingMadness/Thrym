@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.heightIn
+import com.thrym.shared.cardio.CardioProfile
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.SetLoad
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.core.designsystem.R
 import com.thrym.app.domain.model.AppPreferences
+import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.ProgressionScheme
 import com.thrym.app.domain.model.ProgressionSuggestionStatus
@@ -68,6 +70,7 @@ import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.localizedExerciseName
 import com.thrym.app.presentation.common.localizedName
+import com.thrym.app.presentation.common.rememberUiStrings
 import com.thrym.app.presentation.common.thrymSharedElement
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.app.domain.util.DateFormatting
@@ -75,6 +78,7 @@ import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.progression.ProgressionReasonText
 import com.thrym.app.presentation.progression.ProgressionReviewItemUi
 import com.thrym.app.presentation.theme.thrymDimens
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.app.presentation.theme.semantic
 import com.thrym.app.presentation.theme.semanticText
 import com.thrym.feature.history.R as HistoryR
@@ -86,7 +90,7 @@ import org.koin.compose.koinInject
  * reached failure before a repetition was completed; empty normal rows remain hidden.
  */
 fun visibleHistorySets(sets: List<WorkoutSet>): List<WorkoutSet> =
-    sets.filter { it.reps > 0 || it.setType == SetType.FAILURE }
+    sets.filter { it.isLogged || it.setType == SetType.FAILURE }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
@@ -101,6 +105,7 @@ fun WorkoutDetailScreen(
         initialValue = AppPreferences()
     )
     val dims = thrymDimens
+    val uiStrings = rememberUiStrings()
     var editSetId by remember { mutableStateOf<Long?>(null) }
     var showNotesDialog by remember { mutableStateOf(false) }
     var confirmNotesDelete by remember { mutableStateOf(false) }
@@ -108,8 +113,26 @@ fun WorkoutDetailScreen(
     editSetId?.let { setId ->
         val detail = state.exercises.firstOrNull { detail -> detail.sets.any { it.id == setId } }
         val set = detail?.sets?.firstOrNull { it.id == setId }
+        val block = set?.cardio
         if (set == null) {
             editSetId = null
+        } else if (block != null) {
+            HistoryCardioEditDialog(
+                number = detail.blockNumber(set),
+                set = set,
+                block = block,
+                profile = CardioProfile.forExercise(detail.exercise.name),
+                unitSystem = preferences.unitSystem,
+                showsRpe = preferences.intensitySystem != IntensitySystem.OFF,
+                isSaving = state.editSaving,
+                saveError = state.editError,
+                onSave = { edited, rpe -> viewModel.updateCardio(set.id, edited, rpe) { editSetId = null } },
+                onDelete = { viewModel.deleteSet(set.id) { editSetId = null } },
+                onDismiss = {
+                    viewModel.clearEditError()
+                    editSetId = null
+                }
+            )
         } else {
             val assistance = SetLoad.entersAssistance(detail.exercise.category.name, set.weightKg)
             HistorySetEditDialog(
@@ -243,13 +266,10 @@ fun WorkoutDetailScreen(
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold
                             )
-                            val durationMin = session.durationSeconds / 60
+                            val meta = uiStrings.historyMeta(state, preferences.unitSystem)
                             Text(
-                                text = stringResource(
-                                    id = R.string.workout_detail_meta,
-                                    durationMin,
-                                    WeightFormatting.formatVolume(state.totalVolume, preferences.unitSystem)
-                                ),
+                                text = meta.text,
+                                modifier = Modifier.semantics { contentDescription = meta.description },
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -350,47 +370,30 @@ fun WorkoutDetailScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = setTypeLabel(set.setType, set.setNumber),
+                                        text = if (set.cardio != null) {
+                                            stringResource(R.string.cardio_block_n, exerciseDetail.blockNumber(set))
+                                        } else {
+                                            setTypeLabel(set.setType, set.setNumber)
+                                        },
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontStyle = if (set.setType == SetType.WARMUP) FontStyle.Italic else FontStyle.Normal
                                     )
-                                    val rpe = set.rpe
-                                    val intensityString = if (rpe == null) {
-                                        ""
-                                    } else {
-                                        when (preferences.intensitySystem) {
-                                            IntensitySystem.OFF -> ""
-                                            IntensitySystem.RPE -> stringResource(UxR.string.history_intensity_rpe, WeightFormatting.formatNumber(rpe))
-                                            IntensitySystem.RIR -> stringResource(UxR.string.history_intensity_rir, WeightFormatting.formatNumber(10.0 - rpe))
-                                        }
-                                    }
-
-                                    // "50 kg (20 · 20 · 10) × 10"; TalkBack hears the three
-                                    // positions spelled out.
-                                    val loadDescription = setLoadContentDescription(set, preferences.unitSystem, exerciseDetail.exercise.tracksAddedLoad)
-                                    val setValueDescription = loadDescription?.let {
-                                        stringResource(id = R.string.workout_detail_set_value, it, set.reps) + intensityString
-                                    }
+                                    val value = set.cardio?.let {
+                                        uiStrings.historyCardioValue(
+                                            set, it, CardioProfile.forExercise(exerciseDetail.exercise.name), preferences.unitSystem,
+                                            showsRpe = preferences.intensitySystem != IntensitySystem.OFF
+                                        )
+                                    } ?: strengthSetValue(set, exerciseDetail.exercise, preferences)
                                     Text(
-                                        text = stringResource(
-                                            id = R.string.workout_detail_set_value,
-                                            setLoadTextWithDistribution(set, preferences.unitSystem, exerciseDetail.exercise.tracksAddedLoad),
-                                            set.reps
-                                        ) + intensityString,
+                                        text = value.text,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
                                         textAlign = TextAlign.End,
                                         modifier = Modifier
                                             .weight(1f, fill = false)
                                             .padding(start = dims.spacingSm)
-                                            .then(
-                                                if (setValueDescription != null) {
-                                                    Modifier.semantics { contentDescription = setValueDescription }
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
+                                            .semantics { contentDescription = value.description }
                                     )
                                 }
                                 if (state.intentionsLoaded && intention != SetIntention.UNKNOWN) {
@@ -433,6 +436,27 @@ fun WorkoutDetailScreen(
             }
         }
     }
+}
+
+/** The blocks of an exercise count by their place, as in the running workout. */
+private fun ExerciseDetail.blockNumber(set: WorkoutSet): Int = visibleHistorySets(sets).indexOfFirst { it.id == set.id } + 1
+
+/** "50 kg (20 · 20 · 10) × 10 @ RPE 8"; TalkBack hears the three positions spelled out. */
+@Composable
+private fun strengthSetValue(set: WorkoutSet, exercise: Exercise, preferences: AppPreferences): PlannedSetsLine {
+    val effort = set.rpe?.let { rpe ->
+        when (preferences.intensitySystem) {
+            IntensitySystem.OFF -> null
+            IntensitySystem.RPE -> stringResource(UxR.string.history_intensity_rpe, WeightFormatting.formatNumber(rpe))
+            IntensitySystem.RIR -> stringResource(UxR.string.history_intensity_rir, WeightFormatting.formatNumber(10.0 - rpe))
+        }
+    }.orEmpty()
+    val load = setLoadTextWithDistribution(set, preferences.unitSystem, exercise.tracksAddedLoad)
+    val spokenLoad = setLoadContentDescription(set, preferences.unitSystem, exercise.tracksAddedLoad) ?: load
+    return PlannedSetsLine(
+        text = stringResource(R.string.workout_detail_set_value, load, set.reps) + effort,
+        description = stringResource(R.string.workout_detail_set_value, spokenLoad, set.reps) + effort
+    )
 }
 
 @Composable

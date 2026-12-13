@@ -6,6 +6,7 @@ import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.util.resolveMetaPlanRotation
 import com.thrym.shared.plans.MetaPlanMember
 import com.thrym.shared.plans.MetaPlanMembership
+import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -98,5 +99,15 @@ class FakeMetaTrainingPlanRepository(
             lastEventAt = eventAt
         )
         return true
+    }
+
+    override suspend fun setCategory(metaPlanId: Long, category: String?) {
+        val resolved = PlanCategories.resolve(category, metaPlans.value.filterNot { it.id == metaPlanId }.map { it.category })
+        metaPlans.value = metaPlans.value.map { if (it.id == metaPlanId) it.copy(category = resolved) else it }
+    }
+
+    override suspend fun renameCategory(from: String, to: String) {
+        val renamed = PlanCategories.renamed(metaPlans.value.map { it.category }, from, to)
+        metaPlans.value = metaPlans.value.zip(renamed) { plan, category -> plan.copy(category = category) }
     }
 }

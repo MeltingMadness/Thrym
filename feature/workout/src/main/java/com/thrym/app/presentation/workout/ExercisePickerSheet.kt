@@ -1,7 +1,6 @@
 package com.thrym.app.presentation.workout
 
 import com.thrym.feature.workout.R as UxR
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -15,13 +14,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -52,12 +49,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.accentText
 import com.thrym.app.domain.model.Exercise
-import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.presentation.common.ExerciseEditorDialog
+import com.thrym.app.presentation.common.ExerciseFilter
+import com.thrym.app.presentation.common.ExerciseFilterChips
 import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
@@ -95,6 +93,8 @@ fun ExercisePickerSheet(
     singleSelection: Boolean = false,
     // Leaves out exercises that make no sense for the purpose of the picker.
     isOffered: (Exercise) -> Boolean = { true },
+    // False where only exercises with weight and repetitions fit, e.g. for imported sets.
+    offersCardio: Boolean = true,
     // The button of the multi-selection hands over all picked exercises at once.
     onExercisesSelected: (List<Exercise>) -> Unit = { it.forEach(onExerciseSelected) },
     exerciseRepository: ExerciseRepository = koinInject(),
@@ -105,7 +105,7 @@ fun ExercisePickerSheet(
     val scope = rememberCoroutineScope()
     var selectedExercises by remember { mutableStateOf<List<Exercise>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedGroup by remember { mutableStateOf<MuscleGroup?>(null) }
+    var filter by remember { mutableStateOf<ExerciseFilter>(ExerciseFilter.All) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var createState by remember { mutableStateOf(ExerciseCreateState()) }
     val openCreateDialog: (String) -> Unit = { name ->
@@ -143,7 +143,9 @@ fun ExercisePickerSheet(
             }
     }
     val allActiveExercises by activeExercisesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val activeExercises = remember(allActiveExercises) { allActiveExercises.filter(isOffered) }
+    val activeExercises = remember(allActiveExercises) {
+        allActiveExercises.filter { isOffered(it) && (offersCardio || !it.category.isCardio) }
+    }
     val recentIds by produceState(initialValue = emptyList<Long>(), workoutRepository) {
         try {
             workoutRepository.getAllCompletedSessions().collect { sessions ->
@@ -160,9 +162,9 @@ fun ExercisePickerSheet(
     }
     // Search and sort on the localized name; the database only knows the stored
     // (German canonical) names of the built-in exercises.
-    val exercises = remember(activeExercises, searchQuery, selectedGroup, strings, locale) {
+    val exercises = remember(activeExercises, searchQuery, filter, strings, locale) {
         activeExercises
-            .filter { selectedGroup == null || it.primaryMuscleGroup == selectedGroup }
+            .filter(filter::matches)
             .filterAndSortByDisplayName(searchQuery, displayName = { strings.exerciseName(it) }, locale = locale)
     }
 
@@ -193,27 +195,12 @@ fun ExercisePickerSheet(
                 singleLine = true
             )
 
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = dims.spacingMd, vertical = dims.spacingXs),
-                horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
-            ) {
-                FilterChip(
-                    selected = selectedGroup == null,
-                    onClick = { selectedGroup = null },
-                    label = { Text(stringResource(id = R.string.common_all)) },
-                    colors = ThrymInteractiveColors.filterChip()
-                )
-                MuscleGroup.selectable.forEach { group ->
-                    FilterChip(
-                        selected = selectedGroup == group,
-                        onClick = { selectedGroup = group },
-                        label = { Text(group.label()) },
-                        colors = ThrymInteractiveColors.filterChip()
-                    )
-                }
-            }
+            ExerciseFilterChips(
+                selected = filter,
+                onSelect = { filter = it },
+                offersCardio = offersCardio,
+                modifier = Modifier.padding(horizontal = dims.spacingMd, vertical = dims.spacingXs)
+            )
 
             if (!singleSelection) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -233,7 +220,7 @@ fun ExercisePickerSheet(
                         CreateCustomExerciseRow(onClick = { openCreateDialog("") })
                     }
                 }
-                if (searchQuery.isBlank() && selectedGroup == null) {
+                if (searchQuery.isBlank() && filter == ExerciseFilter.All) {
                     if (recentExercises.isNotEmpty()) {
                         item(key = "recent_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_recent)) }
                         items(recentExercises, key = { "recent_${it.id}" }) { exercise ->

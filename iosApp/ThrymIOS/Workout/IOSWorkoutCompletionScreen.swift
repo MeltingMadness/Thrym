@@ -70,8 +70,11 @@ struct IOSWorkoutCompletionScreen: View {
     @State private var highlights = CompletionHighlightSelection(shown: [], more: 0)
     /// XP and level-up of this workout; nil without XP or when the game elements are switched off.
     @State private var xpCelebration: SessionCelebration?
-    private var sets: [ILWorkoutSet] { store.data?.workoutSets.filter { $0.sessionId == session.id && $0.reps > 0 } ?? [] }
+    private var sets: [ILWorkoutSet] { store.data?.workoutSets.filter { $0.sessionId == session.id && $0.isLogged } ?? [] }
     private var remaining: Int { rows.compactMap(\.remainingPlannedSets).reduce(0, +) }
+    private var cardio: IOSCardioSummary? {
+        IOSCardioSummary(sets: sets, exercises: rows.map(\.exercise), unitSystem: unitSystem)
+    }
     private var showsCelebration: Bool { settings.state.gamificationEnabled && (xpCelebration != nil || !highlights.isEmpty) }
     private var celebrating: Bool { celebratedSessionID != Int(session.id) && (!loaded || showsCelebration) }
 
@@ -104,6 +107,7 @@ struct IOSWorkoutCompletionScreen: View {
             IOSWorkoutCelebration(
                 session: session,
                 sets: sets,
+                cardio: cardio,
                 facts: facts,
                 celebration: xpCelebration,
                 highlights: highlights.shown.compactMap {
@@ -179,7 +183,7 @@ struct IOSWorkoutCompletionScreen: View {
     private var glassBody: some View {
         let volume = sets.reduce(0) { $0 + $1.volumeKg }
         let volumeText = ilVolumeText(volume.rounded(), unitSystem: unitSystem)
-        let trained = rows.filter { row in row.sets.contains { $0.reps > 0 } }
+        let trained = rows.filter { row in row.sets.contains(where: \.isLogged) }
         return ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 6) {
@@ -208,9 +212,25 @@ struct IOSWorkoutCompletionScreen: View {
 
                 HStack(spacing: 8) {
                     lens(session.durationSeconds < 60 ? "< 1" : "\(session.durationSeconds / 60)", unit: String(localized: "min"), label: String(localized: "Dauer"))
-                    lens(String(volumeText.split(separator: " ").dropLast().joined(separator: " ")),
-                         unit: String(volumeText.split(separator: " ").last ?? ""), label: String(localized: "Volumen"))
-                    lens("\(trained.count)", unit: trained.count == 1 ? String(localized: "Übung (Anzahl)", comment: "Unit under the exercise count, like min and kg") : String(localized: "Übungen (Anzahl)", comment: "Unit under the exercise count, like min and kg"), label: String(localized: "Übungen"))
+                    if let cardio, cardio.isOnlyCardio {
+                        ForEach(cardio.figures, id: \.title) { figure in
+                            let parts = figure.value.valueAndUnit
+                            lens(parts.value, unit: parts.unit, label: figure.title, spoken: figure.value.spoken)
+                        }
+                    } else {
+                        lens(String(volumeText.split(separator: " ").dropLast().joined(separator: " ")),
+                             unit: String(volumeText.split(separator: " ").last ?? ""), label: String(localized: "Volumen"))
+                    }
+                    // Time and distance fill the row already.
+                    if cardio?.isOnlyCardio != true || cardio?.figures.count == 1 {
+                        lens("\(trained.count)", unit: trained.count == 1 ? String(localized: "Übung (Anzahl)", comment: "Unit under the exercise count, like min and kg") : String(localized: "Übungen (Anzahl)", comment: "Unit under the exercise count, like min and kg"), label: String(localized: "Übungen"))
+                    }
+                }
+                if let cardio, !cardio.isOnlyCardio {
+                    Label(cardio.namedLine.text, systemImage: "figure.run")
+                        .font(.geist(.subheadline, weight: .semibold).monospacedDigit())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(cardio.namedLine.spoken)
                 }
 
                 factsBlock
@@ -220,8 +240,8 @@ struct IOSWorkoutCompletionScreen: View {
                 ForEach(trained) { row in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(row.listTitle).font(.geist(.headline, weight: .heavy))
-                        ForEach(row.sets.filter { $0.reps > 0 }) { set in
-                            setLine(set, addedLoad: row.exercise.tracksAddedLoad)
+                        ForEach(Array(row.sets.filter(\.isLogged).enumerated()), id: \.element.id) { index, set in
+                            setLine(set, number: index + 1, exercise: row.exercise)
                                 .font(.geist(.subheadline))
                                 .monospacedDigit()
                                 .thrymSecondaryText()
@@ -265,7 +285,7 @@ struct IOSWorkoutCompletionScreen: View {
         }
     }
 
-    private func lens(_ value: String, unit: String, label: String) -> some View {
+    private func lens(_ value: String, unit: String, label: String, spoken: String? = nil) -> some View {
         VStack(spacing: 8) {
             // A clear square sets the lens size to the full column width.
             Color.clear
@@ -292,7 +312,7 @@ struct IOSWorkoutCompletionScreen: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(value) \(unit)")
+        .accessibilityLabel("\(label): \(spoken ?? "\(value) \(unit)")")
     }
 
     private var emberBody: some View {
@@ -309,15 +329,22 @@ struct IOSWorkoutCompletionScreen: View {
                     metric(String(localized: "Dauer"), String(localized: "\(session.durationSeconds / 60) min"))
                     metric(String(localized: "Sätze"), "\(sets.count)")
                 }
-                metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.reduce(0) { $0 + $1.volumeKg }, unitSystem: unitSystem))
+                if cardio?.isOnlyCardio != true {
+                    metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.reduce(0) { $0 + $1.volumeKg }, unitSystem: unitSystem))
+                }
+                if let cardio {
+                    HStack(spacing: 12) {
+                        ForEach(cardio.figures, id: \.title) { metric($0.title, $0.value.text, spoken: $0.value.spoken) }
+                    }
+                }
                 factsBlock
                 recordsCard
                 trainingMaxCard
                 ForEach(rows.filter { !$0.sets.isEmpty }) { row in
                     VStack(alignment: .leading, spacing: 10) {
                         Text(row.listTitle).font(.geist(.headline))
-                        ForEach(row.sets.filter { $0.reps > 0 }) { set in
-                            setLine(set, addedLoad: row.exercise.tracksAddedLoad).font(.geist(.subheadline)).monospacedDigit()
+                        ForEach(Array(row.sets.filter(\.isLogged).enumerated()), id: \.element.id) { index, set in
+                            setLine(set, number: index + 1, exercise: row.exercise).font(.geist(.subheadline)).monospacedDigit()
                         }
                     }.padding().frame(maxWidth: .infinity, alignment: .leading)
                         .background(theme.palette(for: colorScheme).surface, in: RoundedRectangle(cornerRadius: 14))
@@ -345,7 +372,15 @@ struct IOSWorkoutCompletionScreen: View {
     }
     /// "Satz 1 · 50 kg (20 · 20 · 10) × 10 Wdh"; VoiceOver hears a load distribution with the
     /// three positions written out instead of the compact brackets.
-    private func setLine(_ set: ILWorkoutSet, addedLoad: Bool) -> some View {
+    /// A cardio block reads "Block 1 · 30:00 · 5 km · 6:00 min/km".
+    private func setLine(_ set: ILWorkoutSet, number: Int, exercise: ILExercise) -> some View {
+        if let block = set.cardio {
+            let line = IOSCardioFormat(exercise: exercise, unitSystem: unitSystem).result(block)
+            let name = String(localized: "Block \(number)")
+            return Text(verbatim: "\(name) · \(line.unbroken)")
+                .accessibilityLabel(Text(verbatim: "\(name), \(line.spoken)"))
+        }
+        let addedLoad = exercise.tracksAddedLoad
         let visible = String(localized: "Satz \(set.setNumber) · \(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
         let spoken = set.loadParts == nil
             ? visible
@@ -353,20 +388,22 @@ struct IOSWorkoutCompletionScreen: View {
         return Text(verbatim: visible).accessibilityLabel(Text(verbatim: spoken))
     }
 
-    private func metric(_ title: String, _ value: String) -> some View {
+    private func metric(_ title: String, _ value: String, spoken: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.geist(.caption)).thrymSecondaryText()
-            Text(value).font(.geist(.title2, weight: .bold).monospacedDigit())
+            Text(value).font(.geist(.title2, weight: .bold).monospacedDigit()).accessibilityLabel(spoken ?? value)
         }.padding().frame(maxWidth: .infinity, alignment: .leading)
             .background(theme.palette(for: colorScheme).surface, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
-private extension IOSWorkoutExerciseRow {
+extension IOSWorkoutExerciseRow {
     /// Whether the plan may take over what was done (`PlannedSets.takesPerformedValues`): not
     /// percentages, sets of a week or cardio targets.
     var takesPerformedValues: Bool {
-        target.map { target in target.setTargets.allSatisfy { !$0.usesWeekOrPercent && $0.cardio == nil } } ?? false
+        // A cardio target without values has no set targets to tell it by.
+        guard !isCardio else { return false }
+        return target.map { target in target.setTargets.allSatisfy { !$0.usesWeekOrPercent && $0.cardio == nil } } ?? false
     }
 }
 

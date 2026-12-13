@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_exercise_hint">这里记录时间、距离或间歇，而不是重量和次数。</string>
+    <string name="cardio_mode_cd">记录方式</string>
+    <string name="cardio_mode_steady">持续</string>
+    <string name="cardio_mode_intervals">间歇</string>
+    <string name="cardio_time_label">时间</string>
+    <string name="cardio_time_hint">30 表示 30 分钟，12:30 表示 12 分 30 秒。</string>
+    <string name="cardio_interval_hint">30 表示 30 秒，1:30 表示 1 分 30 秒。</string>
+    <string name="cardio_separator_hint">冒号也可以用逗号或句点代替。</string>
+    <string name="cardio_time_field_cd">时间（分钟）</string>
+    <string name="cardio_distance_label">距离（%1$s）</string>
+    <string name="cardio_distance_optional">距离（%1$s），可选</string>
+    <string name="cardio_distance_total_optional">总距离（%1$s），可选</string>
+    <string name="cardio_distance_last_cd">上次 %1$s</string>
+    <string name="cardio_distance_target_cd">目标 %1$s</string>
+    <string name="cardio_rounds_label">轮数</string>
+    <string name="cardio_work_label">运动</string>
+    <string name="cardio_work_field_cd">运动时间（秒）</string>
+    <string name="cardio_rest_field_cd">休息时间（秒）</string>
+    <string name="cardio_total_time">总时间 %1$s</string>
+    <string name="cardio_last_time">上次：%1$s</string>
+    <string name="cardio_block_n">第 %1$d 段</string>
+    <string name="cardio_block_log">记录第 %1$d 段</string>
+    <string name="cardio_block_add">再加一段</string>
+    <string name="cardio_block_edit">编辑此段</string>
+    <string name="cardio_block_delete">删除此段</string>
+    <string name="cardio_block_delete_text">此段将从本次训练中永久删除。</string>
+    <string name="cardio_block_deleted">已删除第 %1$d 段</string>
+    <string name="cardio_block_log_cd">记录第 %1$d 段：%2$s</string>
+    <string name="cardio_block_enter_cd">填写第 %1$d 段的数值</string>
+    <string name="cardio_block_done_cd">第 %1$d 段已完成：%2$s</string>
+    <string name="cardio_missing_time_or_distance">请输入时间或距离。</string>
+    <string name="cardio_missing_rounds">请输入轮数。</string>
+    <string name="cardio_missing_work">请输入每轮的运动时间。</string>
+    <string name="cardio_missing_rest">请输入休息时间。0 表示不休息。</string>
+    <string name="cardio_invalid_time">时间无效。例如输入 30 或 12:30，最多 24 小时。</string>
+    <string name="cardio_invalid_interval">时间无效。例如输入 30（30 秒）或 1:30。</string>
+    <string name="cardio_invalid_distance">请输入大于 0 的距离，最多 %1$s。</string>
+    <string name="cardio_invalid_rounds">请输入 1 到 %1$d 轮。</string>
+    <string name="cardio_invalid_blocks">请输入 1 到 %1$d 段。</string>
+    <string name="cardio_value_minutes">%1$s 分钟</string>
+    <string name="cardio_value_hours">%1$s 小时</string>
+    <string name="cardio_value_km">%1$s 公里</string>
+    <string name="cardio_value_mi">%1$s 英里</string>
+    <string name="cardio_value_m">%1$s 米</string>
+    <string name="cardio_unit_km">公里</string>
+    <string name="cardio_unit_mi">英里</string>
+    <string name="cardio_unit_m">米</string>
+    <string name="cardio_pace_km">%1$s 分/公里</string>
+    <string name="cardio_pace_mi">%1$s 分/英里</string>
+    <string name="cardio_pace_500m">%1$s /500 米</string>
+    <string name="cardio_pace_100m">%1$s /100 米</string>
+    <string name="cardio_speed_kmh">%1$s 公里/小时</string>
+    <string name="cardio_speed_mph">%1$s 英里/小时</string>
+    <string name="cardio_line">有氧：%1$s</string>
+    <string name="cardio_time">有氧时间</string>
+    <string name="cardio_distance">距离</string>
+    <plurals name="cardio_spoken_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+    <plurals name="cardio_spoken_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <plurals name="cardio_spoken_seconds">
+        <item quantity="other">%1$d 秒</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals">
+        <item quantity="other">%1$d 轮，运动 %2$s，休息 %3$s</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals_no_rest">
+        <item quantity="other">%1$d 轮，运动 %2$s，不休息</item>
+    </plurals>
+    <string name="cardio_spoken_distance_km">距离（公里）：%1$s</string>
+    <string name="cardio_spoken_distance_mi">距离（英里）：%1$s</string>
+    <string name="cardio_spoken_distance_m">距离（米）：%1$s</string>
+    <string name="cardio_spoken_pace_km">每公里 %1$s</string>
+    <string name="cardio_spoken_pace_mi">每英里 %1$s</string>
+    <string name="cardio_spoken_pace_500m">每 500 米 %1$s</string>
+    <string name="cardio_spoken_pace_100m">每 100 米 %1$s</string>
+    <string name="cardio_spoken_speed_kmh">每小时 %1$s 公里</string>
+    <string name="cardio_spoken_speed_mph">每小时 %1$s 英里</string>
+    <plurals name="cardio_blocks_count">
+        <item quantity="other">%1$d 段</item>
+    </plurals>
+    <string name="cardio_target_none">无目标</string>
+    <string name="cardio_deload_note">减量期间有氧保持不变。</string>
+    <string name="cardio_stats_sessions">最近的训练</string>
+    <string name="cardio_stats_longest_time">最长时间</string>
+    <string name="cardio_stats_longest_distance">最远距离</string>
+    <string name="cardio_stats_best_pace">最佳平均配速</string>
+    <string name="cardio_stats_best_speed">最高平均速度</string>
+    <string name="cardio_stats_best_hint">仅计入连续 %1$s 以上的训练，不含间歇。</string>
+    <string name="cardio_stats_empty">还没有包含此动作的已完成训练。</string>
+    <string name="cardio_weeks_title">每周有氧分钟数</string>
+    <string name="cardio_weeks_current">本周至今 %1$s</string>
+    <string name="cardio_weeks_hint">仅统计已完成的训练。间歇训练中，两轮之间的休息也计入。</string>
+    <string name="cardio_weeks_bar_cd">%1$s 起的一周：%2$s</string>
+    <string name="cardio_load_failed">无法加载有氧统计。</string>
+    <string name="cardio_xp_note">有氧算作一次训练，但没有纪录 XP。</string>
+</resources>

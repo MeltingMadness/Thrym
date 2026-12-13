@@ -14,7 +14,10 @@ import com.thrym.app.domain.util.WeightFormatting
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import com.thrym.shared.cardio.CardioPlan
+import com.thrym.shared.cardio.CardioPlanTarget
 import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.workout.CardioBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -242,6 +245,59 @@ class TrainingPlanRepositoryImplTest {
     }
 
     @Test
+    fun `savePlan stores cardio without weight reps and progression`() = runTest {
+        val dao = FakeTrainingPlanDao().apply { cardioExerciseIds += 300L }
+        val repository = TrainingPlanRepositoryImpl(dao)
+        val cardio = CardioPlan.setTargets(CardioPlanTarget(2, CardioBlock(rounds = 8, workSeconds = 30, restSeconds = 90)))
+        val linear = ProgressionConfig.Linear(step = WeightStep(2.5, UnitSystem.METRIC, 2.5))
+        val row = PlanExercise(exerciseId = 300L, orderIndex = 0, targetSets = 3, targetReps = 8, targetWeightKg = 60.0, progressionConfig = linear)
+
+        val planId = repository.savePlan(
+            TrainingPlan(
+                name = "Mix",
+                exercises = listOf(
+                    row.copy(setTargets = cardio),
+                    row.copy(orderIndex = 1),
+                    // Swapped from cardio to strength: the cardio targets must not stay.
+                    row.copy(exerciseId = 100L, orderIndex = 2, setTargets = cardio)
+                )
+            )
+        )
+
+        val (withTarget, withoutTarget, strength) = requireNotNull(repository.getPlanById(planId)).exercises
+        assertEquals(cardio, withTarget.setTargets)
+        assertEquals(listOf(2, 3), listOf(withTarget.targetSets, withoutTarget.targetSets))
+        listOf(withTarget, withoutTarget).forEach {
+            assertEquals(1, it.targetReps)
+            assertEquals(0.0, it.targetWeightKg, 0.0)
+            assertEquals(ProgressionConfig.Manual(), it.progressionConfig)
+        }
+        assertTrue(strength.setTargets.isEmpty())
+        assertEquals(linear, strength.progressionConfig)
+        assertEquals(60.0, strength.targetWeightKg, 0.0)
+    }
+
+    @Test
+    fun `categories take an existing spelling and are renamed in one go`() = runTest {
+        val dao = FakeTrainingPlanDao().apply {
+            listOf("Reha", "Kraft", null).forEachIndexed { index, category ->
+                plans[index + 1L] = TrainingPlanEntity(id = index + 1L, name = "P$index", createdAt = 1L, category = category)
+            }
+        }
+        val repository = TrainingPlanRepositoryImpl(dao)
+
+        repository.setCategory(3L, " kraft ")
+        assertEquals(listOf("Reha", "Kraft", "Kraft"), dao.plans.values.map { it.category })
+        val saved = repository.savePlan(TrainingPlan(name = "Neu", category = "REHA"))
+        assertEquals("Reha", dao.plans.getValue(saved).category)
+        repository.renameCategory("reha", "Kraft")
+        assertEquals(List(4) { "Kraft" }, dao.plans.values.map { it.category })
+        repository.setCategory(3L, null)
+        assertEquals(null, dao.plans.getValue(3L).category)
+        assertFailsWith<IllegalArgumentException> { repository.renameCategory("Kraft", " ") }
+    }
+
+    @Test
     fun `deletePlan uses atomic detach-then-delete dao method`() = runTest {
         val dao = FakeTrainingPlanDao().apply {
             plans[1L] = TrainingPlanEntity(id = 1L, name = "Push", createdAt = 1L)
@@ -289,6 +345,10 @@ class TrainingPlanRepositoryImplTest {
             exercisesByPlan.values.flatten().sortedBy { it.id }
 
         override suspend fun getPlanById(id: Long): TrainingPlanEntity? = plans[id]
+
+        val cardioExerciseIds = mutableListOf<Long>()
+
+        override suspend fun getCardioExerciseIds(): List<Long> = cardioExerciseIds
 
         override suspend fun getExercisesForPlan(planId: Long): List<PlanExerciseEntity> =
             exercisesByPlan[planId]?.sortedBy { it.orderIndex } ?: emptyList()

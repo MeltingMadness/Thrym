@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_category_for">Категория для «%1$s»</string>
+    <string name="plan_category_none">Без категории</string>
+    <string name="plan_category_new">Новая категория</string>
+    <string name="plan_category_name">Название категории</string>
+    <string name="plan_category_name_hint">Например, «Сила» или «Реабилитация»</string>
+    <string name="plan_category_uncategorized">Без категории</string>
+    <string name="plan_category_rename">Переименовать</string>
+    <string name="plan_category_rename_cd">Переименовать категорию «%1$s»</string>
+    <string name="plan_category_rename_title">Переименовать категорию</string>
+    <string name="plan_category_rename_plans_hint">Действует для всех планов в этой категории.</string>
+    <string name="plan_category_rename_meta_hint">Действует для всех метапланов в этой категории.</string>
+    <string name="plan_category_merge_hint">«%1$s» уже есть. Обе категории будут объединены.</string>
+    <string name="plan_category_empty">Введи название.</string>
+    <string name="plan_category_too_long">Максимум символов: %1$d.</string>
+    <string name="plan_category_failed">Не удалось сохранить категорию.</string>
+</resources>

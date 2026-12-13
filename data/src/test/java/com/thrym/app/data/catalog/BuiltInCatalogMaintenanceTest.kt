@@ -23,7 +23,7 @@ class BuiltInCatalogMaintenanceTest {
             DefaultExerciseCatalog.exercises().map { listOf(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups, it.category) },
             ExerciseSeedData.getAll().map { listOf(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups, it.category) }
         )
-        assertEquals((1L..114L).toList(), DefaultExerciseCatalog.exercises().map { it.id })
+        assertEquals((1L..128L).toList(), DefaultExerciseCatalog.exercises().map { it.id })
     }
 
     @Test
@@ -49,7 +49,7 @@ class BuiltInCatalogMaintenanceTest {
         // Existing rows keep their ids; the leg exercises get the split groups (version 3).
         assertEquals(seeded().take(79) + landmine, db.rows.take(80))
         // Room assigns the ids of new rows.
-        assertEquals((81L..115L).toList(), db.rows.drop(80).map { it.id })
+        assertEquals((81L..129L).toList(), db.rows.drop(80).map { it.id })
         assertEquals(seeded().drop(79).map { it.copy(id = 0L) }, db.rows.drop(80).map { it.copy(id = 0L) })
         assertEquals(1, db.transactions)
         assertEquals(BuiltInCatalogUpgrades.currentVersion, versions.version)
@@ -205,7 +205,24 @@ class BuiltInCatalogMaintenanceTest {
         val result = runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
 
         assertEquals(seeded(), db.rows)
-        assertEquals(24, result?.added?.size)
-        assertEquals(5, versions.version)
+        // 24 of version 5 and the 14 cardio exercises of version 6.
+        assertEquals(38, result?.added?.size)
+        assertEquals(BuiltInCatalogUpgrades.currentVersion, versions.version)
+    }
+
+    @Test
+    fun `installation with 114 exercises gets the 14 cardio exercises once`() {
+        val db = FakeExerciseTable(seeded().take(114))
+        val versions = MemoryVersionStore(version = 5)
+
+        val result = runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
+
+        assertEquals(128, db.rows.size)
+        assertEquals(seeded(), db.rows)
+        assertEquals(14, result?.added?.size)
+        assertEquals(List(14) { "CARDIO" }, db.rows.drop(114).map { it.category })
+        assertEquals(6, versions.version)
+        runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
+        assertEquals(128, db.rows.size)
     }
 }

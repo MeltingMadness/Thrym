@@ -15,12 +15,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.thrym.app.domain.util.catchAndLog
+import com.thrym.shared.backup.PlanCategory
+import com.thrym.shared.plans.PlanCategories
 
 data class MetaPlanEditorUiState(
     val metaPlanId: Long? = null,
     val name: String = "",
-    /** Not editable yet, only kept, so that saving does not clear it. */
     val category: String? = null,
+    /** The categories the meta plans have so far, for the choice. */
+    val categories: List<String> = emptyList(),
     val availablePlans: List<TrainingPlan> = emptyList(),
     val selectedPlanIds: List<Long> = emptyList(),
     val isLoading: Boolean = true,
@@ -43,6 +49,7 @@ class MetaPlanEditorViewModel(
 
     init {
         observeAvailablePlans()
+        observeCategories()
     }
 
     fun initialize(metaPlanId: Long?) {
@@ -113,6 +120,17 @@ class MetaPlanEditorViewModel(
         }
     }
 
+    private fun observeCategories() {
+        viewModelScope.launch {
+            metaTrainingPlanRepository.getAllMetaPlans()
+                .map { metaPlans -> PlanCategories.names(metaPlans.map { it.category }) }
+                .distinctUntilChanged()
+                // Only the list of suggestions is missing then; a new name can still be typed.
+                .catchAndLog("MetaPlanEditorVM")
+                .collect { categories -> _uiState.update { it.copy(categories = categories) } }
+        }
+    }
+
     private fun observeAvailablePlans() {
         viewModelScope.launch {
             trainingPlanRepository.getAllPlans()
@@ -135,6 +153,16 @@ class MetaPlanEditorViewModel(
                         )
                     }
                 }
+        }
+    }
+
+    /** [category] as chosen or typed; a name the meta plans already have keeps their spelling. */
+    fun updateCategory(category: String?) {
+        if (!PlanCategory.isValid(PlanCategory.normalized(category))) return
+        _uiState.update { current ->
+            val resolved = PlanCategories.resolve(category, current.categories)
+            if (current.isSaving || current.isSaved || current.category == resolved) current
+            else current.copy(category = resolved, hasUnsavedChanges = true)
         }
     }
 

@@ -1,8 +1,8 @@
-# Trainingsmaximum, Programmwochen und Cardio
+# Trainingsmaximum und Programmwochen
 
-Grundlage für Programme, die in Prozent eines Trainingsmaximums rechnen (etwa 5/3/1), für Programme mit mehreren Wochen und für Cardio-Sätze.
+Grundlage für Programme, die in Prozent eines Trainingsmaximums rechnen (etwa 5/3/1), und für Programme mit mehreren Wochen. Cardio steht in [`cardio.md`](cardio.md).
 
-Stand: Datenmodell, Speicherung und Backup sind in `:shared`, auf Android und auf iOS umgesetzt. Beide Plattformen benutzen die Rechenregeln aus `:shared` beim Trainingsstart, beim Wochenwechsel und für Vorschläge (siehe [Anbindung](#anbindung)). Trainingsstart, Training, Abschluss, Pläne-Tab und Plan-Editor zeigen und bearbeiten, was ein Programm braucht (siehe [Bedienung](#bedienung)). Nur für Cardio gibt es noch keine Bedienelemente: Die Kategorie „Cardio“ wird angezeigt, wenn sie in den Daten vorkommt, aber nicht zur Auswahl angeboten. Cardio-Vorgaben im Plan bleiben schreibgeschützt und beim Speichern erhalten.
+Stand: Datenmodell, Speicherung und Backup sind in `:shared`, auf Android und auf iOS umgesetzt. Beide Plattformen benutzen die Rechenregeln aus `:shared` beim Trainingsstart, beim Wochenwechsel und für Vorschläge (siehe [Anbindung](#anbindung)). Trainingsstart, Training, Abschluss, Pläne-Tab und Plan-Editor zeigen und bearbeiten, was ein Programm braucht (siehe [Bedienung](#bedienung)).
 
 ## Trainingsmaximum
 
@@ -20,7 +20,7 @@ Stand: Datenmodell, Speicherung und Backup sind in `:shared`, auf Android und au
 | `amrap` | So viele Wiederholungen wie möglich, `reps` ist das Minimum. Nur für Arbeitssätze |
 | `week` | Programmwoche 1 bis 12, lückenlos ab 1; leer heißt jede Woche |
 | `trainingMaxKg` | Nur im gestarteten Training: das Trainingsmaximum, mit dem `weightKg` berechnet wurde |
-| `cardio` | Cardio-Vorgabe; `reps` ist der Platzhalter 1, `weightKg` 0 |
+| `cardio` | Cardio-Vorgabe, siehe [`cardio.md`](cardio.md); `reps` ist der Platzhalter 1, `weightKg` 0 |
 
 `PlannedSets.valid` prüft Pläne, `PlannedSets.validInWorkout` die Kopie im gestarteten Training: Dort gibt es nur eine Woche, und jeder Prozentsatz hat sein Gewicht und sein Trainingsmaximum. `targetSets` ist im Plan die Zahl der Arbeitssätze in Woche 1.
 
@@ -31,7 +31,7 @@ Stand: Datenmodell, Speicherung und Backup sind in `:shared`, auf Android und au
 ## Programmstand und Kategorie
 
 - Meta-Pläne speichern `programCycle` und `programWeek` (beide ab 1) und die Startzeiten von Woche und Zyklus. Beim Speichern eines Meta-Plans kommen diese Werte immer aus dem Speicher, nie aus dem Formular, damit ein länger offener Editor die Woche nicht zurücksetzt.
-- Pläne und Meta-Pläne haben optional eine Kategorie: freier Text mit 1 bis 40 Zeichen.
+- Pläne und Meta-Pläne haben optional eine Kategorie: freier Text mit 1 bis 40 Zeichen, siehe [`kategorien.md`](kategorien.md).
 
 ## Rechenregeln
 
@@ -149,12 +149,6 @@ Sonst gilt für Übungen mit Prozentsätzen:
 **Android:** `core/designsystem/…/presentation/trainingmax/` enthält den Start (`WorkoutStartFlow`, `WorkoutStartSheet`), das Blatt (`TrainingMaxSheet`, `TrainingMaxInput`) die Vorschlagskarte (`TrainingMaxReview`, `TrainingMaxReviewCard`) und die Texte eines geplanten Satzes (`PlannedSetText`), `feature/workout` die Anzeige im Training (`ProgramCard.kt`). In `feature/plans` liegen Zustand und Blätter der Meta-Plan-Karte (`MetaPlanPrograms`, `MetaPlanProgramSheets`), das Blatt „Satzvorgaben“ (`IndividualSetTargetsSheet`) mit seinen Regeln ohne Oberfläche (`SetTargetsDraft`) und die Satzzeilen (`PlannedSetTexts`). `ProgramWorkoutFlowTest` spielt „5-3-1 für Einsteiger“ von der Vorlage bis zum beendeten Training durch, `ProgramPlanFlowTest` Trainingsmaxima, Wochenwechsel und den Editor.
 
 **iOS:** `iosApp/ThrymIOS/TrainingMax/` enthält den Start (`IOSWorkoutStartSheet`, Modifier `workoutStartSheet`), das Blatt für eine Übung (`IOSTrainingMaxSheet` in `IOSTrainingMaxForm.swift`) und die Vorschlagskarte (`IOSTrainingMaxReviewCard` mit dem Modifier `trainingMaxReview`), `Workout/IOSWorkoutProgramTarget.swift` die Anzeige im Training. Unter `Plans/` liegen `IOSMetaPlanProgram` und `IOSProgramSheets` (Meta-Plan-Karte), `IOSSetTargetsEditor` mit `IOSSetTargetsDraft` (Satzvorgaben) und `IOSPlannedSetsText` (Satzzeilen). Jeder Startknopf ruft `IOSTrainingStore.requestWorkoutStart` auf; liegt er selbst in einem Blatt, nennt er es als `host`, damit die Fragen darüber erscheinen. `TrainingMaxFlowTests` spielt denselben Ablauf über die echte Brücke durch, dazu Programm- und Wochenwahl, Zyklusende und Deload. `ProgramEditorTests` prüft das Blatt „Satzvorgaben“ samt Speichern und erneutem Öffnen, die Angaben der Meta-Plan-Karte und den Wochenwechsel.
-
-## Cardio
-
-- Ein Cardio-Satz ist ein `NORMAL`-Satz mit 0 Wiederholungen, 0 kg und einem `CardioBlock`: Dauer, Strecke oder ein vollständiger Intervallblock (Runden, Belastung, Pause). Room speichert ihn in fünf Spalten, das Backup verschachtelt als `cardio`.
-- `isLogged` (Wiederholungen oder Cardio) sagt, ob etwas gemacht wurde. `isStrengthSet` (kein Cardio) entscheidet, was zählt: Muskelvolumen, Muskelbelastung, Versagensquote, Rekorde und e1RM berücksichtigen nur Kraftsätze.
-- Zwischen Kraft und Cardio lässt sich die Kategorie einer Übung nur wechseln, solange es keine Sätze oder Pläne zu ihr gibt.
 
 ## Löschen
 

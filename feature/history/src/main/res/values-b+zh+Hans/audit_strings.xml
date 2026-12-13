@@ -32,4 +32,8 @@
     <string name="history_action_load_plans">正在加载计划</string>
     <string name="history_action_delete_workout">正在删除训练</string>
     <string name="history_set_backoff">回退组 %1$d</string>
+    <string name="history_glass_minutes">%1$d 分钟</string>
+    <string name="history_duration_minutes">%1$d 分钟</string>
+    <string name="history_glass_under_minute">&lt; 1 分钟</string>
+    <string name="history_glass_hours_minutes">%1$d 小时 %2$d 分钟</string>
 </resources>

@@ -114,4 +114,18 @@
     <string name="exercise_builtin_nordic_curl">北欧腿弯举</string>
     <string name="exercise_builtin_standing_calf_raise_dumbbell">站姿提踵（哑铃）</string>
     <string name="exercise_builtin_crunch">卷腹</string>
+    <string name="exercise_builtin_walking">步行</string>
+    <string name="exercise_builtin_incline_walking">坡度走</string>
+    <string name="exercise_builtin_jogging">慢跑</string>
+    <string name="exercise_builtin_treadmill">跑步机</string>
+    <string name="exercise_builtin_sprint_intervals">冲刺间歇</string>
+    <string name="exercise_builtin_cycling">骑自行车</string>
+    <string name="exercise_builtin_stationary_bike">健身车</string>
+    <string name="exercise_builtin_air_bike">风阻单车</string>
+    <string name="exercise_builtin_rowing_machine">划船机</string>
+    <string name="exercise_builtin_ski_erg">滑雪机</string>
+    <string name="exercise_builtin_elliptical">椭圆机</string>
+    <string name="exercise_builtin_stair_climber">爬楼机</string>
+    <string name="exercise_builtin_jump_rope">跳绳</string>
+    <string name="exercise_builtin_swimming">游泳</string>
 </resources>

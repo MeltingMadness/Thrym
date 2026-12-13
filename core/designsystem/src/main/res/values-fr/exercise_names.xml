@@ -114,4 +114,18 @@
     <string name="exercise_builtin_nordic_curl">Nordic curl</string>
     <string name="exercise_builtin_standing_calf_raise_dumbbell">Mollets debout (haltères)</string>
     <string name="exercise_builtin_crunch">Crunch</string>
+    <string name="exercise_builtin_walking">Marche</string>
+    <string name="exercise_builtin_incline_walking">Marche en pente</string>
+    <string name="exercise_builtin_jogging">Footing</string>
+    <string name="exercise_builtin_treadmill">Tapis de course</string>
+    <string name="exercise_builtin_sprint_intervals">Sprints fractionnés</string>
+    <string name="exercise_builtin_cycling">Vélo</string>
+    <string name="exercise_builtin_stationary_bike">Vélo d’appartement</string>
+    <string name="exercise_builtin_air_bike">Air bike</string>
+    <string name="exercise_builtin_rowing_machine">Rameur</string>
+    <string name="exercise_builtin_ski_erg">Ergomètre de ski</string>
+    <string name="exercise_builtin_elliptical">Vélo elliptique</string>
+    <string name="exercise_builtin_stair_climber">Simulateur d’escalier</string>
+    <string name="exercise_builtin_jump_rope">Corde à sauter</string>
+    <string name="exercise_builtin_swimming">Natation</string>
 </resources>

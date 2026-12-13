@@ -203,7 +203,8 @@ struct IOSDashboardScreen: View {
                 workoutsThisWeek: analytics.workoutsThisWeek,
                 volumeKg: analytics.weeklyVolume.first { $0.weekStart == analytics.currentWeekStart }?.volumeKg ?? 0,
                 unitSystem: unitSystem,
-                weeklyGoal: IOSRecognition.weeklyGoal(sessions: sessions, settings: settings.state)
+                weeklyGoal: IOSRecognition.weeklyGoal(sessions: sessions, settings: settings.state),
+                cardio: cardioThisWeek(startingAt: analytics.currentWeekStart)
             )
             IOSDashboardTodayCard(
                 checkIn: store.readinessData.checkIn(for: todayKey),
@@ -217,6 +218,16 @@ struct IOSDashboardScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    /// Cardio of the finished workouts since the start of the running week.
+    private func cardioThisWeek(startingAt weekStart: String) -> IOSCardioSummary? {
+        guard let data = store.data, let start = ilAnalyticsDate(weekStart) else { return nil }
+        let sessions = Set(data.workoutSessions.filter { $0.endTime != nil && $0.startDate >= start }.map(\.id))
+        return IOSCardioSummary(
+            sets: data.workoutSets.filter { sessions.contains($0.sessionId) },
+            exercises: data.exercises, unitSystem: settings.state.unitSystem
+        )
     }
 
     private func resumeWorkout() {

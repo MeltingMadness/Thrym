@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /** Where a workout stands in the week of its program. */
 enum class ProgramWorkoutState { OPEN, DONE, SKIPPED }
@@ -160,6 +161,24 @@ class MetaPlanListViewModel(
                 _uiState.value = _uiState.value.copy(
                     error = strings.get(UxR.string.meta_plan_delete_failed, e.toUserDetail(strings))
                 )
+            }
+        }
+    }
+
+    /** Saves only the category, nothing else of the meta plan. */
+    fun setCategory(metaPlanId: Long, category: String?) = changeCategories { metaTrainingPlanRepository.setCategory(metaPlanId, category) }
+
+    /** For all meta plans of the category [from]; the name of another category merges the two. */
+    fun renameCategory(from: String, to: String) = changeCategories { metaTrainingPlanRepository.renameCategory(from, to) }
+
+    private fun changeCategories(change: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                change()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                runCatching { AppLogger.e("MetaPlanListVM", "Kategorie nicht gespeichert: ${e.message}", e) }
+                _uiState.value = _uiState.value.copy(error = strings.get(UxR.string.plan_category_failed))
             }
         }
     }

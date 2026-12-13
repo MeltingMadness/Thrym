@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.error.PlanApplyException
+import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -129,6 +130,28 @@ interface TrainingPlanDao {
 
     @Query("DELETE FROM training_plans WHERE id = :planId")
     suspend fun deletePlan(planId: Long)
+
+    /** The cardio ones of all exercises; a plan stores no weight, reps or progression for them. */
+    @Query("SELECT id FROM exercises WHERE category = 'CARDIO'")
+    suspend fun getCardioExerciseIds(): List<Long>
+
+    /** Changes only the category, with the spelling other plans already use for it. */
+    @Transaction
+    suspend fun setPlanCategory(planId: Long, category: String?) {
+        val plans = getAllPlansList()
+        val plan = checkNotNull(plans.firstOrNull { it.id == planId }) { "Plan $planId does not exist" }
+        val resolved = PlanCategories.resolve(category, plans.filterNot { it.id == planId }.map { it.category })
+        if (resolved != plan.category) updatePlan(plan.copy(category = resolved))
+    }
+
+    /** Renames a category on every plan that has it, see [PlanCategories.renamed]. */
+    @Transaction
+    suspend fun renamePlanCategory(from: String, to: String) {
+        val plans = getAllPlansList()
+        PlanCategories.renamed(plans.map { it.category }, from, to).forEachIndexed { index, category ->
+            if (category != plans[index].category) updatePlan(plans[index].copy(category = category))
+        }
+    }
 
     @Query("UPDATE workout_sessions SET planId = NULL WHERE planId = :planId")
     suspend fun detachSessionsFromPlan(planId: Long)

@@ -148,6 +148,20 @@ object BuiltInExerciseNameTable {
         entry("Nordic Curl", "Nordic Curl"),
         entry("Wadenheben stehend (Kurzhantel)", "Standing Calf Raise (Dumbbell)"),
         entry("Crunch", "Crunch"),
+        entry("Gehen", "Walking"),
+        entry("Steigungsgehen", "Incline Walking"),
+        entry("Joggen", "Jogging"),
+        entry("Laufband", "Treadmill"),
+        entry("Sprintintervalle", "Sprint Intervals"),
+        entry("Fahrrad", "Cycling"),
+        entry("Ergometer", "Stationary Bike"),
+        entry("Air Bike", "Air Bike"),
+        entry("Rudergerät", "Rowing Machine"),
+        entry("Ski-Ergometer", "Ski Erg"),
+        entry("Crosstrainer", "Elliptical"),
+        entry("Treppensteiger", "Stair Climber"),
+        entry("Seilspringen", "Jump Rope"),
+        entry("Schwimmen", "Swimming"),
     )
 
     private val byCanonicalName: Map<String, BuiltInExerciseName> = entries.associateBy { it.canonicalName }

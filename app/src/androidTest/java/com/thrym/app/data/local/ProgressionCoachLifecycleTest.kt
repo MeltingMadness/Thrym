@@ -21,6 +21,7 @@ import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeightStep
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.progression.ProgressionEngine
+import com.thrym.shared.workout.CardioBlock
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -189,6 +190,41 @@ class ProgressionCoachLifecycleTest {
 
         workoutRepository.updateSessionNotes(sessionId, "  Knie ok  ")
         assertEquals("Knie ok", database.workoutSessionDao().getSessionById(sessionId)?.notes)
+    }
+
+    @Test
+    fun historyCorrectionOfCardioKeepsPendingSuggestions() = runBlocking {
+        val runId = database.exerciseDao().insert(
+            ExerciseEntity(name = "Lifecycle run", primaryMuscleGroup = "BEINE", secondaryMuscleGroups = "", category = "CARDIO")
+        )
+        val strength = linearPlan(weightKg = 100.0, stepKg = 2.5)
+        val planId = trainingPlanRepository.savePlan(
+            strength.copy(exercises = strength.exercises + PlanExercise(exerciseId = runId, orderIndex = 1, targetSets = 1, targetReps = 1))
+        )
+        val sessionId = workoutRepository.startWorkout("Mixed", planId, null)
+        val targets = database.progressionDao().getTargetsForSession(sessionId).associateBy { it.exerciseId }
+        val setIds = (1..3).map { setNumber ->
+            workoutRepository.addSet(
+                workoutSet(sessionId, exerciseId, setNumber, reps = 8, weightKg = 100.0, snapshotId = targets.getValue(exerciseId).id)
+            )
+        }
+        val run = workoutSet(sessionId, runId, 1, reps = 0, weightKg = 0.0, snapshotId = targets.getValue(runId).id)
+            .copy(cardio = CardioBlock(durationSeconds = 1_530))
+        val runSetId = workoutRepository.addSet(run)
+        workoutRepository.finishWorkout(sessionId)
+        progressionRepository.generateOutcomesForSession(sessionId)
+        suspend fun status() = database.progressionDao().getAllSuggestions().single().status
+
+        val corrected = CardioBlock(durationSeconds = 1_560)
+        workoutRepository.updateCompletedSet(run.copy(id = runSetId, cardio = corrected))
+        assertEquals(corrected, requireNotNull(database.workoutSetDao().getSetById(runSetId)).toDomain().cardio)
+        assertEquals(ProgressionSuggestionStatus.PENDING.name, status())
+        workoutRepository.deleteCompletedSet(runSetId)
+        assertEquals(setIds, database.workoutSetDao().getSetsForSessionList(sessionId).map { it.id })
+        assertEquals(ProgressionSuggestionStatus.PENDING.name, status())
+
+        workoutRepository.deleteCompletedSet(setIds.last())
+        assertEquals(ProgressionSuggestionStatus.STALE.name, status())
     }
 
     @Test

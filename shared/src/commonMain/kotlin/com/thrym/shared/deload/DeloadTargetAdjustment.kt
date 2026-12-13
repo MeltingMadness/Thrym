@@ -46,9 +46,12 @@ object DeloadTargetAdjustment {
         mode = DeloadMode.entries.firstOrNull { it.name == modeName } ?: DeloadMode.NONE,
     )
 
-    /** Applies the same display-only adjustment to a complete shared target snapshot. */
+    /**
+     * Applies the same display-only adjustment to a complete shared target snapshot. Cardio targets
+     * stay as they are; a screen must not call [adjust] for a cardio exercise either.
+     */
     fun apply(target: BackupWorkoutPlanTarget, mode: DeloadMode): BackupWorkoutPlanTarget =
-        target.copy(
+        if (target.setTargets.any { it.cardio != null }) target else target.copy(
             target = adjust(
                 sets = target.target.sets,
                 reps = target.target.reps,

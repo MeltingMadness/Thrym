@@ -1,5 +1,8 @@
 package com.thrym.app.presentation.dashboard
 
+import com.thrym.shared.workout.CardioBlock
+import com.thrym.shared.cardio.CardioWeek
+import com.thrym.shared.cardio.CardioSetRecord
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.util.MuscleVolumeCalculator
@@ -973,6 +976,27 @@ class DashboardViewModelTest {
     }
 
     // --- Deload ---
+
+    @Test
+    fun `cardio minutes per week follow the week start and stay away without cardio`() = runTest {
+        preferencesRepo.updateWeekStart(WeekStart.SUNDAY)
+        val empty = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(emptyList<CardioWeek>(), empty.uiState.value.cardioWeeks)
+        assertNull(empty.uiState.value.cardioThisWeek)
+
+        val weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+        fun record(id: Long, day: LocalDate, minutes: Int) = CardioSetRecord(
+            setId = id, sessionId = id, exerciseId = 5L, completedAt = id, epochDay = day.toEpochDay(), block = CardioBlock(durationSeconds = minutes * 60)
+        )
+        statsRepo.cardioSets += listOf(record(1, weekStart, 30), record(2, weekStart.minusDays(1), 20))
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(20, 30), vm.uiState.value.cardioWeeks!!.takeLast(2).map { it.minutes })
+        assertEquals(1800, vm.uiState.value.cardioThisWeek?.total?.seconds)
+        assertTrue(vm.uiState.value.cardioThisWeek!!.isOnlyCardio)
+    }
 
     private fun recommendedDeload() = DeloadAssessment(
         recommended = true,

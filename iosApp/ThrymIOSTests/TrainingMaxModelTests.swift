@@ -62,7 +62,7 @@ final class TrainingMaxModelTests: XCTestCase {
         )
         // Pounds: converting the step to the input unit and back would change it.
         var draft = IOSPlanExerciseDraft(record: stored, unitSystem: "IMPERIAL")
-        XCTAssertFalse(draft.hasFixedTargets)
+        XCTAssertFalse(draft.isCardio)
         XCTAssertEqual(draft.progression.scheme, .trainingMaxCycle)
         XCTAssertEqual(try record(draft, orderIndex: 0), stored)
 
@@ -75,13 +75,13 @@ final class TrainingMaxModelTests: XCTestCase {
         XCTAssertEqual(try record(draft, orderIndex: 3), expected)
     }
 
-    func testOnlyCardioTargetsAreFixed() throws {
+    func testCardioKeepsItsTargetsAndHasNoProgression() throws {
         let stored = ILPlanExercise(
             id: 4, planId: 2, exerciseId: 1, targetSets: 1, targetReps: 1,
             setTargets: [ILPlannedSet(reps: 1, cardio: intervals)]
         )
         var draft = IOSPlanExerciseDraft(record: stored, category: "CARDIO", unitSystem: "METRIC")
-        XCTAssertTrue(draft.hasFixedTargets)
+        XCTAssertTrue(draft.isCardio)
         XCTAssertFalse(draft.canChooseProgression(category: "CARDIO"))
         draft.targetReps = "12"
         XCTAssertEqual(try record(draft, orderIndex: 0), stored)
@@ -93,7 +93,7 @@ final class TrainingMaxModelTests: XCTestCase {
             setTargets: [ILPlannedSet(kind: "WARMUP", reps: 10, weightKg: 20), ILPlannedSet(reps: 8, weightKg: 60)]
         )
         var draft = IOSPlanExerciseDraft(record: stored, unitSystem: "METRIC")
-        XCTAssertFalse(draft.hasFixedTargets)
+        XCTAssertFalse(draft.isCardio)
         XCTAssertEqual(try record(draft, orderIndex: 0), stored)
 
         draft.setTargets = []
@@ -146,7 +146,7 @@ final class TrainingMaxModelTests: XCTestCase {
         XCTAssertEqual(before, content.planExercises)
 
         var rows = before.map { IOSPlanExerciseDraft(record: $0, unitSystem: "METRIC") }
-        XCTAssertEqual(rows.map(\.hasFixedTargets), [false, before[1].setTargets.contains { $0.cardio != nil }, false])
+        XCTAssertEqual(rows.map(\.isCardio), [false, before[1].setTargets.contains { $0.cardio != nil }, false])
         rows.swapAt(0, 1)
         rows[1].restSeconds = 240
         rows[2].targetReps = "12"

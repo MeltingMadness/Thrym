@@ -107,10 +107,12 @@ enum IOSPlannedSetsText {
         return [group.kind, sets].compactMap { $0 }.joined(separator: " ")
     }
 
-    private static var separator: String {
+    static var usesCJKPunctuation: Bool {
         let language = Bundle.main.preferredLocalizations.first ?? ""
-        return language.hasPrefix("zh") || language.hasPrefix("ja") ? "、" : ", "
+        return language.hasPrefix("zh") || language.hasPrefix("ja")
     }
+
+    static var separator: String { usesCJKPunctuation ? "、" : ", " }
 }
 
 extension [ILPlannedSet] {

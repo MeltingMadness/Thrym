@@ -1,13 +1,5 @@
 package com.thrym.app.presentation.plans
 
-import com.thrym.app.presentation.common.UiStrings
-import com.thrym.app.presentation.common.exerciseName
-import com.thrym.app.presentation.common.toUserDetail
-import com.thrym.app.presentation.common.tracksAddedLoad
-import com.thrym.shared.plans.PlannedSets
-import com.thrym.shared.progression.ProgressionSchemes
-import com.thrym.shared.workout.SetLoad
-import com.thrym.feature.plans.R as UxR
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,12 +15,38 @@ import com.thrym.app.domain.model.WeightStep
 import com.thrym.app.domain.progression.ProgressionConfigValidator
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ExerciseRepository
+import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.util.WeightFormatting
+import com.thrym.app.domain.util.catchAndLog
+import com.thrym.app.domain.util.toMetaPlanMembers
+import com.thrym.app.presentation.cardio.cardioDraft
+import com.thrym.app.presentation.cardio.hasDifferentBlocks
+import com.thrym.app.presentation.common.UiStrings
+import com.thrym.app.presentation.common.exerciseName
+import com.thrym.app.presentation.common.toSharedUnit
+import com.thrym.app.presentation.common.toUserDetail
+import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.workout.parseDecimal
+import com.thrym.feature.plans.R as UxR
+import com.thrym.shared.backup.PlanCategory
+import com.thrym.shared.cardio.CardioDraft
+import com.thrym.shared.cardio.CardioInput
+import com.thrym.shared.cardio.CardioPlan
+import com.thrym.shared.cardio.CardioPlanTarget
+import com.thrym.shared.cardio.CardioProfile
+import com.thrym.shared.cardio.CardioReading
+import com.thrym.shared.cardio.CardioTime
+import com.thrym.shared.plans.MetaPlanMembership
+import com.thrym.shared.plans.PlanCategories
+import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.progression.ProgressionSchemes
+import com.thrym.shared.workout.CardioBlock
+import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -103,28 +121,43 @@ data class PlanExerciseUi(
      */
     val targetWeightIsAssistance: Boolean = SetLoad.entersAssistance(exercise.category.name, planExercise.targetWeightKg),
     val targetWeightInputUnit: UnitSystem = UnitSystem.METRIC,
-    val targetWeightInputDirty: Boolean = false
+    val targetWeightInputDirty: Boolean = false,
+    /** The target of a cardio exercise; null for every other one. Its blocks are the [targetSetsInput]. */
+    val cardio: CardioTargetUi? = null
 ) {
-    /**
-     * Cardio targets. The editor cannot change them yet; it shows them and saves them as they are.
-     * Order, superset and rest time stay editable.
-     */
-    val hasFixedTargets: Boolean get() = planExercise.setTargets.any { it.cardio != null }
-
     /** The training max schemes raise the own training max, so a set has to use it. */
     val allowsTrainingMaxSchemes: Boolean
         get() = exercise.hasExternalLoad && PlannedSets.usesOwnTrainingMax(planExercise.setTargets)
 
     /** Individual sets leave no choice but "manual", unless percentages bring in the training max. */
     val canChooseProgression: Boolean
-        get() = !hasFixedTargets &&
+        get() = cardio == null &&
             (planExercise.setTargets.isEmpty() || (exercise.hasExternalLoad && planExercise.setTargets.any { it.percent != null }))
 }
 
+/** What the editor holds for the target of one cardio exercise until the plan is saved. */
+data class CardioTargetUi(
+    val hasTarget: Boolean,
+    /** Stays while the target is switched off, so that switching it on again brings it back. */
+    val draft: CardioDraft,
+    val unitSystem: UnitSystem,
+    /** The block being edited; values that do not change keep their exact stored value. */
+    val stored: CardioBlock? = null,
+    /** The blocks have different targets, which only a backup can bring in. A change applies to all. */
+    val isMixed: Boolean = false,
+    /** Without a change the stored blocks stay as they are. */
+    val isEdited: Boolean = false,
+    /** What was wrong at the last attempt to save. */
+    val problem: CardioReading? = null
+)
+
 data class PlanEditorUiState(
     val planName: String = "",
-    /** Not editable yet, only kept, so that saving does not clear it. */
     val category: String? = null,
+    /** The categories the plans have so far, for the choice. */
+    val categories: List<String> = emptyList(),
+    /** Listed with its meta plan, where no category shows. A stored one is kept. */
+    val isInMetaPlan: Boolean = false,
     val exercises: List<PlanExerciseUi> = emptyList(),
     val isLoading: Boolean = false,
     val isSaved: Boolean = false,
@@ -158,6 +191,7 @@ class PlanEditorViewModel(
     savedStateHandle: SavedStateHandle,
     private val planRepository: TrainingPlanRepository,
     private val exerciseRepository: ExerciseRepository,
+    private val metaPlanRepository: MetaTrainingPlanRepository,
     private val appPreferencesRepository: AppPreferencesRepository,
     private val strings: UiStrings
 ) : ViewModel() {
@@ -171,6 +205,7 @@ class PlanEditorViewModel(
     init {
         observeUnitSystem()
         observeGlobalRest()
+        observeCategories()
         if (isEditMode) {
             loadPlan()
         }
@@ -185,7 +220,11 @@ class PlanEditorViewModel(
                     val current = _uiState.value
                     if (current.unitSystem == unitSystem) return@collect
                     val exercises = current.exercises.map { item ->
-                        if (item.targetWeightInputDirty) {
+                        if (item.cardio != null) {
+                            // A distance that was typed keeps its unit, as a typed weight does.
+                            if (item.cardio.isEdited) item
+                            else createPlanExerciseUi(item.planExercise, item.exercise, unitSystem)
+                        } else if (item.targetWeightInputDirty) {
                             item
                         } else {
                             item.copy(
@@ -216,6 +255,17 @@ class PlanEditorViewModel(
         }
     }
 
+    private fun observeCategories() {
+        viewModelScope.launch {
+            planRepository.getAllPlans()
+                .map { plans -> PlanCategories.names(plans.map { it.category }) }
+                .distinctUntilChanged()
+                // Only the list of suggestions is missing then; a new name can still be typed.
+                .catchAndLog("PlanEditorVM")
+                .collect { categories -> _uiState.value = _uiState.value.copy(categories = categories) }
+        }
+    }
+
     private fun loadPlan() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, notFound = false)
@@ -240,10 +290,14 @@ class PlanEditorViewModel(
                     val references = exerciseRepository.getExercisesByIds(
                         plan.exercises.flatMap { PlannedSets.referencedExerciseIds(it.setTargets) }.distinct()
                     )
+                    val isInMetaPlan = planId in MetaPlanMembership.memberPlanIds(
+                        metaPlanRepository.getAllMetaPlans().first().toMetaPlanMembers(setOf(planId))
+                    )
                     _uiState.value = _uiState.value.copy(
                         referenceExercises = references.associateBy { it.id },
                         planName = plan.name,
                         category = plan.category,
+                        isInMetaPlan = isInMetaPlan,
                         exercises = normalizedExercises,
                         isLoading = false,
                         notFound = false,
@@ -277,6 +331,15 @@ class PlanEditorViewModel(
         )
     }
 
+    /** [category] as chosen or typed; a name the plans already have keeps their spelling. */
+    fun updateCategory(category: String?) {
+        val current = _uiState.value
+        if (current.isSaving || current.isSaved || !PlanCategory.isValid(PlanCategory.normalized(category))) return
+        val resolved = PlanCategories.resolve(category, current.categories)
+        if (current.category == resolved) return
+        _uiState.value = current.copy(category = resolved, hasUnsavedChanges = true)
+    }
+
     fun showExercisePicker() {
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
         _uiState.value = _uiState.value.copy(showExercisePicker = true)
@@ -295,8 +358,8 @@ class PlanEditorViewModel(
             exerciseName = exercise.name,
             orderIndex = newIndex,
             supersetGroupId = null,
-            targetSets = 3,
-            targetReps = 10,
+            targetSets = if (exercise.category.isCardio) 1 else DEFAULT_SETS,
+            targetReps = DEFAULT_REPS,
             targetWeightKg = 0.0
         )
         _uiState.value = _uiState.value.copy(showExercisePicker = false)
@@ -421,7 +484,7 @@ class PlanEditorViewModel(
         if (current.isSaving || current.isSaved) return
         val item = current.exercises.getOrNull(index) ?: return
         val valid = when (field) {
-            PlanExerciseNumericField.SETS -> parsePositiveTargetInt(item.targetSetsInput) != null
+            PlanExerciseNumericField.SETS -> item.parsedSets() != null
             PlanExerciseNumericField.REPS -> parsePositiveTargetInt(item.targetRepsInput) != null
             PlanExerciseNumericField.WEIGHT -> item.targetWeightInput.isBlank() ||
                 parseNonNegativeDecimal(item.targetWeightInput)
@@ -573,10 +636,13 @@ class PlanEditorViewModel(
         if (current.isSaving || current.isSaved || index !in current.exercises.indices) return
         val exercises = current.exercises.toMutableList()
         val item = exercises[index]
-        if (item.planExercise.setTargets.isNotEmpty()) return
+        if (item.cardio == null && item.planExercise.setTargets.isNotEmpty()) return
         val updated = transform(
             when (field) {
-                PlanExerciseNumericField.SETS -> item.copy(targetSetsInput = value)
+                PlanExerciseNumericField.SETS -> item.copy(
+                    targetSetsInput = value,
+                    cardio = item.cardio?.copy(isEdited = true)
+                )
                 PlanExerciseNumericField.REPS -> item.copy(targetRepsInput = value)
                 PlanExerciseNumericField.WEIGHT -> item.copy(
                     targetWeightInput = value,
@@ -593,6 +659,52 @@ class PlanEditorViewModel(
                     if (errorIndex == index) fields - field else fields
                 }
                 .filterValues { it.isNotEmpty() }
+        )
+    }
+
+    /** Switches the target of a cardio exercise on, with a suggestion if it has none, or off. */
+    fun setCardioHasTarget(index: Int, hasTarget: Boolean) = updateCardio(index) { item, cardio ->
+        val profile = CardioProfile.forExercise(item.exercise.name)
+        val draft = if (hasTarget && cardio.draft == CardioDraft()) {
+            strings.cardioDraft(CardioPlan.defaultBlock(profile), profile, cardio.unitSystem)
+        } else {
+            cardio.draft
+        }
+        cardio.copy(hasTarget = hasTarget, draft = draft)
+    }
+
+    /** A way to train that is chosen for the first time starts with its suggestion. */
+    fun updateCardioDraft(index: Int, draft: CardioDraft) = updateCardio(index) { _, cardio ->
+        val changesMode = draft.isInterval != cardio.draft.isInterval
+        cardio.copy(
+            draft = when {
+                changesMode && draft.isInterval && draft.rounds.isBlank() && draft.work.isBlank() && draft.rest.isBlank() ->
+                    CardioPlan.DEFAULT_INTERVALS.let {
+                        draft.copy(
+                            rounds = it.rounds.toString(),
+                            work = CardioTime.format(it.workSeconds ?: 0),
+                            rest = CardioTime.format(it.restSeconds ?: 0)
+                        )
+                    }
+                changesMode && !draft.isInterval && draft.time.isBlank() && draft.distance.isBlank() ->
+                    draft.copy(time = CardioTime.format(CardioPlan.DEFAULT_STEADY.durationSeconds ?: 0))
+                else -> draft
+            }
+        )
+    }
+
+    private fun updateCardio(index: Int, transform: (PlanExerciseUi, CardioTargetUi) -> CardioTargetUi) {
+        val current = _uiState.value
+        if (current.isSaving || current.isSaved) return
+        val item = current.exercises.getOrNull(index) ?: return
+        val cardio = item.cardio ?: return
+        val updated = transform(item, cardio)
+        if (updated == cardio) return
+        _uiState.value = current.copy(
+            exercises = current.exercises.mapIndexed { i, other ->
+                if (i == index) item.copy(cardio = updated.copy(isEdited = true, problem = null)) else other
+            },
+            hasUnsavedChanges = true
         )
     }
 
@@ -620,7 +732,7 @@ class PlanEditorViewModel(
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
         if (!com.thrym.shared.plans.PlannedSets.valid(targets)) return
         val current = _uiState.value
-        val row = current.exercises.getOrNull(index)?.takeUnless { it.hasFixedTargets } ?: return
+        val row = current.exercises.getOrNull(index)?.takeIf { it.cardio == null } ?: return
         val allowsAssistance = row.exercise.tracksAddedLoad || row.planExercise.targetWeightKg < 0.0 ||
             row.planExercise.setTargets.any { it.weightKg < 0.0 }
         if (!allowsAssistance && targets.any { it.weightKg < 0.0 }) return
@@ -668,6 +780,14 @@ class PlanEditorViewModel(
             )
             return
         }
+        val unreadable = parsedExercises.exercises.firstOrNull { it.cardio?.problem != null }
+        if (unreadable != null) {
+            _uiState.value = _uiState.value.copy(
+                exercises = parsedExercises.exercises,
+                error = strings.get(UxR.string.cardio_target_check, strings.exerciseName(unreadable.exercise))
+            )
+            return
+        }
 
         val exercisesWithTargets = parsedExercises.exercises
         val invalidExercise = exercisesWithTargets.firstOrNull { item ->
@@ -695,7 +815,8 @@ class PlanEditorViewModel(
                 )
                 planRepository.savePlan(plan)
                 val cleanExercises = exercisesWithTargets.map { item ->
-                    item.copy(
+                    if (item.cardio != null) createPlanExerciseUi(item.planExercise, item.exercise, _uiState.value.unitSystem)
+                    else item.copy(
                         targetWeightInput = targetWeightInputFor(
                             item.planExercise,
                             _uiState.value.unitSystem
@@ -1053,6 +1174,11 @@ class PlanEditorViewModel(
     ): ParsedTargetInputs {
         val errors = linkedMapOf<Int, Set<PlanExerciseNumericField>>()
         val parsed = exercises.mapIndexed { index, item ->
+            if (item.cardio != null) {
+                val blocks = item.parsedSets()
+                if (blocks == null) errors[index] = setOf(PlanExerciseNumericField.SETS)
+                return@mapIndexed if (blocks == null) item else item.withCardioTarget(item.cardio, blocks)
+            }
             // Individual sets carry the target themselves.
             if (item.planExercise.setTargets.isNotEmpty()) return@mapIndexed item
             val sets = parsePositiveTargetInt(item.targetSetsInput)
@@ -1085,6 +1211,28 @@ class PlanEditorViewModel(
         return ParsedTargetInputs(parsed, errors)
     }
 
+    /** The target as it is saved: an untouched one exactly as stored, otherwise the same for all [blocks]. */
+    private fun PlanExerciseUi.withCardioTarget(cardio: CardioTargetUi, blocks: Int): PlanExerciseUi {
+        if (!cardio.isEdited) return this
+        val reading = if (cardio.hasTarget) {
+            CardioInput.read(
+                cardio.draft, CardioProfile.forExercise(exercise.name), cardio.unitSystem.toSharedUnit(), cardio.stored
+            )
+        } else {
+            CardioReading()
+        }
+        if (reading.problem != null) return copy(cardio = cardio.copy(problem = reading))
+        return copy(
+            planExercise = planExercise.copy(
+                targetSets = blocks,
+                setTargets = CardioPlan.setTargets(CardioPlanTarget(blocks, reading.block))
+            )
+        )
+    }
+
+    private fun PlanExerciseUi.parsedSets(): Int? =
+        parsePositiveTargetInt(targetSetsInput)?.takeIf { cardio == null || it <= CardioPlan.MAX_BLOCKS }
+
     private fun parsePositiveTargetInt(value: String): Int? {
         val normalized = value.trim()
         if (normalized.contains('.') || normalized.contains(',')) return null
@@ -1092,6 +1240,50 @@ class PlanEditorViewModel(
     }
 
     private fun createPlanExerciseUi(
+        planExercise: PlanExercise,
+        exercise: Exercise,
+        unitSystem: UnitSystem
+    ): PlanExerciseUi = if (exercise.category.isCardio) {
+        createCardioExerciseUi(planExercise, exercise, unitSystem)
+    } else {
+        createStrengthExerciseUi(
+            // The exercise used to be cardio: its blocks say nothing about repetitions.
+            if (planExercise.setTargets.none { it.cardio != null }) planExercise
+            else planExercise.copy(setTargets = emptyList(), targetSets = DEFAULT_SETS, targetReps = DEFAULT_REPS),
+            exercise,
+            unitSystem
+        )
+    }
+
+    private fun createCardioExerciseUi(
+        planExercise: PlanExercise,
+        exercise: Exercise,
+        unitSystem: UnitSystem
+    ): PlanExerciseUi {
+        val setTargets = CardioPlan.fittingSetTargets(isCardio = true, planExercise.setTargets)
+        val target = CardioPlan.read(planExercise.targetSets, setTargets)
+        return PlanExerciseUi(
+            planExercise = planExercise.copy(
+                targetSets = target.blockCount,
+                targetReps = CardioPlan.PLACEHOLDER_REPS,
+                targetWeightKg = 0.0,
+                setTargets = setTargets,
+                progressionConfig = ProgressionConfig.Manual()
+            ),
+            exercise = exercise,
+            targetSetsInput = target.blockCount.toString(),
+            targetWeightInputUnit = unitSystem,
+            cardio = CardioTargetUi(
+                hasTarget = target.block != null,
+                draft = target.block?.let { strings.cardioDraft(it, CardioProfile.forExercise(exercise.name), unitSystem) } ?: CardioDraft(),
+                unitSystem = unitSystem,
+                stored = target.block,
+                isMixed = setTargets.hasDifferentBlocks
+            )
+        )
+    }
+
+    private fun createStrengthExerciseUi(
         planExercise: PlanExercise,
         exercise: Exercise,
         unitSystem: UnitSystem
@@ -1142,4 +1334,9 @@ class PlanEditorViewModel(
         val exercises: List<PlanExerciseUi>,
         val errors: Map<Int, Set<PlanExerciseNumericField>>
     )
+
+    private companion object {
+        const val DEFAULT_SETS = 3
+        const val DEFAULT_REPS = 10
+    }
 }

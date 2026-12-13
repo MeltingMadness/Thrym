@@ -136,8 +136,11 @@ class ExerciseFormTest {
     }
 
     @Test
-    fun `Cardio is only listed for an exercise that already has it`() {
-        assertEquals(false, ExerciseCategory.CARDIO in ExerciseForm(name = "Rudern").offeredCategories)
-        assertEquals(true, ExerciseCategory.CARDIO in ExerciseForm(name = "Rudern", category = ExerciseCategory.CARDIO).offeredCategories)
+    fun `a cardio exercise has no load distribution`() {
+        val form = ExerciseForm(name = "Rudern", category = ExerciseCategory.CARDIO, loadDistribution = true)
+
+        assertFalse(form.offersLoadDistribution)
+        assertFalse(form.toCustomExercise().loadDistribution)
+        assertEquals(ExerciseCategory.CARDIO, form.toCustomExercise().category)
     }
 }

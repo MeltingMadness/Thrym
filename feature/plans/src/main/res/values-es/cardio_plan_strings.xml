@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_blocks_label">Bloques</string>
+    <string name="cardio_target_toggle">Con objetivo</string>
+    <string name="cardio_target_title">Objetivo por bloque</string>
+    <string name="cardio_target_hint">La duración y los intervalos ya aparecen rellenados en el entrenamiento. La distancia la introduces tú.</string>
+    <string name="cardio_target_edit_cd">Cambiar objetivo de %1$s</string>
+    <string name="cardio_target_mixed">Los bloques tienen objetivos distintos. Si cambias algo, se aplica a todos.</string>
+    <string name="cardio_target_check">Revisa el objetivo de %1$s.</string>
+</resources>

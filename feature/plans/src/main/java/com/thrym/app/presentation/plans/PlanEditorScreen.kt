@@ -81,6 +81,7 @@ import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberUiStrings
+import com.thrym.shared.cardio.CardioDraft
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.thrymDimens
@@ -198,6 +199,12 @@ fun PlanEditorScreen(
                     singleLine = true
                 )
             }
+            // A plan in a meta plan is listed only there, where its category shows nowhere.
+            if (!state.isInMetaPlan) {
+                item {
+                    PlanCategoryField(state.planName, state.category, state.categories, onChange = viewModel::updateCategory)
+                }
+            }
 
             item {
                 TextButton(
@@ -233,7 +240,9 @@ fun PlanEditorScreen(
                     references = state.referenceExercises,
                     onReferenceChosen = viewModel::rememberReference,
                     globalRest = state.globalRest,
-                    onRestChange = { viewModel.updateRestSeconds(index, it) }
+                    onRestChange = { viewModel.updateRestSeconds(index, it) },
+                    onCardioHasTargetChange = { viewModel.setCardioHasTarget(index, it) },
+                    onCardioDraftChange = { viewModel.updateCardioDraft(index, it) }
                 )
             }
 
@@ -308,7 +317,9 @@ private fun PlanExerciseCard(
     references: Map<Long, Exercise>,
     onReferenceChosen: (Exercise) -> Unit,
     globalRest: GlobalRestUi,
-    onRestChange: (Int?) -> Unit
+    onRestChange: (Int?) -> Unit,
+    onCardioHasTargetChange: (Boolean) -> Unit,
+    onCardioDraftChange: (CardioDraft) -> Unit
 ) {
     val dims = thrymDimens
     var showSetTargets by remember { mutableStateOf(false) }
@@ -428,9 +439,20 @@ private fun PlanExerciseCard(
                 }
             }
 
+            if (item.cardio != null) {
+                PlanCardioTarget(
+                    item = item,
+                    cardio = item.cardio,
+                    hasBlocksError = PlanExerciseNumericField.SETS in targetInputErrors,
+                    onBlocksChange = onSetsChange,
+                    onBlocksFocusLost = { onTargetInputFocusLost(PlanExerciseNumericField.SETS) },
+                    onHasTargetChange = onCardioHasTargetChange,
+                    onDraftChange = onCardioDraftChange
+                )
+            } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = item.planExercise.setTargets.isEmpty(), enabled = !item.hasFixedTargets, onClick = { onSetTargetsChange(emptyList()) }, label = { Text(stringResource(UxR.string.plan_targets_simple)) }, colors = ThrymInteractiveColors.filterChip())
-                FilterChip(selected = item.planExercise.setTargets.isNotEmpty(), enabled = !item.hasFixedTargets, onClick = { showSetTargets = true }, label = { Text(stringResource(UxR.string.plan_targets_individual)) }, colors = ThrymInteractiveColors.filterChip())
+                FilterChip(selected = item.planExercise.setTargets.isEmpty(), onClick = { onSetTargetsChange(emptyList()) }, label = { Text(stringResource(UxR.string.plan_targets_simple)) }, colors = ThrymInteractiveColors.filterChip())
+                FilterChip(selected = item.planExercise.setTargets.isNotEmpty(), onClick = { showSetTargets = true }, label = { Text(stringResource(UxR.string.plan_targets_individual)) }, colors = ThrymInteractiveColors.filterChip())
             }
             if (item.planExercise.setTargets.isEmpty()) {
             Row(
@@ -489,27 +511,28 @@ private fun PlanExerciseCard(
 
             } else {
                 IndividualTargetsSummary(item, references)
-                if (!item.hasFixedTargets) {
-                    TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
-                    if (!item.canChooseProgression) {
-                        Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
-                    }
+                TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
+                if (!item.canChooseProgression) {
+                    Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            }
 
-            PlanRestTimeRow(
-                restSeconds = item.planExercise.restSeconds,
-                globalRest = globalRest,
-                onClick = { showRestPicker = true }
-            )
-
-            TextButton(
-                onClick = onOpenProgression,
-                enabled = item.canChooseProgression,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ThrymInteractiveColors.textButton()
-            ) {
-                Text(progressionSummary(item.planExercise.progressionConfig))
+            // Nothing counts down after a cardio block, and cardio has no progression.
+            if (item.cardio == null) {
+                PlanRestTimeRow(
+                    restSeconds = item.planExercise.restSeconds,
+                    globalRest = globalRest,
+                    onClick = { showRestPicker = true }
+                )
+                TextButton(
+                    onClick = onOpenProgression,
+                    enabled = item.canChooseProgression,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ThrymInteractiveColors.textButton()
+                ) {
+                    Text(progressionSummary(item.planExercise.progressionConfig))
+                }
             }
         }
     }
@@ -520,7 +543,7 @@ private fun PlanExerciseCard(
 private fun IndividualTargetsSummary(item: PlanExerciseUi, references: Map<Long, Exercise>) {
     val targets = item.planExercise.setTargets
     val unit = item.targetWeightInputUnit
-    if (!PlannedSets.usesTrainingMaxFields(targets) || item.hasFixedTargets) {
+    if (!PlannedSets.usesTrainingMaxFields(targets)) {
         targets.forEachIndexed { i, target ->
             Text(
                 text = pluralStringResource(
@@ -556,7 +579,7 @@ private fun IndividualTargetsSummary(item: PlanExerciseUi, references: Map<Long,
 }
 
 @Composable
-private fun TargetNumericInput(
+internal fun TargetNumericInput(
     value: String,
     onValueChange: (String) -> Unit,
     label: @Composable () -> Unit,

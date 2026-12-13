@@ -172,15 +172,36 @@ struct IOSWorkoutEntryDraft: Equatable {
 @MainActor
 final class IOSWorkoutEntryDrafts {
     private var drafts: [String: IOSWorkoutEntryDraft] = [:]
+    /// The open blocks of cardio exercises, by `cardioEntryID`.
+    var cardio: [String: IOSCardioEntry] = [:]
 
     nonisolated init() {}
+
+    /// The open block of a cardio exercise as it was left, or its prefill.
+    func cardioEntry(for row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String) -> IOSCardioEntry {
+        let prefill = row.cardioPrefill
+        return cardio[row.cardioEntryID(sessionID: sessionID, unitSystem: unitSystem)]?.restored(prefill: prefill)
+            ?? IOSCardioEntry(prefill: prefill)
+    }
+
+    /// Logs an open block. The next one can be on screen before `save` returns, so the values go
+    /// first and come back if saving failed.
+    func logCardio(entryID: String, _ save: () async -> Bool) async -> Bool {
+        let entry = cardio.removeValue(forKey: entryID)
+        let isSaved = await save()
+        if !isSaved { cardio[entryID] = entry }
+        return isSaved
+    }
 
     subscript(entryID: String) -> IOSWorkoutEntryDraft? {
         get { drafts[entryID] }
         set { drafts[entryID] = newValue }
     }
 
-    func removeAll() { drafts = [:] }
+    func removeAll() {
+        drafts = [:]
+        cardio = [:]
+    }
 
     /// Identity of an active line: another set, or a field that changes its meaning, is a new one.
     nonisolated static func entryID(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String) -> String {

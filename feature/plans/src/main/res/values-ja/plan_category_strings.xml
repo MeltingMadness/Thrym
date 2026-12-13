@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_category_for">%1$s のカテゴリ</string>
+    <string name="plan_category_none">なし</string>
+    <string name="plan_category_new">新しいカテゴリ</string>
+    <string name="plan_category_name">カテゴリ名</string>
+    <string name="plan_category_name_hint">例：筋力、リハビリ</string>
+    <string name="plan_category_uncategorized">カテゴリなし</string>
+    <string name="plan_category_rename">名前を変更</string>
+    <string name="plan_category_rename_cd">カテゴリ %1$s の名前を変更</string>
+    <string name="plan_category_rename_title">カテゴリ名を変更</string>
+    <string name="plan_category_rename_plans_hint">このカテゴリのすべてのプランに適用されます。</string>
+    <string name="plan_category_rename_meta_hint">このカテゴリのすべてのメタプランに適用されます。</string>
+    <string name="plan_category_merge_hint">%1$s はすでにあります。2 つのカテゴリは 1 つになります。</string>
+    <string name="plan_category_empty">名前を入力してください。</string>
+    <string name="plan_category_too_long">最大 %1$d 文字です。</string>
+    <string name="plan_category_failed">カテゴリを保存できませんでした。</string>
+</resources>

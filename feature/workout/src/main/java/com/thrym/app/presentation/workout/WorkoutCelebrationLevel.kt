@@ -65,7 +65,7 @@ import kotlin.random.Random
 
 /** "+245 XP", the bar towards the next tier and where the XP came from. */
 @Composable
-internal fun XpStep(celebration: SessionCelebration, reducedMotion: Boolean) {
+internal fun XpStep(celebration: SessionCelebration, hasCardio: Boolean, reducedMotion: Boolean) {
     val accent = chapterAccent(celebration.after.chapter)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 48.dp),
@@ -109,6 +109,13 @@ internal fun XpStep(celebration: SessionCelebration, reducedMotion: Boolean) {
                     }
                 }
             }
+        }
+        if (hasCardio) {
+            Text(
+                stringResource(R.string.cardio_xp_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

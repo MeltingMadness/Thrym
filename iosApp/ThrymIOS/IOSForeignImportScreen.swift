@@ -60,7 +60,9 @@ struct IOSForeignImportReviewScreen: View {
         .interactiveDismissDisabled(viewModel.isBusy)
         .sheet(item: $pickerRow) { row in
             IOSWorkoutExercisePicker(
-                exercises: (store.data?.exercises ?? []).filter { !$0.isArchived }.sortedByDisplayName(),
+                exercises: (store.data?.exercises ?? [])
+                    .filter { !$0.isArchived && (allowsCardio || !$0.isCardio) }
+                    .sortedByDisplayName(),
                 excludedIDs: [],
                 singleSelection: true
             ) { exercise in
@@ -72,11 +74,15 @@ struct IOSForeignImportReviewScreen: View {
                 IOSExerciseEditorScreen(
                     exercise: nil,
                     draft: viewModel.draft(for: row.id),
-                    onDraft: { draft in viewModel.apply(draft, to: row.id) }
+                    onDraft: { draft in viewModel.apply(draft, to: row.id) },
+                    allowsCardio: allowsCardio
                 )
             }
         }
     }
+
+    /// Recorded sets have reps and weight, so only a plan can use cardio exercises.
+    private var allowsCardio: Bool { viewModel.planReview != nil }
 
     private var title: String {
         if let review = viewModel.review {

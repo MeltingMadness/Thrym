@@ -63,7 +63,8 @@ data class ExerciseMatch(
  * Assisted exercises (negative weight in the source, or a name that says so) only match an exercise
  * that is assisted too (category `ASSISTIERT`, built-in or custom) or a custom exercise of the same
  * name; else they become their own custom exercise and never mix with the unassisted one. The other
- * way round an unassisted name is never matched to an assisted exercise by similarity. The proposed
+ * way round an unassisted name is never matched to an assisted exercise by similarity. The same
+ * holds for cardio: another app's exercise only meets one by its certain name. The proposed
  * name may still be taken; [ForeignImportSession] makes it unique.
  */
 class ExerciseMatcher(
@@ -202,6 +203,7 @@ class ExerciseMatcher(
     ): Pair<Candidate, Double>? =
         candidates
             .filter { withAssisted || !SetLoad.isAssisted(it.exercise.category) }
+            .filterNot { SetLoad.isCardio(it.exercise.category) }
             .filter { compatibleEquipment(normalized.equipment, it.equipment) }
             .map { it to ExerciseNameNormalizer.similarity(normalized, it.name) }
             .maxWithOrNull(compareBy<Pair<Candidate, Double>> { it.second }.thenBy { -it.first.exercise.id })

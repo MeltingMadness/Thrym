@@ -22,6 +22,9 @@ import com.thrym.app.domain.util.WorkoutCalculations
 import com.thrym.app.domain.util.catchAndLog
 import com.thrym.app.presentation.common.toSharedUnit
 import com.thrym.app.presentation.common.toUserMessage
+import com.thrym.shared.cardio.CardioExerciseStats
+import com.thrym.shared.cardio.CardioFigures
+import com.thrym.shared.cardio.CardioProfile
 import com.thrym.shared.recognition.StrengthMarkLadder
 import com.thrym.shared.recognition.StrengthMarks
 import com.thrym.shared.workout.RecordSetInput
@@ -85,6 +88,8 @@ data class ExerciseStatsUiState(
     val recentSets: List<WorkoutSet> = emptyList(),
     /** Round marks of a barbell or bodyweight exercise, one ladder per kind that has a mark. */
     val markLadders: List<StrengthMarkLadder> = emptyList(),
+    /** Set for a cardio exercise; then everything about weight stays empty. */
+    val cardio: CardioExerciseStats? = null,
     val isLoading: Boolean = true,
     val error: String? = null
 )
@@ -114,6 +119,15 @@ class ExerciseStatsViewModel(
         viewModelScope.launch {
             try {
                 val exercise = exerciseRepository.getExerciseById(exerciseId)
+                if (exercise?.category?.isCardio == true) {
+                    val blocks = statisticsRepository.getCardioSets(LocalDateTime.now().toEpochMillis(), exerciseId)
+                    _uiState.value = _uiState.value.copy(
+                        exercise = exercise,
+                        cardio = CardioFigures.exercise(blocks, CardioProfile.forExercise(exercise.name)),
+                        isLoading = false
+                    )
+                    return@launch
+                }
                 val sets = loadHistoricalSets()
                 val unitSystem = appPreferencesRepository.preferences.first().unitSystem
                 val markLadders = exercise?.let {

@@ -75,4 +75,5 @@
         <item quantity="many">Добавить %1$d упражнений</item>
         <item quantity="other">Добавить %1$d упражнения</item>
     </plurals>
+    <string name="workout_glass_unit_minutes">мин</string>
 </resources>

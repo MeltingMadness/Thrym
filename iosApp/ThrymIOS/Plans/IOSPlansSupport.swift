@@ -184,6 +184,8 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
     /// show survives a save.
     private let source: ILPlanExercise
     var exerciseID: Int64
+    /// Cardio has blocks with a time or a distance: no reps, no weight and no progression.
+    let isCardio: Bool
     var setTargets: [ILPlannedSet] = []
     var targetSets: String
     var targetReps: String
@@ -200,7 +202,12 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         id = UUID()
         source = record
         exerciseID = record.exerciseId
-        setTargets = record.setTargets
+        let isCardio = category.isEmpty
+            ? record.setTargets.contains { $0.cardio != nil }
+            : SetLoad.shared.isCardio(category: category)
+        self.isCardio = isCardio
+        // Targets of the other kind say nothing here; `:shared` drops them as well.
+        setTargets = record.setTargets.allSatisfy { ($0.cardio != nil) == isCardio } ? record.setTargets : []
         targetSets = String(record.targetSets)
         targetReps = String(record.targetReps)
         targetWeight = IOSWeightEntry.text(kilograms: record.targetWeightKg, unitSystem: unitSystem)
@@ -225,8 +232,9 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         id = UUID()
         source = ILPlanExercise(exerciseId: exerciseID)
         self.exerciseID = exerciseID
-        targetSets = "3"
-        targetReps = "10"
+        isCardio = SetLoad.shared.isCardio(category: category)
+        targetSets = isCardio ? "1" : "3"
+        targetReps = isCardio ? String(CardioPlan.shared.PLACEHOLDER_REPS) : "10"
         targetWeight = "0"
         weightEntry = IOSWeightEntry(category: category, prefilledKg: 0)
         supersetGroupID = nil
@@ -234,9 +242,18 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         restSeconds = nil
     }
 
-    /// Cardio targets. The editor cannot change them yet; it shows them and saves them as they
-    /// are. Order, superset and rest time stay editable. Same rule as Android.
-    var hasFixedTargets: Bool { setTargets.contains { $0.cardio != nil } }
+    /// Number of cardio blocks, with or without a target.
+    var cardioBlockCount: Int {
+        Int(CardioPlan.shared.storedBlockCount(targetSets: Int32(clamping: Int(targetSets) ?? 1), setTargets: setTargets.shared))
+    }
+
+    /// Takes over the target of a cardio exercise; without a block only their number counts.
+    mutating func applyCardio(blockCount: Int, block: ILCardioBlock?) {
+        targetSets = String(blockCount)
+        setTargets = block.map {
+            Array(repeating: ILPlannedSet(reps: Int(CardioPlan.shared.PLACEHOLDER_REPS), cardio: $0), count: blockCount)
+        } ?? []
+    }
 
     /// The training max rules raise the own training max, so a set has to use it.
     func allowsTrainingMaxRules(category: String) -> Bool {
@@ -246,7 +263,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
 
     /// Individual sets leave no choice but "manual", unless percentages bring in the training max.
     func canChooseProgression(category: String) -> Bool {
-        guard !hasFixedTargets else { return false }
+        guard !isCardio else { return false }
         return setTargets.isEmpty
             || (Self.hasExternalLoad(category: category) && setTargets.contains { $0.percent != nil })
     }
@@ -300,10 +317,17 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         record.orderIndex = orderIndex
         record.supersetGroupId = supersetGroupID
         record.restSeconds = restSeconds
-        if hasFixedTargets { return .success(record) }
 
         guard PlannedSets.shared.valid(sets: setTargets.shared) else {
             return .failure(.init(message: String(localized: "Bitte prüfe die einzelnen Satzvorgaben.")))
+        }
+        if isCardio {
+            record.targetSets = cardioBlockCount
+            record.targetReps = Int(CardioPlan.shared.PLACEHOLDER_REPS)
+            record.targetWeightKg = 0
+            record.setTargets = setTargets
+            record.progression = ILProgressionConfig()
+            return .success(record)
         }
         guard let sets = IOSNumber.parseInt(targetSets), sets > 0,
               let reps = IOSNumber.parseInt(targetReps), reps > 0,

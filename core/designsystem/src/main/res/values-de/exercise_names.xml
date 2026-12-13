@@ -115,4 +115,18 @@
     <string name="exercise_builtin_nordic_curl">Nordic Curl</string>
     <string name="exercise_builtin_standing_calf_raise_dumbbell">Wadenheben stehend (Kurzhantel)</string>
     <string name="exercise_builtin_crunch">Crunch</string>
+    <string name="exercise_builtin_walking">Gehen</string>
+    <string name="exercise_builtin_incline_walking">Steigungsgehen</string>
+    <string name="exercise_builtin_jogging">Joggen</string>
+    <string name="exercise_builtin_treadmill">Laufband</string>
+    <string name="exercise_builtin_sprint_intervals">Sprintintervalle</string>
+    <string name="exercise_builtin_cycling">Fahrrad</string>
+    <string name="exercise_builtin_stationary_bike">Ergometer</string>
+    <string name="exercise_builtin_air_bike">Air Bike</string>
+    <string name="exercise_builtin_rowing_machine">Rudergerät</string>
+    <string name="exercise_builtin_ski_erg">Ski-Ergometer</string>
+    <string name="exercise_builtin_elliptical">Crosstrainer</string>
+    <string name="exercise_builtin_stair_climber">Treppensteiger</string>
+    <string name="exercise_builtin_jump_rope">Seilspringen</string>
+    <string name="exercise_builtin_swimming">Schwimmen</string>
 </resources>

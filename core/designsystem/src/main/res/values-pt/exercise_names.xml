@@ -114,4 +114,18 @@
     <string name="exercise_builtin_nordic_curl">Flexão nórdica</string>
     <string name="exercise_builtin_standing_calf_raise_dumbbell">Panturrilha em pé (halteres)</string>
     <string name="exercise_builtin_crunch">Abdominal supra</string>
+    <string name="exercise_builtin_walking">Caminhada</string>
+    <string name="exercise_builtin_incline_walking">Caminhada inclinada</string>
+    <string name="exercise_builtin_jogging">Corrida</string>
+    <string name="exercise_builtin_treadmill">Esteira</string>
+    <string name="exercise_builtin_sprint_intervals">Sprints intervalados</string>
+    <string name="exercise_builtin_cycling">Bicicleta</string>
+    <string name="exercise_builtin_stationary_bike">Bicicleta ergométrica</string>
+    <string name="exercise_builtin_air_bike">Air bike</string>
+    <string name="exercise_builtin_rowing_machine">Remo ergômetro</string>
+    <string name="exercise_builtin_ski_erg">Ergômetro de esqui</string>
+    <string name="exercise_builtin_elliptical">Elíptico</string>
+    <string name="exercise_builtin_stair_climber">Simulador de escada</string>
+    <string name="exercise_builtin_jump_rope">Pular corda</string>
+    <string name="exercise_builtin_swimming">Natação</string>
 </resources>

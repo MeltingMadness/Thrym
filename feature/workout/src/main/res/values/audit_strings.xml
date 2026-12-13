@@ -34,7 +34,7 @@
     <string name="workout_glass_pause_skip_short">Skip</string>
     <string name="workout_glass_pause_remaining_cd">%1$s %2$s of rest remaining</string>
     <string name="workout_glass_done_headline">All done.</string>
-    <string name="workout_glass_unit_minutes" translatable="false">min</string>
+    <string name="workout_glass_unit_minutes">min</string>
     <string name="workout_glass_exercises_label">Exercises</string>
     <plurals name="workout_glass_exercise_unit">
         <item quantity="one">exercise</item>

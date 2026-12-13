@@ -98,6 +98,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.spring
+import com.thrym.app.presentation.cardio.cardioLine
+import com.thrym.app.presentation.cardio.cardioSummary
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.app.presentation.common.RestTimer
 import com.thrym.app.presentation.common.WorkoutTimer
 import com.thrym.app.presentation.common.localizedName
@@ -124,7 +127,7 @@ private fun RestDockRow.glassPauseInfo(exercises: List<ExerciseWithSets>, simple
         exerciseName = exercise?.cardName().orEmpty(),
         // The simple view numbers its table by plan slot.
         nextSetNumber = exercise?.takeIf { simpleView }?.simpleNextSetNumber()
-            ?: ((exercise?.sets?.count { it.reps > 0 } ?: 0) + 1)
+            ?: ((exercise?.sets?.count { it.isLogged } ?: 0) + 1)
     )
 }
 
@@ -149,6 +152,7 @@ fun ActiveWorkoutScreen(
     val simpleTapGuard = remember { LogTapGuard() }
     val activeSessionId = (state.sessionPhase as? ActiveWorkoutSessionPhase.Active)?.session?.id
     val simpleDrafts = remember(activeSessionId, simpleView) { SimpleSetDrafts() }
+    val cardioEntries = rememberSaveable(saver = CardioEntries.Saver) { CardioEntries() }
     RequestRestTimerNotificationPermission(
         restRunning = state.restTimers.isNotEmpty(),
         lockScreenEnabled = preferences.lockScreenRestTimerEnabled,
@@ -231,7 +235,8 @@ fun ActiveWorkoutScreen(
                 is WorkoutEvent.SetDeleted -> {
                     launch {
                         val result = undoSnackbarHostState.showSnackbar(
-                            message = context.getString(R.string.workout_set_deleted, event.setNumber),
+                            message = event.cardioBlock?.let { context.getString(R.string.cardio_block_deleted, it) }
+                                ?: context.getString(R.string.workout_set_deleted, event.setNumber),
                             actionLabel = context.getString(R.string.common_undo),
                             duration = SnackbarDuration.Long
                         )
@@ -243,6 +248,10 @@ fun ActiveWorkoutScreen(
                 }
             }
         }
+    }
+
+    LaunchedEffect(state.logSuccessSubmissions) {
+        if (cardioEntries.dropLogged(state.logSuccessSubmissions)) haptic.confirm()
     }
 
     LaunchedEffect(state.error) {
@@ -607,8 +616,23 @@ fun ActiveWorkoutScreen(
                 }
                 val railScope = rememberCoroutineScope()
                 activeSession?.let { session ->
-                    val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.reps > 0 } }
+                    val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.isLogged } }
                     val loggedVolumeKg = state.exercisesWithSets.sumOf { row -> row.sets.filter { it.reps > 0 }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) } }
+                    val hasOnlyCardio = state.exercisesWithSets.isNotEmpty() &&
+                        state.exercisesWithSets.all { it.exercise.category.isCardio }
+                    // Time and distance take the place of "0 kg" while only cardio was logged, and
+                    // nothing as long as a workout of cardio only has no block yet.
+                    val loggedFigures = if (simpleView || (hasOnlyCardio && loggedSetCount == 0)) {
+                        null
+                    } else {
+                        cardioSummary(state.exercisesWithSets.map { it.exercise to it.sets }, preferences.unitSystem)
+                            ?.takeIf { it.isOnlyCardio }
+                            ?.let(uiStrings::cardioLine)
+                            ?: WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem).let { volume ->
+                                val text = if (liquidGlass) volume else stringResource(R.string.workout_header_volume, volume)
+                                PlannedSetsLine(text, text)
+                            }
+                    }
                     if (liquidGlass) {
                         val sessionName = session.name.takeIf { it.isNotBlank() }
                             ?: stringResource(id = R.string.workout_title_default)
@@ -625,7 +649,7 @@ fun ActiveWorkoutScreen(
                                 sessionName
                             },
                             startTime = session.startTime,
-                            progressText = listOfNotNull(
+                            progress = listOfNotNull(
                                 if (plannedSetCount > 0) {
                                     pluralStringResource(
                                         R.plurals.workout_header_progress_planned,
@@ -635,9 +659,12 @@ fun ActiveWorkoutScreen(
                                     )
                                 } else {
                                     pluralStringResource(R.plurals.workout_header_progress_free, loggedSetCount, loggedSetCount)
-                                },
-                                if (simpleView) null else WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem)
-                            ).joinToString(" · "),
+                                }.let { PlannedSetsLine(it, it) },
+                                loggedFigures
+                            ).let { parts ->
+                                // Not joinCardio: this line has to wrap next to the clock.
+                                PlannedSetsLine(parts.joinToString(" · ") { it.text }, parts.joinToString(", ") { it.description })
+                            },
                             finishLabel = stringResource(id = R.string.workout_finish_action),
                             onFinish = viewModel::showFinishDialog
                         )
@@ -645,7 +672,7 @@ fun ActiveWorkoutScreen(
                             GlassExerciseRail(
                                 items = exerciseGroups.mapIndexed { index, group ->
                                     val done = group.exercises.all {
-                                        it.planTarget != null && it.openSlotCount() == 0 && it.sets.any { set -> set.reps > 0 }
+                                        it.planTarget != null && it.openSlotCount() == 0 && it.sets.any { set -> set.isLogged }
                                     }
                                     RailItem(
                                         key = group.key,
@@ -678,7 +705,7 @@ fun ActiveWorkoutScreen(
                         loggedSetCount = loggedSetCount,
                         plannedSetCount = plannedSetCount,
                         completedPlannedSetCount = plannedSetCount - openPlannedSetCount,
-                        volumeText = if (simpleView) null else WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem)
+                        figures = loggedFigures
                     ) {
                         state.restTimers.forEach { (exerciseKey, timer) ->
                             val exerciseWithSets = state.exercisesWithSets.find { it.key == exerciseKey }
@@ -751,6 +778,16 @@ fun ActiveWorkoutScreen(
                                             entryCoordinates.remove(expansionKey)
                                         }
                                     }
+                                    // In a superset the work goes on with the next member.
+                                    val jumpToNextMember = {
+                                        exerciseGroups.nextSupersetMember(exerciseWithSets.key)?.let { next ->
+                                            val nextKey = next.stableListKey()
+                                            if (!simpleView) expansionOverrides = expansionOverrides + (nextKey to true)
+                                            supersetJumpSetCount[0] = state.exercisesWithSets.sumOf { it.sets.size }
+                                            supersetJumpRestTimers[0] = state.restTimers
+                                            supersetJump = nextKey to ((supersetJump?.second ?: 0) + 1)
+                                        }
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .bringIntoViewRequester(requester)
@@ -779,15 +816,8 @@ fun ActiveWorkoutScreen(
                                             setIntentionsFailed = state.setIntentionsFailed,
                                             onLogSet = { reps, weight, setType, intensity, submissionId, intention, loadParts ->
                                                 armFinishScroll()
-                                                if (setType != SetType.WARMUP) {
-                                                    exerciseGroups.nextSupersetMember(exerciseWithSets.key)?.let { next ->
-                                                        val nextKey = next.stableListKey()
-                                                        if (!simpleView) expansionOverrides = expansionOverrides + (nextKey to true)
-                                                        supersetPauseSkip[0] = exerciseWithSets.key
-                                                        supersetJumpSetCount[0] = state.exercisesWithSets.sumOf { it.sets.size }
-                                                        supersetJumpRestTimers[0] = state.restTimers
-                                                        supersetJump = nextKey to ((supersetJump?.second ?: 0) + 1)
-                                                    }
+                                                if (setType != SetType.WARMUP && jumpToNextMember() != null) {
+                                                    supersetPauseSkip[0] = exerciseWithSets.key
                                                 }
                                                 viewModel.logSet(
                                                     key = exerciseWithSets.key,
@@ -820,7 +850,28 @@ fun ActiveWorkoutScreen(
                                                 entryCoordinates[expansionKey] = it
                                             },
                                             simpleTapGuard = simpleTapGuard.takeIf { simpleView },
-                                            simpleDrafts = simpleDrafts
+                                            simpleDrafts = simpleDrafts,
+                                            cardio = CardioCardInput(
+                                                entries = cardioEntries,
+                                                tapGuard = simpleTapGuard,
+                                                deloadActive = preferences.deloadMode != null,
+                                                onLog = { block, rpe, submissionId ->
+                                                    armFinishScroll()
+                                                    // No rest starts after a block, so there is no pause to skip.
+                                                    jumpToNextMember()
+                                                    viewModel.logCardio(
+                                                        exerciseId = exerciseWithSets.exercise.id,
+                                                        block = block,
+                                                        rpe = rpe,
+                                                        submissionId = submissionId,
+                                                        key = exerciseWithSets.key
+                                                    )
+                                                },
+                                                onUpdate = { setId, block, rpe ->
+                                                    armFinishScroll()
+                                                    viewModel.updateCardio(setId, block, rpe)
+                                                }
+                                            )
                                         )
                                     }
                                 }
@@ -924,7 +975,7 @@ fun ActiveWorkoutScreen(
                     val pinnedStart = pinnedRow.timer.startTime
                     val plannedSetCount = state.exercisesWithSets.sumOf { it.planTarget?.loggingSlots()?.size ?: 0 }
                     val openPlannedSetCount = state.exercisesWithSets.sumOf { it.openSlotCount() }
-                    val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.reps > 0 } }
+                    val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.isLogged } }
                     val context = LocalContext.current
                     val resources = LocalResources.current
                     GlassPauseScreen(

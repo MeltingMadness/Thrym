@@ -63,4 +63,5 @@
     <plurals name="workout_picker_add_selected">
         <item quantity="other">添加 %1$d 个动作</item>
     </plurals>
+    <string name="workout_glass_unit_minutes">分钟</string>
 </resources>

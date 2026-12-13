@@ -81,7 +81,11 @@ struct IOSExerciseStatisticsScreen: View {
 
     var body: some View {
         ScrollView {
-            if let analyticsExercise, appearance == .liquidGlass {
+            if let exercise, exercise.isCardio {
+                IOSCardioExerciseStatistics(
+                    exercise: exercise, stats: cardioStats(of: exercise), unitSystem: settings.state.unitSystem
+                )
+            } else if let analyticsExercise, appearance == .liquidGlass {
                 glassContent(analyticsExercise)
             } else if let analyticsExercise {
                 detailContent(analyticsExercise)
@@ -99,13 +103,20 @@ struct IOSExerciseStatisticsScreen: View {
         .navigationTitle(exerciseName)
         .navigationBarTitleDisplayMode(.inline)
         // Liquid Glass shows a round back button and the name in the content.
-        .toolbar(appearance == .liquidGlass && analyticsExercise != nil ? .hidden : .automatic, for: .navigationBar)
+        .toolbar(appearance == .liquidGlass && analyticsExercise != nil && exercise?.isCardio != true ? .hidden : .automatic, for: .navigationBar)
         .task(id: "\(settings.state.weekStart)-\(settings.state.unitSystem)") {
             store.refreshAnalytics(
                 timeZoneId: TimeZone.current.identifier,
                 weekStartsSunday: weekStartsSunday
             )
         }
+    }
+
+    private func cardioStats(of exercise: ILExercise) -> CardioExerciseStats {
+        CardioFigures.shared.exercise(
+            sets: store.cardioSets().filter { $0.exerciseId == exercise.id },
+            profile: CardioProfile.companion.forExercise(storedName: exercise.name)
+        )
     }
 
     @ViewBuilder

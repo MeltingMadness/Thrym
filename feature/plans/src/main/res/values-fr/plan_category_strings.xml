@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_category_for">Catégorie pour %1$s</string>
+    <string name="plan_category_none">Aucune</string>
+    <string name="plan_category_new">Nouvelle catégorie</string>
+    <string name="plan_category_name">Nom de la catégorie</string>
+    <string name="plan_category_name_hint">Par exemple Force ou Rééducation</string>
+    <string name="plan_category_uncategorized">Sans catégorie</string>
+    <string name="plan_category_rename">Renommer</string>
+    <string name="plan_category_rename_cd">Renommer la catégorie %1$s</string>
+    <string name="plan_category_rename_title">Renommer la catégorie</string>
+    <string name="plan_category_rename_plans_hint">S’applique à tous les plans de cette catégorie.</string>
+    <string name="plan_category_rename_meta_hint">S’applique à tous les méta-plans de cette catégorie.</string>
+    <string name="plan_category_merge_hint">%1$s existe déjà. Les deux catégories seront fusionnées.</string>
+    <string name="plan_category_empty">Saisis un nom.</string>
+    <string name="plan_category_too_long">%1$d caractères maximum.</string>
+    <string name="plan_category_failed">La catégorie n’a pas pu être enregistrée.</string>
+</resources>

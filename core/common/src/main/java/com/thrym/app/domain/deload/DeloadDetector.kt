@@ -83,7 +83,8 @@ class DeloadDetector(val config: Config = Config()) {
         val windowStart = today.minusWeeks(config.windowWeeks.toLong())
 
         val trainingSessions = sessions
-            .filter { it.sets.isNotEmpty() }
+            // Cardio ist keine Kraftbelastung: Eine reine Cardio-Einheit ist hier kein Datenpunkt.
+            .filter { session -> session.sets.any { it.isStrengthSet } }
             .sortedBy { it.startTime }
         val sessionCount = trainingSessions.size
         if (sessionCount < config.minSessions) {

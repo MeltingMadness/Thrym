@@ -63,7 +63,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSession
-import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.UiStrings
@@ -85,7 +84,6 @@ import com.thrym.shared.recognition.CompletionFacts
 import com.thrym.shared.recognition.CompletionHighlight
 import com.thrym.shared.recognition.CompletionHighlightKind
 import com.thrym.shared.recognition.CompletionHighlightSelection
-import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.delay
 
 private enum class CelebrationStep { DONE, XP, LEVEL, HIGHLIGHTS }
@@ -153,7 +151,7 @@ internal fun WorkoutCelebration(
                 ) { current ->
                     when (current) {
                         CelebrationStep.DONE -> DoneStep(session, rows, facts, unitSystem)
-                        CelebrationStep.XP -> celebration?.let { XpStep(it, reducedMotion) }
+                        CelebrationStep.XP -> celebration?.let { XpStep(it, hasCardio = rows.any { row -> row.sets.any { set -> set.cardio != null } }, reducedMotion) }
                         CelebrationStep.LEVEL -> celebration?.levelUp?.let { LevelStep(it, facts, reducedMotion) }
                         CelebrationStep.HIGHLIGHTS -> HighlightsStep(selection, rows, facts, unitSystem, reducedMotion)
                     }
@@ -190,7 +188,7 @@ private fun StepIndicator(step: Int, count: Int, modifier: Modifier = Modifier) 
 
 @Composable
 private fun DoneStep(session: WorkoutSession, rows: List<ExerciseWithSets>, facts: CompletionFacts?, unitSystem: UnitSystem) {
-    val sets = rows.flatMap { it.sets }.filter { it.reps > 0 }.distinctBy { it.id }
+    val sets = rows.flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 48.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -221,20 +219,23 @@ private fun DoneStep(session: WorkoutSession, rows: List<ExerciseWithSets>, fact
             )
             CelebrationMetric(stringResource(R.string.workout_summary_sets), sets.size.toString(), Modifier.weight(1f))
         }
-        CelebrationMetric(
-            stringResource(R.string.workout_summary_volume),
-            WeightFormatting.formatVolume(sets.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }, unitSystem),
-            Modifier.fillMaxWidth()
-        )
+        val figures = rows.workoutFigures(unitSystem)
+        figures.main.forEach { CelebrationMetric(it.label, it.value.text, Modifier.fillMaxWidth(), it.value.description) }
+        figures.cardioNote?.let { CardioNote(it) }
     }
 }
 
 @Composable
-private fun CelebrationMetric(label: String, value: String, modifier: Modifier) {
+private fun CelebrationMetric(label: String, value: String, modifier: Modifier, description: String = value) {
     ThrymSurfaceCard(modifier = modifier, tone = ThrymSurfaceTone.ELEVATED) {
         Column(Modifier.padding(16.dp).semantics(mergeDescendants = true) {}) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
+            Text(
+                value,
+                Modifier.semantics { contentDescription = description },
+                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

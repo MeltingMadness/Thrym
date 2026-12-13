@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_exercise_hint">Hier zählen Zeit, Strecke oder Intervalle statt Gewicht und Wiederholungen.</string>
+    <string name="cardio_mode_cd">Art der Eingabe</string>
+    <string name="cardio_mode_steady">Durchgehend</string>
+    <string name="cardio_mode_intervals">Intervalle</string>
+    <string name="cardio_time_label">Zeit</string>
+    <string name="cardio_time_hint">30 heißt 30 Minuten, 12:30 heißt 12 Minuten und 30 Sekunden.</string>
+    <string name="cardio_interval_hint">30 heißt 30 Sekunden, 1:30 heißt 1 Minute und 30 Sekunden.</string>
+    <string name="cardio_separator_hint">Statt des Doppelpunkts geht auch Komma oder Punkt.</string>
+    <string name="cardio_time_field_cd">Zeit in Minuten</string>
+    <string name="cardio_distance_label">Strecke (%1$s)</string>
+    <string name="cardio_distance_optional">Strecke (%1$s), optional</string>
+    <string name="cardio_distance_total_optional">Gesamtstrecke (%1$s), optional</string>
+    <string name="cardio_distance_last_cd">Letztes Mal %1$s</string>
+    <string name="cardio_distance_target_cd">Ziel %1$s</string>
+    <string name="cardio_rounds_label">Runden</string>
+    <string name="cardio_work_label">Belastung</string>
+    <string name="cardio_work_field_cd">Belastung in Sekunden</string>
+    <string name="cardio_rest_field_cd">Pause in Sekunden</string>
+    <string name="cardio_total_time">Gesamtzeit %1$s</string>
+    <string name="cardio_last_time">Zuletzt: %1$s</string>
+    <string name="cardio_block_n">Block %1$d</string>
+    <string name="cardio_block_log">Block %1$d loggen</string>
+    <string name="cardio_block_add">Weiterer Block</string>
+    <string name="cardio_block_edit">Block bearbeiten</string>
+    <string name="cardio_block_delete">Block löschen</string>
+    <string name="cardio_block_delete_text">Der Block wird dauerhaft aus diesem Training entfernt.</string>
+    <string name="cardio_block_deleted">Block %1$d gelöscht</string>
+    <string name="cardio_block_log_cd">Block %1$d abhaken: %2$s</string>
+    <string name="cardio_block_enter_cd">Werte für Block %1$d eintragen</string>
+    <string name="cardio_block_done_cd">Block %1$d erledigt: %2$s</string>
+    <string name="cardio_missing_time_or_distance">Gib eine Zeit oder eine Strecke ein.</string>
+    <string name="cardio_missing_rounds">Gib die Anzahl der Runden ein.</string>
+    <string name="cardio_missing_work">Gib ein, wie lange die Belastung dauert.</string>
+    <string name="cardio_missing_rest">Gib die Pause ein. 0 heißt ohne Pause.</string>
+    <string name="cardio_invalid_time">Diese Zeit passt nicht. Schreib zum Beispiel 30 oder 12:30, höchstens 24 Stunden.</string>
+    <string name="cardio_invalid_interval">Diese Zeit passt nicht. Schreib zum Beispiel 30 für 30 Sekunden oder 1:30.</string>
+    <string name="cardio_invalid_distance">Gib eine Strecke über 0 ein, höchstens %1$s.</string>
+    <string name="cardio_invalid_rounds">Gib 1 bis %1$d Runden ein.</string>
+    <string name="cardio_invalid_blocks">Gib 1 bis %1$d Blöcke ein.</string>
+    <string name="cardio_value_minutes">%1$s min</string>
+    <string name="cardio_value_hours">%1$s h</string>
+    <string name="cardio_value_km">%1$s km</string>
+    <string name="cardio_value_mi">%1$s mi</string>
+    <string name="cardio_value_m">%1$s m</string>
+    <string name="cardio_unit_km">km</string>
+    <string name="cardio_unit_mi">mi</string>
+    <string name="cardio_unit_m">m</string>
+    <string name="cardio_pace_km">%1$s min/km</string>
+    <string name="cardio_pace_mi">%1$s min/mi</string>
+    <string name="cardio_pace_500m">%1$s /500 m</string>
+    <string name="cardio_pace_100m">%1$s /100 m</string>
+    <string name="cardio_speed_kmh">%1$s km/h</string>
+    <string name="cardio_speed_mph">%1$s mph</string>
+    <string name="cardio_line">Cardio: %1$s</string>
+    <string name="cardio_time">Cardio-Zeit</string>
+    <string name="cardio_distance">Strecke</string>
+    <plurals name="cardio_spoken_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="cardio_spoken_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="cardio_spoken_seconds">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals">
+        <item quantity="one">%1$d Runde mit %2$s Belastung und %3$s Pause</item>
+        <item quantity="other">%1$d Runden mit %2$s Belastung und %3$s Pause</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals_no_rest">
+        <item quantity="one">%1$d Runde mit %2$s Belastung, ohne Pause</item>
+        <item quantity="other">%1$d Runden mit %2$s Belastung, ohne Pause</item>
+    </plurals>
+    <string name="cardio_spoken_distance_km">Strecke in Kilometern: %1$s</string>
+    <string name="cardio_spoken_distance_mi">Strecke in Meilen: %1$s</string>
+    <string name="cardio_spoken_distance_m">Strecke in Metern: %1$s</string>
+    <string name="cardio_spoken_pace_km">%1$s pro Kilometer</string>
+    <string name="cardio_spoken_pace_mi">%1$s pro Meile</string>
+    <string name="cardio_spoken_pace_500m">%1$s pro 500 Meter</string>
+    <string name="cardio_spoken_pace_100m">%1$s pro 100 Meter</string>
+    <string name="cardio_spoken_speed_kmh">%1$s Kilometer pro Stunde</string>
+    <string name="cardio_spoken_speed_mph">%1$s Meilen pro Stunde</string>
+    <plurals name="cardio_blocks_count">
+        <item quantity="one">%1$d Block</item>
+        <item quantity="other">%1$d Blöcke</item>
+    </plurals>
+    <string name="cardio_target_none">Ohne Ziel</string>
+    <string name="cardio_deload_note">Cardio bleibt beim Deload unverändert.</string>
+    <string name="cardio_stats_sessions">Letzte Einheiten</string>
+    <string name="cardio_stats_longest_time">Längste Zeit</string>
+    <string name="cardio_stats_longest_distance">Längste Strecke</string>
+    <string name="cardio_stats_best_pace">Bestes Durchschnittstempo</string>
+    <string name="cardio_stats_best_speed">Höchste Durchschnittsgeschwindigkeit</string>
+    <string name="cardio_stats_best_hint">Zählt ab %1$s am Stück, ohne Intervalle.</string>
+    <string name="cardio_stats_empty">Noch kein abgeschlossenes Training mit dieser Übung.</string>
+    <string name="cardio_weeks_title">Cardio-Minuten pro Woche</string>
+    <string name="cardio_weeks_current">Laufende Woche, bisher %1$s</string>
+    <string name="cardio_weeks_hint">Zählt abgeschlossene Trainings. Bei Intervallen zählen die Pausen dazwischen mit.</string>
+    <string name="cardio_weeks_bar_cd">Woche ab %1$s: %2$s</string>
+    <string name="cardio_load_failed">Die Cardio-Auswertung konnte nicht geladen werden.</string>
+    <string name="cardio_xp_note">Cardio zählt als Training. Für Rekorde gibt es dabei keine XP.</string>
+</resources>

@@ -36,4 +36,8 @@
     <string name="history_action_load_plans">Chargement des plans</string>
     <string name="history_action_delete_workout">Suppression de la séance</string>
     <string name="history_set_backoff">Série de back-off %1$d</string>
+    <string name="history_glass_minutes">%1$d min</string>
+    <string name="history_duration_minutes">%1$d min</string>
+    <string name="history_glass_under_minute">&lt; 1 min</string>
+    <string name="history_glass_hours_minutes">%1$d h %2$d min</string>
 </resources>

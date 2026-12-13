@@ -9,6 +9,7 @@ struct IOSPlanEditorScreen: View {
     let unitSystem: String
 
     @State private var name = ""
+    @State private var category: String?
     @State private var rows: [IOSPlanExerciseDraft] = []
     @State private var hasLoaded = false
     @State private var hasEdits = false
@@ -21,6 +22,9 @@ struct IOSPlanEditorScreen: View {
 
     private var data: ILTrainingData? { store.data }
     private var existingPlan: ILTrainingPlan? { data?.trainingPlans.first(where: { $0.id == planID }) }
+    private var isInMetaPlan: Bool {
+        existingPlan.map { plan in data?.metaPlanItems.contains { $0.trainingPlanId == plan.id } == true } ?? false
+    }
     private var availableExercises: [ILExercise] {
         (data?.exercises ?? [])
             .filter { !$0.isArchived }
@@ -34,6 +38,15 @@ struct IOSPlanEditorScreen: View {
                     TextField("Name", text: $name)
                         .textInputAutocapitalization(.words)
                         .onChange(of: name) { _, _ in hasEdits = true }
+
+                    // A plan in a meta-plan is listed only there, where its category shows nowhere.
+                    if !isInMetaPlan {
+                        IOSPlanCategoryField(
+                            kind: .plan, entryID: planID, entryName: name, category: $category,
+                            existing: IOSPlanCategories.names(store.planOverview.freePlans.map(\.category))
+                        )
+                        .onChange(of: category) { _, _ in hasEdits = true }
+                    }
 
                     if let plan = existingPlan {
                         LabeledContent("Erstellt", value: plan.createdDate.formatted(date: .abbreviated, time: .omitted))
@@ -158,6 +171,7 @@ struct IOSPlanEditorScreen: View {
         guard !hasLoaded else { return }
         hasLoaded = true
         name = existingPlan?.name ?? ""
+        category = existingPlan?.category
         let records = data?.planExercises
             .filter { $0.planId == (planID ?? 0) }
             .sorted { $0.orderIndex == $1.orderIndex ? $0.id < $1.id : $0.orderIndex < $1.orderIndex } ?? []
@@ -241,6 +255,7 @@ struct IOSPlanEditorScreen: View {
         defer { isSaving = false }
         var plan = existingPlan ?? ILTrainingPlan(id: planID ?? 0)
         plan.name = trimmedName
+        plan.category = category
         if await store.savePlan(plan, exercises: planExercises) {
             hasEdits = false
             dismiss()
@@ -280,6 +295,7 @@ private struct IOSPlanExerciseRow: View {
     let onUngroup: () -> Void
     let onProgression: () -> Void
     @State private var showingSetTargets = false
+    @State private var showingCardioTarget = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -320,57 +336,13 @@ private struct IOSPlanExerciseRow: View {
                 }
             }
 
-            HStack {
-                Button("Einfach: \(row.targetSets) × \(row.targetReps)") { row.useEqualSets(unitSystem: unitSystem) }
-                    .buttonStyle(.bordered)
-                    .tint(row.setTargets.isEmpty ? .accentColor : .secondary)
-                    .thrymAccentText()
-                Button("Einzelne Sätze") { showingSetTargets = true }
-                    .buttonStyle(.bordered)
-                    .tint(row.setTargets.isEmpty ? .secondary : .accentColor)
-                    .thrymAccentText()
-            }
-            .disabled(row.hasFixedTargets)
-            if row.setTargets.isEmpty {
-            HStack(spacing: 8) {
-                IOSCompactField(title: String(localized: "Sätze"), text: $row.targetSets, keyboard: .numberPad)
-                IOSCompactField(title: String(localized: "Reps"), text: $row.targetReps, keyboard: .numberPad)
-                IOSCompactField(
-                    title: weightTitle,
-                    text: $row.targetWeight,
-                    keyboard: .decimalPad
-                )
-            }
-
+            if row.isCardio {
+                cardioTarget
             } else {
-                setTargetsSummary
-                if !row.hasFixedTargets {
-                    Button("Satzvorgaben bearbeiten") { showingSetTargets = true }
-                    if !canChooseProgression {
-                        Text("Einzelne Satzvorgaben werden manuell gesteigert.").font(.geist(.caption)).thrymSecondaryText()
-                    }
-                }
+                strengthTargets
+                progressionButton
+                restMenu
             }
-            Button(action: onProgression) {
-                HStack {
-                    let title = Label("Progression", systemImage: row.progression.scheme == .manual ? "minus.circle" : "chart.line.uptrend.xyaxis")
-                    let rule = Text(row.progression.scheme.summary).thrymSecondaryText()
-                    // A long rule moves below, or it would break inside a word.
-                    ViewThatFits(in: .horizontal) {
-                        HStack { title; Spacer(); rule }
-                        VStack(alignment: .leading, spacing: 4) { title; rule }
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .thrymSecondaryText()
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(!canChooseProgression)
-
-            restMenu
         }
         .sheet(isPresented: $showingSetTargets) {
             IOSSetTargetsEditor(
@@ -381,6 +353,11 @@ private struct IOSPlanExerciseRow: View {
                 unitSystem: unitSystem
             ) { targets in
                 row.apply(targets, category: exercise?.category ?? "", unitSystem: unitSystem)
+            }
+        }
+        .sheet(isPresented: $showingCardioTarget) {
+            IOSCardioTargetEditor(exerciseName: exerciseName, row: row, format: cardioFormat) { blockCount, block in
+                row.applyCardio(blockCount: blockCount, block: block)
             }
         }
         .padding(.vertical, 4)
@@ -396,10 +373,97 @@ private extension IOSPlanExerciseRow {
 
     var canChooseProgression: Bool { row.canChooseProgression(category: exercise?.category ?? "") }
 
+    var cardioFormat: IOSCardioFormat { IOSCardioFormat(exercise: exercise, unitSystem: unitSystem) }
+
+    /// Blocks and target of a cardio exercise. No rest time: nothing counts down after a block.
+    var cardioTarget: some View {
+        let target = cardioFormat.target(blockCount: row.cardioBlockCount, setTargets: row.setTargets)
+        let hasTarget = !row.setTargets.isEmpty
+        return Button { showingCardioTarget = true } label: {
+            HStack(spacing: 8) {
+                // Looks like the labels of the other rows. A Label in a list reports too small a
+                // width, and ViewThatFits would squeeze a long target next to it.
+                let title = HStack(spacing: 16) {
+                    Image(systemName: "target").imageScale(.large).foregroundStyle(.tint).frame(minWidth: 24)
+                    Text("Ziel je Block")
+                }
+                let value = Text(hasTarget ? target.unbroken : "\(target.text) · \(String(localized: "Ohne Ziel"))")
+                    .monospacedDigit()
+                    .thrymSecondaryText()
+                ViewThatFits(in: .horizontal) {
+                    HStack { title; Spacer(); value }.lineLimit(1)
+                    VStack(alignment: .leading, spacing: 4) { title; value }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .thrymSecondaryText()
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ziel für \(exerciseName) ändern")
+        .accessibilityValue(hasTarget ? target.spoken : "\(target.spoken), \(String(localized: "Ohne Ziel"))")
+        .accessibilityIdentifier("plan-cardio-target")
+    }
+
+    @ViewBuilder
+    var strengthTargets: some View {
+        HStack {
+            Button("Einfach: \(row.targetSets) × \(row.targetReps)") { row.useEqualSets(unitSystem: unitSystem) }
+                .buttonStyle(.bordered)
+                .tint(row.setTargets.isEmpty ? .accentColor : .secondary)
+                .thrymAccentText()
+            Button("Einzelne Sätze") { showingSetTargets = true }
+                .buttonStyle(.bordered)
+                .tint(row.setTargets.isEmpty ? .secondary : .accentColor)
+                .thrymAccentText()
+        }
+        if row.setTargets.isEmpty {
+            HStack(spacing: 8) {
+                IOSCompactField(title: String(localized: "Sätze"), text: $row.targetSets, keyboard: .numberPad)
+                IOSCompactField(title: String(localized: "Reps"), text: $row.targetReps, keyboard: .numberPad)
+                IOSCompactField(
+                    title: weightTitle,
+                    text: $row.targetWeight,
+                    keyboard: .decimalPad
+                )
+            }
+        } else {
+            setTargetsSummary
+            Button("Satzvorgaben bearbeiten") { showingSetTargets = true }
+            if !canChooseProgression {
+                Text("Einzelne Satzvorgaben werden manuell gesteigert.").font(.geist(.caption)).thrymSecondaryText()
+            }
+        }
+    }
+
+    var progressionButton: some View {
+        Button(action: onProgression) {
+            HStack {
+                let title = Label("Progression", systemImage: row.progression.scheme == .manual ? "minus.circle" : "chart.line.uptrend.xyaxis")
+                let rule = Text(row.progression.scheme.summary).thrymSecondaryText()
+                // A long rule moves below, or it would break inside a word.
+                ViewThatFits(in: .horizontal) {
+                    HStack { title; Spacer(); rule }
+                    VStack(alignment: .leading, spacing: 4) { title; rule }
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .thrymSecondaryText()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!canChooseProgression)
+    }
+
     /// Set by set, or one line per week where percentages, weeks or "as many as possible" come in.
     @ViewBuilder
     var setTargetsSummary: some View {
-        if row.setTargets.contains(where: \.usesTrainingMaxFields), !row.hasFixedTargets {
+        if row.setTargets.contains(where: \.usesTrainingMaxFields) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(IOSPlannedSetsText.lines(of: row.setTargets, unitSystem: unitSystem).enumerated()), id: \.offset) { _, line in
                     Text(line.unbroken).monospacedDigit().accessibilityLabel(line.spoken)
@@ -428,9 +492,9 @@ private extension IOSPlanExerciseRow {
         exercises.first { $0.id == id }?.displayName ?? String(localized: "Übung nicht gefunden (ID \(id))")
     }
 
-    /// "80 × 5"; a cardio target has neither.
+    /// "80 × 5"
     func targetText(_ target: ILPlannedSet) -> String {
-        target.cardio != nil ? String(localized: "Cardio") : "\(targetWeightText(target.weightKg)) × \(target.reps)"
+        "\(targetWeightText(target.weightKg)) × \(target.reps)"
     }
 
     /// The bare number as in the fields; support with its unit, "−20 kg".

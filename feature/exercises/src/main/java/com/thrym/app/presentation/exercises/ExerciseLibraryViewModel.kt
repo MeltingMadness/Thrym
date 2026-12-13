@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.exercises
 
+import com.thrym.app.presentation.common.ExerciseFilter
 import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.app.presentation.common.exerciseName
@@ -55,7 +56,7 @@ data class ExerciseEditorState(
 data class ExerciseLibraryUiState(
     val exercises: List<Exercise> = emptyList(),
     val searchQuery: String = "",
-    val selectedMuscleGroup: MuscleGroup? = null,
+    val filter: ExerciseFilter = ExerciseFilter.All,
     /** Training counts per exercise id; exercises never trained are missing. */
     val trainingSummaries: Map<Long, ExerciseTrainingSummary> = emptyMap(),
     val editor: ExerciseEditorState? = null,
@@ -72,7 +73,7 @@ class ExerciseLibraryViewModel(
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
-    private val selectedMuscleGroup = MutableStateFlow<MuscleGroup?>(null)
+    private val filter = MutableStateFlow<ExerciseFilter>(ExerciseFilter.All)
     private val editor = MutableStateFlow<ExerciseEditorState?>(null)
     private val error = MutableStateFlow<String?>(null)
     // UI locale; a runtime language switch keeps this ViewModel, so the screen reports it
@@ -84,11 +85,11 @@ class ExerciseLibraryViewModel(
     private val exercises = combine(
         exerciseRepository.getAllExercises(),
         searchQuery,
-        selectedMuscleGroup,
+        filter,
         locale
-    ) { list, query, group, uiLocale ->
+    ) { list, query, chosen, uiLocale ->
         list.filterNot { it.isArchived }
-            .filter { query.isNotBlank() || group == null || it.primaryMuscleGroup == group }
+            .filter { query.isNotBlank() || chosen.matches(it) }
             .filterAndSortByDisplayName(query, displayName = { strings.exerciseName(it) }, locale = uiLocale)
     }.catch { e ->
         // Unlike catchAndLog, this must keep the combine() below alive with a value so
@@ -111,7 +112,7 @@ class ExerciseLibraryViewModel(
     val uiState: StateFlow<ExerciseLibraryUiState> = combine(
         exercises,
         searchQuery,
-        selectedMuscleGroup,
+        filter,
         editor,
         error,
         trainingSummaries
@@ -120,7 +121,7 @@ class ExerciseLibraryViewModel(
         ExerciseLibraryUiState(
             exercises = args[0] as List<Exercise>,
             searchQuery = args[1] as String,
-            selectedMuscleGroup = args[2] as MuscleGroup?,
+            filter = args[2] as ExerciseFilter,
             editor = args[3] as ExerciseEditorState?,
             error = args[4] as String?,
             trainingSummaries = args[5] as Map<Long, ExerciseTrainingSummary>,
@@ -137,8 +138,8 @@ class ExerciseLibraryViewModel(
         this.locale.value = locale
     }
 
-    fun onMuscleGroupSelected(group: MuscleGroup?) {
-        selectedMuscleGroup.value = group
+    fun onFilterSelected(filter: ExerciseFilter) {
+        this.filter.value = filter
     }
 
     /** Opens the dialog for a new exercise; [name] prefills it, e.g. with a search term that found nothing. */

@@ -77,6 +77,7 @@ internal fun MetaPlanListCard(
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onCategory: () -> Unit,
     programActions: ProgramActions,
     onStartWorkout: (MetaPlanWorkoutUi) -> Unit,
     onEditWorkout: (MetaPlanWorkoutUi) -> Unit,
@@ -88,7 +89,7 @@ internal fun MetaPlanListCard(
         semanticColor = MaterialTheme.semantic.violet,
         alpha = 0.68f
     ) {
-        MetaPlanHeader(item, expanded, onToggle, onEdit, onDelete, programActions)
+        MetaPlanHeader(item, expanded, onToggle, onEdit, onDelete, onCategory, programActions)
         item.program?.suggestionCount?.takeIf { it > 0 }?.let { count ->
             SuggestionRow(count, programActions.onSuggestions, Modifier.testTag("meta_plan_suggestions_${item.metaPlan.id}"))
         }
@@ -168,6 +169,7 @@ private fun MetaPlanHeader(
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onCategory: () -> Unit,
     programActions: ProgramActions
 ) {
     val dims = thrymDimens
@@ -217,6 +219,7 @@ private fun MetaPlanHeader(
                 MenuAction(stringResource(PlansR.string.training_max_menu_change_week), onClick = programActions.onChangeWeek)
                     .takeIf { item.program?.week != null },
                 MenuAction(stringResource(R.string.common_edit), onClick = onEdit),
+                MenuAction(stringResource(R.string.exercises_category_label), onClick = onCategory),
                 MenuAction(stringResource(R.string.common_delete), destructive = true, onClick = onDelete)
             )
         )
@@ -359,7 +362,7 @@ private fun MetaPlanFooter(
     }
 }
 
-private class MenuAction(val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
+internal class MenuAction(val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
 
 @Composable
 private fun MoreActionsMenu(name: String, actions: List<MenuAction>) {
@@ -371,21 +374,27 @@ private fun MoreActionsMenu(name: String, actions: List<MenuAction>) {
                 contentDescription = stringResource(R.string.common_more_actions_cd, name)
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            actions.forEach { action ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = action.label,
-                            color = if (action.destructive) MaterialTheme.semanticText.danger else MaterialTheme.colorScheme.onSurface
-                        )
-                    },
-                    onClick = {
-                        open = false
-                        action.onClick()
-                    }
-                )
-            }
+        ActionsMenu(expanded = open, onDismiss = { open = false }, actions = actions)
+    }
+}
+
+/** The menu itself, for callers that open it in another way than with a button. */
+@Composable
+internal fun ActionsMenu(expanded: Boolean, onDismiss: () -> Unit, actions: List<MenuAction>) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        actions.forEach { action ->
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = action.label,
+                        color = if (action.destructive) MaterialTheme.semanticText.danger else MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                onClick = {
+                    onDismiss()
+                    action.onClick()
+                }
+            )
         }
     }
 }

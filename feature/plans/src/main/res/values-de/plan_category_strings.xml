@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_category_for">Kategorie für %1$s</string>
+    <string name="plan_category_none">Keine</string>
+    <string name="plan_category_new">Neue Kategorie</string>
+    <string name="plan_category_name">Name der Kategorie</string>
+    <string name="plan_category_name_hint">Zum Beispiel Kraft oder Reha</string>
+    <string name="plan_category_uncategorized">Ohne Kategorie</string>
+    <string name="plan_category_rename">Umbenennen</string>
+    <string name="plan_category_rename_cd">Kategorie %1$s umbenennen</string>
+    <string name="plan_category_rename_title">Kategorie umbenennen</string>
+    <string name="plan_category_rename_plans_hint">Gilt für alle Pläne in dieser Kategorie.</string>
+    <string name="plan_category_rename_meta_hint">Gilt für alle Meta-Pläne in dieser Kategorie.</string>
+    <string name="plan_category_merge_hint">%1$s gibt es schon. Beide Kategorien werden zusammengelegt.</string>
+    <string name="plan_category_empty">Gib einen Namen ein.</string>
+    <string name="plan_category_too_long">Höchstens %1$d Zeichen.</string>
+    <string name="plan_category_failed">Die Kategorie konnte nicht gespeichert werden.</string>
+</resources>

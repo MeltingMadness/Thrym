@@ -1,5 +1,7 @@
 package com.thrym.app.presentation.history
 
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
+import com.thrym.app.presentation.common.rememberUiStrings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thrym.app.domain.model.AppearanceStyle
 import com.thrym.app.domain.model.UnitSystem
-import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.GlassSearchField
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.app.presentation.common.formatDayMonthRange
@@ -216,14 +217,15 @@ internal fun GlassHistoryRow(
                     else formatMinutes((item.session.durationSeconds / 60).toInt())
                 )
                 add(pluralStringResource(HistoryR.plurals.history_glass_exercises, item.exerciseCount, item.exerciseCount))
-                if (item.totalVolume > 0) add(WeightFormatting.formatVolume(item.totalVolume, unitSystem))
-            }
+            }.map { PlannedSetsLine(it, it) } + rememberUiStrings().historyFigures(item, unitSystem)
             Text(
-                figures.joinToString(" · "),
+                figures.joinToString(" · ") { it.text },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                // Time and distance of cardio need more room than a volume.
+                maxLines = if (item.cardio == null) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { contentDescription = figures.joinToString(", ") { it.description } }
             )
         }
         Icon(

@@ -4,6 +4,8 @@ import SwiftUI
 /// swipe deletes the meta-plan, a row's swipe only its own workout; both ask first.
 struct IOSMetaPlanCard: View {
     let entry: IOSMetaPlanEntry
+    /// Above the first meta-plan of a category.
+    var heading: IOSPlanCategoryHeading?
     /// Nil for a meta-plan without weeks and percentages.
     let program: IOSMetaPlanProgram?
     let isExpanded: Bool
@@ -11,6 +13,7 @@ struct IOSMetaPlanCard: View {
     let exerciseCount: (ILTrainingPlan) -> Int
     let onToggle: () -> Void
     let onEdit: () -> Void
+    let onCategory: () -> Void
     let onDelete: () -> Void
     let onStartWorkout: (ILTrainingPlan) -> Void
     let onEditWorkout: (ILTrainingPlan) -> Void
@@ -23,31 +26,40 @@ struct IOSMetaPlanCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Section {
-            head
-            if let program, program.suggestionCount > 0 {
-                suggestionRow(count: program.suggestionCount)
-            }
-            if isExpanded {
-                if let week = program?.week, !entry.workouts.isEmpty {
-                    Text(week.progress)
-                        .font(.geist(.caption))
-                        .thrymSecondaryText()
-                        .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : 40)
-                }
-                if entry.workouts.isEmpty {
-                    emptyHint
-                } else {
-                    ForEach(entry.workouts) { workout in
-                        workoutRow(workout)
-                    }
-                    if let next = entry.next {
-                        startButton(next)
-                    }
-                }
+        Group {
+            if let heading {
+                Section { rows } header: { heading }
+            } else {
+                Section { rows }
             }
         }
         .listSectionSpacing(16)
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        head
+        if let program, program.suggestionCount > 0 {
+            suggestionRow(count: program.suggestionCount)
+        }
+        if isExpanded {
+            if let week = program?.week, !entry.workouts.isEmpty {
+                Text(week.progress)
+                    .font(.geist(.caption))
+                    .thrymSecondaryText()
+                    .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : 40)
+            }
+            if entry.workouts.isEmpty {
+                emptyHint
+            } else {
+                ForEach(entry.workouts) { workout in
+                    workoutRow(workout)
+                }
+                if let next = entry.next {
+                    startButton(next)
+                }
+            }
+        }
     }
 
     private var head: some View {
@@ -94,6 +106,7 @@ struct IOSMetaPlanCard: View {
                     Button("Woche ändern", systemImage: "calendar") { onProgram(.changeWeek) }
                 }
                 Button("Bearbeiten", systemImage: "pencil", action: onEdit)
+                Button("Kategorie", systemImage: "folder", action: onCategory)
                 Button("Löschen", systemImage: "trash", role: .destructive, action: onDelete)
             }
         }

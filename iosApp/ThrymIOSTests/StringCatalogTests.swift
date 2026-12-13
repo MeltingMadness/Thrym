@@ -138,7 +138,7 @@ final class StringCatalogTests: XCTestCase {
         for (key, entry) in catalog.strings {
             let localizations = entry["localizations"] as? [String: Any] ?? [:]
             if entry["shouldTranslate"] as? Bool == false {
-                // Neutral keys ("%lld min", "RPE", theme names) read the same in every
+                // Neutral keys ("%@ kg", "RPE", theme names) read the same in every
                 // language; the lookup falls back to the key itself.
                 XCTAssertTrue(
                     localizations["en"] == nil,
@@ -161,8 +161,8 @@ final class StringCatalogTests: XCTestCase {
 
     func testExerciseCatalogHasGermanAndEnglishForEveryBuiltInName() throws {
         let catalog = try catalog("Exercises")
-        // DefaultExerciseCatalog seeds 114 built-in exercises.
-        XCTAssertEqual(catalog.strings.count, 114)
+        // DefaultExerciseCatalog seeds 128 built-in exercises.
+        XCTAssertEqual(catalog.strings.count, 128)
         checkLanguages(catalog)
         checkSpecifiers(catalog)
         for (key, entry) in catalog.strings {

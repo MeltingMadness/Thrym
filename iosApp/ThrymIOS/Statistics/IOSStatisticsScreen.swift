@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Full statistics overview. The exercise rows and trend bins are emitted by
@@ -97,8 +98,12 @@ struct IOSStatisticsScreen: View {
     private func statisticsContent(_ analytics: ILTrainingAnalytics) -> some View {
         let unitSystem = settings.state.unitSystem
         let weekly = selectedMuscleVolumeWeek
+        let cardioSets = store.cardioSets()
 
-        LazyVStack(alignment: .leading, spacing: 16) {
+        // Only the exercises are built lazily: with the cards above, whose heights differ a lot and
+        // change once their data is loaded, SwiftUI could end up correcting the scroll position
+        // forever.
+        VStack(alignment: .leading, spacing: 16) {
             IOSStatisticsSummary(
                 analytics: analytics,
                 trend: store.readiness?.trainingTrend
@@ -110,6 +115,15 @@ struct IOSStatisticsScreen: View {
                 bins: analytics.weeklyVolume,
                 unitSystem: unitSystem
             )
+
+            if !cardioSets.isEmpty {
+                IOSCardioWeeksCard(weeks: CardioFigures.shared.weeks(
+                    sets: cardioSets,
+                    todayEpochDay: IOSRecognition.epochDay(Date()),
+                    weekStart: IOSRecognition.weekStart(settings.state.weekStart),
+                    weekCount: CardioFigures.shared.DEFAULT_WEEKS
+                ))
+            }
 
             IOSRollingVolumeCard(
                 result: rollingVolume,
@@ -172,23 +186,39 @@ struct IOSStatisticsScreen: View {
                 .padding(.top, 4)
 
             let exercises = filteredExercises(analytics)
-            if exercises.isEmpty {
+            let cardioExercises = filteredCardioExercises(cardioSets)
+            if exercises.isEmpty, cardioExercises.isEmpty {
                 Text("Keine Übung mit dieser Auswahl gefunden.")
                     .font(.geist(.body))
                     .thrymSecondaryText()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 16)
             } else {
-                ForEach(exercises) { exercise in
-                    NavigationLink(value: exercise.exerciseId) {
-                        IOSExerciseStatisticsRow(
-                            exercise: exercise,
-                            exerciseName: exerciseName(for: exercise),
-                            muscleName: muscleName(for: exercise.exerciseId),
-                            unitSystem: unitSystem
-                        )
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    ForEach(exercises) { exercise in
+                        NavigationLink(value: exercise.exerciseId) {
+                            IOSExerciseStatisticsRow(
+                                exercise: exercise,
+                                exerciseName: exerciseName(for: exercise),
+                                muscleName: muscleName(for: exercise.exerciseId),
+                                unitSystem: unitSystem
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    ForEach(cardioExercises) { exercise in
+                        NavigationLink(value: exercise.id) {
+                            IOSCardioStatisticsRow(
+                                exercise: exercise,
+                                stats: CardioFigures.shared.exercise(
+                                    sets: cardioSets.filter { $0.exerciseId == exercise.id },
+                                    profile: CardioProfile.companion.forExercise(storedName: exercise.name)
+                                ),
+                                unitSystem: unitSystem
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }
@@ -251,6 +281,19 @@ struct IOSStatisticsScreen: View {
             let matchesMuscle = muscleFilter == "ALL" || muscleName(for: exercise.exerciseId) == muscleFilter
             return matchesSearch && matchesMuscle
         }
+    }
+
+    /// Cardio belongs to no muscle, so a muscle filter leaves it out.
+    private func filteredCardioExercises(_ sets: [CardioSetRecord]) -> [ILExercise] {
+        guard muscleFilter == "ALL" else { return [] }
+        let recorded = Set(sets.map(\.exerciseId))
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return (store.data?.exercises ?? [])
+            .filter { recorded.contains($0.id) }
+            .filter { exercise in
+                query.isEmpty || [exercise.displayName, exercise.name].contains { $0.lowercased().contains(query) }
+            }
+            .sortedByDisplayName()
     }
 
     private func muscleName(for exerciseId: Int64) -> String {

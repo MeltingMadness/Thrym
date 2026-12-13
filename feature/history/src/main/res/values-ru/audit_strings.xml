@@ -38,4 +38,8 @@
     <string name="history_action_load_plans">Загрузка планов</string>
     <string name="history_action_delete_workout">Удаление тренировки</string>
     <string name="history_set_backoff">Облегчённый подход %1$d</string>
+    <string name="history_glass_minutes">%1$d мин</string>
+    <string name="history_duration_minutes">%1$d мин</string>
+    <string name="history_glass_under_minute">&lt; 1 мин</string>
+    <string name="history_glass_hours_minutes">%1$d ч %2$d мин</string>
 </resources>

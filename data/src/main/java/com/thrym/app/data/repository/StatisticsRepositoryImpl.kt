@@ -9,6 +9,7 @@ import com.thrym.app.domain.model.PersonalRecord
 import com.thrym.app.domain.model.RecordType
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.repository.StatisticsRepository
+import com.thrym.shared.cardio.CardioSetRecord
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
@@ -88,4 +89,18 @@ class StatisticsRepositoryImpl(
     ): List<WorkoutSet> = workoutSetDao
         .getWorkSetsCompletedBetween(sinceEpochMillis, untilEpochMillis)
         .map { it.toDomain() }
+
+    override suspend fun getCardioSets(nowEpochMillis: Long, exerciseId: Long?): List<CardioSetRecord> =
+        workoutSetDao.getCompletedCardioSets(exerciseId, nowEpochMillis).mapNotNull { row ->
+            row.cardio?.let { block ->
+                CardioSetRecord(
+                    setId = row.id,
+                    sessionId = row.sessionId,
+                    exerciseId = row.exerciseId,
+                    completedAt = row.completedAt,
+                    epochDay = EpochConverter.toLocalDateTime(row.completedAt).toLocalDate().toEpochDay(),
+                    block = block
+                )
+            }
+        }
 }

@@ -157,6 +157,7 @@
     <string name="workout_detail_title">トレーニングの詳細</string>
     <string name="workout_detail_not_found_title">トレーニングが見つかりません</string>
     <string name="workout_detail_not_found_subtitle">このトレーニングは存在しないか、リンクが無効です。</string>
+    <string name="workout_detail_duration">時間：%1$d 分</string>
     <string name="workout_detail_meta">時間：%1$d 分 · ボリューム：%2$s</string>
     <string name="workout_detail_record_cd">自己ベスト</string>
     <string name="workout_detail_progression_title">プログレッションコーチ</string>
@@ -509,4 +510,6 @@
     <string name="plan_editor_progression_success_threshold">増加までに必要な成功回数</string>
     <string name="plan_editor_progression_error_success_threshold">比較可能な連続成功回数を 1〜6 で選んでください。</string>
     <string name="plan_editor_progression_success_hint">すべての本セットが目標に届く必要があります。ディロードは除外され、重量や目標が変わると確認をやり直します。</string>
+    <string name="workout_summary_duration_minutes">%1$d 分</string>
+    <string name="workout_summary_duration_under_minute">&lt; 1 分</string>
 </resources>

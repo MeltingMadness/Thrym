@@ -1,6 +1,7 @@
 package com.thrym.app.presentation.workout
 
 import com.thrym.shared.trainingmax.TrainingPrograms
+import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.plans.PlanRestTime
 import com.thrym.app.presentation.common.toSharedWeekStart
@@ -219,7 +220,8 @@ class ActiveWorkoutViewModel(
                 exercise = exercise,
                 sets = sets.filter { it.planTargetSnapshotId == target.id }
                     .sortedBy { it.setNumber },
-                planTarget = applyDeloadToTarget(target, activeDeloadMode, unitSystem),
+                // Cardio is done as planned also in a deload.
+                planTarget = if (exercise.category.isCardio) target else applyDeloadToTarget(target, activeDeloadMode, unitSystem),
                 part = parts[target.id],
                 trainingMaxOf = target.setTargets.firstNotNullOfOrNull { it.percentOfExerciseId }?.let(exercisesById::get),
                 originalPlanTarget = target,
@@ -281,6 +283,7 @@ class ActiveWorkoutViewModel(
         appPreferencesRepository.preferences
     ) { rows, prefs ->
         rows.mapNotNull { row ->
+            if (row.exercise.category.isCardio) return@mapNotNull null
             if (TrainingPrograms.usesPercent(row.planTarget?.setTargets.orEmpty())) return@mapNotNull null
             if (
                 effectiveRowIntensitySystem(prefs.intensitySystem, row.planTarget) ==
@@ -542,7 +545,7 @@ class ActiveWorkoutViewModel(
                     key = key.stableListKey(),
                     exerciseName = row?.let { strings.exerciseName(it.exercise) }
                         ?: strings.get(UxR.string.workout_glass_pause),
-                    nextSetNumber = (row?.sets?.count { it.reps > 0 } ?: 0) + 1,
+                    nextSetNumber = (row?.sets?.count { it.isLogged } ?: 0) + 1,
                     startEpochMillis = timer.startTime.toEpochMilli(),
                     durationSeconds = timer.durationSeconds
                 )
@@ -743,6 +746,7 @@ class ActiveWorkoutViewModel(
      * Logs a set. With [loadParts] (an exercise with load distribution, see
      * [com.thrym.app.domain.model.Exercise.loadDistribution]) the set stores the three parts and
      * their sum as its weight; [weightKg] is then ignored. Without, the set has a total only.
+     * With [cardio] it is a block of a cardio exercise, see [logCardio].
      */
     fun logSet(
         exerciseId: Long,
@@ -753,7 +757,8 @@ class ActiveWorkoutViewModel(
         submissionId: Long = nextSubmissionId(),
         key: WorkoutExerciseKey = WorkoutExerciseKey.AdHoc(exerciseId),
         intention: SetIntention = SetIntention.UNKNOWN,
-        loadParts: LoadParts? = null
+        loadParts: LoadParts? = null,
+        cardio: CardioBlock? = null
     ) {
         val weightKg = loadParts?.totalKg ?: weightKg
         viewModelScope.launch {
@@ -765,7 +770,9 @@ class ActiveWorkoutViewModel(
             try {
                 mutationMutex.withLock {
                     if (!sessionIsMutable()) return@withLock
-                    requireValidSetInput(reps, weightKg, loadParts, allowsAssistance = allowsAssistance(exerciseId, weightKg))
+                    if (cardio == null) {
+                        requireValidSetInput(reps, weightKg, loadParts, allowsAssistance = allowsAssistance(exerciseId, weightKg))
+                    }
                     require(key !is WorkoutExerciseKey.AdHoc || key.exerciseId == exerciseId) {
                         "Ad-hoc exercise key does not match exercise"
                     }
@@ -783,7 +790,8 @@ class ActiveWorkoutViewModel(
                     val prefs = appPreferencesRepository.preferences.first()
                     val parsedRpe = computeIntensity(
                         intensity,
-                        effectiveIntensitySystem(prefs.intensitySystem, key)
+                        // Cardio has no reps in reserve, its effort is always an RPE.
+                        if (cardio != null) IntensitySystem.RPE else effectiveIntensitySystem(prefs.intensitySystem, key)
                     )
                     val completedAtInstant = Instant.now()
 
@@ -799,7 +807,8 @@ class ActiveWorkoutViewModel(
                             ZoneId.systemDefault()
                         ),
                         rpe = parsedRpe,
-                        planTargetSnapshotId = (key as? WorkoutExerciseKey.Planned)?.snapshotId
+                        planTargetSnapshotId = (key as? WorkoutExerciseKey.Planned)?.snapshotId,
+                        cardio = cardio
                     ).withLoadParts(loadParts)
                     // The repository owns record recalculation and does it inside the same
                     // transaction as the insert. The ViewModel only compares the sets before and
@@ -808,7 +817,7 @@ class ActiveWorkoutViewModel(
                     // Best-effort snapshot: a statistics-read failure must never block the
                     // repository mutation. Without a snapshot no NewRecords event is emitted,
                     // because an unknown baseline could otherwise produce false positives.
-                    val setsBefore = if (setType != SetType.WARMUP) snapshotRecordSets(exerciseId) else null
+                    val setsBefore = if (setType != SetType.WARMUP && cardio == null) snapshotRecordSets(exerciseId) else null
                     workoutRepository.addSet(set, intention)
                     persisted = true
                     if (setsBefore != null) {
@@ -829,7 +838,8 @@ class ActiveWorkoutViewModel(
                         unitSystem = prefs.unitSystem
                     )
                     restTimers.replace { currentTimers ->
-                        if (setType == SetType.WARMUP || exerciseComplete) {
+                        // After a cardio block no rest starts by itself.
+                        if (setType == SetType.WARMUP || cardio != null || exerciseComplete) {
                             currentTimers - key
                         } else {
                             currentTimers + (
@@ -866,7 +876,8 @@ class ActiveWorkoutViewModel(
                         intensity = intensity,
                         submissionId = submissionId,
                         intention = intention,
-                        loadParts = loadParts
+                        loadParts = loadParts,
+                        cardio = cardio
                     )
                 )
             } finally {
@@ -881,6 +892,23 @@ class ActiveWorkoutViewModel(
             }
         }
     }
+
+    /** Logs a block of a cardio exercise: a normal set without reps and weight. [rpe] as typed, blank without. */
+    fun logCardio(
+        exerciseId: Long,
+        block: CardioBlock,
+        rpe: String = "",
+        submissionId: Long = nextSubmissionId(),
+        key: WorkoutExerciseKey = WorkoutExerciseKey.AdHoc(exerciseId)
+    ) = logSet(
+        exerciseId = exerciseId,
+        reps = 0,
+        weightKg = 0.0,
+        intensity = rpe,
+        submissionId = submissionId,
+        key = key,
+        cardio = block
+    )
 
     fun dismissRestTimer(key: WorkoutExerciseKey) {
         viewModelScope.launch {
@@ -1000,14 +1028,13 @@ class ActiveWorkoutViewModel(
                 if (!sessionIsMutable()) return@withLock
                 try {
                     // Keep a copy so the snackbar can undo the deletion.
-                    val deleted = runCatching { workoutRepository.getSetsForSessionList(sessionId) }
-                        .getOrNull()
-                        ?.firstOrNull { it.id == setId }
+                    val sets = runCatching { workoutRepository.getSetsForSessionList(sessionId) }.getOrNull().orEmpty()
+                    val deleted = sets.firstOrNull { it.id == setId }
                     val deletedIntention = intentions.value.bySetId[setId] ?: SetIntention.UNKNOWN
                     workoutRepository.deleteSet(setId)
                     if (deleted != null) {
                         lastDeletedSet = deleted to deletedIntention
-                        _events.emit(WorkoutEvent.SetDeleted(deleted.setNumber))
+                        _events.emit(WorkoutEvent.SetDeleted(deleted.setNumber, sets.cardioBlockNumber(deleted)))
                     }
                 } catch (e: Exception) {
                     setError(
@@ -1053,6 +1080,7 @@ class ActiveWorkoutViewModel(
                     }
                 }
                 val exerciseIds = workoutRepository.getSetsForSessionList(sessionId)
+                    // Cardio has no records.
                     .filter { it.reps > 0 }
                     .map { it.exerciseId }
                     .distinct()
@@ -1090,7 +1118,8 @@ class ActiveWorkoutViewModel(
      * Corrects a set of the running workout. With [loadParts] the set gets these parts and their
      * sum as its weight ([weightKg] is ignored). Without, a stored distribution stays while the
      * total is unchanged and is dropped when [weightKg] differs (shared rule
-     * `LoadDistribution.reconcileEdit`, applied by the repository).
+     * `LoadDistribution.reconcileEdit`, applied by the repository). With [cardio] the set is a
+     * cardio block and gets these values, see [updateCardio].
      */
     fun updateSet(
         setId: Long,
@@ -1098,7 +1127,8 @@ class ActiveWorkoutViewModel(
         weightKg: Double,
         intensity: String = "",
         intention: SetIntention? = null,
-        loadParts: LoadParts? = null
+        loadParts: LoadParts? = null,
+        cardio: CardioBlock? = null
     ) {
         val weightKg = loadParts?.totalKg ?: weightKg
         viewModelScope.launch {
@@ -1113,12 +1143,14 @@ class ActiveWorkoutViewModel(
                     // values available when the repository is temporarily unavailable.
                     val sets = workoutRepository.getSetsForSessionList(sessionId)
                     val set = sets.find { it.id == setId } ?: return@withLock
-                    requireValidSetInput(
-                        reps,
-                        weightKg,
-                        loadParts,
-                        allowsAssistance = set.weightKg < 0.0 || allowsAssistance(set.exerciseId, weightKg)
-                    )
+                    if (cardio == null) {
+                        requireValidSetInput(
+                            reps,
+                            weightKg,
+                            loadParts,
+                            allowsAssistance = set.weightKg < 0.0 || allowsAssistance(set.exerciseId, weightKg)
+                        )
+                    }
 
                     val prefs = appPreferencesRepository.preferences.first()
                     // When intensity tracking is OFF, the intensity UI is hidden and the
@@ -1133,15 +1165,16 @@ class ActiveWorkoutViewModel(
                     val newRpe = if (intensitySystem == IntensitySystem.OFF) {
                         set.rpe
                     } else {
-                        computeIntensity(intensity, intensitySystem)
+                        computeIntensity(intensity, if (cardio != null) IntensitySystem.RPE else intensitySystem)
                     }
 
                     val updatedSet = set.copy(
                         reps = reps,
                         weightKg = weightKg,
-                        rpe = newRpe
+                        rpe = newRpe,
+                        cardio = cardio
                     ).let { edited -> if (loadParts != null) edited.withLoadParts(loadParts) else edited }
-                    val setsBefore = snapshotRecordSets(updatedSet.exerciseId)
+                    val setsBefore = if (cardio == null) snapshotRecordSets(updatedSet.exerciseId) else null
                     workoutRepository.updateSet(updatedSet, intention)
                     if (setsBefore != null) {
                         emitImprovedRecords(updatedSet.exerciseId, setsBefore)
@@ -1164,7 +1197,8 @@ class ActiveWorkoutViewModel(
                         weightKg = weightKg,
                         intensity = intensity,
                         intention = intention,
-                        loadParts = loadParts
+                        loadParts = loadParts,
+                        cardio = cardio
                     )
                 )
             } finally {
@@ -1174,6 +1208,10 @@ class ActiveWorkoutViewModel(
             }
         }
     }
+
+    /** Corrects a block of a cardio exercise in the running workout. [rpe] as typed, blank removes it. */
+    fun updateCardio(setId: Long, block: CardioBlock, rpe: String = "") =
+        updateSet(setId = setId, reps = 0, weightKg = 0.0, intensity = rpe, cardio = block)
 
     fun finishWorkout() {
         viewModelScope.launch {
@@ -1393,7 +1431,8 @@ class ActiveWorkoutViewModel(
                 intensity = retry.intensity,
                 submissionId = retry.submissionId,
                 intention = retry.intention,
-                loadParts = retry.loadParts
+                loadParts = retry.loadParts,
+                cardio = retry.cardio
             )
             is WorkoutRetryDescriptor.UpdateSet -> updateSet(
                 setId = retry.setId,
@@ -1401,7 +1440,8 @@ class ActiveWorkoutViewModel(
                 weightKg = retry.weightKg,
                 intensity = retry.intensity,
                 intention = retry.intention,
-                loadParts = retry.loadParts
+                loadParts = retry.loadParts,
+                cardio = retry.cardio
             )
             is WorkoutRetryDescriptor.DeleteSet -> deleteSet(retry.setId)
             is WorkoutRetryDescriptor.FinishWorkout -> finishWorkout()
@@ -1444,6 +1484,13 @@ class ActiveWorkoutViewModel(
 }
 
 private const val COACH_WAIT_MILLIS = 3_000L
+
+/** The place of a cardio [set] on its card, from 1; null for a strength set. */
+private fun List<WorkoutSet>.cardioBlockNumber(set: WorkoutSet): Int? = if (set.cardio == null) null else {
+    filter { it.exerciseId == set.exerciseId && it.planTargetSnapshotId == set.planTargetSnapshotId }
+        .sortedBy { it.setNumber }
+        .indexOfFirst { it.id == set.id } + 1
+}
 
 private fun WorkoutSession.toMilestoneSession(): MilestoneSession = MilestoneSession(
     id = id,

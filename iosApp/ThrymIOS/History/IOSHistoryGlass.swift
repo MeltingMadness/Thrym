@@ -160,8 +160,9 @@ struct IOSHistoryGlassRow: View {
         return data?.trainingPlans.first(where: { $0.id == planID })?.name
     }
 
-    private var figures: String {
-        let sets = data.map { $0.sets(for: session).filter(\.iosVisibleInHistory) } ?? []
+    private var sets: [ILWorkoutSet] { data.map { $0.sets(for: session).filter(\.iosVisibleInHistory) } ?? [] }
+
+    private func figures(of sets: [ILWorkoutSet]) -> String {
         let exerciseCount = Set(sets.map(\.exerciseId)).count
         let volume = sets.filter(\.iosCountsAsWorkSet).reduce(0) { $0 + $1.volumeKg }
         var parts = [
@@ -173,6 +174,7 @@ struct IOSHistoryGlassRow: View {
     }
 
     var body: some View {
+        let sets = sets
         HStack(spacing: 14) {
             VStack(spacing: 0) {
                 Text("\(IOSHistoryWeek.calendar.component(.day, from: session.startDate))")
@@ -187,10 +189,16 @@ struct IOSHistoryGlassRow: View {
                 Text(session.displayName(planName: planName))
                     .font(.geist(size: 16, weight: .heavy))
                     .lineLimit(1)
-                Text(figures)
+                Text(figures(of: sets))
                     .font(.geist(.subheadline))
                     .thrymSecondaryText()
                     .lineLimit(1)
+                if let cardio = IOSCardioSummary(sets: sets, exercises: data?.exercises ?? [], unitSystem: unitSystem) {
+                    Text(cardio.namedLine.unbroken)
+                        .font(.geist(.subheadline))
+                        .thrymSecondaryText()
+                        .accessibilityLabel(cardio.namedLine.spoken)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right")

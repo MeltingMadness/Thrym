@@ -235,8 +235,21 @@ interface WorkoutSetDao {
     """)
     suspend fun getMaxWeightForExercise(exerciseId: Long): Double?
 
-    @Query("SELECT MAX(reps) FROM workout_sets WHERE exerciseId = :exerciseId AND setType != 'WARMUP'")
+    @Query("SELECT MAX(reps) FROM workout_sets WHERE exerciseId = :exerciseId AND setType != 'WARMUP' AND reps > 0")
     suspend fun getMaxRepsForExercise(exerciseId: Long): Int?
+
+    /** Cardio sets of finished workouts, oldest first; [exerciseId] null means every exercise. */
+    @Query("""
+        SELECT ws.* FROM workout_sets ws
+        INNER JOIN workout_sessions s ON ws.sessionId = s.id
+        WHERE (ws.durationSeconds IS NOT NULL OR ws.distanceMeters IS NOT NULL OR ws.intervalRounds IS NOT NULL)
+          AND (:exerciseId IS NULL OR ws.exerciseId = :exerciseId)
+          AND ws.completedAt <= :untilEpochMillis
+          AND s.startTime <= :untilEpochMillis
+          AND s.endTime IS NOT NULL
+        ORDER BY ws.completedAt ASC, ws.id ASC
+    """)
+    suspend fun getCompletedCardioSets(exerciseId: Long?, untilEpochMillis: Long): List<WorkoutSetEntity>
 
     @Query("""
         SELECT ws.* FROM workout_sets ws

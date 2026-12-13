@@ -136,10 +136,16 @@ internal fun SimpleExerciseCard(
                 }
                 ExerciseMenu(
                     exerciseName = exercise.localizedName(),
-                    onChooseType = chooseType,
-                    offersAnotherSet = rows.offersAnotherSet(),
                     moveControls = moveControls,
-                    enabled = !isLogging
+                    items = listOf(
+                        // "Another set" is pointless while the row to log it in is already there.
+                        ExerciseMenuItem(
+                            stringResource(WorkoutR.string.workout_simple_add_set),
+                            enabled = !isLogging && rows.offersAnotherSet()
+                        ) { chooseType(SetType.NORMAL) },
+                        ExerciseMenuItem(stringResource(WorkoutR.string.workout_simple_warmup_set), !isLogging) { chooseType(SetType.WARMUP) },
+                        ExerciseMenuItem(stringResource(WorkoutR.string.workout_simple_drop_set), !isLogging) { chooseType(SetType.DROP_SET) }
+                    )
                 )
             }
             if (previousSession != null) {
@@ -331,17 +337,20 @@ internal fun SimpleClosedBlock(rows: List<ExerciseWithSets>, onOpen: () -> Unit)
     }
 }
 
-/** The rarer actions: a further set of a chosen type, and moving the exercise. */
+internal class ExerciseMenuItem(val text: String, val enabled: Boolean = true, val onClick: () -> Unit)
+
+/** The rarer actions of the open exercise: [items], such as a further set, and moving the exercise. */
 @Composable
-private fun ExerciseMenu(
-    exerciseName: String,
-    onChooseType: (SetType) -> Unit,
-    /** False disables "another set": the row to log it in is already there. */
-    offersAnotherSet: Boolean,
-    moveControls: ExerciseMoveControls?,
-    enabled: Boolean
-) {
+internal fun ExerciseMenu(exerciseName: String, moveControls: ExerciseMoveControls?, items: List<ExerciseMenuItem>) {
     var menuOpen by remember { mutableStateOf(false) }
+    val moves = if (moveControls != null && (moveControls.canMoveUp || moveControls.canMoveDown)) {
+        listOf(
+            ExerciseMenuItem(stringResource(WorkoutR.string.workout_simple_move_up), moveControls.canMoveUp, moveControls.onMoveUp),
+            ExerciseMenuItem(stringResource(WorkoutR.string.workout_simple_move_down), moveControls.canMoveDown, moveControls.onMoveDown)
+        )
+    } else {
+        emptyList()
+    }
     Box {
         IconButton(onClick = { menuOpen = true }) {
             Icon(
@@ -351,21 +360,15 @@ private fun ExerciseMenu(
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            @Composable
-            fun item(text: String, itemEnabled: Boolean = true, onClick: () -> Unit) = DropdownMenuItem(
-                text = { Text(text) },
-                enabled = itemEnabled,
-                onClick = {
-                    menuOpen = false
-                    onClick()
-                }
-            )
-            item(stringResource(WorkoutR.string.workout_simple_add_set), enabled && offersAnotherSet) { onChooseType(SetType.NORMAL) }
-            item(stringResource(WorkoutR.string.workout_simple_warmup_set), enabled) { onChooseType(SetType.WARMUP) }
-            item(stringResource(WorkoutR.string.workout_simple_drop_set), enabled) { onChooseType(SetType.DROP_SET) }
-            if (moveControls != null && (moveControls.canMoveUp || moveControls.canMoveDown)) {
-                item(stringResource(WorkoutR.string.workout_simple_move_up), moveControls.canMoveUp, moveControls.onMoveUp)
-                item(stringResource(WorkoutR.string.workout_simple_move_down), moveControls.canMoveDown, moveControls.onMoveDown)
+            (items + moves).forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(item.text) },
+                    enabled = item.enabled,
+                    onClick = {
+                        menuOpen = false
+                        item.onClick()
+                    }
+                )
             }
         }
     }

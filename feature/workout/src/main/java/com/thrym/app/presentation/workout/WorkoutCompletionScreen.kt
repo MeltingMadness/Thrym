@@ -25,6 +25,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
+import com.thrym.app.presentation.cardio.CardioFigure
+import com.thrym.app.presentation.cardio.cardioFigures
+import com.thrym.app.presentation.cardio.cardioLine
+import com.thrym.app.presentation.cardio.cardioResult
+import com.thrym.app.presentation.cardio.cardioSummary
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberHapticFeedback
@@ -51,12 +57,12 @@ internal fun WorkoutPlanTarget.loggingSlots(): List<PlannedSet> = setTargets.ifE
 }
 internal fun ExerciseWithSets.openSlotCount(): Int {
     val slots = planTarget?.loggingSlots() ?: return 0
-    return PlannedSets.matchedIndices(slots, sets.filter { it.reps > 0 }.map { it.setType.name }).count { it == null }
+    return PlannedSets.matchedIndices(slots, sets.filter { it.isLogged }.map { it.setType.name }).count { it == null }
 }
 
-/** Percentages and weeks stay in the plan as they are, so there is nothing to take over for them. */
+/** Percentages, weeks and cardio stay in the plan as they are, so there is nothing to take over for them. */
 private val ExerciseWithSets.takesPerformedValues: Boolean
-    get() = PlannedSets.takesPerformedValues((originalPlanTarget ?: planTarget)?.setTargets.orEmpty())
+    get() = !exercise.category.isCardio && PlannedSets.takesPerformedValues((originalPlanTarget ?: planTarget)?.setTargets.orEmpty())
 
 /**
  * True when the workout has planned sets and none of them is open. A free workout has no last
@@ -73,7 +79,7 @@ internal fun finishWorkoutIsPrimary(remaining: Int, confirmed: Int): Boolean =
 internal fun WorkoutFinishSheet(rows: List<ExerciseWithSets>, busy: Boolean, error: String?, onContinue: () -> Unit, onFinish: () -> Unit) {
     val remaining = rows.sumOf { it.openSlotCount() }
     val planned = rows.sumOf { it.planTarget?.loggingSlots()?.size ?: 0 }
-    val confirmed = rows.sumOf { row -> row.sets.count { it.reps > 0 } }
+    val confirmed = rows.sumOf { row -> row.sets.count { it.isLogged } }
     val finishPrimary = finishWorkoutIsPrimary(remaining, confirmed)
     ModalBottomSheet(onDismissRequest = { if (!busy) onContinue() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -122,7 +128,7 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
     onProgression: () -> Unit, onRetryProgression: () -> Unit) {
     var showPlanChanges by rememberSaveable(session.id) { mutableStateOf(false) }
     var planApplied by rememberSaveable(session.id) { mutableStateOf(false) }
-    val sets = rows.flatMap { it.sets }.filter { it.reps > 0 }.distinctBy { it.id }
+    val sets = rows.flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }
     val remaining = rows.sumOf { it.openSlotCount() }
     // Records follow the workout's display order; the rows keep it also after a cold restore.
     val recordOrder = rows.filter { row -> row.sets.any { it.reps > 0 } }.map { it.exercise.id }.distinct()
@@ -243,15 +249,16 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
                 )
                 SummaryMetric(stringResource(R.string.workout_summary_sets), sets.size.toString(), Modifier.weight(1f))
             }
-            SummaryMetric(stringResource(R.string.workout_summary_volume), WeightFormatting.formatVolume(sets.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }, unitSystem), Modifier.fillMaxWidth())
+            val figures = rows.workoutFigures(unitSystem)
+            figures.main.forEach { SummaryMetric(it.label, it.value.text, Modifier.fillMaxWidth(), it.value.description) }
+            figures.cardioNote?.let { CardioNote(it) }
             facts?.let { CompletionFactsBlock(it) }
             recordSummary?.let { CompletionRecordsCard(it, rows, unitSystem, marks) }
             trainingMaxes()
-            rows.filter { it.sets.any { set -> set.reps > 0 } }.forEach { row ->
+            rows.filter { it.sets.any { set -> set.isLogged } }.forEach { row ->
                 Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(row.exercise.localizedName(), style = MaterialTheme.typography.titleMedium)
-                    row.sets.filter { it.reps > 0 }.forEach { set ->
-                        val line = summarySetLine(set, unitSystem, row.exercise.tracksAddedLoad)
+                    row.summaryLines(unitSystem).forEach { line ->
                         Text(line.text, modifier = line.semantics())
                     }
                 } }
@@ -266,8 +273,53 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
 }
 
 @Composable
-private fun SummaryMetric(label: String, value: String, modifier: Modifier) {
-    Card(modifier) { Column(Modifier.padding(16.dp)) { Text(label, style = MaterialTheme.typography.labelMedium); Text(value, style = MaterialTheme.typography.headlineSmall) } }
+private fun SummaryMetric(label: String, value: String, modifier: Modifier, description: String = value) {
+    Card(modifier) {
+        Column(Modifier.padding(16.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(value, Modifier.semantics { contentDescription = description }, style = MaterialTheme.typography.headlineSmall)
+        }
+    }
+}
+
+/** What a workout came to, next to its duration. [cardioNote] is the cardio done besides the strength sets. */
+internal class WorkoutFigures(val main: List<CardioFigure>, val cardioNote: PlannedSetsLine?)
+
+/** The volume; for a workout of cardio only its time and distance instead of "0 kg". */
+@Composable
+internal fun List<ExerciseWithSets>.workoutFigures(unitSystem: UnitSystem): WorkoutFigures {
+    val strings = rememberUiStrings()
+    val cardio = cardioSummary(map { it.exercise to it.sets }, unitSystem)
+    if (cardio?.isOnlyCardio == true) return WorkoutFigures(strings.cardioFigures(cardio), cardioNote = null)
+    val volume = WeightFormatting.formatVolume(
+        flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) },
+        unitSystem
+    )
+    return WorkoutFigures(
+        main = listOf(CardioFigure(stringResource(R.string.workout_summary_volume), PlannedSetsLine(volume, volume))),
+        cardioNote = cardio?.let(strings::cardioLine)
+    )
+}
+
+@Composable
+internal fun CardioNote(note: PlannedSetsLine, modifier: Modifier = Modifier) {
+    Text(
+        text = note.text,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = modifier.semantics { contentDescription = note.description }
+    )
+}
+
+/** The logged sets of an exercise for the summary; the blocks of a cardio exercise count by their place. */
+@Composable
+internal fun ExerciseWithSets.summaryLines(unitSystem: UnitSystem): List<SummarySetLine> {
+    val strings = rememberUiStrings()
+    return loggedSets.mapIndexed { index, set ->
+        val block = set.cardio ?: return@mapIndexed summarySetLine(set, unitSystem, exercise.tracksAddedLoad)
+        val result = strings.cardioResult(block, cardioProfile, unitSystem)
+        val number = stringResource(R.string.cardio_block_n, index + 1)
+        SummarySetLine("$number · ${result.text}", "$number, ${result.description}")
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

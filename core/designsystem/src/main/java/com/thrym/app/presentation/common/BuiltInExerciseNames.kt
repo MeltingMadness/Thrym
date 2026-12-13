@@ -136,6 +136,20 @@ object BuiltInExerciseNames {
         "Nordic Curl" to R.string.exercise_builtin_nordic_curl,
         "Wadenheben stehend (Kurzhantel)" to R.string.exercise_builtin_standing_calf_raise_dumbbell,
         "Crunch" to R.string.exercise_builtin_crunch,
+        "Gehen" to R.string.exercise_builtin_walking,
+        "Steigungsgehen" to R.string.exercise_builtin_incline_walking,
+        "Joggen" to R.string.exercise_builtin_jogging,
+        "Laufband" to R.string.exercise_builtin_treadmill,
+        "Sprintintervalle" to R.string.exercise_builtin_sprint_intervals,
+        "Fahrrad" to R.string.exercise_builtin_cycling,
+        "Ergometer" to R.string.exercise_builtin_stationary_bike,
+        "Air Bike" to R.string.exercise_builtin_air_bike,
+        "Rudergerät" to R.string.exercise_builtin_rowing_machine,
+        "Ski-Ergometer" to R.string.exercise_builtin_ski_erg,
+        "Crosstrainer" to R.string.exercise_builtin_elliptical,
+        "Treppensteiger" to R.string.exercise_builtin_stair_climber,
+        "Seilspringen" to R.string.exercise_builtin_jump_rope,
+        "Schwimmen" to R.string.exercise_builtin_swimming,
     )
 
     /** German canonical names of all built-in exercises, as stored in the database. */

@@ -97,8 +97,10 @@ import com.thrym.app.presentation.theme.semanticText
 import com.thrym.app.presentation.theme.staggeredEntrance
 import com.thrym.app.presentation.common.WeeklyMuscleVolumeCard
 import com.thrym.app.presentation.common.label
+import com.thrym.app.presentation.cardio.withCardioTarget
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberDateTimeFormatter
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.app.presentation.trainingmax.WorkoutStartSheet
 import com.thrym.feature.dashboard.R as DashboardR
 import org.koin.androidx.compose.koinViewModel
@@ -202,9 +204,14 @@ fun DashboardScreen(
             item {
                 val isFirstTimeUser = state.lastWorkout == null && state.recentRecords.isEmpty()
                 val recommended = recommendedPlan(state.metaPlanOptions, state.trainingPlans)
+                val strings = rememberUiStrings()
                 val previewExercises = recommended?.plan?.exercises
-                    ?.map { it.exerciseName.ifBlank { state.planExercises[it.exerciseId]?.localizedName().orEmpty() } }
-                    ?.filter { it.isNotBlank() }?.take(4) ?: emptyList()
+                    ?.mapNotNull { planned ->
+                        val exercise = state.planExercises[planned.exerciseId]
+                        planned.exerciseName.ifBlank { exercise?.localizedName().orEmpty() }.takeIf { it.isNotBlank() }
+                            ?.let { strings.withCardioTarget(it, planned, exercise, state.unitSystem) }
+                    }
+                    ?.take(4) ?: emptyList()
 
                 val startRecommended = {
                     // Start the suggested plan directly; without one, offer the choice.
@@ -280,6 +287,7 @@ fun DashboardScreen(
                     days = state.weekDays,
                     workoutsThisWeek = state.workoutsThisWeek,
                     volumeKg = state.volumeThisWeekKg,
+                    cardio = state.cardioThisWeek,
                     unitSystem = state.unitSystem,
                     weeklyGoal = state.weeklyGoal
                 )
@@ -482,7 +490,7 @@ private fun CommandCenterCard(
     hasActiveSession: Boolean,
     isFirstTimeUser: Boolean,
     recommended: DashboardRecommendedPlan? = null,
-    previewExercises: List<String> = emptyList(),
+    previewExercises: List<PlannedSetsLine> = emptyList(),
     onStartWorkout: () -> Unit,
     onChoosePlan: () -> Unit,
     onFreeWorkout: () -> Unit,
@@ -592,18 +600,20 @@ private fun CommandCenterCard(
                         .fillMaxWidth()
                         .padding(vertical = 2.dp)
                 ) {
-                    previewExercises.forEach { exName ->
+                    previewExercises.forEach { exercise ->
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
                         ) {
                             Text(
-                                text = exName,
+                                text = exercise.text,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .semantics { contentDescription = exercise.description }
                             )
                         }
                     }
