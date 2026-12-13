@@ -26,6 +26,7 @@ import androidx.compose.ui.test.printToString
 import androidx.datastore.preferences.core.edit
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.thrym.app.data.local.ThrymDatabase
@@ -107,6 +108,8 @@ class AddedExerciseFocusFlowTest {
         inputs[0].performTextInput("20")
         inputs[1].performTextInput("10")
         waitOrDump { count(logSet and isEnabled()) == 1 }
+        // The opening keyboard moves the list to the focused field, a tap during that would miss the button.
+        Espresso.closeSoftKeyboard()
         ui.waitForIdle()
         ui.onNode(logSet and isEnabled()).performScrollTo().performClick()
 
