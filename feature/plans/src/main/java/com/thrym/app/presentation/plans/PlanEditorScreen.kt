@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,9 +56,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -65,15 +71,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.core.designsystem.R
 import androidx.compose.ui.text.style.TextOverflow
 import com.thrym.feature.plans.R as PlansR
+import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionScheme
-import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.EmptyStateScreen
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.localizedName
+import com.thrym.app.presentation.common.rememberUiStrings
+import com.thrym.shared.plans.PlannedSets
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.semanticText
@@ -222,6 +230,8 @@ fun PlanEditorScreen(
                     },
                     onOpenProgression = { viewModel.openProgressionEditor(index) },
                     onSetTargetsChange = { viewModel.updateSetTargets(index, it) },
+                    references = state.referenceExercises,
+                    onReferenceChosen = viewModel::rememberReference,
                     globalRest = state.globalRest,
                     onRestChange = { viewModel.updateRestSeconds(index, it) }
                 )
@@ -295,6 +305,8 @@ private fun PlanExerciseCard(
     onTargetInputFocusLost: (PlanExerciseNumericField) -> Unit,
     onOpenProgression: () -> Unit,
     onSetTargetsChange: (List<com.thrym.shared.plans.PlannedSet>) -> Unit,
+    references: Map<Long, Exercise>,
+    onReferenceChosen: (Exercise) -> Unit,
     globalRest: GlobalRestUi,
     onRestChange: (Int?) -> Unit
 ) {
@@ -302,7 +314,7 @@ private fun PlanExerciseCard(
     var showSetTargets by remember { mutableStateOf(false) }
     var showRestPicker by remember { mutableStateOf(false) }
     if (showSetTargets) {
-        IndividualSetTargetsSheet(item, onDismiss = { showSetTargets = false }, onApply = {
+        IndividualSetTargetsSheet(item, references, onReferenceChosen, onDismiss = { showSetTargets = false }, onApply = {
             onSetTargetsChange(it)
             showSetTargets = false
         })
@@ -476,12 +488,12 @@ private fun PlanExerciseCard(
             }
 
             } else {
-                item.planExercise.setTargets.forEachIndexed { i, target ->
-                    Text(pluralStringResource(UxR.plurals.plan_target_summary, target.reps, i + 1, plannedSetLabel(target.kind), plannedLoadText(target, item.targetWeightInputUnit), target.reps), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
-                }
+                IndividualTargetsSummary(item, references)
                 if (!item.hasFixedTargets) {
                     TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
-                    Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
+                    if (!item.canChooseProgression) {
+                        Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
 
@@ -493,13 +505,53 @@ private fun PlanExerciseCard(
 
             TextButton(
                 onClick = onOpenProgression,
-                enabled = item.planExercise.setTargets.isEmpty() && !item.hasFixedTargets,
+                enabled = item.canChooseProgression,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ThrymInteractiveColors.textButton()
             ) {
                 Text(progressionSummary(item.planExercise.progressionConfig))
             }
         }
+    }
+}
+
+/** Set by set, or one line per week where percentages, weeks or "as many as possible" come in. */
+@Composable
+private fun IndividualTargetsSummary(item: PlanExerciseUi, references: Map<Long, Exercise>) {
+    val targets = item.planExercise.setTargets
+    val unit = item.targetWeightInputUnit
+    if (!PlannedSets.usesTrainingMaxFields(targets) || item.hasFixedTargets) {
+        targets.forEachIndexed { i, target ->
+            Text(
+                text = pluralStringResource(
+                    UxR.plurals.plan_target_summary, target.reps, i + 1, plannedSetLabel(target.kind),
+                    plainLoadText(target.weightKg, unit), target.reps
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+        }
+        return
+    }
+    val strings = rememberUiStrings()
+    strings.plannedSetsLines(targets, unit).forEach { line ->
+        Text(
+            text = line.text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(vertical = 4.dp).clearAndSetSemantics { contentDescription = line.description }
+        )
+    }
+    val referenced = PlannedSets.referencedExerciseIds(targets)
+    if (referenced.isNotEmpty()) {
+        val unknown = stringResource(UxR.string.plan_unknown_exercise)
+        Text(
+            text = stringResource(
+                UxR.string.training_max_preview_reference,
+                referenced.map { references[it]?.localizedName() ?: unknown }.joinToString(", ")
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -566,7 +618,7 @@ private fun ProgressionEditorSheet(
         ProgressionScheme.DOUBLE,
         ProgressionScheme.TOTAL_REPS,
         ProgressionScheme.RPE_RIR
-    )
+    ).filter(draft::offers)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -596,6 +648,7 @@ private fun ProgressionEditorSheet(
                             Text(progressionSchemeName(scheme))
                         }
                     }
+                    if (draft.isForPercentTargets) TrainingMaxSchemes(draft, onSchemeSelected)
                     Text(
                         stringResource(PlansR.string.plan_editor_progression_choice_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -690,7 +743,13 @@ private fun ProgressionEditorSheet(
                         ProgressionInput(
                             value = draft.stallThreshold,
                             onValueChange = { onFieldChanged(ProgressionField.STALL_THRESHOLD, it) },
-                            label = stringResource(id = R.string.plan_editor_progression_stall_threshold),
+                            label = stringResource(
+                                id = when (draft.scheme) {
+                                    ProgressionScheme.TM_CYCLE -> PlansR.string.training_max_stall_weeks
+                                    ProgressionScheme.TM_AMRAP -> PlansR.string.training_max_stall_workouts
+                                    else -> R.string.plan_editor_progression_stall_threshold
+                                }
+                            ),
                             field = ProgressionField.STALL_THRESHOLD,
                             errors = draft.errors,
                             keyboardType = KeyboardType.Number
@@ -732,6 +791,61 @@ private fun ProgressionEditorSheet(
     }
 }
 
+/** The two rules that raise the training max instead of a weight of the plan. */
+@Composable
+private fun TrainingMaxSchemes(draft: ProgressionEditorUi, onSchemeSelected: (ProgressionScheme) -> Unit) {
+    val dims = thrymDimens
+    Text(
+        text = stringResource(R.string.progression_scheme_training_max),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = dims.spacingXs).semantics { heading() }
+    )
+    if (!draft.allowsTrainingMaxSchemes) {
+        Text(
+            text = stringResource(PlansR.string.training_max_scheme_needs_percent),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    listOf(
+        ProgressionScheme.TM_CYCLE to PlansR.string.training_max_scheme_after_cycle,
+        ProgressionScheme.TM_AMRAP to PlansR.string.training_max_scheme_after_top_set
+    ).forEach { (scheme, title) ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("progression_scheme_${scheme.name}")
+                .selectable(
+                    selected = draft.scheme == scheme,
+                    enabled = draft.allowsTrainingMaxSchemes,
+                    role = Role.RadioButton,
+                    onClick = { onSchemeSelected(scheme) }
+                )
+                .heightIn(min = 48.dp)
+                .padding(vertical = dims.spacing2),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = draft.scheme == scheme, enabled = draft.allowsTrainingMaxSchemes, onClick = null, modifier = Modifier.padding(12.dp))
+            Spacer(modifier = Modifier.width(dims.spacingXs))
+            Column {
+                Text(stringResource(title))
+                Text(
+                    text = trainingMaxSchemeHint(scheme),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun trainingMaxSchemeHint(scheme: ProgressionScheme): String = stringResource(
+    if (scheme == ProgressionScheme.TM_CYCLE) PlansR.string.training_max_scheme_cycle_hint
+    else PlansR.string.training_max_scheme_top_set_hint
+)
+
 @Composable
 private fun ProgressionInput(
     value: String,
@@ -762,20 +876,15 @@ private fun ProgressionInput(
     }
 }
 
-/** The weight of a planned set, or its percentage of the training max ("65 %" / "65%"). */
-@Composable
-private fun plannedLoadText(target: com.thrym.shared.plans.PlannedSet, unit: UnitSystem): String =
-    target.percent?.let { percent ->
-        java.text.NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0])
-            .apply { maximumFractionDigits = 1 }
-            .format(percent / 100.0)
-    } ?: plainLoadText(target.weightKg, unit)
-
 @Composable
 private fun progressionSummary(config: ProgressionConfig): String {
     val status = when (config) {
         is ProgressionConfig.Manual -> stringResource(id = R.string.plan_editor_progression_off)
         is ProgressionConfig.Invalid -> stringResource(id = R.string.plan_editor_progression_invalid)
+        is ProgressionConfig.TrainingMax -> progressionSchemeName(config.scheme) + " · " + stringResource(
+            if (config.scheme == ProgressionScheme.TM_CYCLE) PlansR.string.training_max_scheme_after_cycle
+            else PlansR.string.training_max_scheme_after_top_set
+        )
         else -> progressionSchemeName(config.scheme)
     }
     return stringResource(id = R.string.plan_editor_progression_summary, status)
@@ -823,8 +932,7 @@ private fun progressionPreview(draft: ProgressionEditorUi): String {
             draft.step,
             unit
         )
-        // Never opened for these, see PlanExerciseUi.hasFixedTargets.
-        ProgressionScheme.TM_CYCLE, ProgressionScheme.TM_AMRAP -> progressionSchemeName(draft.scheme)
+        ProgressionScheme.TM_CYCLE, ProgressionScheme.TM_AMRAP -> trainingMaxSchemeHint(draft.scheme)
     }
 }
 

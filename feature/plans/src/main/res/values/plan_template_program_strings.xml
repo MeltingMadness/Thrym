@@ -110,4 +110,23 @@
     <string name="plan_template_day_back">Back</string>
     <string name="plan_template_day_shoulders">Shoulders</string>
     <string name="plan_template_day_arms">Arms</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_title">5-3-1 for Beginners</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_summary">Three weeks of build-up, then a little more weight</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_about">Squat, bench press, deadlift and shoulder press on three days a week, two of them each day. Three sets that get heavier are followed by five lighter sets of 5 reps. Triceps pushdowns, lat pulldowns and Bulgarian split squats are only suggestions for the end; you can swap them.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_progress">The program runs in cycles of three weeks. In the third set, do as many clean reps as possible. If you get at least the given number in all three weeks, Thrym then suggests a higher training max: a small step for the bench and shoulder press, a bigger one for the squat and deadlift. If you miss it in one week, it stays the same; from two weeks on, it is 10 percent less.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_credit">Follows the 5/3/1 method described by Jim Wendler. Not affiliated with or endorsed by him. Full details are in his books.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_title">5-3-1 with 5×10</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_summary">One big lift a day, heavy first, then plenty of volume</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_about">Four days, each with one big lift: shoulder press, deadlift, bench press or squat. After three heavy sets you do the same lift for five more sets of 10 reps at half your training max. This version is known as “Boring But Big”. One back or ab exercise is added, which you can swap.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_progress">The program runs in cycles of three weeks. In the third heavy set, do as many clean reps as possible. If you get at least the given number in all three weeks, Thrym then suggests a higher training max, and the sets of 10 go up with it. If you miss it in one week, it stays the same; from two weeks on, it is 10 percent less.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_credit">Follows the 5/3/1 method described by Jim Wendler. Not affiliated with or endorsed by him. Full details are in his books.</string>
+    <string name="plan_template_nsuns_4_title">nSuns, 4 Days</string>
+    <string name="plan_template_nsuns_4_summary">Many heavy sets and more weight every week</string>
+    <string name="plan_template_nsuns_4_about">Four long days with two big lifts each: first nine sets of the main lift, then eight lighter ones of a second. This suits you if you are confident with the lifts and have a good 75 minutes. Other exercises are up to you; add something for your back and abs if you like.</string>
+    <string name="plan_template_nsuns_4_progress">In the sets with a plus, do as many clean reps as possible. The heaviest one counts, 1+: from 2 reps on, Thrym suggests a higher training max, from 6 even two steps. For the bench press, only the third day decides. The shoulder press goes up when you complete all sets. After three workouts without an increase, Thrym suggests 10 percent less.</string>
+    <string name="plan_template_nsuns_4_credit">Program idea: u/nSuns. Description and implementation: Thrym.</string>
+    <string name="plan_template_day_press">Shoulder Press</string>
+    <string name="plan_template_day_deadlift">Deadlift</string>
+    <string name="plan_template_day_bench">Bench Press</string>
+    <string name="plan_template_day_squat">Squat</string>
 </resources>

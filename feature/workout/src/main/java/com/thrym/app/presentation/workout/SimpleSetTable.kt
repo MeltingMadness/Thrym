@@ -1,5 +1,8 @@
 package com.thrym.app.presentation.workout
 
+import androidx.compose.ui.semantics.stateDescription
+import com.thrym.app.presentation.common.rememberUiStrings
+import com.thrym.app.presentation.trainingmax.minimumRepsText
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,11 +17,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,15 +38,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -73,6 +83,8 @@ import com.thrym.app.presentation.theme.semanticText
 import com.thrym.core.designsystem.R
 import com.thrym.feature.workout.R as WorkoutR
 import com.thrym.shared.workout.SessionSetBadge
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /*
  * The set table of the simple workout view: column head, logged, active and upcoming rows. The
@@ -102,6 +114,9 @@ private val RowInset = 6.dp
 private val ColumnGap = 8.dp
 private val CheckSize = 52.dp
 private const val WEIGHT_COLUMN = 1.25f
+
+/** Between two changes of the keyboard height while it slides in. */
+private const val KEYBOARD_SETTLE_MILLIS = 100L
 
 /** From this font scale on the fields are stacked instead of side by side, as the load fields are. */
 private const val STACKED_FONT_SCALE = 1.3f
@@ -329,12 +344,21 @@ internal fun SimpleUpcomingSetRow(
     addedLoad: Boolean
 ) {
     val typeWord = setTypeWord(row.setType)
-    val reps = row.draft.reps.ifEmpty { "–" }
+    val goal = row.draft.goal
+    val reps = goal?.amrapMinimum?.let { rememberUiStrings().minimumRepsText(it) } ?: row.draft.reps.ifEmpty { "–" }
     val load = row.weightKg?.let { setLoadText(it, unitSystem, addedLoad) }
     val value = setValueText(load ?: "–", reps)
     val description = listOfNotNull(
         // An open weight is not spoken.
-        stringResource(R.string.workout_planned_set_preview, row.number, if (load != null) value else repsText(reps)),
+        stringResource(
+            R.string.workout_planned_set_preview,
+            row.number,
+            when {
+                goal != null -> setGoalSpokenText(goal, unitSystem, withReps = true)
+                load != null -> value
+                else -> repsText(reps)
+            }
+        ),
         typeWord
     ).joinToString(", ")
     // Opaque secondary ink: dimmed next to the other rows, but still readable on glass.
@@ -389,6 +413,8 @@ internal fun SimpleSetInputRow(
     repsInput: TextFieldValue,
     onRepsChange: (TextFieldValue) -> Unit,
     repsPlaceholder: String?,
+    /** The goal of a set with a percentage or with as many reps as possible. */
+    goal: SetGoal?,
     enteredReps: Int?,
     intensitySystem: IntensitySystem,
     intensity: String,
@@ -412,6 +438,7 @@ internal fun SimpleSetInputRow(
             onDispose { }
         }
     }
+    var missesReps by remember { mutableStateOf(false) }
     val submit = submit@{
         if (locked) return@submit
         val step = simpleLogStep(
@@ -426,7 +453,10 @@ internal fun SimpleSetInputRow(
                 if (loadParts == null && enteredWeight == 0.0) onWeightChange(TextFieldValue(""))
                 weightFocus.requestFocus()
             }
-            SimpleLogStep.ENTER_REPS -> repsFocus.requestFocus()
+            SimpleLogStep.ENTER_REPS -> {
+                missesReps = true
+                repsFocus.requestFocus()
+            }
             SimpleLogStep.LOG ->
                 if (isEditMode || simple.tapGuard.tryLog(simple.rowKey, SystemClock.uptimeMillis())) onLog()
         }
@@ -463,6 +493,7 @@ internal fun SimpleSetInputRow(
             placeholder = repsPlaceholder,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             enabled = !locked,
+            emptyDescription = goal?.amrapMinimum?.let { stringResource(WorkoutR.string.training_max_amrap_empty_cd, it) },
             modifier = Modifier.focusRequester(repsFocus).testTag(SIMPLE_REPS_INPUT_TAG)
         )
     }
@@ -477,6 +508,28 @@ internal fun SimpleSetInputRow(
         )
     }
     val numberStyle = AthleticNumber.copy(color = MaterialTheme.colorScheme.onSurface)
+    // Above the field: the keyboard covers what is below it.
+    val showsMissingReps = missesReps && goal?.amrap == true && (enteredReps ?: 0) <= 0
+
+    // The text field keeps only its cursor in view. Above the keyboard there should also be the
+    // check, the goal and the message about missing reps.
+    val entryView = remember { BringIntoViewRequester() }
+    var entryFocused by remember { mutableStateOf(false) }
+    val entryModifier = Modifier
+        .fillMaxWidth()
+        .bringIntoViewRequester(entryView)
+        .onFocusChanged { entryFocused = it.hasFocus }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(entryFocused, showsMissingReps) {
+        if (!entryFocused) return@LaunchedEffect
+        snapshotFlow { ime.getBottom(density) }.collectLatest { keyboardHeight ->
+            if (keyboardHeight == 0) return@collectLatest
+            // Once the keyboard stands still; before that the list still changes its height.
+            delay(KEYBOARD_SETTLE_MILLIS)
+            entryView.bringIntoView()
+        }
+    }
 
     Column(
         modifier = modifier
@@ -500,24 +553,38 @@ internal fun SimpleSetInputRow(
                 }
                 SmallWord(weightLabel)
                 weightField()
-                SmallWord(repsLabel)
-                repsField()
+                Column(entryModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallWord(repsLabel)
+                    if (showsMissingReps) AmrapRepsMissingText()
+                    repsField()
+                }
+                goal?.let { SimpleGoal(it, unitSystem) }
             }
         } else {
             // The head names one kind of weight; a set of the other kind says so itself.
             val ownLabel = weightLabel.takeIf { assistance != simple.assistanceColumn }
             val words = listOfNotNull(typeWord, ownLabel)
-            TableRow(
-                number = { Text(setNumber.toString(), style = numberStyle) },
-                weight = weightField,
-                reps = repsField,
-                check = checkButton,
-                below = if (words.isEmpty()) {
-                    null
-                } else {
-                    { SmallWord(words.joinToString(" · "), Modifier.fillMaxWidth()) }
+            Column(
+                modifier = entryModifier,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (showsMissingReps) {
+                    Box(Modifier.padding(horizontal = RowInset + 4.dp)) { AmrapRepsMissingText() }
                 }
-            )
+                TableRow(
+                    number = { Text(setNumber.toString(), style = numberStyle) },
+                    weight = weightField,
+                    reps = repsField,
+                    check = checkButton,
+                    below = if (words.isEmpty()) {
+                        null
+                    } else {
+                        { SmallWord(words.joinToString(" · "), Modifier.fillMaxWidth()) }
+                    }
+                )
+                goal?.let { SimpleGoal(it, unitSystem, Modifier.padding(horizontal = RowInset + 4.dp), centered = true) }
+            }
         }
         if (loadParts != null) {
             LoadPartsInputFields(
@@ -578,6 +645,18 @@ internal fun SimpleSetInputRow(
     }
 }
 
+/** The goal of the active set and what its plus means. */
+@Composable
+private fun SimpleGoal(goal: SetGoal, unitSystem: UnitSystem, modifier: Modifier = Modifier, centered: Boolean = false) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start
+    ) {
+        SetGoalText(goal, unitSystem)
+        goal.amrapMinimum?.let { AmrapHintText(it, if (centered) TextAlign.Center else null) }
+    }
+}
+
 /** The check that saves a set, in the accent color. */
 @Composable
 private fun CheckButton(description: String, enabled: Boolean, onClick: () -> Unit) {
@@ -627,7 +706,9 @@ private fun SimpleNumberField(
     placeholder: String?,
     keyboardOptions: KeyboardOptions,
     enabled: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** What TalkBack adds while the field is empty. */
+    emptyDescription: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -659,7 +740,10 @@ private fun SimpleNumberField(
             cursorBrush = SolidColor(colors.primary),
             modifier = modifier
                 .fillMaxWidth()
-                .semantics { contentDescription = label },
+                .semantics {
+                    contentDescription = label
+                    if (emptyDescription != null && value.text.isEmpty()) stateDescription = emptyDescription
+                },
             decorationBox = { inner ->
                 Box(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),

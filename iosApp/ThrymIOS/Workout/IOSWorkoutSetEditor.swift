@@ -68,7 +68,8 @@ struct IOSWorkoutSetEditor: View {
         let existing = context.existingSet
         let initialWeight = existing?.weightKg ?? context.suggestedWeightKg ?? context.row.defaultWeightKg
         weightEntry = IOSWeightEntry(category: context.row.exercise.category, prefilledKg: initialWeight)
-        _repsText = State(initialValue: existing.map { String($0.reps) } ?? String(max(1, context.row.targetReps)))
+        _repsText = State(initialValue: existing.map { String($0.reps) } ??
+            (context.row.amrapMinimum == nil ? String(max(1, context.row.targetReps)) : ""))
         _weightText = State(initialValue: IOSWeightEntry.text(kilograms: initialWeight, unitSystem: "METRIC"))
         _intensityText = State(initialValue: existing.flatMap {
             iosWorkoutFormatIntensity(storedRPE: $0.rpe, intensitySystem: "RPE")
@@ -133,7 +134,14 @@ struct IOSWorkoutSetEditor: View {
                             Text(context.row.exercise.displayName)
                                 .font(.geist(.headline))
                             Spacer()
-                            if let target = context.row.displayTarget {
+                            if context.row.hasProgramTargets {
+                                if let slot = context.row.nextPlannedSet, !isEditing {
+                                    Text(verbatim: IOSTrainingMaxText.reps(slot.reps, amrap: slot.amrap) + " × "
+                                        + iosWorkoutDisplayWeight(kilograms: slot.weightKg, unitSystem: unitSystem))
+                                        .font(.geist(.caption))
+                                        .thrymSecondaryText()
+                                }
+                            } else if let target = context.row.displayTarget {
                                 Text("Ziel \(target.reps) Wdh.")
                                     .font(.geist(.caption))
                                     .thrymSecondaryText()
@@ -269,10 +277,15 @@ struct IOSWorkoutSetEditor: View {
     }
 
     private var repsField: some View {
-        TextField("Wiederholungen", text: $repsText)
+        let minimum = isEditing ? nil : context.row.amrapMinimum
+        return TextField(
+            minimum.map { IOSTrainingMaxText.reps($0, amrap: true) } ?? String(localized: "Wiederholungen"),
+            text: $repsText
+        )
             .keyboardType(.numberPad)
             .textContentType(.none)
             .accessibilityLabel("Wiederholungen")
+            .modifier(IOSAmrapFieldValue(minimum: minimum, text: repsText))
     }
 
     /// The short correction names its fields, which are always filled and hide their placeholder.

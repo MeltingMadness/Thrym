@@ -161,6 +161,22 @@ object PlanTemplateCatalog {
             ),
         ),
         PlanTemplate(
+            // The 5/3/1 wave and 5 x 5 at the weight of its first set in one card, then 50 reps each of
+            // a push, a pull and a leg exercise. Those three are only a suggestion.
+            id = "fuenf_drei_eins_einsteiger",
+            minLevel = PlanTemplateLevel.BEGINNER,
+            maxLevel = PlanTemplateLevel.BEGINNER,
+            minDaysPerWeek = 3,
+            maxDaysPerWeek = 3,
+            goals = listOf(PlanTemplateGoal.STRENGTH, PlanTemplateGoal.HYPERTROPHY),
+            equipment = PlanTemplateEquipment.GYM,
+            workouts = listOf(
+                fiveThreeOneDay("day_1", waveWithFiveByFive("Kniebeuge (Langhantel)", LARGE), waveWithFiveByFive("Bankdrücken (Langhantel)")),
+                fiveThreeOneDay("day_2", waveWithFiveByFive("Kreuzheben", LARGE), waveWithFiveByFive("Schulterdrücken (Langhantel)")),
+                fiveThreeOneDay("day_3", waveWithFiveByFive("Bankdrücken (Langhantel)"), waveWithFiveByFive("Kniebeuge (Langhantel)", LARGE)),
+            ),
+        ),
+        PlanTemplate(
             id = "ppl_3",
             minLevel = PlanTemplateLevel.INTERMEDIATE,
             maxLevel = PlanTemplateLevel.INTERMEDIATE,
@@ -373,6 +389,87 @@ object PlanTemplateCatalog {
                     exercise("Seitheben (Kurzhantel)", 3, 12..15, 60),
                     exercise("Reverse Fly (Kurzhantel)", 2, 12..15, 60),
                     exercise("Cable Pull-Through", 2, 12..15, 60),
+                ),
+            ),
+        ),
+        PlanTemplate(
+            // Known as "Boring But Big": the 5/3/1 wave, then the same exercise 5 x 10 as a card of its own.
+            id = "fuenf_drei_eins_volumen",
+            minLevel = PlanTemplateLevel.INTERMEDIATE,
+            maxLevel = PlanTemplateLevel.INTERMEDIATE,
+            minDaysPerWeek = 4,
+            maxDaysPerWeek = 4,
+            goals = listOf(PlanTemplateGoal.STRENGTH, PlanTemplateGoal.HYPERTROPHY),
+            equipment = PlanTemplateEquipment.GYM,
+            workouts = listOf(
+                workout(
+                    "press",
+                    wave("Schulterdrücken (Langhantel)"),
+                    fiveByTen("Schulterdrücken (Langhantel)"),
+                    exercise("Latzug breit", 5, 10, 90),
+                ),
+                workout(
+                    "deadlift",
+                    wave("Kreuzheben", LARGE),
+                    fiveByTen("Kreuzheben"),
+                    exercise("Cable Crunch", 5, 10, 60),
+                ),
+                workout(
+                    "bench",
+                    wave("Bankdrücken (Langhantel)"),
+                    fiveByTen("Bankdrücken (Langhantel)"),
+                    exercise("Latzug breit", 5, 10, 90),
+                ),
+                workout(
+                    "squat",
+                    wave("Kniebeuge (Langhantel)", LARGE),
+                    fiveByTen("Kniebeuge (Langhantel)"),
+                    exercise("Cable Crunch", 5, 10, 60),
+                ),
+            ),
+        ),
+        PlanTemplate(
+            // Only the bench press of day 3 decides about its training max, day 1 is volume. The
+            // second exercises of day 2 to 4 go by the training max of the related big lift.
+            id = "nsuns_4",
+            minLevel = PlanTemplateLevel.INTERMEDIATE,
+            maxLevel = PlanTemplateLevel.INTERMEDIATE,
+            minDaysPerWeek = 4,
+            maxDaysPerWeek = 4,
+            goals = listOf(PlanTemplateGoal.STRENGTH),
+            equipment = PlanTemplateEquipment.GYM,
+            workouts = listOf(
+                workout(
+                    "day_1",
+                    percentSets(
+                        "Bankdrücken (Langhantel)", 180,
+                        sets(8 to 65, 6 to 75, 4 to 85, 4 to 85, 4 to 85, 5 to 80, 6 to 75, 7 to 70, 8 to 65, amrap = setOf(9)),
+                    ),
+                    afterEveryWorkout("Schulterdrücken (Langhantel)", 120, secondSets(6 to 50, 5 to 60, top = 70)),
+                ),
+                workout(
+                    "day_2",
+                    afterEveryWorkout(
+                        "Kniebeuge (Langhantel)", 180,
+                        sets(5 to 75, 3 to 85, 1 to 95, 3 to 90, 3 to 85, 3 to 80, 5 to 75, 5 to 70, 5 to 65, amrap = setOf(3, 9)),
+                    ),
+                    percentSets("Sumo Kreuzheben", 120, secondSets(5 to 50, 5 to 60, top = 70), of = "Kreuzheben"),
+                ),
+                workout(
+                    "day_3",
+                    afterEveryWorkout(
+                        "Bankdrücken (Langhantel)", 180,
+                        sets(5 to 75, 3 to 85, 1 to 95, 3 to 90, 5 to 85, 3 to 80, 5 to 75, 3 to 70, 5 to 65, amrap = setOf(3, 9)),
+                    ),
+                    percentSets("Enges Bankdrücken", 120, secondSets(6 to 40, 5 to 50, top = 60), of = "Bankdrücken (Langhantel)"),
+                ),
+                workout(
+                    "day_4",
+                    afterEveryWorkout(
+                        "Kreuzheben", 180,
+                        sets(5 to 75, 3 to 85, 1 to 95, 3 to 90, 3 to 85, 3 to 80, 3 to 75, 3 to 70, 3 to 65, amrap = setOf(3, 9)),
+                    ),
+                    percentSets("Frontkniebeuge", 120, secondSets(5 to 35, 5 to 45, top = 55), of = "Kniebeuge (Langhantel)"),
                 ),
             ),
         ),
@@ -699,3 +796,64 @@ private fun exercise(
     increment: PlanTemplateIncrement = SMALL,
     superset: Int? = null,
 ) = PlanTemplateExercise(name, sets, reps.first, reps.last, rest, increment, supersetGroup = superset)
+
+/** 5/3/1 by week: the last of three top sets is open-ended. */
+private val fiveThreeOneWave: List<List<PlanTemplateSet>> = listOf(
+    sets(5 to 65, 5 to 75, 5 to 85, amrap = setOf(3)),
+    sets(3 to 70, 3 to 80, 3 to 90, amrap = setOf(3)),
+    sets(5 to 75, 3 to 85, 1 to 95, amrap = setOf(3)),
+).mapIndexed { index, week -> week.map { it.copy(week = index + 1) } }
+
+/** The wave alone; its training max goes up after the three weeks. */
+private fun wave(name: String, increment: PlanTemplateIncrement = SMALL) =
+    afterEveryCycle(name, increment, fiveThreeOneWave.flatten())
+
+/** The wave, each week followed by 5 x 5 at the percentage of its first set. */
+private fun waveWithFiveByFive(name: String, increment: PlanTemplateIncrement = SMALL) =
+    afterEveryCycle(name, increment, fiveThreeOneWave.flatMap { week -> week + List(5) { week.first().copy(reps = 5) } })
+
+private fun afterEveryCycle(name: String, increment: PlanTemplateIncrement, sets: List<PlanTemplateSet>) =
+    percentSets(name, 180, sets).copy(
+        increment = increment,
+        stallThreshold = 2,
+        isManual = false,
+        trainingMaxScheme = PlanTemplateScheme.TM_CYCLE,
+    )
+
+private fun fiveByTen(name: String) = percentSets(name, 90, List(5) { PlanTemplateSet(10, 50.0) })
+
+private fun fiveThreeOneDay(dayCode: String, vararg main: PlanTemplateExercise) = workout(
+    dayCode,
+    *main,
+    fiftyReps("Trizepsdrücken am Kabel"),
+    fiftyReps("Latzug breit"),
+    fiftyReps("Bulgarische Kniebeuge"),
+)
+
+/** Unlike the T3 exercises of GZCLP the planned sets reach the total, so three misses are misses. */
+private fun fiftyReps(name: String) = exercise(name, 5, 10, 60, totalReps = 50).copy(stallThreshold = 3)
+
+/** The training max goes up after a workout, by one or two small steps, also for the big lifts. */
+private fun afterEveryWorkout(name: String, rest: Int, sets: List<PlanTemplateSet>) =
+    percentSets(name, rest, sets).copy(isManual = false, trainingMaxScheme = PlanTemplateScheme.TM_AMRAP)
+
+/** Sets in percent of the training max of the exercise, or of another one, that decide about none. */
+private fun percentSets(name: String, rest: Int, sets: List<PlanTemplateSet>, of: String? = null) = PlanTemplateExercise(
+    exerciseName = name,
+    sets = sets.count { it.week == null || it.week == 1 },
+    minReps = sets.first().reps,
+    maxReps = sets.first().reps,
+    restSeconds = rest,
+    increment = SMALL,
+    isManual = true,
+    setTargets = sets,
+    trainingMaxOf = of,
+)
+
+/** Reps to percent; [amrap] are the numbers of the open-ended sets, from 1. */
+private fun sets(vararg sets: Pair<Int, Int>, amrap: Set<Int> = emptySet()): List<PlanTemplateSet> =
+    sets.mapIndexed { index, (reps, percent) -> PlanTemplateSet(reps, percent.toDouble(), index + 1 in amrap) }
+
+/** The second exercise of an nSuns day: two lighter sets, then six with changing reps at [top] percent. */
+private fun secondSets(first: Pair<Int, Int>, second: Pair<Int, Int>, top: Int): List<PlanTemplateSet> =
+    sets(first, second, 3 to top, 5 to top, 7 to top, 4 to top, 6 to top, 8 to top)

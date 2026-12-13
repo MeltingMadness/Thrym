@@ -1,5 +1,9 @@
 package com.thrym.app.presentation.workout
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.thrym.app.presentation.common.rememberUiStrings
+import com.thrym.app.presentation.trainingmax.formatPercent
+import com.thrym.app.presentation.trainingmax.minimumRepsText
 import com.thrym.shared.workout.SessionSetBadge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -227,7 +231,16 @@ internal fun ExerciseCard(
                 )
             }
 
+            val usesPercent = exerciseWithSets.usesPercent
             if (planTarget != null) {
+                if (usesPercent && isDone && !expanded) {
+                    Text(
+                        text = stringResource(R.string.workout_exercise_done),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.semanticText.success
+                    )
+                }
+                ProgramLines(exerciseWithSets, unitSystem, details = expanded)
                 val targetText = if (
                     planTarget.target.weightKg != 0.0 ||
                     planTarget.isBodyweightTarget(previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg))
@@ -245,7 +258,8 @@ internal fun ExerciseCard(
                         planTarget.target.reps
                     )
                 }
-                Text(
+                // With percentages every set has its own weight and reps, so there is no one target.
+                if (!usesPercent) Text(
                     text = if (isDone && !expanded) {
                         "${stringResource(R.string.workout_exercise_done)} · $targetText"
                     } else {
@@ -270,7 +284,7 @@ internal fun ExerciseCard(
                         color = MaterialTheme.semanticText.success
                     )
                 }
-                if (expanded && completedWorkSets >= planTarget.target.sets) {
+                if (expanded && !usesPercent && completedWorkSets >= planTarget.target.sets) {
                     Text(
                         text = stringResource(id = R.string.workout_target_completed),
                         style = MaterialTheme.typography.bodySmall,
@@ -284,6 +298,7 @@ internal fun ExerciseCard(
                 if (previousSession != null) {
                     PreviousSessionDisclosure(
                         previousSession = previousSession,
+                        atPlanPosition = usesPercent,
                         expanded = showPreviousSession,
                         onToggle = { showPreviousSession = !showPreviousSession },
                         addedLoad = addedLoad,
@@ -355,6 +370,7 @@ internal fun ExerciseCard(
                                     weightPlaceholder = entry.placeholder,
                                     defaultReps = draft.reps,
                                     repsPlaceholder = draft.repsPlaceholder,
+                                    goal = draft.goal,
                                     defaultIntensity = "",
                                     intensityPlaceholder = intensityPlaceholder,
                                     intensitySystem = rowIntensitySystem,
@@ -379,7 +395,8 @@ internal fun ExerciseCard(
                                     targetWeightKg = slot.weightKg,
                                     targetReps = slot.reps.toString(),
                                     unitSystem = unitSystem,
-                                    addedLoad = addedLoad
+                                    addedLoad = addedLoad,
+                                    goal = slot.goal()
                                 )
                             }
                         }
@@ -525,7 +542,8 @@ internal fun ExerciseCard(
 /**
  * What was logged for the exercise in the previous matching workout: one line with its last work
  * set ("Last workout: 60 kg × 8 reps") that opens to the list of all its sets. Same on iOS
- * (`IOSWorkoutLastSets`).
+ * (`IOSWorkoutLastSets`). With percentages ([atPlanPosition]) the last set says little, so the line
+ * names what the list holds: the sets of this very card.
  */
 @Composable
 internal fun PreviousSessionDisclosure(
@@ -535,11 +553,12 @@ internal fun PreviousSessionDisclosure(
     addedLoad: Boolean,
     intensitySystem: IntensitySystem,
     unitSystem: UnitSystem,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    atPlanPosition: Boolean = false
 ) {
     val dims = thrymDimens
     val lastSet = previousWorkoutWorkSet(previousSession.sets)
-    val summary = lastSet?.let {
+    val summary = if (atPlanPosition) stringResource(WorkoutR.string.training_max_recent_sets_position) else lastSet?.let {
         stringResource(
             WorkoutR.string.workout_previous_session_summary,
             previousSetValueText(it, unitSystem, addedLoad)
@@ -784,7 +803,8 @@ internal fun PlannedSetPreviewRow(
     targetReps: String?,
     unitSystem: UnitSystem,
     addedLoad: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    goal: SetGoal? = null
 ) {
     val dims = thrymDimens
     Surface(
@@ -820,9 +840,14 @@ internal fun PlannedSetPreviewRow(
             }
 
             val loadLabel = targetWeightKg?.let { setLoadText(it, unitSystem, addedLoad) }
+            val strings = rememberUiStrings()
             val targetDesc = buildString {
                 if (loadLabel != null) append(loadLabel)
-                if (targetReps != null) {
+                val minimum = goal?.amrapMinimum
+                if (minimum != null) {
+                    append(" × ")
+                    append(strings.minimumRepsText(minimum))
+                } else if (targetReps != null) {
                     if (isNotEmpty()) append(" × ")
                     append(targetReps)
                     append(" ")
@@ -831,9 +856,12 @@ internal fun PlannedSetPreviewRow(
                             ?: stringResource(R.string.common_reps_short)
                     )
                 }
+                goal?.percent?.let { append(" · ${formatPercent(it, strings.locale)}") }
             }
+            val spoken = goal?.let { stringResource(R.string.workout_planned_set_preview, setNumber, setGoalSpokenText(it, unitSystem, withReps = true)) }
 
             Text(
+                modifier = if (spoken != null) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier,
                 text = stringResource(R.string.workout_planned_set_preview, setNumber, targetDesc.ifEmpty { "-" }),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),

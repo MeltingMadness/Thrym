@@ -110,4 +110,23 @@
     <string name="plan_template_day_back">背</string>
     <string name="plan_template_day_shoulders">肩</string>
     <string name="plan_template_day_arms">手臂</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_title">5-3-1 入门版</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_summary">三周逐步加重，然后提高一点重量</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_about">每周三天练深蹲、卧推、硬拉和推举，每天两项。先做三组逐步加重的组，再做五组较轻的组，每组 5 次。最后的绳索下压、高位下拉和保加利亚深蹲只是建议，可以替换。</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_progress">方案以三周为一个周期。第三组请在动作标准的前提下尽量多做。三周都至少完成规定次数时，Thrym 会建议提高训练最大重量：卧推和推举加一小步，深蹲和硬拉加一大步。有一周没完成则保持不变，两周及以上没完成则减少百分之十。</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_credit">参照 Jim Wendler 所描述的 5/3/1 方法。与其本人没有关联，也未经其认可。详细内容请见他的著作。</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_title">5-3-1 加 5×10</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_summary">每天一个大项，先大重量，再做训练量</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_about">共四天，每天一个大项：推举、硬拉、卧推或深蹲。三组大重量之后，用训练最大重量的一半再做五组同样的动作，每组 10 次。这个版本被称为“Boring But Big”。另外还有一个背部或腹部动作，可以替换。</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_progress">方案以三周为一个周期。第三组大重量请在动作标准的前提下尽量多做。三周都至少完成规定次数时，Thrym 会建议提高训练最大重量，每组 10 次的重量也随之增加。有一周没完成则保持不变，两周及以上没完成则减少百分之十。</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_credit">参照 Jim Wendler 所描述的 5/3/1 方法。与其本人没有关联，也未经其认可。详细内容请见他的著作。</string>
+    <string name="plan_template_nsuns_4_title">nSuns，4 天</string>
+    <string name="plan_template_nsuns_4_summary">大量大重量组，每周都可加重</string>
+    <string name="plan_template_nsuns_4_about">共四天，时间较长，每天两个大项：先做九组主项，再做八组较轻的第二项。适合动作熟练、每次有至少 75 分钟的人。其他动作自由安排，可按需加入背部和腹部动作。</string>
+    <string name="plan_template_nsuns_4_progress">带加号的组请在动作标准的前提下尽量多做。以最重的 1+ 组为准：完成 2 次起，Thrym 会建议提高训练最大重量，6 次起一次提高两步。卧推只看第三天。推举在完成所有组后提高。连续三次训练没有提高时，Thrym 会建议减少百分之十。</string>
+    <string name="plan_template_nsuns_4_credit">计划创意：u/nSuns。说明与实现：Thrym。</string>
+    <string name="plan_template_day_press">推举</string>
+    <string name="plan_template_day_deadlift">硬拉</string>
+    <string name="plan_template_day_bench">卧推</string>
+    <string name="plan_template_day_squat">深蹲</string>
 </resources>

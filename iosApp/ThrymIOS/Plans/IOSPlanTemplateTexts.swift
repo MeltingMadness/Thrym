@@ -129,6 +129,27 @@ enum IOSPlanTemplateTexts {
             about: "Drei Workouts: Brust mit Rücken, Schultern mit Armen und die Beine. Das passt, wenn du schon länger trainierst und häufig ins Training gehst. Bei sechs Tagen machst du jedes Workout zweimal pro Woche, bei drei Tagen einmal.",
             progress: "Schaffst du in allen Sätzen die obere Wiederholungszahl, schlägt Thrym mehr Gewicht vor. Verfehlst du dreimal in Folge dein aktuelles Wiederholungsziel, schlägt Thrym 10 Prozent weniger vor. Diese Fassung ist moderat und hat weniger Sätze als viele ältere Versionen.",
             credit: nil
+        ),
+        "fuenf_drei_eins_einsteiger": Program(
+            title: "5-3-1 für Einsteiger",
+            summary: "Drei Wochen Steigerung, dann etwas mehr Gewicht",
+            about: "Kniebeuge, Bankdrücken, Kreuzheben und Schulterdrücken an drei Tagen pro Woche, je Tag zwei davon. Auf drei schwerer werdende Sätze folgen fünf leichtere mit 5 Wiederholungen. Trizepsdrücken, Latzug und Bulgarische Kniebeuge sind nur Vorschläge für den Schluss; du kannst sie tauschen.",
+            progress: "Das Programm läuft in Zyklen von drei Wochen. Mach im dritten Satz so viele saubere Wiederholungen wie möglich. Schaffst du in allen drei Wochen mindestens die vorgegebene Zahl, schlägt Thrym danach ein höheres Trainingsmaximum vor: einen kleinen Schritt für Bank- und Schulterdrücken, einen größeren für Kniebeuge und Kreuzheben. Verfehlst du sie in einer Woche, bleibt es gleich, ab zwei Wochen sind es 10 Prozent weniger.",
+            credit: "Orientiert sich an der von Jim Wendler beschriebenen 5/3/1-Methode. Keine Verbindung zu ihm und nicht von ihm geprüft. Ausführlich in seinen Büchern."
+        ),
+        "fuenf_drei_eins_volumen": Program(
+            title: "5-3-1 mit 5×10",
+            summary: "Eine große Übung pro Tag, erst schwer, dann viel Volumen",
+            about: "Vier Tage, jeder mit einer großen Übung: Schulterdrücken, Kreuzheben, Bankdrücken oder Kniebeuge. Nach drei schweren Sätzen machst du dieselbe Übung noch fünfmal mit 10 Wiederholungen und halbem Trainingsmaximum. Diese Fassung ist als „Boring But Big“ bekannt. Dazu kommt eine Übung für Rücken oder Bauch, die du tauschen kannst.",
+            progress: "Das Programm läuft in Zyklen von drei Wochen. Mach im dritten schweren Satz so viele saubere Wiederholungen wie möglich. Schaffst du in allen drei Wochen mindestens die vorgegebene Zahl, schlägt Thrym danach ein höheres Trainingsmaximum vor, und die Sätze mit 10 Wiederholungen steigen mit. Verfehlst du sie in einer Woche, bleibt es gleich, ab zwei Wochen sind es 10 Prozent weniger.",
+            credit: "Orientiert sich an der von Jim Wendler beschriebenen 5/3/1-Methode. Keine Verbindung zu ihm und nicht von ihm geprüft. Ausführlich in seinen Büchern."
+        ),
+        "nsuns_4": Program(
+            title: "nSuns, 4 Tage",
+            summary: "Viele schwere Sätze und jede Woche mehr Gewicht",
+            about: "Vier lange Tage mit je zwei großen Übungen: erst neun Sätze der Hauptübung, dann acht leichtere einer zweiten. Das passt, wenn du die Übungen sicher beherrschst und gut 75 Minuten Zeit hast. Weitere Übungen sind frei; ergänze nach Wunsch etwas für Rücken und Bauch.",
+            progress: "Mach in den Sätzen mit Plus so viele saubere Wiederholungen wie möglich. Es zählt der schwerste, 1+: Ab 2 Wiederholungen schlägt Thrym ein höheres Trainingsmaximum vor, ab 6 gleich zwei Schritte. Beim Bankdrücken entscheidet nur der dritte Tag. Schulterdrücken steigt, wenn du alle Sätze schaffst. Nach drei Trainings ohne Steigerung schlägt Thrym 10 Prozent weniger vor.",
+            credit: "Programmidee: u/nSuns. Beschreibung und Umsetzung: Thrym."
         )
     ]
 
@@ -171,7 +192,11 @@ enum IOSPlanTemplateTexts {
         "chest": "Brust",
         "back": "Rücken",
         "shoulders": "Schultern",
-        "arms": "Arme"
+        "arms": "Arme",
+        "press": "Schulterdrücken",
+        "deadlift": "Kreuzheben",
+        "bench": "Bankdrücken",
+        "squat": "Kniebeuge"
     ]
 
     static func localized(_ key: String) -> String {
@@ -187,6 +212,11 @@ extension PlanTemplate {
     var about: String { texts.map { IOSPlanTemplateTexts.localized($0.about) } ?? "" }
     var progress: String { texts.map { IOSPlanTemplateTexts.localized($0.progress) } ?? "" }
     var credit: String? { texts?.credit.map(IOSPlanTemplateTexts.localized) }
+
+    /// Whether a set is "as many reps as possible".
+    var usesOpenEndedSets: Bool {
+        workouts.contains { $0.exercises.contains { $0.setTargets.contains(where: \.amrap) } }
+    }
 
     /// Title and day names as they are stored, in the language of the app.
     var names: PlanTemplateNames {
@@ -255,6 +285,16 @@ extension PlanTemplateExercise {
         minReps == maxReps ? "\(sets) × \(minReps)" : "\(sets) × \(minReps)–\(maxReps)"
     }
 
+    /// The sets in percent of a training max, one line per week; empty without them.
+    var percentLines: [IOSPlannedSetsLine] { IOSPlannedSetsText.lines(of: self) }
+
+    /// "Prozent vom Trainingsmaximum: Kreuzheben", only if it is that of another exercise.
+    var trainingMaxReferenceText: String? {
+        trainingMaxOf.map {
+            String(localized: "Prozent vom Trainingsmaximum: \(ilExerciseDisplayName(name: $0, isCustom: false))")
+        }
+    }
+
     var totalRepsText: String? {
         totalRepsTarget.map { String(localized: "Ziel: insgesamt \($0.intValue) Wiederholungen") }
     }
@@ -272,7 +312,9 @@ extension PlanTemplateExercise {
         let rest = seconds % 60 == 0
             ? String(localized: "\(seconds / 60) Minuten Pause")
             : String(localized: "\(seconds) Sekunden Pause")
-        return [displayName, supersetText, String(localized: "\(Int(sets)) Sätze"), reps, totalRepsText, rest]
+        let lines = percentLines.map(\.spoken)
+        let sets = lines.isEmpty ? [String(localized: "\(Int(self.sets)) Sätze"), reps] : lines + [trainingMaxReferenceText]
+        return ([displayName, supersetText] + sets + [totalRepsText, rest])
             .compactMap { $0 }
             .joined(separator: ", ")
     }

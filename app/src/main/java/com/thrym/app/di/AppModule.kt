@@ -67,6 +67,7 @@ import com.thrym.app.presentation.progression.ProgressionReviewViewModel
 import com.thrym.app.presentation.settings.ForeignImportViewModel
 import com.thrym.app.presentation.settings.SettingsViewModel
 import com.thrym.app.presentation.statistics.ExerciseStatsViewModel
+import com.thrym.app.presentation.trainingmax.WorkoutStartFlowFactory
 import com.thrym.app.presentation.workout.ActiveWorkoutViewModel
 import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
 import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenPort
@@ -150,6 +151,7 @@ val appModule = module {
         )
     }
     single<TrainingMaxRepository> { get<TrainingMaxRepositoryImpl>() }
+    single { WorkoutStartFlowFactory(get(), get(), get(), get(), get()) }
     single { ProgressionEngine() }
     single<ProgressionRepository> { ProgressionRepositoryImpl(get(), get(), get(), get(), get(), get()) }
     single<GamificationRepository> { GamificationRepositoryImpl(get(), get(), get(), get(), get()) }

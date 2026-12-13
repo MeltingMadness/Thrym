@@ -133,6 +133,7 @@ struct IOSMetaPlanEditorScreen: View {
                 }
             }
         }
+        .workoutStartSheet(host: .metaPlanEditor) { dismiss() }
         .confirmationDialog("Meta-Plan löschen?", isPresented: $showDeleteConfirmation, titleVisibility: .visible, presenting: entry) { entry in
             IOSMetaPlanDeleteActions(entry: entry) { withPlans in
                 Task { await delete(withPlans: withPlans) }
@@ -218,10 +219,14 @@ struct IOSMetaPlanEditorScreen: View {
         if hasUnsavedChanges {
             guard await persist() else { return }
         }
-        if let entry, let next = entry.next, await store.startWorkout(next, of: entry.plan) {
-            dismiss()
-        } else {
-            errorMessage = store.errorMessage ?? String(localized: "Plan konnte nicht gestartet werden.")
+        var outcome = IOSWorkoutStartOutcome.failed
+        if let entry, let next = entry.next {
+            outcome = await store.requestWorkoutStart(next, of: entry.plan, host: .metaPlanEditor)
+        }
+        switch outcome {
+        case .started: dismiss()
+        case .asking: break
+        case .failed: errorMessage = store.errorMessage ?? String(localized: "Plan konnte nicht gestartet werden.")
         }
     }
 

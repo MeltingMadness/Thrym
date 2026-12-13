@@ -174,7 +174,7 @@ struct IOSDashboardScreen: View {
                 IOSDashboardGlassCommandCenter(
                     activeSession: store.data?.activeSession, suggestion: analytics.metaRotationSuggestions.first,
                     fallbackPlan: store.data?.trainingPlans.first, data: store.data, unitSystem: unitSystem,
-                    isBusy: store.isBusy, onResume: resumeWorkout, onStartFree: startFreeWorkout,
+                    programWeek: programWeek, isBusy: store.isBusy, onResume: resumeWorkout, onStartFree: startFreeWorkout,
                     onStartSuggestion: startSuggestion, onRequestSkip: { skipSuggestion = $0 },
                     onStartPlan: startPlan, onChooseTraining: { store.selectedTab = 1 }
                 )
@@ -227,9 +227,14 @@ struct IOSDashboardScreen: View {
         Task { _ = await store.startWorkout() }
     }
 
+    private var programWeek: Int {
+        let metaPlanID = store.analytics?.metaRotationSuggestions.first?.metaPlanId
+        return store.programStatuses.first { $0.metaPlanId == metaPlanID }?.week ?? 1
+    }
+
     private func startSuggestion(_ suggestion: ILMetaRotationSuggestion) {
         Task {
-            _ = await store.startWorkout(
+            _ = await store.requestWorkoutStart(
                 name: suggestion.nextTrainingPlanName,
                 planId: suggestion.nextTrainingPlanId,
                 metaPlanId: suggestion.metaPlanId
@@ -239,7 +244,7 @@ struct IOSDashboardScreen: View {
 
     private func startPlan(_ plan: ILTrainingPlan) {
         Task {
-            _ = await store.startWorkout(name: plan.name, planId: plan.id)
+            _ = await store.requestWorkoutStart(name: plan.name, planId: plan.id)
         }
     }
 

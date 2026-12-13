@@ -110,4 +110,23 @@
     <string name="plan_template_day_back">Dos</string>
     <string name="plan_template_day_shoulders">Épaules</string>
     <string name="plan_template_day_arms">Bras</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_title">5-3-1 pour débutants</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_summary">Trois semaines de montée, puis un peu plus lourd</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_about">Squat, développé couché, soulevé de terre et développé militaire sur trois jours par semaine, deux par jour. Trois séries de plus en plus lourdes sont suivies de cinq séries plus légères de 5 répétitions. Les extensions triceps, le tirage vertical et le squat bulgare à la fin ne sont que des suggestions ; tu peux les remplacer.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_progress">Le programme suit des cycles de trois semaines. Dans la troisième série, fais autant de répétitions propres que possible. Si tu atteins au moins le nombre prévu pendant les trois semaines, Thrym propose ensuite un max d’entraînement plus élevé : un petit palier pour le développé couché et le développé militaire, un plus grand pour le squat et le soulevé de terre. Si tu le manques une semaine, il reste le même ; à partir de deux semaines, c’est 10 pour cent de moins.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_credit">S’inspire de la méthode 5/3/1 décrite par Jim Wendler. Sans lien avec lui et sans validation de sa part. Tous les détails sont dans ses livres.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_title">5-3-1 avec 5×10</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_summary">Un grand exercice par jour, lourd puis en volume</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_about">Quatre jours, chacun avec un grand exercice : développé militaire, soulevé de terre, développé couché ou squat. Après trois séries lourdes, tu refais le même exercice en cinq séries de 10 répétitions à la moitié de ton max d’entraînement. Cette version est connue sous le nom de « Boring But Big ». S’y ajoute un exercice pour le dos ou les abdos, que tu peux remplacer.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_progress">Le programme suit des cycles de trois semaines. Dans la troisième série lourde, fais autant de répétitions propres que possible. Si tu atteins au moins le nombre prévu pendant les trois semaines, Thrym propose ensuite un max d’entraînement plus élevé, et les séries de 10 suivent. Si tu le manques une semaine, il reste le même ; à partir de deux semaines, c’est 10 pour cent de moins.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_credit">S’inspire de la méthode 5/3/1 décrite par Jim Wendler. Sans lien avec lui et sans validation de sa part. Tous les détails sont dans ses livres.</string>
+    <string name="plan_template_nsuns_4_title">nSuns, 4 jours</string>
+    <string name="plan_template_nsuns_4_summary">Beaucoup de séries lourdes, plus de poids chaque semaine</string>
+    <string name="plan_template_nsuns_4_about">Quatre longues journées avec deux grands exercices chacune : d’abord neuf séries de l’exercice principal, puis huit plus légères d’un second. Idéal si tu maîtrises bien les mouvements et que tu as au moins 75 minutes. Le reste est libre ; ajoute si tu veux un exercice pour le dos et les abdos.</string>
+    <string name="plan_template_nsuns_4_progress">Dans les séries avec un plus, fais autant de répétitions propres que possible. C’est la plus lourde qui compte, 1+ : à partir de 2 répétitions, Thrym propose un max d’entraînement plus élevé, à partir de 6 même deux paliers. Pour le développé couché, seul le troisième jour décide. Le développé militaire augmente quand tu réussis toutes les séries. Après trois séances sans hausse, Thrym propose 10 pour cent de moins.</string>
+    <string name="plan_template_nsuns_4_credit">Idée du programme : u/nSuns. Description et mise en œuvre : Thrym.</string>
+    <string name="plan_template_day_press">Développé militaire</string>
+    <string name="plan_template_day_deadlift">Soulevé de terre</string>
+    <string name="plan_template_day_bench">Développé couché</string>
+    <string name="plan_template_day_squat">Squat</string>
 </resources>

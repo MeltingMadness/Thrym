@@ -7,6 +7,7 @@ import com.thrym.shared.recognition.WeeklyGoalEngine
 import com.thrym.shared.recognition.WeeklyGoalSession
 import com.thrym.shared.recognition.WeeklyGoalStatus
 import com.thrym.app.presentation.common.UiStrings
+import com.thrym.app.presentation.trainingmax.WorkoutStartFlowFactory
 import com.thrym.app.presentation.common.toUserDetail
 import com.thrym.feature.dashboard.R as UxR
 import androidx.annotation.VisibleForTesting
@@ -80,7 +81,9 @@ data class DashboardMetaPlanOption(
     val rotationPlans: List<DashboardMetaSubPlanStatus>,
     val canSkip: Boolean,
     /** The meta plan the home screen suggests ([MetaPlanSuggestion]); at most one. */
-    val isSuggested: Boolean = false
+    val isSuggested: Boolean = false,
+    /** The current week of a program with weeks, otherwise 1. */
+    val programWeek: Int = 1
 )
 
 data class DashboardMetaSubPlanStatus(
@@ -245,8 +248,12 @@ class DashboardViewModel(
     private val readinessProjectionSource: ReadinessProjectionSource,
     private val readinessRepository: ReadinessRepository,
     private val gamificationRepository: GamificationRepository,
+    workoutStartFlowFactory: WorkoutStartFlowFactory,
     private val strings: UiStrings
 ) : ViewModel() {
+
+    /** Asks for what a plan with percentages needs before its start; see `WorkoutStartSheet`. */
+    val workoutStart = workoutStartFlowFactory.create(viewModelScope)
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState
@@ -1276,18 +1283,17 @@ class DashboardViewModel(
                     return@launch
                 }
 
-                val sessionId = workoutRepository.startWorkout(
-                    name = plan.name,
-                    planId = plan.id,
-                    metaPlanId = option.metaPlanId
-                )
-                onSessionCreated(sessionId, plan.id, option.metaPlanId)
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(error = strings.get(UxR.string.dashboard_meta_start_failed, e.toUserDetail(strings)))
+                workoutStart.begin(plan, option.metaPlanId, onError = ::showMetaPlanStartError) { sessionId, startedPlanId ->
+                    onSessionCreated(sessionId, startedPlanId, option.metaPlanId)
                 }
+            } catch (e: Exception) {
+                showMetaPlanStartError(e)
             }
         }
+    }
+
+    private fun showMetaPlanStartError(e: Exception) {
+        _uiState.update { it.copy(error = strings.get(UxR.string.dashboard_meta_start_failed, e.toUserDetail(strings))) }
     }
 
     fun startNewWorkout(onSessionCreated: (Long, Long?) -> Unit) {
@@ -1331,18 +1337,15 @@ class DashboardViewModel(
                     return@launch
                 }
 
-                val sessionId = workoutRepository.startWorkout(
-                    name = plan.name,
-                    planId = plan.id,
-                    metaPlanId = null
-                )
-                onSessionCreated(sessionId, plan.id)
+                workoutStart.begin(plan, metaPlanId = null, onError = ::showPlanStartError, onStarted = onSessionCreated)
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(error = strings.get(UxR.string.dashboard_plan_start_failed, e.toUserDetail(strings)))
-                }
+                showPlanStartError(e)
             }
         }
+    }
+
+    private fun showPlanStartError(e: Exception) {
+        _uiState.update { it.copy(error = strings.get(UxR.string.dashboard_plan_start_failed, e.toUserDetail(strings))) }
     }
 
     fun clearError() {
@@ -1457,7 +1460,8 @@ class DashboardViewModel(
                     )
                 },
                 canSkip = orderedSubPlans.size > 1,
-                isSuggested = metaPlan.id == suggestedId
+                isSuggested = metaPlan.id == suggestedId,
+                programWeek = metaPlan.programWeek
             )
         }
     }

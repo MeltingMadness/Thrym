@@ -110,4 +110,23 @@
     <string name="plan_template_day_back">Costas</string>
     <string name="plan_template_day_shoulders">Ombros</string>
     <string name="plan_template_day_arms">Braços</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_title">5-3-1 para iniciantes</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_summary">Três semanas de subida, depois um pouco mais de carga</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_about">Agachamento, supino, levantamento terra e desenvolvimento em três dias por semana, dois por dia. Depois de três séries cada vez mais pesadas vêm cinco mais leves de 5 repetições. O tríceps na polia, a puxada e o agachamento búlgaro no final são só sugestões; você pode trocá-los.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_progress">O programa segue ciclos de três semanas. Na terceira série, faça o máximo de repetições limpas. Se nas três semanas você atinge pelo menos o número indicado, o Thrym sugere depois um máximo de treino maior: um passo pequeno para supino e desenvolvimento, um maior para agachamento e levantamento terra. Se você falha em uma semana, ele fica igual; a partir de duas, são 10 por cento a menos.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_credit">Segue o método 5/3/1 descrito por Jim Wendler. Sem ligação com ele e sem a aprovação dele. Todos os detalhes estão nos livros dele.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_title">5-3-1 com 5×10</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_summary">Um básico por dia, primeiro pesado, depois com volume</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_about">Quatro dias, cada um com um básico: desenvolvimento, levantamento terra, supino ou agachamento. Depois de três séries pesadas, você faz o mesmo exercício em cinco séries de 10 repetições com metade do seu máximo de treino. Essa versão é conhecida como “Boring But Big”. Há ainda um exercício de costas ou abdômen, que você pode trocar.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_progress">O programa segue ciclos de três semanas. Na terceira série pesada, faça o máximo de repetições limpas. Se nas três semanas você atinge pelo menos o número indicado, o Thrym sugere depois um máximo de treino maior, e as séries de 10 sobem junto. Se você falha em uma semana, ele fica igual; a partir de duas, são 10 por cento a menos.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_credit">Segue o método 5/3/1 descrito por Jim Wendler. Sem ligação com ele e sem a aprovação dele. Todos os detalhes estão nos livros dele.</string>
+    <string name="plan_template_nsuns_4_title">nSuns, 4 dias</string>
+    <string name="plan_template_nsuns_4_summary">Muitas séries pesadas e mais carga a cada semana</string>
+    <string name="plan_template_nsuns_4_about">Quatro dias longos com dois básicos cada: primeiro nove séries do principal, depois oito mais leves de um segundo. Serve se você domina os exercícios e tem pelo menos 75 minutos. O resto é livre; se quiser, adicione algo para costas e abdômen.</string>
+    <string name="plan_template_nsuns_4_progress">Nas séries com um mais, faça o máximo de repetições limpas. Vale a mais pesada, 1+: a partir de 2 repetições, o Thrym sugere um máximo de treino maior, e a partir de 6, dois passos. No supino, só o terceiro dia decide. O desenvolvimento sobe quando você completa todas as séries. Depois de três treinos sem aumento, o Thrym sugere 10 por cento a menos.</string>
+    <string name="plan_template_nsuns_4_credit">Ideia do programa: u/nSuns. Descrição e adaptação: Thrym.</string>
+    <string name="plan_template_day_press">Desenvolvimento</string>
+    <string name="plan_template_day_deadlift">Levantamento terra</string>
+    <string name="plan_template_day_bench">Supino</string>
+    <string name="plan_template_day_squat">Agachamento</string>
 </resources>

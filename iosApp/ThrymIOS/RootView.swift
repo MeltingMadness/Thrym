@@ -31,6 +31,7 @@ struct RootView: View {
             .thrymTheme(theme)
             .preferredColorScheme(preferredColorScheme)
         }
+        .workoutStartSheet(host: .root)
         .environment(training)
         .environmentObject(settings)
         .task {

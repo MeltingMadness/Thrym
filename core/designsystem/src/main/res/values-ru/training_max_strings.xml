@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_plural">Тренировочные максимумы</string>
+    <string name="training_max_explanation">Тренировочный максимум — это вес, от которого считает твоя программа. Он немного ниже твоего максимума на одно повторение.</string>
+    <string name="training_max_short">ТМ %1$s</string>
+    <string name="training_max_short_cd">Тренировочный максимум %1$s</string>
+    <string name="training_max_week_n">Неделя %1$d</string>
+    <string name="training_max_percent_of">%1$s от %2$s</string>
+    <string name="training_max_uses_tm_of">%1$s: расчёт от «%2$s»</string>
+    <string name="training_max_start_hint">По нему Thrym рассчитает веса всех подходов. Значение можно изменить в любой момент.</string>
+    <string name="training_max_start_suggested">Предложено по твоим прошлым подходам</string>
+    <string name="training_max_start_no_suggestion">Подходящих подходов пока нет. Введи значение или рассчитай его по подходу.</string>
+    <string name="training_max_share_title">Доля от твоего максимума</string>
+    <string name="training_max_share_hint">Обычно берут 90 процентов. 85 процентов осторожнее и подходит для старта, например в 5-3-1 для начинающих.</string>
+    <string name="training_max_input_direct">Ввести напрямую</string>
+    <string name="training_max_input_from_set">Вес × повторения</string>
+    <string name="training_max_from_set_hint">Возьми тяжёлый подход с чистой техникой, лучше всего от 1 до 8 повторений.</string>
+    <string name="training_max_from_set_result">Тренировочный максимум получится %1$s</string>
+    <string name="training_max_field_cd">Тренировочный максимум, %1$s, %2$s</string>
+    <string name="training_max_start_incomplete">Введи тренировочный максимум для каждого упражнения.</string>
+    <string name="training_max_program_choice_title">Выбери программу</string>
+    <string name="training_max_program_choice_text">Этот план входит в несколько программ. Для какой засчитать тренировку?</string>
+    <string name="training_max_week_choice_title">Выбери неделю</string>
+    <string name="training_max_week_choice_text">В этом плане у каждой недели свои подходы. Заранее выбрана неделя после твоей последней тренировки.</string>
+    <string name="training_max_review_title">Новый тренировочный максимум</string>
+    <string name="training_max_review_cycle_title">Цикл %1$d завершён</string>
+    <string name="training_max_review_hint">Действует со следующей тренировки.</string>
+    <string name="training_max_change_cd">%1$s: с %2$s до %3$s</string>
+    <string name="training_max_unchanged_line">%1$s: остаётся %2$s</string>
+    <plurals name="training_max_reason_top_set_reps">
+        <item quantity="one">%1$d повт. в подходе %2$s</item>
+        <item quantity="few">%1$d повт. в подходе %2$s</item>
+        <item quantity="many">%1$d повт. в подходе %2$s</item>
+        <item quantity="other">%1$d повт. в подходе %2$s</item>
+    </plurals>
+    <string name="training_max_reason_all_sets">Все подходы выполнены</string>
+    <string name="training_max_reason_cycle_done">Выполнено во все недели</string>
+    <plurals name="training_max_reason_weeks_missed">
+        <item quantity="one">%1$d неделя без выполнения</item>
+        <item quantity="few">%1$d недели без выполнения</item>
+        <item quantity="many">%1$d недель без выполнения</item>
+        <item quantity="other">%1$d недели без выполнения</item>
+    </plurals>
+    <string name="training_max_reason_top_set_missing">Хотя бы в одной неделе нет самого тяжёлого подхода. Решать тебе.</string>
+    <plurals name="training_max_reason_stalled">
+        <item quantity="one">%1$d тренировка без повышения</item>
+        <item quantity="few">%1$d тренировки подряд без повышения</item>
+        <item quantity="many">%1$d тренировок подряд без повышения</item>
+        <item quantity="other">%1$d тренировки подряд без повышения</item>
+    </plurals>
+    <string name="training_max_option_increase">Повысить до %1$s</string>
+    <string name="training_max_option_keep">Оставить</string>
+    <string name="training_max_option_reduce">Снизить до %1$s</string>
+    <string name="training_max_accept_all">Применить все</string>
+    <string name="training_max_accept_cd">%1$s: применить %2$s</string>
+    <string name="training_max_adjust_cd">Настроить тренировочный максимум: %1$s</string>
+    <string name="training_max_keep_cd">Оставить тренировочный максимум: %1$s</string>
+    <string name="training_max_later_hint">Предложения есть и в метаплане.</string>
+    <string name="training_max_later_hint_workout">После следующей тренировки с этими упражнениями Thrym снова проверит значения.</string>
+    <string name="training_max_auto_applied">Применено автоматически</string>
+    <string name="training_max_suggestion_outdated">Предложение больше не действует. Твой тренировочный максимум за это время изменился.</string>
+    <string name="training_max_saved">Тренировочный максимум сохранён</string>
+    <string name="training_max_save_failed">Не удалось сохранить тренировочный максимум.</string>
+    <plurals name="training_max_preview_set_cd">
+        <item quantity="one">%1$d повторение с %2$s</item>
+        <item quantity="few">%1$d повторения с %2$s</item>
+        <item quantity="many">%1$d повторений с %2$s</item>
+        <item quantity="other">%1$d повторения с %2$s</item>
+    </plurals>
+    <plurals name="training_max_preview_amrap_cd">
+        <item quantity="one">минимум %1$d повторение с %2$s, как можно больше</item>
+        <item quantity="few">минимум %1$d повторения с %2$s, как можно больше</item>
+        <item quantity="many">минимум %1$d повторений с %2$s, как можно больше</item>
+        <item quantity="other">минимум %1$d повторения с %2$s, как можно больше</item>
+    </plurals>
+    <string name="training_max_adjust">Настроить</string>
+    <string name="training_max_continue">Далее</string>
+</resources>

@@ -129,9 +129,12 @@ extension IOSTrainingStore {
 
     /// Starts a workout of a meta-plan. The rotation only advances and the session only gets
     /// targets when both ids are passed, so every start from a meta-plan goes through here.
-    @discardableResult
-    func startWorkout(_ workout: ILTrainingPlan, of metaPlan: ILMetaTrainingPlan) async -> Bool {
-        await startWorkout(name: workout.name, planId: workout.id, metaPlanId: metaPlan.id)
+    func requestWorkoutStart(
+        _ workout: ILTrainingPlan,
+        of metaPlan: ILMetaTrainingPlan,
+        host: IOSWorkoutStartRequest.Host = .root
+    ) async -> IOSWorkoutStartOutcome {
+        await requestWorkoutStart(name: workout.name, planId: workout.id, metaPlanId: metaPlan.id, host: host)
     }
 
     /// Deletes a meta-plan, with `withPlans` also the plans no other meta-plan uses.

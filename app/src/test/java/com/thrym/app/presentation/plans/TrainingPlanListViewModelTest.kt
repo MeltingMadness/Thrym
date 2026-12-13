@@ -11,6 +11,7 @@ import com.thrym.app.fakes.FakeExerciseRepository
 import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
+import com.thrym.app.fakes.testWorkoutStartFlowFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -75,7 +76,7 @@ class TrainingPlanListViewModelTest {
         planRepo.savePlan(TrainingPlan(name = "Plan A", exercises = sharedExercises))
         planRepo.savePlan(TrainingPlan(name = "Plan B", exercises = sharedExercises))
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
 
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -85,7 +86,7 @@ class TrainingPlanListViewModelTest {
 
     @Test
     fun `startPlanWorkout startet neue Session wenn keine aktive Session existiert`() = runTest {
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
         val plan = TrainingPlan(id = 101L, name = "Push", exercises = emptyList())
         var createdSessionId: Long? = null
@@ -114,7 +115,7 @@ class TrainingPlanListViewModelTest {
             ),
             isActive = true
         )
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
         val plan = TrainingPlan(id = 101L, name = "Push", exercises = emptyList())
         var callbackCalled = false
@@ -143,7 +144,7 @@ class TrainingPlanListViewModelTest {
             )
         )
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = vm.uiState.value
@@ -161,7 +162,7 @@ class TrainingPlanListViewModelTest {
         val firstId = metaPlanRepo.saveMetaPlan(MetaTrainingPlan(name = "PPL", items = items(pushId, pullId, pushId)))
         metaPlanRepo.saveMetaPlan(MetaTrainingPlan(name = "PP", items = items(pullId)))
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf(freeId), vm.uiState.value.plans.map { it.plan.id })

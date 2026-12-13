@@ -66,8 +66,8 @@ class PlanTemplateInstallerTest {
                 assertEquals(current.planExercises + result.planExercises, result.payload.planExercises)
                 current = result.payload
             }
-            assertEquals(15, current.metaTrainingPlans.size)
-            assertEquals(54, current.trainingPlans.size)
+            assertEquals(18, current.metaTrainingPlans.size)
+            assertEquals(65, current.trainingPlans.size)
         }
     }
 
@@ -146,6 +146,63 @@ class PlanTemplateInstallerTest {
         val manual = plan.filter { it.progression.scheme == "MANUAL" }
         assertEquals(List(3) { listOf(6, 3, 90) }, manual.map { listOf(it.targetSets, it.targetReps, it.restSeconds) })
         assertTrue(manual.all { it.progression == BackupProgressionConfig() })
+    }
+
+    @Test
+    fun percentagesAreStoredWithTheRuleOfTheirProgram() {
+        fun rules(id: String, unit: UnitSystem = UnitSystem.METRIC): List<String> {
+            val template = assertNotNull(PlanTemplateCatalog.find(id))
+            val result = PlanTemplateInstaller.install(payload(), id, namesFor(template), unit, now)
+            assertTrue(result.planExercises.all { it.targetWeightKg == 0.0 && it.setTargets.all { set -> set.weightKg == 0.0 } })
+            return result.planExercises.filter { it.setTargets.isNotEmpty() }.map { row ->
+                val rule = row.progression
+                val name = result.payload.exercises.single { it.id == row.exerciseId }.name.substringBefore(" (")
+                if (rule == BackupProgressionConfig()) name else "$name ${rule.scheme} ${rule.incrementValue} ${rule.stallThreshold}"
+            }
+        }
+
+        assertEquals(
+            listOf(
+                "Kniebeuge TM_CYCLE 5.0 2", "Bankdrücken TM_CYCLE 2.5 2",
+                "Kreuzheben TM_CYCLE 5.0 2", "Schulterdrücken TM_CYCLE 2.5 2",
+                "Bankdrücken TM_CYCLE 2.5 2", "Kniebeuge TM_CYCLE 5.0 2",
+            ),
+            rules("fuenf_drei_eins_einsteiger"),
+        )
+        assertEquals(
+            listOf(
+                "Schulterdrücken TM_CYCLE 5.0 2", "Schulterdrücken",
+                "Kreuzheben TM_CYCLE 10.0 2", "Kreuzheben",
+                "Bankdrücken TM_CYCLE 5.0 2", "Bankdrücken",
+                "Kniebeuge TM_CYCLE 10.0 2", "Kniebeuge",
+            ),
+            rules("fuenf_drei_eins_volumen", UnitSystem.IMPERIAL),
+        )
+        assertEquals(
+            listOf(
+                "Bankdrücken", "Schulterdrücken TM_AMRAP 2.5 3",
+                "Kniebeuge TM_AMRAP 2.5 3", "Sumo Kreuzheben",
+                "Bankdrücken TM_AMRAP 2.5 3", "Enges Bankdrücken",
+                "Kreuzheben TM_AMRAP 2.5 3", "Frontkniebeuge",
+            ),
+            rules("nsuns_4"),
+        )
+    }
+
+    /** The deadlift is only referred to on day 2 and gets its row there, before day 4 uses it. */
+    @Test
+    fun aReferencePointsToTheExerciseThatWasAdded() {
+        val template = assertNotNull(PlanTemplateCatalog.find("nsuns_4"))
+        val result = PlanTemplateInstaller.install(
+            payload(catalog.filter { it.name != "Kreuzheben" }), "nsuns_4", namesFor(template), UnitSystem.METRIC, now,
+        )
+
+        assertValid(result.payload)
+        val deadlift = result.addedExercises.single()
+        assertEquals("Kreuzheben", deadlift.name)
+        val sumo = result.planExercises[3]
+        assertEquals(setOf<Long?>(deadlift.id), sumo.setTargets.map { it.percentOfExerciseId }.toSet())
+        assertEquals(deadlift.id, result.planExercises[6].exerciseId)
     }
 
     @Test

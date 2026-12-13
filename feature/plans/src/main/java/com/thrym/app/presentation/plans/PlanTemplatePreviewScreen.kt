@@ -51,6 +51,7 @@ import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.ThrymTopBar
 import com.thrym.app.presentation.common.localizedExerciseName
+import com.thrym.app.presentation.common.rememberUiStrings
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.accentText
 import com.thrym.app.presentation.theme.thrymDimens
@@ -133,7 +134,12 @@ fun PlanTemplatePreviewScreen(
                     verticalArrangement = Arrangement.spacedBy(dims.spacingSm)
                 ) {
                     template.texts.credit?.let { NoteText(stringResource(it)) }
-                    NoteText(stringResource(PlansR.string.plan_template_copy_note))
+                    if (template.usesTrainingMax) {
+                        NoteText(stringResource(PlansR.string.training_max_preview_first_start))
+                        NoteText(stringResource(PlansR.string.training_max_copy_note_tm))
+                    } else {
+                        NoteText(stringResource(PlansR.string.plan_template_copy_note))
+                    }
                 }
             }
         }
@@ -199,6 +205,13 @@ private fun PreviewIntro(template: PlanTemplate, title: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(text = stringResource(template.texts.about), style = MaterialTheme.typography.bodyLarge)
+        // Before the workouts, whose lines are in percent of the training max.
+        if (template.usesTrainingMax) {
+            Text(stringResource(R.string.training_max_explanation), style = MaterialTheme.typography.bodyMedium)
+            if (template.hasAmrapSets()) {
+                Text(stringResource(PlansR.string.training_max_preview_plus_note), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 
@@ -288,8 +301,48 @@ private fun SupersetBlock(exercises: List<PlanTemplateExercise>, label: String) 
     }
 }
 
+private fun PlanTemplate.hasAmrapSets(): Boolean =
+    workouts.any { workout -> workout.exercises.any { exercise -> exercise.setTargets.any { it.amrap } } }
+
 @Composable
 private fun ExerciseRow(exercise: PlanTemplateExercise, supersetLabel: String?) {
+    if (exercise.weeks.isEmpty()) EqualSetsRow(exercise, supersetLabel) else PercentSetsRow(exercise, supersetLabel)
+}
+
+/** One line per week: "Woche 1: 5 × 65 %, 5 × 75 %, 5+ × 85 %". */
+@Composable
+private fun PercentSetsRow(exercise: PlanTemplateExercise, supersetLabel: String?) {
+    val strings = rememberUiStrings()
+    val name = localizedExerciseName(exercise.exerciseName)
+    val weeks = exercise.weeks.map(strings::templateWeekLine)
+    val reference = exercise.trainingMaxOf?.let {
+        stringResource(PlansR.string.training_max_preview_reference, localizedExerciseName(it))
+    }
+    val description = (
+        listOf(name) + weeks.map { it.description } +
+            listOfNotNull(reference, restDescription(exercise.restSeconds), supersetLabel)
+        ).joinToString(", ")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = description }
+    ) {
+        Text(text = name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        (weeks.map { it.text } + listOfNotNull(
+            reference,
+            stringResource(PlansR.string.plan_rest_label, formatPlanRestSeconds(exercise.restSeconds))
+        )).forEach { line ->
+            Text(
+                text = line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun EqualSetsRow(exercise: PlanTemplateExercise, supersetLabel: String?) {
     val name = localizedExerciseName(exercise.exerciseName)
     val totalReps = exercise.totalRepsTarget?.let {
         pluralStringResource(PlansR.plurals.plan_template_total_reps_target, it, it)

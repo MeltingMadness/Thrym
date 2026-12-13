@@ -54,6 +54,7 @@ dependencies {
 
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.core.ktx)
+    implementation(libs.coroutines.core)
 
     testImplementation(libs.junit)
 }

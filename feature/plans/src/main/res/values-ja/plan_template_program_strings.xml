@@ -110,4 +110,23 @@
     <string name="plan_template_day_back">背中</string>
     <string name="plan_template_day_shoulders">肩</string>
     <string name="plan_template_day_arms">腕</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_title">5-3-1 初心者向け</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_summary">3 週間で上げてから、少し重くする</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_about">スクワット、ベンチプレス、デッドリフト、ショルダープレスを週 3 日、1 日に 2 種目ずつ行います。だんだん重くする 3 セットのあと、軽めの 5 回を 5 セット行います。最後のトライセプスプレスダウン、ラットプルダウン、ブルガリアンスクワットは提案なので、入れ替えられます。</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_progress">プログラムは 3 週間を 1 サイクルとして進みます。3 セットめは、正しいフォームでできるだけ多く行います。3 週とも決められた回数以上できると、Thrym がトレーニングマックスの引き上げを提案します。ベンチプレスとショルダープレスは小さく、スクワットとデッドリフトは大きく上げます。届かない週が 1 回なら据え置き、2 回以上なら 10 パーセント下げます。</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_credit">Jim Wendler が説明した 5/3/1 メソッドに沿っています。本人とは関係がなく、承認も受けていません。詳しくは本人の著書をご覧ください。</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_title">5-3-1 と 5×10</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_summary">1 日 1 つの大きな種目を重く、次に量で</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_about">4 日間、それぞれ大きな種目を 1 つ行います。ショルダープレス、デッドリフト、ベンチプレス、スクワットです。重い 3 セットのあと、同じ種目をトレーニングマックスの半分で 10 回 5 セット行います。この形は「Boring But Big」として知られています。背中か腹筋の種目が 1 つ加わり、入れ替えられます。</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_progress">プログラムは 3 週間を 1 サイクルとして進みます。重い 3 セットめは、正しいフォームでできるだけ多く行います。3 週とも決められた回数以上できると、Thrym がトレーニングマックスの引き上げを提案し、10 回のセットの重量も一緒に上がります。届かない週が 1 回なら据え置き、2 回以上なら 10 パーセント下げます。</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_credit">Jim Wendler が説明した 5/3/1 メソッドに沿っています。本人とは関係がなく、承認も受けていません。詳しくは本人の著書をご覧ください。</string>
+    <string name="plan_template_nsuns_4_title">nSuns、4 日</string>
+    <string name="plan_template_nsuns_4_summary">重いセットを多くこなし、毎週重くしていく</string>
+    <string name="plan_template_nsuns_4_about">時間のかかる 4 日間で、1 日に大きな種目を 2 つ行います。メイン種目を 9 セット、次に軽めの 2 種目めを 8 セットです。フォームに自信があり、75 分以上取れる人に向いています。ほかの種目は自由なので、必要なら背中や腹筋を加えてください。</string>
+    <string name="plan_template_nsuns_4_progress">プラスの付いたセットは、正しいフォームでできるだけ多く行います。決め手は最も重い 1+ のセットです。2 回以上で Thrym がトレーニングマックスの引き上げを提案し、6 回以上なら 2 段階上げます。ベンチプレスは 3 日めだけで決まります。ショルダープレスは全セットできると上がります。上がらないトレーニングが 3 回続くと、10 パーセント軽い重量を提案します。</string>
+    <string name="plan_template_nsuns_4_credit">プログラムの考案：u/nSuns。説明と実装：Thrym。</string>
+    <string name="plan_template_day_press">ショルダープレス</string>
+    <string name="plan_template_day_deadlift">デッドリフト</string>
+    <string name="plan_template_day_bench">ベンチプレス</string>
+    <string name="plan_template_day_squat">スクワット</string>
 </resources>

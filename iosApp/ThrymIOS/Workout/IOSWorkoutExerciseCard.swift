@@ -57,6 +57,9 @@ struct IOSWorkoutExerciseCard: View {
                                 .thrymAccentText()
                         }
                     }
+                    if let part = row.partText {
+                        Text(part).font(.geist(.caption, weight: .semibold)).thrymSecondaryText()
+                    }
                     HStack(spacing: 6) {
                         Text("\(row.exercise.primaryMuscleGroupDisplayName) · \(row.exercise.categoryDisplayName)")
                             .font(.geist(.caption))
@@ -86,7 +89,14 @@ struct IOSWorkoutExerciseCard: View {
                 .accessibilityLabel("Aktionen für \(row.exercise.displayName)")
             }
 
-            if row.target != nil, let displayTarget = row.displayTarget {
+            if row.hasProgramTargets, let displayTarget = row.displayTarget {
+                IOSWorkoutProgramTargetView(
+                    row: row,
+                    unitSystem: unitSystem,
+                    progressText: "\(row.completedNormalSets)/\(displayTarget.sets)",
+                    progressSpoken: String(localized: "\(row.completedNormalSets) von \(displayTarget.sets) Arbeitssätzen")
+                )
+            } else if row.target != nil, let displayTarget = row.displayTarget {
                 HStack(spacing: 12) {
                     Label("Ziel \(displayTarget.sets) × \(displayTarget.reps)", systemImage: "target")
                     // No weight target reads as bodyweight, as on Android: the weight is left out.
@@ -111,7 +121,8 @@ struct IOSWorkoutExerciseCard: View {
                     date: row.previousSessionDate,
                     unitSystem: unitSystem,
                     addedLoad: row.exercise.tracksAddedLoad,
-                    intensitySystem: effectiveIntensitySystem
+                    intensitySystem: effectiveIntensitySystem,
+                    samePositionOnly: row.usesPercent
                 )
             }
 
@@ -159,7 +170,7 @@ struct IOSWorkoutExerciseCard: View {
                 // superset jump can scroll to it.
                 VStack(spacing: 0) {
                     IOSWorkoutInlineSetEntry(row: row, sessionID: sessionID, unitSystem: unitSystem, onSave: onSaveSet)
-                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)")
+                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)-\(row.programEntryKey)")
                 }
                 .id(IOSWorkoutCardScrollRequest.entryID(row.id))
             } else {
@@ -386,12 +397,12 @@ struct IOSWorkoutInlineSetEntry: View {
             ? IOSLoadPartsInput(parts: prefilledLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()
         _loadInput = State(initialValue: draft?.loads ?? prefilledLoadInput)
-        _reps = State(initialValue: draft?.reps ?? (row.targetReps > 0 ? String(row.targetReps) : ""))
+        _reps = State(initialValue: draft?.reps ?? (row.prefilledReps > 0 ? String(row.prefilledReps) : ""))
         _kind = State(initialValue: IOSWorkoutSetType(rawValue: row.nextPlannedSet?.kind ?? "NORMAL") ?? .normal)
     }
     private var source: String {
         // The three weights follow the previous workout first (see `defaultLoadParts`).
-        if row.usesLoadDistribution, row.previousWorkSet != nil {
+        if row.usesLoadDistribution, !row.usesPercent, row.previousWorkSet != nil {
             return String(localized: "Gewicht aus dem letzten Training · editierbar")
         }
         if row.target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
@@ -401,13 +412,17 @@ struct IOSWorkoutInlineSetEntry: View {
         return row.target == nil ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
     }
     var body: some View {
-        if let simpleNumber {
-            simpleBody(number: simpleNumber)
-        } else if appearance == .liquidGlass {
-            glassBody
-        } else {
-            emberBody
+        Group {
+            if let simpleNumber {
+                simpleBody(number: simpleNumber)
+            } else if appearance == .liquidGlass {
+                glassBody
+            } else {
+                emberBody
+            }
         }
+        // "Trag ein, wie viele …" is answered.
+        .onChange(of: reps) { _, _ in error = nil }
     }
 
     private var intensityScale: String {
@@ -422,8 +437,7 @@ struct IOSWorkoutInlineSetEntry: View {
     }
 
     private func adjustReps(_ delta: Int) {
-        let next = max(0, (IOSNumber.parseInt(reps) ?? 0) + delta)
-        reps = next > 0 ? String(next) : ""
+        reps = IOSWorkoutSimpleEntry.adjustedReps(reps, by: delta, amrapMinimum: row.amrapMinimum)
     }
 
     /// Simple view: the active line of the set table, in both appearances.
@@ -436,6 +450,7 @@ struct IOSWorkoutInlineSetEntry: View {
             weight: row.usesLoadDistribution ? nil : $weight,
             loadTotal: total.map { iosTableWeightText(kilograms: $0, assistanceColumn: false, unitSystem: unitSystem) } ?? "–",
             reps: $reps,
+            amrapMinimum: row.amrapMinimum,
             focus: $focusedField,
             isBusy: busy,
             onLog: { Task { await save() } }
@@ -506,11 +521,19 @@ struct IOSWorkoutInlineSetEntry: View {
             loadFocusRequest += 1
             return false
         case let field?:
+            if field == .reps, row.amrapMinimum != nil, reps.isEmpty { askForReps() }
             focusedField = field
             return false
         case nil:
             return true
         }
+    }
+
+    /// The minimum of an open-ended set is a target, not a result: it is never logged for the user.
+    private func askForReps() {
+        let message = String(localized: "Trag ein, wie viele Wiederholungen du geschafft hast.")
+        error = message
+        AccessibilityNotification.Announcement(message).post()
     }
 
     /// Liquid Glass: large steppers, intensity as a visible bar, bright confirm pill.
@@ -532,7 +555,9 @@ struct IOSWorkoutInlineSetEntry: View {
                     decreaseLabel: String(localized: "Wiederholungen verringern"),
                     increaseLabel: String(localized: "Wiederholungen erhöhen"),
                     onDecrease: { adjustReps(-1) },
-                    onIncrease: { adjustReps(1) }
+                    onIncrease: { adjustReps(1) },
+                    amrapMinimum: row.amrapMinimum,
+                    focus: $focusedField
                 )
             } else {
                 HStack(spacing: 10) {
@@ -560,7 +585,9 @@ struct IOSWorkoutInlineSetEntry: View {
                         decreaseLabel: String(localized: "Wiederholungen verringern"),
                         increaseLabel: String(localized: "Wiederholungen erhöhen"),
                         onDecrease: { adjustReps(-1) },
-                        onIncrease: { adjustReps(1) }
+                        onIncrease: { adjustReps(1) },
+                        amrapMinimum: row.amrapMinimum,
+                        focus: $focusedField
                     )
                 }
             }
@@ -608,11 +635,11 @@ struct IOSWorkoutInlineSetEntry: View {
             Text(source).font(.geist(.caption)).thrymAccentText()
             if row.usesLoadDistribution {
                 IOSLoadPartsFields(input: $loadInput, unitSystem: unitSystem, style: .ember)
-                field(String(localized: "Wiederholungen"), text: $reps, keyboard: .numberPad)
+                repsField
             } else {
                 HStack(spacing: 12) {
                     field(weightEntry.shortLabel(addedLoad: row.exercise.tracksAddedLoad, unitSystem: unitSystem), text: $weight, keyboard: .decimalPad)
-                    field(String(localized: "Wiederholungen"), text: $reps, keyboard: .numberPad)
+                    repsField
                 }
             }
             DisclosureGroup("RPE / RIR · Satztyp · Absicht") {
@@ -646,15 +673,28 @@ struct IOSWorkoutInlineSetEntry: View {
         .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).stroke(Color.accentColor.opacity(0.6)) }
     }
-    private func field(_ title: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
+    private var repsField: some View {
+        field(
+            String(localized: "Wiederholungen"), text: $reps, keyboard: .numberPad,
+            placeholder: row.amrapMinimum.map { IOSTrainingMaxText.reps($0, amrap: true) }
+        )
+        .focused($focusedField, equals: .reps)
+        .modifier(IOSAmrapFieldValue(minimum: row.amrapMinimum, text: reps))
+    }
+    private func field(_ title: String, text: Binding<String>, keyboard: UIKeyboardType, placeholder: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title).font(.geist(.caption)).thrymSecondaryText()
-            TextField(title, text: text).keyboardType(keyboard).textFieldStyle(.roundedBorder)
+            TextField(placeholder ?? title, text: text).keyboardType(keyboard).textFieldStyle(.roundedBorder)
                 .font(.geist(.title3).monospacedDigit()).frame(minHeight: 44).accessibilityLabel(title)
         }
     }
     private func save() async {
         guard simpleNumber == nil || (!busy && simpleEntryIsReady()) else { return }
+        if simpleNumber == nil, row.amrapMinimum != nil, reps.trimmingCharacters(in: .whitespaces).isEmpty {
+            askForReps()
+            focusedField = .reps
+            return
+        }
         let loadParts = row.usesLoadDistribution
             ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: prefilledLoadInput, original: prefilledLoadParts)
             : nil

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_week_of_cycle">Week %1$d of %2$d · Cycle %3$d</string>
+    <string name="training_max_workout_done_cd">Done this week</string>
+    <string name="training_max_workout_open_cd">Still open this week</string>
+    <string name="training_max_workout_skipped_cd">Skipped this week</string>
+    <plurals name="training_max_week_progress">
+        <item quantity="one">%1$d of %2$d workout done</item>
+        <item quantity="other">%1$d of %2$d workouts done</item>
+    </plurals>
+    <string name="training_max_menu_change_week">Change week</string>
+    <string name="training_max_change_week_text">The chosen week starts over and all workouts are open again. The cycle stays the same, and your workouts stay saved.</string>
+    <string name="training_max_change_week_failed">The week could not be changed.</string>
+    <plurals name="training_max_open_suggestions">
+        <item quantity="one">%1$d training max suggestion</item>
+        <item quantity="other">%1$d training max suggestions</item>
+    </plurals>
+    <string name="training_max_not_set">Not set yet</string>
+    <string name="training_max_edit_cd">Change training max for %1$s</string>
+    <string name="training_max_history_entry_cd">%1$s: %2$s</string>
+    <string name="training_max_maxes_empty_title">No training maxes yet</string>
+    <string name="training_max_maxes_empty_text">Thrym asks for them when you start the first workout.</string>
+    <string name="training_max_shared_note">A training max applies to all programs with this exercise.</string>
+    <string name="training_max_advanced">Advanced</string>
+    <string name="training_max_load_kind">Set weight as</string>
+    <string name="training_max_load_fixed">Fixed weight</string>
+    <string name="training_max_load_percent">Percent of training max</string>
+    <string name="training_max_reference_label">Based on</string>
+    <string name="training_max_reference_own">This exercise</string>
+    <string name="training_max_reference_other">Another exercise</string>
+    <string name="training_max_reference_hint">Choose another exercise if the weight should follow it, for example sumo deadlift based on the deadlift.</string>
+    <string name="training_max_amrap_toggle">As many reps as possible</string>
+    <string name="training_max_amrap_toggle_hint">The number you enter is then the minimum. In the workout it is shown with a plus, such as 3+.</string>
+    <string name="training_max_weeks_title">Weeks</string>
+    <string name="training_max_week_every">Every week</string>
+    <string name="training_max_week_add">Add week</string>
+    <string name="training_max_week_add_hint">A new week copies the sets of the last one.</string>
+    <string name="training_max_week_remove">Remove week %1$d</string>
+    <string name="training_max_weeks_meta_hint">Only a meta plan moves on through the weeks. Without one, Thrym asks for the week at every start.</string>
+    <string name="training_max_scheme_after_cycle">After each cycle</string>
+    <string name="training_max_scheme_after_top_set">After the top set</string>
+    <string name="training_max_scheme_cycle_hint">Thrym suggests a new training max at the end of all weeks. It goes up by one step if you reach the minimum reps every week.</string>
+    <string name="training_max_scheme_top_set_hint">Thrym suggests a new training max after every workout, depending on how many reps beyond the minimum you get in the heaviest set with a plus. Without a set with a plus, it goes up by one step if you complete all sets.</string>
+    <string name="training_max_scheme_needs_percent">For this, the exercise needs at least one set in percent of its own training max.</string>
+    <string name="training_max_stall_weeks">Missed weeks before reducing</string>
+    <string name="training_max_stall_workouts">Workouts without an increase before reducing</string>
+    <string name="training_max_error_percent">Enter 5 to 150 percent in steps of 0.5.</string>
+    <string name="training_max_error_week_gap">Week %1$d is missing. The weeks must run from week 1 without a gap.</string>
+    <string name="training_max_error_week_empty">Week %1$d needs at least one work set.</string>
+    <string name="training_max_preview_week">Week %1$d: %2$s</string>
+    <plurals name="training_max_preview_group">
+        <item quantity="one">%1$d set of %2$s</item>
+        <item quantity="other">%1$d sets of %2$s</item>
+    </plurals>
+    <string name="training_max_preview_reference">Percent of training max: %1$s</string>
+    <string name="training_max_preview_plus_note">A plus, as in 5+, means: at least that many, then as many clean reps as possible.</string>
+    <string name="training_max_preview_first_start">At the first start, Thrym asks for your training maxes and works out all weights.</string>
+    <string name="training_max_copy_note_tm">Added as your own copy. You can change everything.</string>
+</resources>

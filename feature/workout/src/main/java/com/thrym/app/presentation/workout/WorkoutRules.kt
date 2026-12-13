@@ -8,7 +8,9 @@ import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.app.domain.util.WeightFormatting
+import com.thrym.app.presentation.common.toSharedUnit
 import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.trainingmax.TrainingMaxTargets
 import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadPrefill
@@ -140,13 +142,23 @@ private fun WorkoutSet.toLoadSample() = LoadSample(setType = setType.name, weigh
 /**
  * Passt ein Planziel an den aktiven Deload-Modus an (nur Anzeigeebene — die
  * gespeicherten Planziele und die Progressions-Auswertung bleiben unverändert).
- * Ohne aktiven Modus wird das Ziel unverändert zurückgegeben.
+ * Ohne aktiven Modus wird das Ziel unverändert zurückgegeben. Prozentsätze folgen in beiden
+ * Modi ihrer eigenen Regel ([TrainingMaxTargets.forDeload]) und runden in [unitSystem].
  */
 internal fun applyDeloadToTarget(
     target: WorkoutPlanTarget,
-    deloadMode: DeloadMode?
-): WorkoutPlanTarget = when (deloadMode) {
-    null -> target
+    deloadMode: DeloadMode?,
+    unitSystem: UnitSystem = UnitSystem.METRIC
+): WorkoutPlanTarget = when {
+    deloadMode == null -> target
+    TrainingPrograms.usesPercent(target.setTargets) -> {
+        val sets = TrainingMaxTargets.forDeload(target.setTargets, unitSystem.toSharedUnit())
+        target.copy(target = target.target.copy(sets = sets.count { it.isWorkSet }), setTargets = sets)
+    }
+    else -> applyDeloadMode(target, deloadMode)
+}
+
+private fun applyDeloadMode(target: WorkoutPlanTarget, deloadMode: DeloadMode): WorkoutPlanTarget = when (deloadMode) {
     DeloadMode.HALVE_SET_VOLUME -> target.copy(
         target = target.target.copy(
             sets = maxOf(1, (target.target.sets + 1) / 2)
@@ -178,9 +190,10 @@ internal fun isPlannedExerciseComplete(
     planTarget: WorkoutPlanTarget?,
     deloadMode: DeloadMode?,
     previousSets: List<WorkoutSet>,
-    newSetType: SetType
+    newSetType: SetType,
+    unitSystem: UnitSystem = UnitSystem.METRIC
 ): Boolean {
-    val effectiveTarget = planTarget?.let { applyDeloadToTarget(it, deloadMode) } ?: return false
+    val effectiveTarget = planTarget?.let { applyDeloadToTarget(it, deloadMode, unitSystem) } ?: return false
     if (effectiveTarget.setTargets.isNotEmpty()) {
         return com.thrym.shared.plans.PlannedSets.matchedIndices(
             effectiveTarget.setTargets, previousSets.map { it.setType.name } + newSetType.name

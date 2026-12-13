@@ -13,8 +13,11 @@ import com.thrym.shared.plans.MetaPlanNames
 import com.thrym.shared.plans.NewTrainingPlan
 import com.thrym.shared.plans.PlanGraphBuilder
 import com.thrym.shared.plans.PlanNameAllocator
+import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.progression.CURRENT_PROGRESSION_RULE_REVISION
 import com.thrym.shared.progression.KG_TO_LB
+import com.thrym.shared.progression.ProgressionSchemes
 import com.thrym.shared.store.DefaultExerciseCatalog
 
 /**
@@ -54,10 +57,14 @@ data class PlanTemplateInstallResult(
 object PlanTemplateInstaller {
     private const val BACKOFF_PERCENT = 10.0
 
+    /** The training max schemes have their own rules, still in the first revision. */
+    private const val TRAINING_MAX_RULE_REVISION = 1
+
     /**
      * [payload] plus the plans of the template [templateId], created at [nowMillis]. Weights
      * stay 0.0 ("not set yet"); [unit] decides between kg and lb steps. Of [payload] only the
-     * exercises, plans and meta-plans matter.
+     * exercises, plans and meta-plans matter. A missing training max is no matter of the template:
+     * the first start asks for it.
      *
      * @throws IllegalArgumentException for an unknown template, a blank title or a missing day name
      */
@@ -83,7 +90,7 @@ object PlanTemplateInstaller {
         val builder = PlanGraphBuilder(payload, nowMillis)
         val title = builder.names.uniqueName(baseTitle) { planNames(template, it, names) }
         val planExercises = template.workouts.map { workout ->
-            workout.exercises.map { it.toPlanExercise(exercises.idFor(it.exerciseName), unit) }
+            workout.exercises.map { it.toPlanExercise(exercises, unit) }
         }
         if (template.isMetaPlan) {
             builder.addMetaPlan(title, planNames(template, title, names).zip(planExercises, ::NewTrainingPlan))
@@ -120,18 +127,28 @@ object PlanTemplateInstaller {
             template.workouts.map { MetaPlanNames.subPlanName(title, names.days[it.dayCode].orEmpty().trim()) }
         }
 
-    private fun PlanTemplateExercise.toPlanExercise(exerciseId: Long, unit: UnitSystem) = BackupPlanExercise(
-        id = 0L,
-        planId = 0L,
-        exerciseId = exerciseId,
-        orderIndex = 0,
-        supersetGroupId = supersetGroup,
-        targetSets = sets,
-        targetReps = minReps,
-        targetWeightKg = 0.0,
-        progression = progression(unit),
-        restSeconds = restSeconds,
-    )
+    private fun PlanTemplateExercise.toPlanExercise(exercises: ExerciseResolver, unit: UnitSystem): BackupPlanExercise {
+        val exerciseId = exercises.idFor(exerciseName)
+        val trainingMaxId = trainingMaxOf?.let(exercises::idFor)
+        val targets = setTargets.map {
+            PlannedSet(
+                reps = it.reps, percent = it.percent, percentOfExerciseId = trainingMaxId, amrap = it.amrap, week = it.week,
+            )
+        }
+        return BackupPlanExercise(
+            id = 0L,
+            planId = 0L,
+            exerciseId = exerciseId,
+            orderIndex = 0,
+            supersetGroupId = supersetGroup,
+            targetSets = sets,
+            targetReps = minReps,
+            targetWeightKg = 0.0,
+            progression = progression(unit),
+            restSeconds = restSeconds,
+            setTargets = PlannedSets.withoutOwnReference(targets, exerciseId),
+        )
+    }
 
     private fun PlanTemplateExercise.progression(unit: UnitSystem): BackupProgressionConfig {
         // The defaults are the manual scheme; it must not carry any other field.
@@ -151,7 +168,11 @@ object PlanTemplateInstaller {
             targetTotalReps = totalRepsTarget?.toLong(),
             stallThreshold = stallThreshold,
             backoffPercent = BACKOFF_PERCENT,
-            ruleRevision = CURRENT_PROGRESSION_RULE_REVISION,
+            ruleRevision = if (ProgressionSchemes.isTrainingMax(scheme.name)) {
+                TRAINING_MAX_RULE_REVISION
+            } else {
+                CURRENT_PROGRESSION_RULE_REVISION
+            },
         )
     }
 

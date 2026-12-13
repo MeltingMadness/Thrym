@@ -31,13 +31,20 @@ struct IOSWorkoutSimpleCard: View {
         let tableRows = row.tableRows
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                Text(row.exercise.displayName)
-                    .font(.geist(.title3, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.exercise.displayName)
+                        .font(.geist(.title3, weight: .bold))
+                        .accessibilityAddTraits(.isHeader)
+                    if let part = row.partText {
+                        Text(part).font(.geist(.caption, weight: .semibold)).thrymSecondaryText()
+                    }
+                }
                 Spacer(minLength: 8)
                 menu
             }
-            if let targetText {
+            if row.hasProgramTargets {
+                IOSWorkoutProgramTargetView(row: row, unitSystem: unitSystem)
+            } else if let targetText {
                 Text(targetText)
                     .font(.geist(.subheadline))
                     .thrymSecondaryText()
@@ -48,7 +55,8 @@ struct IOSWorkoutSimpleCard: View {
                     date: row.previousSessionDate,
                     unitSystem: unitSystem,
                     addedLoad: row.exercise.tracksAddedLoad,
-                    intensitySystem: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.target)
+                    intensitySystem: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.target),
+                    samePositionOnly: row.usesPercent
                 )
             }
 
@@ -158,8 +166,8 @@ struct IOSWorkoutSimpleCard: View {
                 .id(IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem))
             }
             .id(IOSWorkoutCardScrollRequest.entryID(row.id))
-        case .upcoming(let weightKg, let reps):
-            upcomingLine(item, weightKg: weightKg, reps: reps)
+        case .upcoming(let weightKg, let reps, let amrap):
+            upcomingLine(item, weightKg: weightKg, reps: reps, amrap: amrap)
         }
     }
 
@@ -196,7 +204,7 @@ struct IOSWorkoutSimpleCard: View {
         .accessibilityAction(named: Text("Löschen")) { onDeleteSet(set) }
     }
 
-    private func upcomingLine(_ item: IOSWorkoutTableRow, weightKg: Double, reps: Int) -> some View {
+    private func upcomingLine(_ item: IOSWorkoutTableRow, weightKg: Double, reps: Int, amrap: Bool) -> some View {
         // A prefilled 0 kg an exercise with equipment does not take for granted reads as open.
         let hasWeight = weightKg != 0 || !row.needsEnteredWeight
         let load = iosSetLoadText(weightKg: weightKg, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad)
@@ -205,7 +213,7 @@ struct IOSWorkoutSimpleCard: View {
             word: item.type.tableWord,
             weightHead: weightHead,
             weight: hasWeight ? weightText(weightKg) : "–",
-            reps: reps > 0 ? String(reps) : "–",
+            reps: reps > 0 ? IOSTrainingMaxText.reps(reps, amrap: amrap) : "–",
             badge: nil,
             isLogged: false
         )
@@ -213,7 +221,11 @@ struct IOSWorkoutSimpleCard: View {
         .accessibilityLabel("Satz \(item.number), \(item.type.tableWord ?? String(localized: "Arbeitssatz"))")
         .accessibilityValue(
             [
-                reps > 0 && hasWeight ? String(localized: "\(reps) Wiederholungen, \(load)") : nil,
+                reps > 0 && hasWeight
+                    ? (amrap
+                        ? String(localized: "\(load), mindestens \(reps) Wiederholungen, so viele wie möglich")
+                        : String(localized: "\(reps) Wiederholungen, \(load)"))
+                    : nil,
                 String(localized: "geplant")
             ].compactMap { $0 }.joined(separator: ", ")
         )
@@ -237,7 +249,7 @@ struct IOSWorkoutCollapsedBlock: View {
     var body: some View {
         let palette = theme.palette(for: colorScheme)
         let progress = IOSWorkoutBlockProgress(rows: rows)
-        let name = rows.map(\.exercise.displayName).joined(separator: " + ")
+        let name = rows.map(\.listTitle).joined(separator: " + ")
         Button(action: onOpen) {
             HStack(spacing: 10) {
                 Text(name)
@@ -408,6 +420,8 @@ struct IOSWorkoutSimpleActiveLine<Extras: View>: View {
     let weight: Binding<String>?
     let loadTotal: String
     @Binding var reps: String
+    /// Minimum of a set with as many reps as possible: shown as "3+" while the field is empty.
+    var amrapMinimum: Int?
     let focus: FocusState<IOSWorkoutSimpleEntry.Field?>.Binding
     let isBusy: Bool
     let onLog: () -> Void
@@ -508,14 +522,24 @@ struct IOSWorkoutSimpleActiveLine<Extras: View>: View {
     }
 
     private var repsCell: some View {
-        field(String(localized: "Wiederholungen"), text: $reps, field: .reps, keyboard: .numberPad)
+        field(
+            String(localized: "Wiederholungen"), text: $reps, field: .reps, keyboard: .numberPad,
+            placeholder: amrapMinimum.map { IOSTrainingMaxText.reps($0, amrap: true) } ?? "–"
+        )
+        .modifier(IOSAmrapFieldValue(minimum: amrapMinimum, text: reps))
     }
 
-    private func field(_ label: String, text: Binding<String>, field: IOSWorkoutSimpleEntry.Field, keyboard: UIKeyboardType) -> some View {
+    private func field(
+        _ label: String,
+        text: Binding<String>,
+        field: IOSWorkoutSimpleEntry.Field,
+        keyboard: UIKeyboardType,
+        placeholder: String = "–"
+    ) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         let focused = focus.wrappedValue == field
         let palette = theme.palette(for: colorScheme)
-        return TextField("–", text: text)
+        return TextField(placeholder, text: text)
             .keyboardType(keyboard)
             .textContentType(.none)
             .font(.geist(.title, weight: .bold).monospacedDigit())

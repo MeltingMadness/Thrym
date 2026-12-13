@@ -12,7 +12,7 @@ Ein breiter Umschalter unter dem Titel wechselt zwischen „Pläne“ und „Met
 
 **„Meta-Pläne“** zeigt je Meta-Plan eine aufklappbare Karte:
 
-- Der Kopf nennt den Namen, die Anzahl der Workouts und das nächste. Ein Tipp klappt die Karte auf oder zu, TalkBack und VoiceOver sagen den Zustand an. Im Menü „…“ liegen „Bearbeiten“ und „Löschen“.
+- Der Kopf nennt den Namen, die Anzahl der Workouts und das nächste. Ein Tipp klappt die Karte auf oder zu, TalkBack und VoiceOver sagen den Zustand an. Im Menü „…“ liegen „Bearbeiten“ und „Löschen“. Rechnen die Pläne mit Wochen oder Prozentsätzen, zeigt die Karte auch Woche, Zyklus und offene Vorschläge, und im Menü stehen „Trainingsmaxima“ und „Woche ändern“, siehe [Trainingsmaximum](trainingsmaximum.md#bedienung).
 - Aufgeklappt steht je Workout eine Zeile in der Reihenfolge des Meta-Plans, das nächste trägt die Marke „Als Nächstes“. Auf Android nennt die Zeile auch das letzte Training des Plans, egal ob es im Meta-Plan oder außerhalb lief; der Startdialog und die Startseite zeigen denselben Wert. Ein Tipp öffnet den Plan-Editor, im Menü liegen „Training starten“, „Bearbeiten“ und „Löschen“.
 - Darunter startet ein Knopf („Pull starten“) das nächste Workout. Ein Meta-Plan ohne Workouts zeigt stattdessen einen Hinweis und „Bearbeiten“.
 - Anfangs sind alle Karten zugeklappt; ein einzelner Meta-Plan ist offen, bis man ihn zuklappt. Ein aus einer Vorlage angelegter Meta-Plan ist gleich offen. Der Zustand übersteht Tabwechsel und Drehen.

@@ -2,7 +2,7 @@
 
 Grundlage für Programme, die in Prozent eines Trainingsmaximums rechnen (etwa 5/3/1), für Programme mit mehreren Wochen und für Cardio-Sätze.
 
-Stand: Datenmodell, Speicherung und Backup sind in `:shared`, auf Android und auf iOS umgesetzt. Beide Plattformen benutzen die Rechenregeln aus `:shared` beim Trainingsstart, beim Wochenwechsel und für Vorschläge (siehe [Anbindung](#anbindung)). Es gibt noch keine Bedienelemente: Die neuen Schemata und die Kategorie „Cardio“ werden angezeigt, wenn sie in den Daten vorkommen, aber nicht zur Auswahl angeboten. Der Planeditor zeigt auf beiden Plattformen Übungen mit Prozent-, Wochen-, AMRAP- oder Cardio-Vorgaben unverändert an und lässt deren Satzvorgaben und Progression nicht bearbeiten; beim Speichern bleiben sie erhalten.
+Stand: Datenmodell, Speicherung und Backup sind in `:shared`, auf Android und auf iOS umgesetzt. Beide Plattformen benutzen die Rechenregeln aus `:shared` beim Trainingsstart, beim Wochenwechsel und für Vorschläge (siehe [Anbindung](#anbindung)). Trainingsstart, Training, Abschluss, Pläne-Tab und Plan-Editor zeigen und bearbeiten, was ein Programm braucht (siehe [Bedienung](#bedienung)). Nur für Cardio gibt es noch keine Bedienelemente: Die Kategorie „Cardio“ wird angezeigt, wenn sie in den Daten vorkommt, aber nicht zur Auswahl angeboten. Cardio-Vorgaben im Plan bleiben schreibgeschützt und beim Speichern erhalten.
 
 ## Trainingsmaximum
 
@@ -94,8 +94,6 @@ Haben mehrere Karten derselben Übung verschiedene Regeln, gilt die vorsichtigst
 
 ### Deload
 
-Die Regel steht in `:shared`, die Trainingsansicht benutzt sie noch nicht: Bis dahin gilt für Prozentsätze die normale Deload-Anzeige.
-
 `TrainingMaxTargets.forDeload` zeigt je Karte die ersten drei Prozent-Arbeitssätze mit höchstens 40, 50 und 60 %, mindestens 5 Wiederholungen und ohne AMRAP. Aufwärmsätze bleiben, Arbeitssätze mit festem Gewicht entfallen. Das ändert nur die Anzeige, nicht die gespeicherte Vorgabe. Ein Training im Deload beendet keine Woche, die Rotation läuft aber weiter. Deshalb kann eine Einheit in dieser Woche doppelt vorkommen.
 
 ## Anbindung
@@ -112,6 +110,45 @@ Sonst gilt für Übungen mit Prozentsätzen:
 - „Satzwerte übernehmen“ lässt Übungen mit Prozent, Wochen oder Cardio aus. Bei einem AMRAP-Satz mit festem Gewicht bleibt die Mindestzahl stehen, nur das Gewicht wird übernommen.
 - Es gibt keine Empfehlung für den nächsten Satz und kein „Ziel erreicht“.
 - Sie zählen nicht im e1RM-Trend der Deload- und Readiness-Erkennung, weil das geschätzte 1RM über eine Welle auch bei genau erfülltem Plan sinkt. In Muskelvolumen und Muskelbelastung zählen sie weiter.
+
+## Bedienung
+
+**Start.** Jeder Startweg fragt zuerst `prepareStart`. Gehört ein Plan zu mehreren Programmen, wählst du das Programm; hat er Wochen, gehört aber zu keinem Programm, die Woche. Fehlt ein Trainingsmaximum, öffnet sich vor dem Start das Blatt „Trainingsmaximum“ mit einem Feld je Übung. Vorbelegt ist der Vorschlag aus den bisherigen Sätzen; alternativ rechnet „Gewicht × Wiederholungen“ den Wert aus einem schweren Satz. Abbrechen startet nichts und speichert nichts. Pläne ohne Prozente und Wochen starten wie bisher ohne Nachfrage.
+
+**Training** (ausführlich und einfach).
+
+- Im Kopf der Übung steht „Woche 2 · TM 90 kg“, am aktiven Satz „90 % von 90 kg“, bei AMRAP mit Ziel: „80 kg × 3+ · 90 % von 90 kg“. Darunter erklärt ein Satz das Plus.
+- Das Wiederholungsfeld eines AMRAP-Satzes ist leer und zeigt „3+“ als Platzhalter. „+“ beginnt bei der Mindestzahl. Der Haken ohne Eingabe oder mit 0 speichert nicht, sondern setzt den Cursor ins Feld und sagt, was fehlt. Die Mindestzahl kommt aus `PlannedSet.reps`, nie aus dem Platzhaltertext.
+- Android: Ist die Tastatur offen, verschwindet die Pausenleiste (Liquid Glass), und die ganze Satzzeile rückt über die Tastatur. Die Pause läuft weiter. Reicht die Breite der Leiste nicht, trägt ihr Knopf statt „Überspringen“ ein Symbol.
+- „Letzte Sätze“ zeigt bei Prozentkarten nur Sätze derselben Planposition, weil das Gewicht sonst aus einer anderen Karte stammt.
+- Steht dieselbe Übung auf zwei Karten, heißen sie „Teil 1 von 2“ und „Teil 2 von 2“.
+- Im Deload gilt `TrainingMaxTargets.forDeload`.
+- Statt „Ziel erreicht“ steht bei fertigen Prozentkarten „Erledigt“ (Android). iOS zeigt wie bei allen Übungen „Alle geplanten Sätze bestätigt“.
+
+**Abschluss.** Die Karte „Neues Trainingsmaximum“ nennt je Übung Änderung und Grund („Kniebeuge 127,5 → 130 kg · 3 Wdh. im 1+-Satz“) mit „Übernehmen“, „Anpassen“, „Unverändert“ und „Später“. Fehlt ein Topsatz, stehen alle drei Möglichkeiten zur Wahl und die Zeile nennt nur den bisherigen Wert. „Alle übernehmen“ gibt es ab zwei übernehmbaren Vorschlägen; Übungen, bei denen du selbst wählen musst, bleiben dabei offen. Am Ende eines Zyklus heißt die Karte „Zyklus 1 abgeschlossen“, darunter steht „Neues Trainingsmaximum“, und sie enthält alle Übungen des Programms. Gezeigt werden Vorschläge aus diesem Training und aus seinem Programm. „Später“ lässt sie offen; den Hinweis auf den Meta-Plan zeigt Android nur, wenn das Training aus einem Meta-Plan gestartet wurde, sonst sagt es, dass Thrym nach dem nächsten Training mit diesen Übungen neu prüft. Automatisch Übernommenes wird genannt; diese Nennung wird nicht gespeichert.
+
+**Meta-Plan-Karte.** Ein Meta-Plan ist ein Programm, sobald ein Plan darin mit Prozentsätzen oder Wochen rechnet. Alle anderen sehen aus wie bisher.
+
+- Der Kopf nennt bei Programmen mit Wochen „Woche 2 von 3 · Zyklus 4“. Aufgeklappt stehen darunter „1 von 3 Workouts erledigt“ und je Workout ein Zeichen für erledigt, übersprungen oder offen. Übersprungene zählen für die Woche als erledigt.
+- Offene Vorschläge stehen als Zeile unter dem Kopf („4 Vorschläge fürs Trainingsmaximum“). Ein Tipp öffnet dieselbe Karte wie im Abschluss. Gezählt werden die Vorschläge dieses Programms und die nach dem Topsatz für seine Übungen.
+- Menü **„Trainingsmaxima“:** je Übung der aktuelle Wert, welche Übungen sich nach ihr richten, und die letzten fünf Werte mit Datum. Ändern läuft über dasselbe Feld wie beim Start; Abbrechen führt ohne Speichern zur Liste zurück.
+- Menü **„Woche ändern“** (nur mit Wochen): Die gewählte Woche beginnt von vorn, alle Workouts sind wieder offen. Zyklus und Verlauf bleiben. Geschrieben wird erst mit dem Knopf.
+
+**Startseite.** Die Startkarte (Android: Liquid Glass) nennt bei Programmen statt „8 × 5“ die Zahl der Arbeitssätze und den schwersten Satz der aktuellen Programmwoche: „8 Sätze · 3+ × 90 %“.
+
+**Plan-Editor.** „Einzelne Sätze“ öffnet das Blatt „Satzvorgaben“. Neues steht hinter „Erweitert“; was die Sätze schon nutzen, ist auch ohne den Abschnitt zu sehen.
+
+- **Gewicht:** „Festes Gewicht“ oder „Prozent vom Trainingsmaximum“, für alle Sätze der Übung zugleich. Bei Körpergewicht und Unterstützung fehlt die Wahl. „Andere Übung“ wählt die Bezugsübung.
+- **„So viele Wiederholungen wie möglich“** je Arbeitssatz; die Zahl ist dann das Minimum und trägt ein Plus.
+- **Wochen:** Die erste neue Woche macht die vorhandenen Sätze zu Woche 1 und kopiert sie in Woche 2, jede weitere kopiert die letzte. Reiter erscheinen ab zwei Wochen. Nach dem Entfernen rücken spätere Wochen auf; bleibt eine übrig, gilt sie wieder für jede Woche. Ein Satz ohne Woche bleibt in jeder Woche sichtbar und ist als solcher bezeichnet. Das Blatt sagt, dass nur ein Meta-Plan die Wochen weiterzählt.
+- **Ablehnung mit Grund:** Prozentwert außerhalb von 5 bis 150 oder nicht in 0,5er-Schritten, eine Lücke in den Wochen, eine Woche ohne Arbeitssatz. Das Blatt wechselt zur betroffenen Woche.
+- **Progression:** „Nach jedem Zyklus“ (`TM_CYCLE`) und „Nach dem Topsatz“ (`TM_AMRAP`) stehen nur zur Wahl, wenn mindestens ein Satz vom eigenen Trainingsmaximum rechnet. Andere Schemata gibt es für solche Sätze nicht. Beim Übernehmen geänderter Sätze bleibt die Regel samt Schritt und Schwelle bestehen, solange ein solcher Satz da ist, sonst wird sie „Aus“ (iOS: „Manuell“).
+
+**Vorlagenvorschau.** Je Übung eine Zeile pro Woche („Woche 1: 5 × 65 %, 5 × 75 %, 5+ × 85 %“) und die Bezugsübung. Was Trainingsmaximum und Plus bedeuten, steht vor den Workouts (Android). Unten steht, dass Thrym beim ersten Start nach den Trainingsmaxima fragt. „Hinzufügen“ fragt nichts.
+
+**Android:** `core/designsystem/…/presentation/trainingmax/` enthält den Start (`WorkoutStartFlow`, `WorkoutStartSheet`), das Blatt (`TrainingMaxSheet`, `TrainingMaxInput`) die Vorschlagskarte (`TrainingMaxReview`, `TrainingMaxReviewCard`) und die Texte eines geplanten Satzes (`PlannedSetText`), `feature/workout` die Anzeige im Training (`ProgramCard.kt`). In `feature/plans` liegen Zustand und Blätter der Meta-Plan-Karte (`MetaPlanPrograms`, `MetaPlanProgramSheets`), das Blatt „Satzvorgaben“ (`IndividualSetTargetsSheet`) mit seinen Regeln ohne Oberfläche (`SetTargetsDraft`) und die Satzzeilen (`PlannedSetTexts`). `ProgramWorkoutFlowTest` spielt „5-3-1 für Einsteiger“ von der Vorlage bis zum beendeten Training durch, `ProgramPlanFlowTest` Trainingsmaxima, Wochenwechsel und den Editor.
+
+**iOS:** `iosApp/ThrymIOS/TrainingMax/` enthält den Start (`IOSWorkoutStartSheet`, Modifier `workoutStartSheet`), das Blatt für eine Übung (`IOSTrainingMaxSheet` in `IOSTrainingMaxForm.swift`) und die Vorschlagskarte (`IOSTrainingMaxReviewCard` mit dem Modifier `trainingMaxReview`), `Workout/IOSWorkoutProgramTarget.swift` die Anzeige im Training. Unter `Plans/` liegen `IOSMetaPlanProgram` und `IOSProgramSheets` (Meta-Plan-Karte), `IOSSetTargetsEditor` mit `IOSSetTargetsDraft` (Satzvorgaben) und `IOSPlannedSetsText` (Satzzeilen). Jeder Startknopf ruft `IOSTrainingStore.requestWorkoutStart` auf; liegt er selbst in einem Blatt, nennt er es als `host`, damit die Fragen darüber erscheinen. `TrainingMaxFlowTests` spielt denselben Ablauf über die echte Brücke durch, dazu Programm- und Wochenwahl, Zyklusende und Deload. `ProgramEditorTests` prüft das Blatt „Satzvorgaben“ samt Speichern und erneutem Öffnen, die Angaben der Meta-Plan-Karte und den Wochenwechsel.
 
 ## Cardio
 

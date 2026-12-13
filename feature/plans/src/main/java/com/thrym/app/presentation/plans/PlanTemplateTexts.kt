@@ -128,6 +128,27 @@ data class PlanTemplateTexts(
                 summary = R.string.plan_template_arnold_6_summary,
                 about = R.string.plan_template_arnold_6_about,
                 progress = R.string.plan_template_arnold_6_progress
+            ),
+            "fuenf_drei_eins_einsteiger" to PlanTemplateTexts(
+                title = R.string.plan_template_fuenf_drei_eins_einsteiger_title,
+                summary = R.string.plan_template_fuenf_drei_eins_einsteiger_summary,
+                about = R.string.plan_template_fuenf_drei_eins_einsteiger_about,
+                progress = R.string.plan_template_fuenf_drei_eins_einsteiger_progress,
+                credit = R.string.plan_template_fuenf_drei_eins_einsteiger_credit
+            ),
+            "fuenf_drei_eins_volumen" to PlanTemplateTexts(
+                title = R.string.plan_template_fuenf_drei_eins_volumen_title,
+                summary = R.string.plan_template_fuenf_drei_eins_volumen_summary,
+                about = R.string.plan_template_fuenf_drei_eins_volumen_about,
+                progress = R.string.plan_template_fuenf_drei_eins_volumen_progress,
+                credit = R.string.plan_template_fuenf_drei_eins_volumen_credit
+            ),
+            "nsuns_4" to PlanTemplateTexts(
+                title = R.string.plan_template_nsuns_4_title,
+                summary = R.string.plan_template_nsuns_4_summary,
+                about = R.string.plan_template_nsuns_4_about,
+                progress = R.string.plan_template_nsuns_4_progress,
+                credit = R.string.plan_template_nsuns_4_credit
             )
         )
 
@@ -170,7 +191,11 @@ data class PlanTemplateTexts(
             "chest" to R.string.plan_template_day_chest,
             "back" to R.string.plan_template_day_back,
             "shoulders" to R.string.plan_template_day_shoulders,
-            "arms" to R.string.plan_template_day_arms
+            "arms" to R.string.plan_template_day_arms,
+            "press" to R.string.plan_template_day_press,
+            "deadlift" to R.string.plan_template_day_deadlift,
+            "bench" to R.string.plan_template_day_bench,
+            "squat" to R.string.plan_template_day_squat
         )
     }
 }

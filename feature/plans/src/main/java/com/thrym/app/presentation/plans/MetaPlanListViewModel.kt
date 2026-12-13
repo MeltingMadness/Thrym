@@ -3,13 +3,18 @@ package com.thrym.app.presentation.plans
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.app.presentation.common.toUserDetail
 import com.thrym.app.presentation.common.toUserMessage
+import com.thrym.app.presentation.trainingmax.WorkoutStartFlowFactory
 import com.thrym.feature.plans.R as UxR
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thrym.app.domain.error.toAppError
 import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.repository.AppPreferencesRepository
+import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
+import com.thrym.app.domain.repository.ProgressionRepository
+import com.thrym.app.domain.repository.TrainingMaxRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
@@ -23,6 +28,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
+/** Where a workout stands in the week of its program. */
+enum class ProgramWorkoutState { OPEN, DONE, SKIPPED }
+
 /** A workout of a meta plan, i.e. one of its plans. */
 data class MetaPlanWorkoutUi(
     val plan: TrainingPlan,
@@ -30,7 +38,9 @@ data class MetaPlanWorkoutUi(
     val title: String,
     val isNext: Boolean,
     /** Days since the plan was last trained, in any context like in the plan list. */
-    val lastDoneDaysAgo: Long?
+    val lastDoneDaysAgo: Long?,
+    /** Null outside of a program with weeks. */
+    val weekState: ProgramWorkoutState? = null
 )
 
 data class MetaPlanListItemUi(
@@ -38,7 +48,9 @@ data class MetaPlanListItemUi(
     /** In the order of the meta plan, a repeated plan once. */
     val workouts: List<MetaPlanWorkoutUi>,
     /** How many of the [workouts] no other meta plan uses; "delete with plans" takes these. */
-    val exclusivePlanCount: Int
+    val exclusivePlanCount: Int,
+    /** Null for a meta plan that is no program. */
+    val program: MetaPlanProgramUi? = null
 ) {
     val nextWorkout: MetaPlanWorkoutUi? get() = workouts.firstOrNull { it.isNext }
 }
@@ -53,8 +65,21 @@ class MetaPlanListViewModel(
     private val trainingPlanRepository: TrainingPlanRepository,
     private val workoutRepository: WorkoutRepository,
     private val metaTrainingPlanRepository: MetaTrainingPlanRepository,
+    workoutStartFlowFactory: WorkoutStartFlowFactory,
+    trainingMaxRepository: TrainingMaxRepository,
+    progressionRepository: ProgressionRepository,
+    exerciseRepository: ExerciseRepository,
+    appPreferencesRepository: AppPreferencesRepository,
     private val strings: UiStrings
 ) : ViewModel() {
+
+    /** Asks for what a program needs before its start; see `WorkoutStartSheet`. */
+    val workoutStart = workoutStartFlowFactory.create(viewModelScope)
+
+    /** Training maxes, weeks and suggestions of the programs; see `MetaPlanProgramSheets`. */
+    val programs = MetaPlanPrograms(
+        trainingMaxRepository, progressionRepository, exerciseRepository, appPreferencesRepository, viewModelScope
+    )
 
     private val _uiState = MutableStateFlow(MetaPlanListUiState())
     val uiState: StateFlow<MetaPlanListUiState> = _uiState
@@ -69,31 +94,42 @@ class MetaPlanListViewModel(
                 trainingPlanRepository.getAllPlans(),
                 workoutRepository.observeLastSessionPerPlan(),
                 metaTrainingPlanRepository.observeLastRotationEventPerMetaPlanSubPlan(),
-                metaTrainingPlanRepository.getAllMetaPlans()
-            ) { plans, lastSessions, rotationEvents, metaPlans ->
+                metaTrainingPlanRepository.getAllMetaPlans(),
+                programs.observeData()
+            ) { plans, lastSessions, rotationEvents, metaPlans, programData ->
                 val plansById = plans.associateBy { it.id }
                 val lastStartByPlanId = lastSessions.associateBy({ it.planId }, { it.lastStartTime })
                 val members = metaPlans.toMetaPlanMembers(plansById.keys)
                 metaPlans.map { metaPlan ->
                     val planIds = MetaPlanMembership.planIdsOf(metaPlan.id, members)
-                    val nextPlanId = resolveMetaPlanRotation(
-                        orderedPlanIds = planIds,
-                        lastEventAtByPlanId = rotationEvents
-                            .filter { it.metaPlanId == metaPlan.id }
-                            .associate { it.trainingPlanId to it.lastEventAt }
-                    ).firstOrNull()
+                    val lastEventAtByPlanId = rotationEvents
+                        .filter { it.metaPlanId == metaPlan.id }
+                        .associate { it.trainingPlanId to it.lastEventAt }
+                    val nextPlanId = resolveMetaPlanRotation(planIds, lastEventAtByPlanId).firstOrNull()
+                    val memberPlans = planIds.mapNotNull(plansById::get)
+                    val program = programData.programOf(metaPlan.id, memberPlans)
+                    val donePlanIds = programData.statuses.find { it.metaPlanId == metaPlan.id }?.donePlanIds.orEmpty()
 
                     MetaPlanListItemUi(
                         metaPlan = metaPlan,
-                        workouts = planIds.mapNotNull(plansById::get).map { plan ->
+                        workouts = memberPlans.map { plan ->
+                            val lastStart = lastStartByPlanId[plan.id]
                             MetaPlanWorkoutUi(
                                 plan = plan,
                                 title = MetaPlanNames.subPlanTitle(plan.name, metaPlan.name),
                                 isNext = plan.id == nextPlanId,
-                                lastDoneDaysAgo = lastStartByPlanId[plan.id]?.toDaysAgo()
+                                lastDoneDaysAgo = lastStart?.toDaysAgo(),
+                                weekState = when {
+                                    program?.week == null -> null
+                                    plan.id !in donePlanIds -> ProgramWorkoutState.OPEN
+                                    // Skipping is an event of the rotation, but no workout.
+                                    (lastEventAtByPlanId[plan.id] ?: 0L) > (lastStart ?: 0L) -> ProgramWorkoutState.SKIPPED
+                                    else -> ProgramWorkoutState.DONE
+                                }
                             )
                         },
-                        exclusivePlanCount = MetaPlanMembership.exclusivePlanIds(metaPlan.id, members).size
+                        exclusivePlanCount = MetaPlanMembership.exclusivePlanIds(metaPlan.id, members).size,
+                        program = program
                     )
                 }
             }
@@ -151,18 +187,19 @@ class MetaPlanListViewModel(
                     return@launch
                 }
 
-                val sessionId = workoutRepository.startWorkout(
-                    name = plan.name,
-                    planId = plan.id,
-                    metaPlanId = metaPlanId
-                )
-                onSessionCreated(sessionId, plan.id, metaPlanId)
+                workoutStart.begin(plan, metaPlanId, onError = ::showStartError) { sessionId, planId ->
+                    onSessionCreated(sessionId, planId, metaPlanId)
+                }
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    error = e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_start), strings)
-                )
+                showStartError(e)
             }
         }
+    }
+
+    private fun showStartError(e: Exception) {
+        _uiState.value = _uiState.value.copy(
+            error = e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_start), strings)
+        )
     }
 
     fun clearError() {

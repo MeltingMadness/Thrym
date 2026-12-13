@@ -15,7 +15,8 @@ struct IOSWorkoutTableRow: Identifiable, Equatable {
         /// The one line with input fields and the check button.
         case active
         /// An open plan slot after the active one, with the values it will be prefilled with.
-        case upcoming(weightKg: Double, reps: Int)
+        /// `amrap`: `reps` is the minimum, the field starts empty.
+        case upcoming(weightKg: Double, reps: Int, amrap: Bool = false)
     }
 
     let id: String
@@ -58,7 +59,7 @@ extension IOSWorkoutExerciseRow {
                 id: "slot-\(index)",
                 number: index + 1,
                 type: IOSWorkoutSetType(rawValue: slots[index].kind) ?? .normal,
-                state: .upcoming(weightKg: prefill.0, reps: prefill.1)
+                state: .upcoming(weightKg: prefill.0, reps: prefill.1, amrap: slots[index].amrap)
             )
         }
         let matched = Set(matches.compactMap { $0 })
@@ -89,7 +90,7 @@ extension IOSWorkoutExerciseRow {
                 ? SetLoad.shared.usableKg(category: exercise.category, weightKg: slot.weightKg)?.doubleValue ?? 0
                 : defaultWeightKg
             let reps = individual ? slot.reps : targetReps
-            if usesLoadDistribution {
+            if usesLoadDistribution, !usesPercent {
                 let parts = IOSLoadDistribution.prefill(currentSets: assumed, previousSets: previousSets, fallbackTotalKg: weight)
                 weight = parts.totalKg
                 assumed.append(ILWorkoutSet(
@@ -129,7 +130,7 @@ struct IOSWorkoutSimplePrefill: Equatable {
         loads = row.usesLoadDistribution
             ? IOSLoadPartsInput(parts: row.defaultLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()
-        reps = row.targetReps > 0 ? String(row.targetReps) : ""
+        reps = row.prefilledReps > 0 ? String(row.prefilledReps) : ""
     }
 }
 
@@ -210,6 +211,13 @@ enum IOSWorkoutSimpleEntry {
             return .weight
         }
         return (IOSNumber.parseInt(reps) ?? 0) > 0 ? nil : .reps
+    }
+
+    /// The reps after − or +. An empty field with a minimum starts at it; 0 empties the field.
+    static func adjustedReps(_ text: String, by delta: Int, amrapMinimum: Int?) -> String {
+        if delta > 0, let amrapMinimum, text.trimmingCharacters(in: .whitespaces).isEmpty { return String(amrapMinimum) }
+        let next = max(0, (IOSNumber.parseInt(text) ?? 0) + delta)
+        return next > 0 ? String(next) : ""
     }
 
     static func steersByIntensity(_ target: ILWorkoutPlanTarget?) -> Bool {

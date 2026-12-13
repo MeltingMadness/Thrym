@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_card_week_tm">第 %1$d 周 · TM %2$s</string>
+    <string name="training_max_card_week_tm_cd">第 %1$d 周，训练最大重量 %2$s</string>
+    <string name="training_max_amrap_hint">动作标准，尽量多做，至少 %1$d 次</string>
+    <plurals name="training_max_amrap_target_cd">
+        <item quantity="other">%1$s，至少 %2$d 次，尽量多做</item>
+    </plurals>
+    <string name="training_max_amrap_empty_cd">尚未填写。尽量多做，至少 %1$d 次</string>
+    <string name="training_max_amrap_enter_reps">请输入你完成的次数。</string>
+    <string name="training_max_percent_of_tm_cd">训练最大重量 %2$s的 %1$s</string>
+    <string name="training_max_deload_note">减量：组数更少、重量更轻，不做到极限</string>
+    <string name="training_max_recent_sets_position">计划中此位置的近期组</string>
+    <string name="training_max_card_part">第 %1$d 部分，共 %2$d 部分</string>
+</resources>

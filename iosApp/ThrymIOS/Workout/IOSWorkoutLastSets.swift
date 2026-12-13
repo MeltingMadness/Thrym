@@ -9,6 +9,8 @@ struct IOSWorkoutLastSets: View {
     let unitSystem: String
     let addedLoad: Bool
     let intensitySystem: String
+    /// The sets come from the same place of the plan only, see `IOSWorkoutExerciseRow.usesPercent`.
+    var samePositionOnly = false
 
     @State private var isExpanded = false
     @Environment(\.thrymTheme) private var theme
@@ -41,6 +43,11 @@ struct IOSWorkoutLastSets: View {
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 8) {
+                    if samePositionOnly {
+                        Text("Letzte Sätze an dieser Stelle im Plan")
+                            .font(.geist(.caption))
+                            .thrymSecondaryText()
+                    }
                     if let date {
                         Text(date, format: .dateTime.weekday(.wide).day().month(.wide))
                             .font(.geist(.caption, weight: .semibold))

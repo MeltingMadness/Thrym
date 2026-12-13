@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,8 @@ import com.thrym.app.presentation.theme.GlassLevel
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.LocalAppearanceStyle
 import com.thrym.app.presentation.theme.liquidGlass
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
+import com.thrym.app.presentation.trainingmax.programSetsSummary
 import com.thrym.core.designsystem.R
 import com.thrym.feature.dashboard.R as DashboardR
 import com.thrym.shared.plans.MetaPlanNames
@@ -248,25 +251,28 @@ internal fun GlassCommandCenterCard(
                 Column {
                     exercises.take(3).forEach { exercise ->
                         HorizontalDivider(color = divider)
-                        Row(
+                        // Where both do not fit next to each other, the sets go below the name.
+                        FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = exercise.exerciseName.ifBlank { planExercises[exercise.exerciseId]?.localizedName().orEmpty() },
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.padding(end = 12.dp),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            val target = exerciseTarget(exercise, recommended.metaPlan?.programWeek ?: 1, unitSystem)
                             Text(
-                                text = exerciseTarget(exercise, unitSystem),
+                                text = target.text,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 12.dp)
+                                modifier = Modifier.semantics { contentDescription = target.description }
                             )
                         }
                     }
@@ -300,14 +306,21 @@ internal fun GlassCommandCenterCard(
     }
 }
 
-/** "3 × 8 · 82,5 kg", with assistance "3 × 8 · −20 kg"; without a target weight only sets and reps. */
-private fun exerciseTarget(exercise: PlanExercise, unitSystem: UnitSystem): String {
+/**
+ * "3 × 8 · 82,5 kg", with assistance "3 × 8 · −20 kg"; without a target weight only sets and reps.
+ * The sets of a program differ from each other, so there the heaviest of this week is named:
+ * "8 Sätze · 5+ × 85 %".
+ */
+@Composable
+private fun exerciseTarget(exercise: PlanExercise, programWeek: Int, unitSystem: UnitSystem): PlannedSetsLine {
+    rememberUiStrings().programSetsSummary(exercise.setTargets, programWeek, unitSystem)?.let { return it }
     val volume = "${exercise.targetSets} × ${exercise.targetReps}"
-    return if (exercise.targetWeightKg != 0.0) {
+    val text = if (exercise.targetWeightKg != 0.0) {
         "$volume · ${WeightFormatting.formatWeight(exercise.targetWeightKg, unitSystem)}"
     } else {
         volume
     }
+    return PlannedSetsLine(text, text)
 }
 
 @Composable

@@ -69,6 +69,11 @@ Französisch und Portugiesisch zählen 0 zu `one` („0 série“), Spanisch nic
 | Workout (Plan im Meta-Plan) | workout | séance | entrenamiento | treino | тренировка | 训练 | トレーニング |
 | Progression | progression | progression | progresión | progressão | прогрессия | 进阶 | プログレッション |
 | Trainingsmaximum | training max | max d’entraînement | máximo de entrenamiento | máximo de treino | тренировочный максимум | 训练最大重量 | トレーニングマックス |
+| Programm (Meta-Plan mit Wochen) | program | programme | programa | programa | программа | 方案 | プログラム |
+| Zyklus (alle Wochen eines Programms) | cycle | cycle | ciclo | ciclo | цикл | 周期 | サイクル |
+| Topsatz (steuernder Satz) | top set | série principale | serie principal | série principal | главный подход | 顶组 | トップセット |
+| so viele Wiederholungen wie möglich (AMRAP) | as many reps as possible | autant de répétitions que possible | todas las repeticiones que puedas | o máximo de repetições | как можно больше повторений | 尽量多做 | できるだけ多く |
+| rechnet mit (Bezugsübung) | based on | basé sur | basado en | baseado em | расчёт от | 按…计算 | …をもとに計算 |
 | Cardio | cardio | cardio | cardio | cardio | кардио | 有氧 | 有酸素 |
 | Pause | rest | repos | descanso | descanso | отдых | 休息 | 休憩 |
 | Check-in | check-in | check-in | check-in | check-in | чек-ин | 状态打卡 | チェックイン |
@@ -79,6 +84,8 @@ Französisch und Portugiesisch zählen 0 zu `one` („0 série“), Spanisch nic
 | Marke (Meilenstein) | mark | cap | hito | marco | рубеж | 里程碑 | マイルストーン |
 | Rast (Heldenreise) | league | lieue | legua | légua | поприще | 里 | 里 |
 | Wiederherstellungspunkt | restore point | point de restauration | punto de restauración | ponto de restauração | точка восстановления | 恢复点 | 復元ポイント |
+
+„AMRAP“ steht in keiner Sprache in der Oberfläche. Im Satz steht die Mindestzahl mit einem Plus („3+“), sonst die Umschreibung aus der Tabelle. „TM“ ist die Kurzform von Trainingsmaximum für enge Zeilen (ru ТМ); daneben steht ausgeschrieben, was gemeint ist, und TalkBack und VoiceOver lesen das ganze Wort.
 
 Eigennamen bleiben, wie sie sind, oder folgen der üblichen Schreibung: Thrym (ru Трюм, zh 索列姆, ja スリュム), Mjölnir, Yggdrasil, Fenrir, Heimdall, Walhalla (fr/es/pt Valhalla, ru Вальхалла, zh 瓦尔哈拉, ja ヴァルハラ). Abkürzungen der Trainingslehre (RPE, RIR, e1RM, 1RM, MEV, MAV, MRV, XP) bleiben lateinisch; Russisch schreibt 1ПМ.
 

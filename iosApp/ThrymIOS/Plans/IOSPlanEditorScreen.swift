@@ -50,6 +50,7 @@ struct IOSPlanEditorScreen: View {
                                 row: row,
                                 exerciseName: exerciseName(for: row.wrappedValue.exerciseID),
                                 exercise: data?.exercises.first(where: { $0.id == row.wrappedValue.exerciseID }),
+                                exercises: data?.exercises ?? [],
                                 unitSystem: unitSystem,
                                 index: rows.firstIndex(where: { $0.id == row.wrappedValue.id }) ?? 0,
                                 isFirst: row.wrappedValue.id == rows.first?.id,
@@ -59,7 +60,7 @@ struct IOSPlanEditorScreen: View {
                                 onRemove: { remove(row.wrappedValue) },
                                 onGroupWithPrevious: { groupWithPrevious(row.wrappedValue) },
                                 onUngroup: { ungroup(row.wrappedValue) },
-                                onProgression: { progressionEditor = IOSProgressionEditorPresentation(rowID: row.wrappedValue.id, draft: row.wrappedValue.progression) }
+                                onProgression: { openProgression(of: row.wrappedValue) }
                             )
                             .onChange(of: row.wrappedValue) { _, _ in hasEdits = true }
                         }
@@ -135,7 +136,7 @@ struct IOSPlanEditorScreen: View {
         }
         .sheet(item: $progressionEditor) { presentation in
             NavigationStack {
-                IOSProgressionEditorSheet(initialDraft: presentation.draft, unitSystem: unitSystem) { draft in
+                IOSProgressionEditorSheet(initialDraft: presentation.draft, rules: presentation.rules, unitSystem: unitSystem) { draft in
                     guard let index = rows.firstIndex(where: { $0.id == presentation.rowID }) else { return }
                     rows[index].progression = draft
                     hasEdits = true
@@ -172,6 +173,15 @@ struct IOSPlanEditorScreen: View {
     private func add(_ exercise: ILExercise) {
         rows.append(IOSPlanExerciseDraft(exerciseID: exercise.id, category: exercise.category, unitSystem: unitSystem))
         hasEdits = true
+    }
+
+    private func openProgression(of row: IOSPlanExerciseDraft) {
+        let category = data?.exercises.first { $0.id == row.exerciseID }?.category ?? ""
+        progressionEditor = IOSProgressionEditorPresentation(
+            rowID: row.id,
+            draft: row.progression,
+            rules: row.setTargets.isEmpty ? .equalSets : .percent(ofOwnTrainingMax: row.allowsTrainingMaxRules(category: category))
+        )
     }
 
     private func remove(_ row: IOSPlanExerciseDraft) {
@@ -257,6 +267,8 @@ private struct IOSPlanExerciseRow: View {
     let exerciseName: String
     /// Decides the weight field: load, added load or support. Nil when it is not in the catalog.
     let exercise: ILExercise?
+    /// The whole catalog, for the exercises a percentage can refer to.
+    let exercises: [ILExercise]
     let unitSystem: String
     let index: Int
     let isFirst: Bool
@@ -309,7 +321,7 @@ private struct IOSPlanExerciseRow: View {
             }
 
             HStack {
-                Button("Einfach: \(row.targetSets) × \(row.targetReps)") { row.setTargets = [] }
+                Button("Einfach: \(row.targetSets) × \(row.targetReps)") { row.useEqualSets(unitSystem: unitSystem) }
                     .buttonStyle(.bordered)
                     .tint(row.setTargets.isEmpty ? .accentColor : .secondary)
                     .thrymAccentText()
@@ -331,24 +343,24 @@ private struct IOSPlanExerciseRow: View {
             }
 
             } else {
-                ForEach(Array(row.setTargets.enumerated()), id: \.offset) { index, target in
-                    HStack {
-                        Text("\(index + 1) · \(target.kind == "WARMUP" ? String(localized: "Aufwärmen") : target.kind == "BACKOFF" ? String(localized: "Backoff") : String(localized: "Arbeitssatz"))")
-                        Spacer()
-                        Text(targetText(target)).monospacedDigit()
-                    }.font(.geist(.subheadline)).padding(.vertical, 6)
-                }
+                setTargetsSummary
                 if !row.hasFixedTargets {
                     Button("Satzvorgaben bearbeiten") { showingSetTargets = true }
-                    Text("Einzelne Satzvorgaben werden manuell gesteigert.").font(.geist(.caption)).thrymSecondaryText()
+                    if !canChooseProgression {
+                        Text("Einzelne Satzvorgaben werden manuell gesteigert.").font(.geist(.caption)).thrymSecondaryText()
+                    }
                 }
             }
             Button(action: onProgression) {
                 HStack {
-                    Label("Progression", systemImage: row.progression.scheme == .manual ? "minus.circle" : "chart.line.uptrend.xyaxis")
-                    Spacer()
-                    Text(row.progression.scheme.title)
-                        .thrymSecondaryText()
+                    let title = Label("Progression", systemImage: row.progression.scheme == .manual ? "minus.circle" : "chart.line.uptrend.xyaxis")
+                    let rule = Text(row.progression.scheme.summary).thrymSecondaryText()
+                    // A long rule moves below, or it would break inside a word.
+                    ViewThatFits(in: .horizontal) {
+                        HStack { title; Spacer(); rule }
+                        VStack(alignment: .leading, spacing: 4) { title; rule }
+                    }
+                    Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .thrymSecondaryText()
@@ -356,12 +368,20 @@ private struct IOSPlanExerciseRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(!row.setTargets.isEmpty || row.hasFixedTargets)
+            .disabled(!canChooseProgression)
 
             restMenu
         }
         .sheet(isPresented: $showingSetTargets) {
-            IOSIndividualSetTargetsEditor(row: $row, category: exercise?.category ?? "", unitSystem: unitSystem)
+            IOSSetTargetsEditor(
+                exercise: exercise,
+                exerciseID: row.exerciseID,
+                sets: row.startingTargets(unitSystem: unitSystem),
+                exercises: exercises,
+                unitSystem: unitSystem
+            ) { targets in
+                row.apply(targets, category: exercise?.category ?? "", unitSystem: unitSystem)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -374,12 +394,43 @@ private extension IOSPlanExerciseRow {
         return row.weightEntry.shortLabel(addedLoad: addedLoad, unitSystem: unitSystem)
     }
 
-    /// "80 × 5", in percent of the training max "85 % × 5"; a cardio target has neither.
+    var canChooseProgression: Bool { row.canChooseProgression(category: exercise?.category ?? "") }
+
+    /// Set by set, or one line per week where percentages, weeks or "as many as possible" come in.
+    @ViewBuilder
+    var setTargetsSummary: some View {
+        if row.setTargets.contains(where: \.usesTrainingMaxFields), !row.hasFixedTargets {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(IOSPlannedSetsText.lines(of: row.setTargets, unitSystem: unitSystem).enumerated()), id: \.offset) { _, line in
+                    Text(line.unbroken).monospacedDigit().accessibilityLabel(line.spoken)
+                }
+                let references = row.setTargets.referencedExerciseIDs
+                if !references.isEmpty {
+                    Text("Prozent vom Trainingsmaximum: \(references.map(referenceName).formatted(.list(type: .and)))")
+                        .font(.geist(.caption))
+                        .thrymSecondaryText()
+                }
+            }
+            .font(.geist(.subheadline))
+            .padding(.vertical, 6)
+        } else {
+            ForEach(Array(row.setTargets.enumerated()), id: \.offset) { index, target in
+                HStack {
+                    Text("\(index + 1) · \(target.kind == "WARMUP" ? String(localized: "Aufwärmen") : target.kind == "BACKOFF" ? String(localized: "Backoff") : String(localized: "Arbeitssatz"))")
+                    Spacer()
+                    Text(targetText(target)).monospacedDigit()
+                }.font(.geist(.subheadline)).padding(.vertical, 6)
+            }
+        }
+    }
+
+    func referenceName(_ id: Int64) -> String {
+        exercises.first { $0.id == id }?.displayName ?? String(localized: "Übung nicht gefunden (ID \(id))")
+    }
+
+    /// "80 × 5"; a cardio target has neither.
     func targetText(_ target: ILPlannedSet) -> String {
-        if target.cardio != nil { return String(localized: "Cardio") }
-        let load = target.percent.map { ($0 / 100).formatted(.percent.precision(.fractionLength(0...1))) }
-            ?? targetWeightText(target.weightKg)
-        return "\(load) × \(target.reps)"
+        target.cardio != nil ? String(localized: "Cardio") : "\(targetWeightText(target.weightKg)) × \(target.reps)"
     }
 
     /// The bare number as in the fields; support with its unit, "−20 kg".
@@ -428,26 +479,6 @@ private extension IOSPlanExerciseRow {
     }
 }
 
-private struct IOSCompactField: View {
-    let title: String
-    @Binding var text: String
-    let keyboard: UIKeyboardType
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.geist(.caption))
-                .thrymSecondaryText()
-            TextField(title, text: $text)
-                .keyboardType(keyboard)
-                .textFieldStyle(.roundedBorder)
-                .frame(minWidth: 62)
-                .multilineTextAlignment(.center)
-                .accessibilityLabel(title)
-        }
-    }
-}
-
 private struct IOSExercisePickerPresentation: Identifiable {
     let id = UUID()
 }
@@ -464,24 +495,38 @@ private struct IOSProgressionEditorPresentation: Identifiable {
     let id: UUID
     let rowID: UUID
     let draft: IOSProgressionDraft
+    let rules: IOSProgressionRules
 
-    init(rowID: UUID, draft: IOSProgressionDraft) {
+    init(rowID: UUID, draft: IOSProgressionDraft, rules: IOSProgressionRules) {
         id = rowID
         self.rowID = rowID
         self.draft = draft
+        self.rules = rules
     }
+}
+
+/// Which rules fit to the sets of an exercise.
+enum IOSProgressionRules: Equatable {
+    case equalSets
+    /// Sets in percent: "manual" or, if one of them uses the own training max, its two rules.
+    case percent(ofOwnTrainingMax: Bool)
 }
 
 private struct IOSProgressionEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let initialDraft: IOSProgressionDraft
+    let rules: IOSProgressionRules
     let unitSystem: String
     let onApply: (IOSProgressionDraft) -> Void
     @State private var draft: IOSProgressionDraft
     @State private var validationMessage: String?
 
-    init(initialDraft: IOSProgressionDraft, unitSystem: String, onApply: @escaping (IOSProgressionDraft) -> Void) {
-        self.initialDraft = initialDraft
+    init(
+        initialDraft: IOSProgressionDraft,
+        rules: IOSProgressionRules,
+        unitSystem: String,
+        onApply: @escaping (IOSProgressionDraft) -> Void
+    ) {
+        self.rules = rules
         self.unitSystem = unitSystem
         self.onApply = onApply
         _draft = State(initialValue: initialDraft)
@@ -490,18 +535,39 @@ private struct IOSProgressionEditorSheet: View {
     var body: some View {
         Form {
             Group {
-                Section("Schema") {
-                    Picker("Regel", selection: $draft.scheme) {
-                        ForEach(IOSProgressionScheme.selectable) { scheme in
-                            Text(scheme.title).tag(scheme)
+                switch rules {
+                case .equalSets:
+                    Section("Schema") {
+                        Picker("Regel", selection: $draft.scheme) {
+                            ForEach(IOSProgressionScheme.selectable) { scheme in
+                                Text(scheme.title).tag(scheme)
+                            }
                         }
-                    }
-                    .pickerStyle(.navigationLink)
+                        .pickerStyle(.navigationLink)
 
-                    if draft.scheme == .manual {
-                        Text("Manuelle Ziele werden ohne automatische Änderung fortgeführt.")
-                            .font(.geist(.footnote))
-                            .thrymSecondaryText()
+                        if draft.scheme == .manual { manualHint }
+                    }
+                case .percent(let ofOwnTrainingMax):
+                    Section("Schema") {
+                        ruleRow(.manual, title: IOSProgressionScheme.manual.title) { manualHint }
+                    }
+                    Section {
+                        ForEach(IOSProgressionScheme.trainingMaxRules) { scheme in
+                            ruleRow(scheme, title: scheme.trainingMaxMoment ?? scheme.title) {
+                                Text(scheme == .trainingMaxCycle
+                                    ? "Thrym schlägt am Ende aller Wochen ein neues Trainingsmaximum vor. Es steigt um einen Schritt, wenn du in jeder Woche die Mindestzahl schaffst."
+                                    : "Thrym schlägt nach jedem Training ein neues Trainingsmaximum vor, je nachdem, wie viele Wiederholungen du im schwersten Satz mit Plus über das Minimum hinaus schaffst. Ohne Satz mit Plus steigt es um einen Schritt, wenn du alle Sätze schaffst.")
+                                    .font(.geist(.footnote))
+                                    .thrymSecondaryText()
+                            }
+                            .disabled(!ofOwnTrainingMax)
+                        }
+                    } header: {
+                        Text("Trainingsmaximum")
+                    } footer: {
+                        if !ofOwnTrainingMax {
+                            Text("Dafür braucht die Übung mindestens einen Satz in Prozent ihres eigenen Trainingsmaximums.")
+                        }
                     }
                 }
 
@@ -544,6 +610,17 @@ private struct IOSProgressionEditorSheet: View {
                         }
                     }
 
+                    if draft.scheme.isTrainingMax {
+                        Section("Fehlerbehandlung") {
+                            labelledNumber(
+                                draft.scheme == .trainingMaxCycle
+                                    ? String(localized: "Verfehlte Wochen bis zum Verringern")
+                                    : String(localized: "Trainings ohne Steigerung bis zum Verringern"),
+                                text: $draft.stallThreshold, keyboard: .numberPad
+                            )
+                            labelledNumber(String(localized: "Backoff in %"), text: $draft.backoffPercent, keyboard: .decimalPad)
+                        }
+                    } else {
                     Section("Fehlerbehandlung") {
                         TextField("Fehlerlimit", text: $draft.stallThreshold)
                             .keyboardType(.numberPad)
@@ -554,6 +631,7 @@ private struct IOSProgressionEditorSheet: View {
                             : String(localized: "Auch 1,5-kg-Schritte sind möglich, etwa 4 → 5,5 → 7 kg."))
                             .font(.geist(.footnote))
                             .thrymSecondaryText()
+                    }
                     }
                 }
 
@@ -586,105 +664,41 @@ private struct IOSProgressionEditorSheet: View {
             }
         }
     }
-}
-
-private struct IOSSetTargetDraft: Identifiable {
-    let id = UUID()
-    var kind: String
-    var weight: String
-    /// Whether `weight` is a load or the support; fixed when the set is added.
-    var weightEntry: IOSWeightEntry
-    var reps: String
-    /// The stored set this row edits; everything the row does not show is copied from it.
-    var source = ILPlannedSet()
-}
-
-private struct IOSIndividualSetTargetsEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    @Binding var row: IOSPlanExerciseDraft
-    let category: String
-    let unitSystem: String
-    @State private var drafts: [IOSSetTargetDraft] = []
-    @State private var error: String?
-    var body: some View {
-        NavigationStack {
-            Form {
-                Group {
-                    Section("Satz / Typ · Gewicht · Wiederholungen") {
-                        ForEach($drafts) { $draft in
-                            VStack(alignment: .leading) {
-                                Picker("Typ", selection: $draft.kind) {
-                                    Text("Aufwärmen").tag("WARMUP")
-                                    Text("Arbeitssatz").tag("NORMAL")
-                                    Text("Backoff").tag("BACKOFF")
-                                }
-                                HStack {
-                                    IOSCompactField(
-                                        title: draft.weightEntry.assistance
-                                            ? draft.weightEntry.shortLabel(addedLoad: true, unitSystem: unitSystem)
-                                            : IOSWeight.label(unitSystem),
-                                        text: $draft.weight,
-                                        keyboard: .decimalPad
-                                    )
-                                    IOSCompactField(title: String(localized: "Wdh."), text: $draft.reps, keyboard: .numberPad)
-                                }
-                            }
-                        }.onDelete { drafts.remove(atOffsets: $0) }
-                        Button("+ Arbeitssatz") { drafts.append(.init(kind: "NORMAL", weight: drafts.last?.weight ?? "0", weightEntry: drafts.last?.weightEntry ?? emptyWeightEntry, reps: drafts.last?.reps ?? "10")) }.disabled(drafts.count >= 100)
-                        Button("+ Aufwärmsatz") { drafts.insert(.init(kind: "WARMUP", weight: "0", weightEntry: warmUpWeightEntry, reps: "10"), at: 0) }.disabled(drafts.count >= 100)
-                    }
-                    Section { Text("Progression: Manuell · Jede Satzvorgabe bleibt einzeln editierbar.") }
-                    if let error { Text(error).foregroundStyle(.red) }
-                }
-                .thrymListRows()
-            }
-            .thrymScreenBackground()
-            .navigationTitle("Satzvorgaben")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() }
-                ToolbarItem(placement: .confirmationAction) { Button("Übernehmen", action: apply) }
-            }
-            .onAppear {
-                guard drafts.isEmpty else { return }
-                let targets = row.setTargets.isEmpty
-                    ? Array(repeating: ILPlannedSet(reps: Int(row.targetReps) ?? 10, weightKg: row.targetWeightKg(unitSystem: unitSystem) ?? 0), count: min(100, max(1, Int(row.targetSets) ?? 3)))
-                    : row.setTargets
-                drafts = targets.map {
-                    .init(
-                        kind: $0.kind,
-                        weight: IOSWeightEntry.text(kilograms: $0.weightKg, unitSystem: unitSystem),
-                        weightEntry: IOSWeightEntry(category: category, prefilledKg: $0.weightKg),
-                        reps: String($0.reps),
-                        source: $0
-                    )
-                }
-            }
-        }
+    private var manualHint: some View {
+        Text("Manuelle Ziele werden ohne automatische Änderung fortgeführt.")
+            .font(.geist(.footnote))
+            .thrymSecondaryText()
     }
-    private var warmUpWeightEntry: IOSWeightEntry {
-        IOSWeightEntry(assistance: SetLoad.shared.warmUpEntersAssistance(
-            category: category, firstSetAssistance: drafts.first?.weightEntry.assistance ?? false
-        ))
-    }
-    private var emptyWeightEntry: IOSWeightEntry { IOSWeightEntry(category: category, prefilledKg: 0) }
-    private func apply() {
-        let targets = drafts.compactMap { draft -> ILPlannedSet? in
-            guard let reps = IOSNumber.parseInt(draft.reps), reps > 0, reps <= 1000,
-                  let kg = draft.weightEntry.kilograms(entered: IOSNumber.parse(draft.weight), unitSystem: unitSystem) else { return nil }
-            var target = draft.source
-            target.kind = draft.kind
-            target.reps = reps
-            target.weightKg = kg
-            return target
+
+    private func ruleRow(_ scheme: IOSProgressionScheme, title: String, @ViewBuilder hint: () -> some View) -> some View {
+        let isSelected = draft.scheme == scheme
+        return Button { draft.choose(scheme) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .thrymAccentText()
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).foregroundStyle(.primary)
+                    hint()
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
         }
-        let work = targets.filter { $0.kind != "WARMUP" }
-        guard targets.count == drafts.count, let first = work.first else { error = String(localized: "Bitte gültige Werte und mindestens einen Arbeitssatz angeben."); return }
-        row.setTargets = targets
-        row.targetSets = String(work.count)
-        row.targetReps = String(first.reps)
-        row.targetWeight = IOSWeightEntry.text(kilograms: first.weightKg, unitSystem: unitSystem)
-        row.weightEntry = IOSWeightEntry(category: category, prefilledKg: first.weightKg)
-        row.progression = IOSProgressionDraft(unitSystem: unitSystem)
-        dismiss()
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func labelledNumber(_ label: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
+        HStack(spacing: 12) {
+            Text(label).accessibilityHidden(true)
+            Spacer(minLength: 0)
+            TextField("–", text: text)
+                .keyboardType(keyboard)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 64)
+                .accessibilityLabel(label)
+        }
     }
 }

@@ -394,6 +394,8 @@ struct ILTrainingMax: Codable, Equatable, Identifiable {
     var exerciseId: Int64
     var valueKg: Double
     var recordedAt: Int64
+
+    var recordedDate: Date { ilDate(fromEpochMillis: recordedAt) }
 }
 
 struct ILWorkoutSet: Codable, Equatable, Identifiable {
@@ -571,7 +573,7 @@ struct ILPlannedSet: Codable, Equatable {
     /// Cardio target; `reps` is the placeholder 1 and `weightKg` is 0.
     var cardio: ILCardioBlock?
 
-    /// Uses a field of schema 18, which the plan editor can only show. Same rule as
+    /// Uses a field of schema 18; the plan editor then shows one line per week. Same rule as
     /// `PlannedSet.usesTrainingMaxFields`.
     var usesTrainingMaxFields: Bool {
         percent != nil || percentOfExerciseId != nil || amrap || week != nil || trainingMaxKg != nil || cardio != nil

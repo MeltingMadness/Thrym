@@ -182,6 +182,10 @@ struct IOSWorkoutGlassStepper: View {
     let increaseLabel: String
     let onDecrease: () -> Void
     let onIncrease: () -> Void
+    /// Minimum of a set with as many reps as possible: shown as "3+" while the field is empty.
+    var amrapMinimum: Int?
+    var focus: FocusState<IOSWorkoutSimpleEntry.Field?>.Binding?
+    var focusField: IOSWorkoutSimpleEntry.Field = .reps
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -197,13 +201,15 @@ struct IOSWorkoutGlassStepper: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .lastTextBaseline, spacing: 4) {
-                TextField("–", text: $text)
+                TextField(amrapMinimum.map { IOSTrainingMaxText.reps($0, amrap: true) } ?? "–", text: $text)
                     .keyboardType(keyboard)
                     .font(.geist(size: 46, weight: .bold))
                     .monospacedDigit()
                     .multilineTextAlignment(.center)
                     .fixedSize()
+                    .modifier(IOSOptionalFocus(focus: focus, field: focusField))
                     .accessibilityLabel(label)
+                    .modifier(IOSAmrapFieldValue(minimum: amrapMinimum, text: text))
                 if let unit {
                     Text(unit)
                         .font(.geist(size: 18))
@@ -234,6 +240,16 @@ struct IOSWorkoutGlassStepper: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+/// Binds a field to a focus state if there is one.
+struct IOSOptionalFocus: ViewModifier {
+    let focus: FocusState<IOSWorkoutSimpleEntry.Field?>.Binding?
+    let field: IOSWorkoutSimpleEntry.Field
+
+    func body(content: Content) -> some View {
+        if let focus { content.focused(focus, equals: field) } else { content }
     }
 }
 

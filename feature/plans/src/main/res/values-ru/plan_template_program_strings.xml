@@ -110,4 +110,23 @@
     <string name="plan_template_day_back">Спина</string>
     <string name="plan_template_day_shoulders">Плечи</string>
     <string name="plan_template_day_arms">Руки</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_title">5-3-1 для начинающих</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_summary">Три недели подъёма, затем чуть больше веса</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_about">Приседания, жим лёжа, становая тяга и жим стоя три дня в неделю, по два упражнения в день. После трёх всё более тяжёлых подходов идут пять более лёгких по 5 повторений. Разгибания на трицепс, тяга верхнего блока и болгарские приседания в конце — лишь предложения, их можно заменить.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_progress">Программа идёт циклами по три недели. В третьем подходе делай как можно больше чистых повторений. Если во все три недели выполнишь хотя бы заданное число, Thrym предложит более высокий тренировочный максимум: маленький шаг для жима лёжа и жима стоя, больший для приседаний и становой тяги. Если не выйдет в одну неделю, он останется прежним, а с двух недель станет на 10 процентов меньше.</string>
+    <string name="plan_template_fuenf_drei_eins_einsteiger_credit">Следует методу 5/3/1, описанному Джимом Вендлером. Не связано с ним и не одобрено им. Подробности — в его книгах.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_title">5-3-1 с 5×10</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_summary">Одно базовое упражнение в день: тяжело, затем объём</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_about">Четыре дня, в каждом одно большое упражнение: жим стоя, становая тяга, жим лёжа или приседания. После трёх тяжёлых подходов делаешь то же упражнение ещё пять раз по 10 повторений с половиной тренировочного максимума. Этот вариант известен как «Boring But Big». К нему добавлено упражнение на спину или пресс, его можно заменить.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_progress">Программа идёт циклами по три недели. В третьем тяжёлом подходе делай как можно больше чистых повторений. Если во все три недели выполнишь хотя бы заданное число, Thrym предложит более высокий тренировочный максимум, и вес в подходах по 10 вырастет вместе с ним. Если не выйдет в одну неделю, он останется прежним, а с двух недель станет на 10 процентов меньше.</string>
+    <string name="plan_template_fuenf_drei_eins_volumen_credit">Следует методу 5/3/1, описанному Джимом Вендлером. Не связано с ним и не одобрено им. Подробности — в его книгах.</string>
+    <string name="plan_template_nsuns_4_title">nSuns, 4 дня</string>
+    <string name="plan_template_nsuns_4_summary">Много тяжёлых подходов и рост веса каждую неделю</string>
+    <string name="plan_template_nsuns_4_about">Четыре долгих дня, в каждом два больших упражнения: сначала девять подходов главного, затем восемь более лёгких второго. Подходит, если ты уверенно владеешь техникой и у тебя есть не меньше 75 минут. Остальное — на твой выбор; при желании добавь что-нибудь на спину и пресс.</string>
+    <string name="plan_template_nsuns_4_progress">В подходах с плюсом делай как можно больше чистых повторений. Решает самый тяжёлый, 1+: с 2 повторений Thrym предложит более высокий тренировочный максимум, с 6 — сразу на два шага. В жиме лёжа решает только третий день. Жим стоя растёт, когда выполнены все подходы. После трёх тренировок без повышения Thrym предложит на 10 процентов меньше.</string>
+    <string name="plan_template_nsuns_4_credit">Идея программы: u/nSuns. Описание и реализация: Thrym.</string>
+    <string name="plan_template_day_press">Жим стоя</string>
+    <string name="plan_template_day_deadlift">Становая тяга</string>
+    <string name="plan_template_day_bench">Жим лёжа</string>
+    <string name="plan_template_day_squat">Приседания</string>
 </resources>

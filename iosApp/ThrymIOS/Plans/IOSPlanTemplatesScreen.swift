@@ -136,7 +136,12 @@ struct IOSPlanTemplatePreviewScreen: View {
             .thrymListRows()
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Wird als eigene Kopie angelegt. Du kannst alles ändern. Gewichte trägst du im ersten Training ein.")
+                    if template.usesTrainingMax {
+                        Text("Beim ersten Start fragt Thrym nach deinen Trainingsmaxima und rechnet alle Gewichte aus.")
+                        Text("Wird als eigene Kopie angelegt. Du kannst alles ändern.")
+                    } else {
+                        Text("Wird als eigene Kopie angelegt. Du kannst alles ändern. Gewichte trägst du im ersten Training ein.")
+                    }
                     if let credit = template.credit {
                         Text(credit)
                     }
@@ -185,6 +190,17 @@ struct IOSPlanTemplatePreviewScreen: View {
             Text(template.about)
                 .font(.geist(.subheadline))
                 .foregroundStyle(.primary)
+            // Before the workouts: their lines only say "8 × 65 %, 8+ × 65 %".
+            Group {
+                if template.usesTrainingMax {
+                    Text("Das Trainingsmaximum ist das Gewicht, mit dem dein Programm rechnet. Es liegt etwas unter deinem Maximum für eine Wiederholung.")
+                }
+                if template.usesOpenEndedSets {
+                    Text("Ein Plus wie bei 5+ heißt: mindestens so viele, und dann so viele saubere Wiederholungen wie möglich.")
+                }
+            }
+            .font(.geist(.footnote))
+            .thrymSecondaryText()
         }
         .padding(.vertical, 4)
     }
@@ -194,10 +210,20 @@ struct IOSPlanTemplatePreviewScreen: View {
             Text(exercise.displayName)
                 .font(.geist(.body, weight: .medium))
                 .foregroundStyle(.primary)
-            Text([exercise.setsText, String(localized: "Pause: \(settings.restTimeLabel(Int(exercise.restSeconds)))")].joined(separator: " · "))
-                .font(.geist(.subheadline))
-                .monospacedDigit()
-                .thrymSecondaryText()
+            let rest = String(localized: "Pause: \(settings.restTimeLabel(Int(exercise.restSeconds)))")
+            let lines = exercise.percentLines
+            Group {
+                if lines.isEmpty {
+                    Text([exercise.setsText, rest].joined(separator: " · "))
+                } else {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in Text(line.unbroken) }
+                    if let reference = exercise.trainingMaxReferenceText { Text(reference) }
+                    Text(rest)
+                }
+            }
+            .font(.geist(.subheadline))
+            .monospacedDigit()
+            .thrymSecondaryText()
             if let target = exercise.totalRepsText {
                 Text(target)
                     .font(.geist(.caption))

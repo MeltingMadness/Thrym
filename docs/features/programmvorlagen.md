@@ -14,7 +14,7 @@ Alle liegen im Pläne-Tab:
 
 **Liste:** Filter „Alle“ und 2 bis 6 Tage. Eine Spanne wie „3–6 Tage“ zählt für jede Zahl darin. Jede Karte nennt Tage, Erfahrung und Ziel; für TalkBack und VoiceOver ist sie ein Element. Am Ende steht der Hinweis, dass Programmnamen und Marken ihren Inhabern gehören und Thrym unabhängig ist.
 
-**Vorschau:** Eckdaten, Beschreibung, alle Workouts mit Sätzen, Wiederholungen, Pause und Supersätzen, „So steigerst du dich“, bei übernommenen Ideen die Nennung („Programmidee: …“) und der Hinweis auf die eigene Kopie. „Hinzufügen“ bleibt unten stehen. Zurück führt von der Vorschau zur Liste und von dort zu den Plänen.
+**Vorschau:** Eckdaten, Beschreibung, alle Workouts mit Sätzen, Wiederholungen, Pause und Supersätzen, bei Prozentprogrammen die Prozentsätze nach Wochen und die Bezugsübung, „So steigerst du dich“, bei übernommenen Ideen die Nennung („Programmidee: …“) und der Hinweis auf die eigene Kopie. Prozentprogramme sagen dort auch, was ein Trainingsmaximum ist, was das Plus bedeutet und dass Thrym beim ersten Start danach fragt. „Hinzufügen“ bleibt unten stehen. Zurück führt von der Vorschau zur Liste und von dort zu den Plänen.
 
 ## Hinzufügen
 
@@ -38,12 +38,15 @@ Die Reihenfolge ist die der Liste. Beschreibungen und Texte sind eigene; überno
 | `fuenf_mal_fuenf` | 5×5 Ganzkörper | 3 | 2 | allgemeines 5×5-Schema |
 | `wkm` | WKM-Plan | 3 | 2 | Wolfgang Klein |
 | `gzclp` | GZCLP | 3–4 | 4 | Cody LeFever |
+| `fuenf_drei_eins_einsteiger` | 5-3-1 für Einsteiger | 3 | 3 | 5/3/1-Methode von Jim Wendler |
 | `ppl_3` | Push/Pull/Beine, 3 Tage | 3–6 | 3 | allgemeiner Split |
 | `ppl_kurzhantel` | Push/Pull/Beine mit Kurzhanteln | 3–6 | 3 | u/gregariousHermit (r/Fitness) |
 | `bodyweight` | Bodyweight-Ganzkörper | 3 | 1 | Recommended Routine, r/bodyweightfitness |
 | `ok_uk_4` | Oberkörper/Unterkörper, 4 Tage | 2–4 | 2 | Lyle McDonald |
 | `phul` | PHUL | 4 | 4 | Brandon Campbell |
 | `po_beine_4` | Po und Beine, 4 Tage | 4 | 4 | allgemeiner Plan |
+| `fuenf_drei_eins_volumen` | 5-3-1 mit 5×10 | 4 | 4 | 5/3/1-Methode von Jim Wendler, Fassung „Boring But Big“ |
+| `nsuns_4` | nSuns, 4 Tage | 4 | 4 | u/nSuns |
 | `ppl_ok_uk_5` | Push/Pull/Beine + Oberkörper/Unterkörper | 5 | 5 | eigene Zusammenstellung des bekannten Splits |
 | `phat` | PHAT | 5 | 5 | Layne Norton |
 | `split_5` | 5er-Split | 5 | 5 | allgemeiner Split |
@@ -54,6 +57,12 @@ Die Reihenfolge ist die der Liste. Beschreibungen und Texte sind eigene; überno
 
 **PHAT:** Die drei Speed-Übungen (6 × 3) stehen ohne Steigerung im Plan (`MANUAL`). Ihr Gewicht richtet sich nach dem Krafttag; mit `LINEAR` käme nach jeder geschafften Einheit ein Vorschlag für mehr.
 
+**5-3-1 und nSuns** rechnen mit Prozent vom [Trainingsmaximum](trainingsmaximum.md). Im Katalog stehen die Sätze je Übung in `setTargets` (Wiederholungen, Prozent, Plus, Woche), `trainingMaxOf` nennt die Bezugsübung mit ihrem kanonischen Namen. Beim Hinzufügen wird daraus ihre ID. `PlanTemplateExercise.weeks` fasst die Sätze für die Vorschau nach Wochen und gleichen Nachbarn zusammen. Nach den Trainingsmaxima fragt erst der erste Start.
+
+- Die Titel nennen nur „5-3-1“, Jim Wendler steht allein in der Nennung. Sie sagt auch, dass es keine Verbindung zu ihm gibt.
+- 5-3-1: Die Welle steigert mit `TM_CYCLE` nach drei Wochen (`stallThreshold` 2). Bei den Einsteigern steht das 5×5 in derselben Karte; seine drei Hilfsübungen haben `TOTAL_REPS` mit dem Ziel 50. Bei der Fassung mit 5×10 ist das Volumen eine eigene Karte ohne Regel (`MANUAL`).
+- nSuns: Je Trainingsmaximum entscheidet genau eine Karte (`TM_AMRAP`, `stallThreshold` 3), beim Bankdrücken die von Tag 3. Die übrigen Karten sind `MANUAL` und rechnen mit. Alle Schritte sind klein (2,5 kg / 5 lb), auch bei Kniebeuge und Kreuzheben, weil jede Woche gesteigert wird.
+
 ### Quellen
 
 Stand der Recherche: Dezember 2026. Wo das Original nicht zugänglich war, dienten Nacherzählungen als Quelle.
@@ -63,12 +72,15 @@ Stand der Recherche: Dezember 2026. Wo das Original nicht zugänglich war, dient
 - `fuenf_mal_fuenf`: verbreitetes Schema ohne einzelnen Urheber; keine Marke nennen
 - `wkm`: [Lifters Lounge](https://lifters-lounge.com/wkm/), [edubily](https://edubily.de/blogs/ratgeber/wkm-plan-der-original-trainingsplan)
 - `gzclp`: [Blog von Cody LeFever](https://swoleateveryheight.blogspot.com/2016/02/gzcl-applications-adaptations.html), [The Fitness Wiki](https://thefitness.wiki/routines/gzclp/), [Liftosaur](https://www.liftosaur.com/programs/gzclp)
+- `fuenf_drei_eins_einsteiger`: [Jim Wendler](https://www.jimwendler.com/blogs/jimwendler-com/101065094-5-3-1-for-a-beginner), [The Fitness Wiki](https://thefitness.wiki/routines/5-3-1-for-beginners/)
 - `ppl_3`: [Hevy](https://www.hevyapp.com/3-day-split-workout-complete-guide), [JEFIT](https://www.jefit.com/blog/push-pull-legs-split)
 - `ppl_kurzhantel`: [Boostcamp](https://www.boostcamp.app/coaches/r-fitness/dumbbell-p-p-l), [Lift Vault](https://liftvault.com/programs/bodybuilding/dumbbell-ppl-program-push-pull-legs-from-r-fitness/)
 - `bodyweight`: [Wiki von r/bodyweightfitness](https://redditbwf.github.io/wiki/recommended_routine.html)
 - `ok_uk_4`: [JCD Fitness](https://jcdfitness.com/2009/01/lyle-mcdonalds-bulking-routine/), [Liftosaur](https://www.liftosaur.com/programs/lylegenericbulking)
 - `phul`: [Boostcamp](https://www.boostcamp.app/coaches/brandon-campbell/phul-4-day-split), [Liftosaur](https://www.liftosaur.com/programs/phul), [StrengthLog](https://www.strengthlog.com/phul-workout-routine/)
 - `po_beine_4`: [JEFIT](https://www.jefit.com/blog/glute-workout-plan-for-women)
+- `fuenf_drei_eins_volumen`: [Jim Wendler](https://www.jimwendler.com/blogs/jimwendler-com/101077382-boring-but-big), [Liftosaur](https://www.liftosaur.com/programs/the531bbb)
+- `nsuns_4`: [The Fitness Wiki](https://thefitness.wiki/routines/nsuns-lp/), [Liftosaur](https://www.liftosaur.com/programs/nsuns)
 - `ppl_ok_uk_5`: zum Aufbau des Splits [Boostcamp](https://www.boostcamp.app/coaches/bill-wong/push-pull-legs-upper-lower-pplul), [Set For Set](https://www.setforset.com/blogs/news/5-day-workout-split)
 - `phat`: [Artikel von Layne Norton](https://biolayne.com/articles/training/phat-power-hypertrophy-adaptive-training/)
 - `split_5`: [Liftosaur](https://www.liftosaur.com/programs/bro-split), [Hevy](https://www.hevyapp.com/bro-split-workout-program-guide/)
@@ -90,4 +102,4 @@ Fehlt ein Text oder Tagesname, schlagen `PlanTemplatePreviewViewModelTest` (Andr
 - Gemeinsam (`shared/src/commonMain/.../plans/templates/`): `PlanTemplate`, `PlanTemplateCatalog`, `PlanTemplateInstaller`; er nutzt `PlanGraphBuilder` wie der Planimport
 - Android: `PlanTemplateRepository` (`core/model`, `data`), `feature/plans/.../PlanTemplateListScreen.kt`, `PlanTemplatePreviewScreen.kt`, `PlanTemplatePreviewViewModel.kt`, `PlanTemplateEntryPoints.kt`
 - iOS: `IosTrainingFeature.installPlanTemplate`, `iosApp/ThrymIOS/Plans/IOSPlanTemplatesScreen.swift`
-- Tests: `PlanTemplateCatalogTest`, `PlanTemplateInstallerTest` (`:shared`), `PlanTemplateRepositoryImplTest` (`data`), `PlanTemplateInstallTest` und `PlanTemplateFlowTest` (Emulator), `PlanTemplateBridgeTests` (iOS)
+- Tests: `PlanTemplateCatalogTest`, `PlanTemplateInstallerTest`, `PlanTemplateTrainingMaxTest` (`:shared`), `PlanTemplateRepositoryImplTest` (`data`), `PlanTemplateInstallTest` und `PlanTemplateFlowTest` (Emulator), `PlanTemplateBridgeTests` (iOS)

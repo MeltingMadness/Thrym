@@ -37,6 +37,7 @@ import com.thrym.app.fakes.FakeStatisticsRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
 import com.thrym.app.fakes.TestUiStrings
+import com.thrym.app.fakes.testWorkoutStartFlowFactory
 import com.thrym.feature.dashboard.R as UxR
 import com.thrym.shared.analytics.RollingVolumeComparison
 import com.thrym.shared.analytics.RollingVolumeDisplayMode
@@ -131,6 +132,7 @@ class DashboardViewModelTest {
         readinessSource,
         readinessRepo,
         gamification,
+        testWorkoutStartFlowFactory(workoutRepo),
         strings = strings
     )
 
@@ -620,6 +622,7 @@ class DashboardViewModelTest {
         val metaId = metaPlanRepo.saveMetaPlan(
             MetaTrainingPlan(
                 name = "Meta 2",
+                programWeek = 3,
                 items = listOf(inMetaId, standaloneId, neverId).mapIndexed { index, planId ->
                     MetaTrainingPlanItem(trainingPlanId = planId, orderIndex = index)
                 }
@@ -650,6 +653,8 @@ class DashboardViewModelTest {
             mapOf(inMetaId to 5L, standaloneId to 3L, neverId to null),
             option.rotationPlans.associate { it.plan.id to it.lastDoneDaysAgo }
         )
+        // The start card names the sets of this week.
+        assertEquals(3, option.programWeek)
         // A training outside the meta plan does not move the rotation on.
         assertEquals(standaloneId, option.nextPlan?.id)
     }
@@ -1003,6 +1008,7 @@ class DashboardViewModelTest {
             readinessSource,
             readinessRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            testWorkoutStartFlowFactory(workoutRepo),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1058,6 +1064,7 @@ class DashboardViewModelTest {
             readinessSource,
             readinessRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            testWorkoutStartFlowFactory(workoutRepo),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1088,6 +1095,7 @@ class DashboardViewModelTest {
             readinessSource,
             readinessRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            testWorkoutStartFlowFactory(workoutRepo),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1116,6 +1124,7 @@ class DashboardViewModelTest {
             readinessSource,
             readinessRepo,
             com.thrym.app.fakes.FakeGamificationRepository(),
+            testWorkoutStartFlowFactory(workoutRepo),
             strings = com.thrym.app.fakes.TestUiStrings
         )
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1367,6 +1376,7 @@ class DashboardViewModelTest {
                 metaPlanRepo, progressionRepository, FakeDeloadRepository(),
                 readinessSource, readinessRepo,
                 com.thrym.app.fakes.FakeGamificationRepository(),
+                testWorkoutStartFlowFactory(workoutRepo),
                 strings = com.thrym.app.fakes.TestUiStrings
             )
             testDispatcher.scheduler.advanceUntilIdle()

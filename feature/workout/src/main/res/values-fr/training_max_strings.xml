@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_card_week_tm">Semaine %1$d · TM %2$s</string>
+    <string name="training_max_card_week_tm_cd">Semaine %1$d, max d’entraînement %2$s</string>
+    <string name="training_max_amrap_hint">Autant de répétitions propres que possible, au moins %1$d</string>
+    <plurals name="training_max_amrap_target_cd">
+        <item quantity="one">%1$s, au moins %2$d répétition, autant que possible</item>
+        <item quantity="many">%1$s, au moins %2$d répétitions, autant que possible</item>
+        <item quantity="other">%1$s, au moins %2$d répétitions, autant que possible</item>
+    </plurals>
+    <string name="training_max_amrap_empty_cd">Encore vide. Autant que possible, au moins %1$d</string>
+    <string name="training_max_amrap_enter_reps">Saisis le nombre de répétitions réussies.</string>
+    <string name="training_max_percent_of_tm_cd">%1$s du max d’entraînement de %2$s</string>
+    <string name="training_max_deload_note">Décharge : moins de séries, plus légères, aucune à la limite</string>
+    <string name="training_max_recent_sets_position">Dernières séries à cet endroit du plan</string>
+    <string name="training_max_card_part">Partie %1$d sur %2$d</string>
+</resources>

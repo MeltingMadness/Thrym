@@ -52,7 +52,7 @@ import com.thrym.shared.workout.SetLoad
 /**
  * Workout summary in Liquid Glass: "Geschafft.", three lenses (duration, volume, exercises),
  * the record board on tinted glass, the logged sets, and "Fertig" as the bright main action.
- * The follow-up actions (plan changes, progression) are the same as in Ember and come in as slots.
+ * The training maxes and the follow-up actions (plan changes, progression) are the same as in Ember and come in as slots.
  */
 @Composable
 internal fun GlassWorkoutCompletion(
@@ -64,6 +64,7 @@ internal fun GlassWorkoutCompletion(
     unitSystem: UnitSystem,
     onClose: () -> Unit,
     onDetails: () -> Unit,
+    trainingMaxes: @Composable () -> Unit,
     followUps: @Composable () -> Unit
 ) {
     val sets = rows.flatMap { it.sets }.filter { it.reps > 0 }.distinctBy { it.id }
@@ -147,6 +148,7 @@ internal fun GlassWorkoutCompletion(
 
             facts?.let { CompletionFactsBlock(it) }
             recordSummary?.let { CompletionRecordsCard(it, rows, unitSystem, marks) }
+            trainingMaxes()
 
             trainedRows.forEach { row ->
                 Column(

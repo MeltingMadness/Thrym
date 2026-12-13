@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_max_plural">Máximos de treino</string>
+    <string name="training_max_explanation">O máximo de treino é o peso que o seu programa usa nos cálculos. Ele fica um pouco abaixo do seu máximo para uma repetição.</string>
+    <string name="training_max_short">TM %1$s</string>
+    <string name="training_max_short_cd">Máximo de treino %1$s</string>
+    <string name="training_max_week_n">Semana %1$d</string>
+    <string name="training_max_percent_of">%1$s de %2$s</string>
+    <string name="training_max_uses_tm_of">%1$s se baseia em %2$s</string>
+    <string name="training_max_start_hint">O Thrym usa esse valor para calcular os pesos de todas as séries. Você pode mudá-lo quando quiser.</string>
+    <string name="training_max_start_suggested">Sugestão com base nas suas séries anteriores</string>
+    <string name="training_max_start_no_suggestion">Ainda não há séries adequadas. Informe um valor ou calcule-o a partir de uma série.</string>
+    <string name="training_max_share_title">Parte do seu máximo</string>
+    <string name="training_max_share_hint">90 por cento é o comum. 85 por cento é mais cauteloso e serve para começar, por exemplo no 5-3-1 para iniciantes.</string>
+    <string name="training_max_input_direct">Informar diretamente</string>
+    <string name="training_max_input_from_set">Peso × repetições</string>
+    <string name="training_max_from_set_hint">Use uma série pesada feita com boa técnica, de preferência de 1 a 8 repetições.</string>
+    <string name="training_max_from_set_result">Resulta em um máximo de treino de %1$s</string>
+    <string name="training_max_field_cd">Máximo de treino de %1$s em %2$s</string>
+    <string name="training_max_start_incomplete">Informe um máximo de treino para cada exercício.</string>
+    <string name="training_max_program_choice_title">Escolher programa</string>
+    <string name="training_max_program_choice_text">Este plano faz parte de vários programas. Para qual deles o treino deve contar?</string>
+    <string name="training_max_week_choice_title">Escolher semana</string>
+    <string name="training_max_week_choice_text">Este plano tem séries próprias para cada semana. A semana seguinte ao seu último treino já vem selecionada.</string>
+    <string name="training_max_review_title">Novo máximo de treino</string>
+    <string name="training_max_review_cycle_title">Ciclo %1$d concluído</string>
+    <string name="training_max_review_hint">Vale a partir do próximo treino.</string>
+    <string name="training_max_change_cd">%1$s: de %2$s para %3$s</string>
+    <string name="training_max_unchanged_line">%1$s fica em %2$s</string>
+    <plurals name="training_max_reason_top_set_reps">
+        <item quantity="one">%1$d rep na série %2$s</item>
+        <item quantity="many">%1$d reps na série %2$s</item>
+        <item quantity="other">%1$d reps na série %2$s</item>
+    </plurals>
+    <string name="training_max_reason_all_sets">Todas as séries concluídas</string>
+    <string name="training_max_reason_cycle_done">Concluído em todas as semanas</string>
+    <plurals name="training_max_reason_weeks_missed">
+        <item quantity="one">%1$d semana sem atingir</item>
+        <item quantity="many">%1$d semanas sem atingir</item>
+        <item quantity="other">%1$d semanas sem atingir</item>
+    </plurals>
+    <string name="training_max_reason_top_set_missing">Falta a série mais pesada de pelo menos uma semana. Você decide.</string>
+    <plurals name="training_max_reason_stalled">
+        <item quantity="one">%1$d treino sem aumento</item>
+        <item quantity="many">%1$d treinos seguidos sem aumento</item>
+        <item quantity="other">%1$d treinos seguidos sem aumento</item>
+    </plurals>
+    <string name="training_max_option_increase">Aumentar para %1$s</string>
+    <string name="training_max_option_keep">Manter</string>
+    <string name="training_max_option_reduce">Reduzir para %1$s</string>
+    <string name="training_max_accept_all">Aplicar tudo</string>
+    <string name="training_max_accept_cd">%1$s: aplicar %2$s</string>
+    <string name="training_max_adjust_cd">Ajustar o máximo de treino de %1$s</string>
+    <string name="training_max_keep_cd">Manter o máximo de treino de %1$s</string>
+    <string name="training_max_later_hint">Você também encontra as sugestões no metaplano.</string>
+    <string name="training_max_later_hint_workout">Depois do próximo treino com esses exercícios, o Thrym verifica os valores de novo.</string>
+    <string name="training_max_auto_applied">Aplicado automaticamente</string>
+    <string name="training_max_suggestion_outdated">Esta sugestão não vale mais. Seu máximo de treino mudou nesse meio-tempo.</string>
+    <string name="training_max_saved">Máximo de treino salvo</string>
+    <string name="training_max_save_failed">Não foi possível salvar o máximo de treino.</string>
+    <plurals name="training_max_preview_set_cd">
+        <item quantity="one">%1$d repetição a %2$s</item>
+        <item quantity="many">%1$d repetições a %2$s</item>
+        <item quantity="other">%1$d repetições a %2$s</item>
+    </plurals>
+    <plurals name="training_max_preview_amrap_cd">
+        <item quantity="one">pelo menos %1$d repetição a %2$s, o máximo possível</item>
+        <item quantity="many">pelo menos %1$d repetições a %2$s, o máximo possível</item>
+        <item quantity="other">pelo menos %1$d repetições a %2$s, o máximo possível</item>
+    </plurals>
+    <string name="training_max_adjust">Ajustar</string>
+    <string name="training_max_continue">Continuar</string>
+</resources>
