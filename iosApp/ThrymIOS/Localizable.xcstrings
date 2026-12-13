@@ -40153,106 +40153,54 @@
         }
       }
     },
-    "Letztes passendes Gewicht %@": {
+    "Letztes Training: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letztes passendes Gewicht %@"
+            "value": "Letztes Training: %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last matching weight %@"
+            "value": "Last workout: %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Último peso coincidente %@"
+            "value": "Último entrenamiento: %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dernier poids correspondant %@"
+            "value": "Dernière séance : %@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "最後の一致した重量 %@"
+            "value": "前回のトレーニング：%@"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Último peso correspondente %@"
+            "value": "Último treino: %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Последний подходящий вес %@"
+            "value": "Последняя тренировка: %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次匹配的重量 %@"
-          }
-        }
-      }
-    },
-    "Letztes passendes Training: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Letztes passendes Training: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last matching workout: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Último entrenamiento coincidente: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dernière séance correspondante : %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最後の一致したトレーニング：%@"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Último treino correspondente: %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Последняя подходящая тренировка: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上次匹配的训练：%@"
+            "value": "上次训练：%@"
           }
         }
       }

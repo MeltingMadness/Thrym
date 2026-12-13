@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +62,7 @@ import com.thrym.app.presentation.common.ThrymSurfaceTone
 import com.thrym.app.presentation.common.label
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.setLoadText
+import com.thrym.app.presentation.common.setLoadTextWithDistribution
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.shared.readinessdata.SetIntention
@@ -77,7 +80,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.IconButton
 import com.thrym.app.presentation.theme.AthleticLabel
 import com.thrym.app.presentation.theme.ButtonSize
 import com.thrym.app.presentation.theme.IconSize
@@ -126,7 +128,6 @@ internal fun ExerciseCard(
     } else {
         intensitySystem
     }
-    val showHistoryToggle = previousSession != null
     val addedLoad = exerciseWithSets.exercise.tracksAddedLoad
     val category = exerciseWithSets.exercise.category.name
     val weightHintKg = targetWeightHintKg(planTarget, previousSession?.lastWorkSetWeightKg, category)
@@ -211,27 +212,6 @@ internal fun ExerciseCard(
                         moveDownDescription = stringResource(WorkoutR.string.workout_exercise_move_down_cd, exerciseName)
                     )
                 }
-                if (showHistoryToggle && expanded) {
-                    IconButton(
-                        onClick = { showPreviousSession = !showPreviousSession },
-                        modifier = Modifier.size(ButtonSize.iconButton)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = if (showPreviousSession) {
-                                stringResource(id = R.string.workout_previous_hide_cd)
-                            } else {
-                                stringResource(id = R.string.workout_previous_show_cd)
-                            },
-                            tint = if (showPreviousSession) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(IconSize.sm)
-                        )
-                    }
-                }
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,
@@ -294,6 +274,16 @@ internal fun ExerciseCard(
             }
 
             if (expanded) {
+                if (previousSession != null) {
+                    PreviousSessionDisclosure(
+                        previousSession = previousSession,
+                        expanded = showPreviousSession,
+                        onToggle = { showPreviousSession = !showPreviousSession },
+                        addedLoad = addedLoad,
+                        intensitySystem = rowIntensitySystem,
+                        unitSystem = unitSystem
+                    )
+                }
                 Spacer(modifier = Modifier.height(dims.spacingXs))
 
                 if (planTarget != null && targetSetCount > 0) {
@@ -533,23 +523,78 @@ internal fun ExerciseCard(
                     )
                 }
             }
+        }
+    }
+}
 
-            AnimatedVisibility(
-                visible = expanded && showPreviousSession && previousSession != null,
-                enter = fadeIn() + expandVertically(animationSpec = spring()),
-                exit = fadeOut() + shrinkVertically(animationSpec = spring())
-            ) {
-                previousSession?.let {
-                    PreviousSessionMiniHistory(
-                        previousSession = it,
-                        intensitySystem = rowIntensitySystem,
-                        unitSystem = unitSystem,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = dims.spacingSm)
-                    )
-                }
-            }
+/**
+ * What was logged for the exercise in the previous matching workout: one line with its last work
+ * set ("Last workout: 60 kg × 8") that opens to the list of all its sets. Same on iOS
+ * (`IOSWorkoutLastSets`).
+ */
+@Composable
+internal fun PreviousSessionDisclosure(
+    previousSession: PreviousExerciseSessionUi,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    addedLoad: Boolean,
+    intensitySystem: IntensitySystem,
+    unitSystem: UnitSystem,
+    modifier: Modifier = Modifier
+) {
+    val dims = thrymDimens
+    val lastSet = previousWorkoutWorkSet(previousSession.sets)
+    val summary = lastSet?.let {
+        stringResource(
+            WorkoutR.string.workout_previous_session_summary,
+            stringResource(R.string.workout_detail_set_value, setLoadTextWithDistribution(it, unitSystem, addedLoad), it.reps)
+        )
+    } ?: stringResource(WorkoutR.string.workout_previous_session)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(
+                        if (expanded) R.string.workout_previous_hide_cd else R.string.workout_previous_show_cd
+                    ),
+                    onClick = onToggle
+                )
+                .heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(dims.spacingXs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSize.sm)
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSize.sm)
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn() + expandVertically(animationSpec = spring()),
+            exit = fadeOut() + shrinkVertically(animationSpec = spring())
+        ) {
+            PreviousSessionMiniHistory(
+                previousSession = previousSession,
+                intensitySystem = intensitySystem,
+                unitSystem = unitSystem,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -562,7 +607,7 @@ internal fun PreviousSessionMiniHistory(
     modifier: Modifier = Modifier
 ) {
     val dims = thrymDimens
-    val dateLabel = previousSession.sessionStart.format(DateFormatting.dayMonth(currentLocale()))
+    val dateLabel = previousSession.sessionStart.format(DateFormatting.weekdayDayMonth(currentLocale()))
 
     Column(
         modifier = modifier
@@ -579,7 +624,7 @@ internal fun PreviousSessionMiniHistory(
         verticalArrangement = Arrangement.spacedBy(dims.spacing2)
     ) {
         Text(
-            text = stringResource(id = WorkoutR.string.workout_audit_previous_session_title, dateLabel),
+            text = dateLabel,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold

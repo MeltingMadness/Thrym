@@ -2,7 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="workout_audit_plan_target_with_weight">Plan target: %1$d × %2$d @ %3$s</string>
     <string name="workout_audit_plan_target_no_weight">Plan target: %1$d × %2$d</string>
-    <string name="workout_audit_previous_session_title">Previous session (%1$s)</string>
+    <string name="workout_previous_session">Last workout</string>
+    <string name="workout_previous_session_summary">Last workout: %1$s</string>
     <string name="workout_audit_coach_suggestion">Coach suggestion: %1$s</string>
     <string name="workout_audit_apply_coach_weight">Apply</string>
     <string name="workout_audit_warmup_set">⚡ Warm-up set %1$d</string>
