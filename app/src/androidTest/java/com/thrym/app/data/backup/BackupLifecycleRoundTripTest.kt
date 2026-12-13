@@ -137,7 +137,19 @@ class BackupLifecycleRoundTripTest {
             val expected = BuiltInCatalogUpgrades.upgradeImported(payload)
             assertEquals(payload.exercises, expected.exercises.take(payload.exercises.size))
             assertEquals(
-                listOf("Antirotations-Kabelzug (einarmig)", "Pallof Press"),
+                listOf(
+                    "Antirotations-Kabelzug (einarmig)",
+                    "Pallof Press",
+                    "Klimmzug (assistiert)",
+                    "Klimmzug (Untergriff, assistiert)",
+                    "Dips (Brust, assistiert)",
+                    "Dips (Trizeps, assistiert)",
+                    "Klimmzug (negativ)",
+                    "Klimmzug (Untergriff, negativ)",
+                    "Dips (Brust, negativ)",
+                    "Dips (Trizeps, negativ)",
+                    "Liegestütze (negativ)"
+                ),
                 expected.exercises.drop(payload.exercises.size).map { it.name }
             )
             assertElevenTableParity(harness, expected)
