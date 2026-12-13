@@ -21,6 +21,7 @@ import com.thrym.app.data.repository.ExerciseRepositoryImpl
 import com.thrym.app.data.repository.IncidentReportRepositoryImpl
 import com.thrym.app.data.repository.MetaTrainingPlanRepositoryImpl
 import com.thrym.app.data.repository.GamificationRepositoryImpl
+import com.thrym.app.data.repository.PlanTemplateRepositoryImpl
 import com.thrym.app.data.repository.ProgressionRepositoryImpl
 import com.thrym.app.data.repository.ReadinessProjectionSourceImpl
 import com.thrym.app.data.repository.ReadinessRepositoryImpl
@@ -35,6 +36,7 @@ import com.thrym.app.domain.repository.IncidentReportRepository
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.repository.OnboardingRepository
 import com.thrym.app.domain.repository.GamificationRepository
+import com.thrym.app.domain.repository.PlanTemplateRepository
 import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.repository.ReadinessProjectionSource
 import com.thrym.app.domain.repository.ReadinessRepository
@@ -57,6 +59,7 @@ import com.thrym.app.presentation.onboarding.OnboardingViewModel
 import com.thrym.app.presentation.plans.MetaPlanEditorViewModel
 import com.thrym.app.presentation.plans.MetaPlanListViewModel
 import com.thrym.app.presentation.plans.PlanEditorViewModel
+import com.thrym.app.presentation.plans.PlanTemplatePreviewViewModel
 import com.thrym.app.presentation.plans.TrainingPlanListViewModel
 import com.thrym.app.presentation.progression.ProgressionReviewViewModel
 import com.thrym.app.presentation.settings.ForeignImportViewModel
@@ -141,6 +144,7 @@ val appModule = module {
     single<DeloadRepository> { DeloadRepositoryImpl(get(), get(), get()) }
     single<TrainingPlanRepository> { TrainingPlanRepositoryImpl(get()) }
     single<MetaTrainingPlanRepository> { MetaTrainingPlanRepositoryImpl(get()) }
+    single<PlanTemplateRepository> { PlanTemplateRepositoryImpl(get(), get(), get(), get()) }
     single<AppPreferencesRepository> { AppPreferencesRepositoryImpl(androidContext(), get()) }
     single<OnboardingRepository> { OnboardingRepositoryImpl(androidContext()) }
     single {
@@ -189,6 +193,7 @@ val appModule = module {
     viewModelOf(::TrainingPlanListViewModel)
     viewModelOf(::MetaPlanListViewModel)
     viewModelOf(::MetaPlanEditorViewModel)
+    viewModelOf(::PlanTemplatePreviewViewModel)
     viewModelOf(::SettingsViewModel)
     viewModel { ForeignImportViewModel(get(), get(), get()) }
     viewModelOf(::OnboardingViewModel)

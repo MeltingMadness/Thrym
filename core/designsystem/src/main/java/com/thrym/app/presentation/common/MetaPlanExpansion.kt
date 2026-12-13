@@ -28,6 +28,10 @@ class MetaPlanExpansion internal constructor(choices: Map<Long, Boolean>) {
         choices = choices + (metaPlanId to !isExpanded(metaPlanId, metaPlanCount))
     }
 
+    fun expand(metaPlanId: Long) {
+        choices = choices + (metaPlanId to true)
+    }
+
     companion object {
         /** Saves id and state alternately; `1` is expanded. */
         val Saver: Saver<MetaPlanExpansion, Any> = listSaver(

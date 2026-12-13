@@ -52,7 +52,7 @@ data class ExerciseMatch(
  * 6. otherwise a new custom exercise with guessed muscle group and category.
  *
  * The category of a new exercise comes from the equipment the name or the source names (also
- * inside a compound word), else from bodyweight words ("Nordic Curl", "Sissy Squat", "Dips"),
+ * inside a compound word), else from bodyweight words ("Glute Ham Raise", "Sissy Squat", "Dips"),
  * else EIGENGEWICHT when no set of the exercise carries a load (`hasLoad` false), else from the
  * most similar exercise, else LANGHANTEL. Assisted exercises are always ASSISTIERT.
  *
@@ -313,9 +313,9 @@ class ExerciseMatcher(
         private val muscleKeywords: List<Pair<List<String>, String>> = listOf(
             listOf(
                 "beinbeuger", "leg curl", "hamstring", "nordic", "rumanisch", "romanian", "rdl",
-                "stiff leg", "gestreckt", "glute ham",
+                "stiff leg", "gestreckt", "glute ham", "good morning",
             ) to "BEINBIZEPS",
-            listOf("jefferson", "ruckenstreck", "hyperext", "back extension", "good morning") to "RUECKEN",
+            listOf("jefferson", "ruckenstreck", "hyperext", "back extension") to "RUECKEN",
             listOf("wade", "waden", "calf") to "WADEN",
             listOf("crunch", "bauch", "sit up", "situp", "plank", "twist", "leg raise", "beinheben", "ab wheel", "rollout") to "CORE",
             listOf("hip thrust", "glute", "gesass", "abduktion", "abduction", "huftstoss") to "GESAESS",

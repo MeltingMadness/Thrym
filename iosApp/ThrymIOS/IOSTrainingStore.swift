@@ -14,6 +14,15 @@ enum IOSHistoryMode: Hashable, CaseIterable {
     }
 }
 
+/// A template that was added to the plans. `title` is the stored name, numbered if the plain one
+/// was taken. `metaPlanID` is `nil` for a template with one workout; `planID` is that plan, or the
+/// first plan of the meta-plan.
+struct IOSInstalledPlanTemplate: Equatable {
+    let title: String
+    let metaPlanID: Int64?
+    let planID: Int64
+}
+
 /// One observable projection of the durable Kotlin store for every screen.
 /// A failed load stays visible; it never becomes an apparently empty training history.
 @MainActor
@@ -267,6 +276,43 @@ final class IOSTrainingStore {
     func saveMetaPlan(_ plan: ILMetaTrainingPlan, items: [ILMetaPlanItem]) async -> Bool {
         do { return await command("metaplan.save", fields: ["plan": try encoded(plan), "items": try encoded(items)]) }
         catch { errorMessage = error.localizedDescription; return false }
+    }
+
+    /// Adds the plans of a template (`PlanTemplateCatalog`) in one write and returns where they
+    /// are. `title` and `dayNames` (day code to name) are stored as plan names, so they have to be
+    /// in the app language. `nil` with `errorMessage` if nothing was added, or while another
+    /// command runs, which also catches a double tap.
+    func installPlanTemplate(
+        id: String,
+        title: String,
+        dayNames: [String: String],
+        unitSystem: String
+    ) async -> IOSInstalledPlanTemplate? {
+        guard !isBusy else { return nil }
+        isBusy = true
+        defer { isBusy = false }
+        let result: (IosPlanTemplateInstallation?, String?) = await withCheckedContinuation { continuation in
+            feature.installPlanTemplate(
+                templateId: id,
+                title: title,
+                dayNames: dayNames,
+                unitSystem: unitSystem
+            ) { installation, error in
+                continuation.resume(returning: (installation, error))
+            }
+        }
+        guard let installation = result.0 else {
+            errorMessage = result.1.map(ilSharedMessage)
+                ?? String(localized: "Die Aktion hat keine bestätigten Trainingsdaten zurückgegeben.")
+            return nil
+        }
+        errorMessage = nil
+        guard receive(installation.snapshotJson) else { return nil }
+        return IOSInstalledPlanTemplate(
+            title: installation.title,
+            metaPlanID: installation.metaPlanId > 0 ? installation.metaPlanId : nil,
+            planID: installation.planId
+        )
     }
 
     @discardableResult

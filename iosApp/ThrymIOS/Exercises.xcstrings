@@ -109,6 +109,60 @@
         }
       }
     },
+    "Adduktion (Maschine)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adduktion (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip Adduction (Machine)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aducción de cadera (máquina)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adduction de hanche (machine)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヒップアダクション（マシン）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadeira adutora"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приведение бедра (тренажёр)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "髋内收（器械）"
+          }
+        }
+      }
+    },
     "Antirotations-Kabelzug (einarmig)": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -1135,6 +1189,114 @@
         }
       }
     },
+    "Cable Pull-Through": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cable Pull-Through"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cable Pull-Through"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-through en polea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-through à la poulie"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ケーブルプルスルー"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-through no cabo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тяга нижнего блока между ног"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绳索胯下拉"
+          }
+        }
+      }
+    },
+    "Crunch": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crunch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crunch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crunch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crunch"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クランチ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abdominal supra"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скручивания"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卷腹"
+          }
+        }
+      }
+    },
     "Dips (Brust)": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -1837,6 +1999,60 @@
         }
       }
     },
+    "Glute Bridge (Langhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute Bridge (Langhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute Bridge (Barbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puente de glúteos (barra)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pont fessier (barre)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グルートブリッジ（バーベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponte de glúteos (barra)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ягодичный мост на полу (штанга)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臀桥（杠铃）"
+          }
+        }
+      }
+    },
     "Glute Kickback (Kabel)": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -1941,6 +2157,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "高脚杯深蹲"
+          }
+        }
+      }
+    },
+    "Good Morning": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good Morning"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good Morning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buenos días"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good morning"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グッドモーニング"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good morning"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наклоны со штангой на плечах"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早安式体前屈"
           }
         }
       }
@@ -2701,6 +2971,60 @@
         }
       }
     },
+    "Kniebeuge (Körpergewicht)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kniebeuge (Körpergewicht)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squat (Bodyweight)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sentadilla (peso corporal)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squat (poids du corps)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクワット（自重）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agachamento (peso corporal)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приседания (собственный вес)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深蹲（自重）"
+          }
+        }
+      }
+    },
     "Kniebeuge (Langhantel)": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -3079,6 +3403,60 @@
         }
       }
     },
+    "Latdrücken am Kabel": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latdrücken am Kabel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straight-Arm Pulldown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jalón con brazos rectos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirage bras tendus à la poulie"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストレートアームプルダウン"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulldown com braços estendidos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пуловер на верхнем блоке"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直臂下压"
+          }
+        }
+      }
+    },
     "Latzug breit": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -3349,6 +3727,60 @@
         }
       }
     },
+    "Nordic Curl": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordic Curl"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordic Curl"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curl nórdico"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordic curl"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノルディックカール"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexão nórdica"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нордические сгибания ног"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北欧腿弯举"
+          }
+        }
+      }
+    },
     "Pallof Press": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -3403,6 +3835,60 @@
         }
       }
     },
+    "Pendlay-Rudern": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendlay-Rudern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendlay Row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remo Pendlay"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rowing Pendlay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペンドレイロウ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remada Pendlay"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тяга Пендлея"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "潘德雷划船"
+          }
+        }
+      }
+    },
     "Plank": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -3453,6 +3939,168 @@
           "stringUnit": {
             "state": "translated",
             "value": "平板支撑"
+          }
+        }
+      }
+    },
+    "Preacher Curls (Maschine)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preacher Curls (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preacher Curl (Machine)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curl predicador (máquina)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curl au pupitre (machine)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリーチャーカール（マシン）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosca Scott (máquina)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сгибания на скамье Скотта (тренажёр)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牧师凳弯举（器械）"
+          }
+        }
+      }
+    },
+    "Preacher Curls (SZ-Stange)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preacher Curls (SZ-Stange)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preacher Curl (EZ Bar)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curl predicador (barra Z)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curl au pupitre (barre EZ)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリーチャーカール（EZバー）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosca Scott (barra W)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сгибания на скамье Скотта (EZ-гриф)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牧师凳弯举（EZ 杠）"
+          }
+        }
+      }
+    },
+    "Push Press": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push Press"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push Press"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push press"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push press"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プッシュプレス"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push press"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жимовой швунг"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "借力推举"
           }
         }
       }
@@ -3673,6 +4321,60 @@
         }
       }
     },
+    "Rudern im Hang": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rudern im Hang"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inverted Row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remo invertido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rowing inversé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インバーテッドロウ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remada invertida"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Австралийские подтягивания"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反向划船"
+          }
+        }
+      }
+    },
     "Rumänisches Kreuzheben": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -3777,6 +4479,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "罗马尼亚硬拉（哑铃）"
+          }
+        }
+      }
+    },
+    "Rumänisches Kreuzheben einbeinig (Kurzhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rumänisches Kreuzheben einbeinig (Kurzhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single-Leg Romanian Deadlift (Dumbbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso muerto rumano a una pierna (mancuernas)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulevé de terre roumain unilatéral (haltères)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シングルレッグルーマニアンデッドリフト（ダンベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Levantamento terra romeno unilateral (halteres)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Румынская тяга на одной ноге (гантели)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单腿罗马尼亚硬拉（哑铃）"
           }
         }
       }
@@ -4051,6 +4807,60 @@
         }
       }
     },
+    "Schrägbankpresse (Maschine)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrägbankpresse (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incline Chest Press (Machine)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press inclinado (máquina)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Développé incliné (machine)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インクラインチェストプレス（マシン）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supino inclinado (máquina)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жим на наклонной скамье (тренажёр)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上斜推胸（器械）"
+          }
+        }
+      }
+    },
     "Schulterdrücken (Kurzhantel)": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -4321,6 +5131,60 @@
         }
       }
     },
+    "Seitheben (Maschine)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitheben (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lateral Raise (Machine)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevaciones laterales (máquina)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élévations latérales (machine)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドレイズ（マシン）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevação lateral (máquina)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Махи в стороны (тренажёр)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "侧平举（器械）"
+          }
+        }
+      }
+    },
     "Seitliches Plank": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -4371,6 +5235,168 @@
           "stringUnit": {
             "state": "translated",
             "value": "侧平板支撑"
+          }
+        }
+      }
+    },
+    "Shrugs (Kurzhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrugs (Kurzhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrug (Dumbbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encogimientos (mancuernas)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrugs (haltères)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シュラッグ（ダンベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encolhimento (halteres)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шраги (гантели)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耸肩（哑铃）"
+          }
+        }
+      }
+    },
+    "Shrugs (Langhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrugs (Langhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrug (Barbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encogimientos (barra)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrugs (barre)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シュラッグ（バーベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encolhimento (barra)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шраги (штанга)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耸肩（杠铃）"
+          }
+        }
+      }
+    },
+    "Step-ups (Kurzhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step-ups (Kurzhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step-Up (Dumbbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subidas al cajón (mancuernas)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montées sur banc (haltères)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステップアップ（ダンベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subida no banco (halteres)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зашагивания на скамью (гантели)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登阶（哑铃）"
           }
         }
       }
@@ -4645,6 +5671,168 @@
         }
       }
     },
+    "Trizepsstrecken über Kopf (Kabel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trizepsstrecken über Kopf (Kabel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overhead Triceps Extension (Cable)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extensión de tríceps sobre la cabeza (polea)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension triceps au-dessus de la tête (poulie)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーバーヘッドトライセプスエクステンション（ケーブル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tríceps francês (cabo)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгибание рук из-за головы (блок)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颈后臂屈伸（绳索）"
+          }
+        }
+      }
+    },
+    "Trizepsstrecken über Kopf (Kurzhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trizepsstrecken über Kopf (Kurzhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overhead Triceps Extension (Dumbbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extensión de tríceps sobre la cabeza (mancuerna)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension triceps au-dessus de la tête (haltère)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーバーヘッドトライセプスエクステンション（ダンベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tríceps francês (halter)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгибание рук из-за головы (гантель)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颈后臂屈伸（哑铃）"
+          }
+        }
+      }
+    },
+    "Umsetzen": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umsetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power Clean"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargada de potencia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épaulé debout"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パワークリーン"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power clean"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Взятие на грудь в стойку"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高翻"
+          }
+        }
+      }
+    },
     "Unterarmcurls": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -4807,6 +5995,60 @@
         }
       }
     },
+    "Wadenheben stehend (Kurzhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wadenheben stehend (Kurzhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing Calf Raise (Dumbbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevación de talones de pie (mancuernas)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mollets debout (haltères)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタンディングカーフレイズ（ダンベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panturrilha em pé (halteres)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подъём на носки стоя (гантели)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "站姿提踵（哑铃）"
+          }
+        }
+      }
+    },
     "Wadenheben stehend (Maschine)": {
       "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
       "extractionState": "manual",
@@ -4857,6 +6099,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "站姿提踵（器械）"
+          }
+        }
+      }
+    },
+    "Überzüge (Kurzhantel)": {
+      "comment": "Name of a built-in exercise. The key is the German canonical name stored in app data and backups; never change the key.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überzüge (Kurzhantel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pullover (Dumbbell)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pullover (mancuerna)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-over (haltère)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プルオーバー（ダンベル）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pullover (halter)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пуловер (гантель)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仰卧上拉（哑铃）"
           }
         }
       }

@@ -101,6 +101,11 @@ final class PlanOverviewTests: XCTestCase {
 
         expansion.toggle(all[1], of: all)
         XCTAssertEqual(all.filter { expansion.isExpanded($0, of: all) }.map(\.id), [all[1].id])
+
+        // An added template is unfolded, whatever the fold of the others is.
+        expansion.expand(all[2])
+        expansion.expand(all[2])
+        XCTAssertEqual(all.filter { expansion.isExpanded($0, of: all) }.map(\.id), [all[1].id, all[2].id])
     }
 
     func testNewMetaPlanWithAReusedIDDoesNotInheritTheFold() {

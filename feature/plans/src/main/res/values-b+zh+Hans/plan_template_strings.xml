@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_template_discover_title">浏览模板</string>
+    <string name="plan_template_discover_subtitle">查看并添加现成的训练方案</string>
+    <string name="plan_template_menu_from_template">从模板创建</string>
+    <string name="plan_template_menu_build_yourself">自行组合</string>
+    <string name="plan_template_menu_empty_plan">空白计划</string>
+    <string name="plan_template_list_title">模板</string>
+    <string name="plan_template_filter_group_cd">按每周天数筛选</string>
+    <plurals name="plan_template_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="plan_template_days_range">
+        <item quantity="other">%1$d–%2$d 天</item>
+    </plurals>
+    <plurals name="plan_template_days_per_week">
+        <item quantity="other">每周 %1$d 天</item>
+    </plurals>
+    <string name="plan_template_days_per_week_range">每周 %1$d 到 %2$d 天</string>
+    <string name="plan_template_level_beginner">初级</string>
+    <string name="plan_template_level_intermediate">中级</string>
+    <string name="plan_template_level_advanced">高级</string>
+    <string name="plan_template_level_beginner_intermediate">初级到中级</string>
+    <string name="plan_template_goal_strength">力量</string>
+    <string name="plan_template_goal_hypertrophy">增肌</string>
+    <string name="plan_template_goal_strength_hypertrophy">力量和增肌</string>
+    <string name="plan_template_equipment_gym">健身房</string>
+    <string name="plan_template_equipment_home">居家</string>
+    <string name="plan_template_card_open_action">打开预览</string>
+    <string name="plan_template_list_footer">方案名称和商标归各自所有者所有，仅用于标明训练方法。Thrym 是独立应用，与其没有任何关联。</string>
+    <string name="plan_template_preview_title">预览</string>
+    <string name="plan_template_preview_progress_title">如何进阶</string>
+    <plurals name="plan_template_reps">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <string name="plan_template_reps_range_cd">%1$d 到 %2$d 次</string>
+    <plurals name="plan_template_total_reps_target">
+        <item quantity="other">目标：共 %1$d 次</item>
+    </plurals>
+    <plurals name="plan_template_rest_minutes_cd">
+        <item quantity="other">休息 %1$d 分钟</item>
+    </plurals>
+    <plurals name="plan_template_rest_seconds_cd">
+        <item quantity="other">休息 %1$d 秒</item>
+    </plurals>
+    <string name="plan_template_copy_note">将作为你自己的副本添加。所有内容都可以修改。重量在第一次训练时填写。</string>
+    <string name="plan_template_add_button">添加</string>
+    <string name="plan_template_adding">正在添加…</string>
+    <string name="plan_template_duplicate_title">已存在</string>
+    <string name="plan_template_duplicate_text">“%1$s”已在你的计划中。要再添加一次吗？新副本的名称会带有编号。</string>
+    <string name="plan_template_duplicate_confirm">再次添加</string>
+    <string name="plan_template_added">已添加“%1$s”</string>
+    <string name="plan_template_add_failed">无法添加模板。</string>
+</resources>

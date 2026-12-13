@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_template_discover_title">テンプレートを見る</string>
+    <string name="plan_template_discover_subtitle">用意されたプログラムを見て追加する</string>
+    <string name="plan_template_menu_from_template">テンプレートから</string>
+    <string name="plan_template_menu_build_yourself">自分で組み立てる</string>
+    <string name="plan_template_menu_empty_plan">空のプラン</string>
+    <string name="plan_template_list_title">テンプレート</string>
+    <string name="plan_template_filter_group_cd">週の日数で絞り込む</string>
+    <plurals name="plan_template_days">
+        <item quantity="other">%1$d 日</item>
+    </plurals>
+    <plurals name="plan_template_days_range">
+        <item quantity="other">%1$d–%2$d 日</item>
+    </plurals>
+    <plurals name="plan_template_days_per_week">
+        <item quantity="other">週 %1$d 日</item>
+    </plurals>
+    <string name="plan_template_days_per_week_range">週 %1$d～%2$d 日</string>
+    <string name="plan_template_level_beginner">初級</string>
+    <string name="plan_template_level_intermediate">中級</string>
+    <string name="plan_template_level_advanced">上級</string>
+    <string name="plan_template_level_beginner_intermediate">初級～中級</string>
+    <string name="plan_template_goal_strength">筋力</string>
+    <string name="plan_template_goal_hypertrophy">筋肥大</string>
+    <string name="plan_template_goal_strength_hypertrophy">筋力と筋肥大</string>
+    <string name="plan_template_equipment_gym">ジム</string>
+    <string name="plan_template_equipment_home">自宅</string>
+    <string name="plan_template_card_open_action">プレビューを開く</string>
+    <string name="plan_template_list_footer">プログラム名と商標はそれぞれの権利者に帰属し、トレーニング方法を示す目的でのみ使用しています。Thrym は独立したアプリで、権利者とは一切関係ありません。</string>
+    <string name="plan_template_preview_title">プレビュー</string>
+    <string name="plan_template_preview_progress_title">進め方</string>
+    <plurals name="plan_template_reps">
+        <item quantity="other">%1$d 回</item>
+    </plurals>
+    <string name="plan_template_reps_range_cd">%1$d～%2$d 回</string>
+    <plurals name="plan_template_total_reps_target">
+        <item quantity="other">目標：合計 %1$d 回</item>
+    </plurals>
+    <plurals name="plan_template_rest_minutes_cd">
+        <item quantity="other">休憩 %1$d 分</item>
+    </plurals>
+    <plurals name="plan_template_rest_seconds_cd">
+        <item quantity="other">休憩 %1$d 秒</item>
+    </plurals>
+    <string name="plan_template_copy_note">自分用のコピーとして追加されます。内容はすべて変更できます。重量は最初のトレーニングで入力します。</string>
+    <string name="plan_template_add_button">追加</string>
+    <string name="plan_template_adding">追加中…</string>
+    <string name="plan_template_duplicate_title">すでにあります</string>
+    <string name="plan_template_duplicate_text">「%1$s」はすでにプランにあります。もう一度追加しますか？新しいコピーの名前には番号が付きます。</string>
+    <string name="plan_template_duplicate_confirm">もう一度追加</string>
+    <string name="plan_template_added">「%1$s」を追加しました</string>
+    <string name="plan_template_add_failed">テンプレートを追加できませんでした。</string>
+</resources>

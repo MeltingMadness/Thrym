@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Native plan and meta-plan entry point. All rows are rendered directly from
@@ -22,6 +23,9 @@ struct IOSPlansScreen: View {
     /// Lives here, so it outlasts a change of the tab or of the mode.
     @State private var expansion = IOSMetaPlanExpansion()
     @State private var isStarting = false
+    @State private var path: [IOSPlansRoute] = []
+    /// The list scrolls to this row once it is on screen again.
+    @State private var revealed: IOSPlansRowID?
     private let unitSystem: String
 
     init(unitSystem: String = "METRIC") {
@@ -31,7 +35,7 @@ struct IOSPlansScreen: View {
     private var data: ILTrainingData? { store.data }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if let error = store.errorMessage, data == nil {
                     ContentUnavailableView(
@@ -47,8 +51,13 @@ struct IOSPlansScreen: View {
             .navigationTitle("Pläne")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        editor = mode == .plans ? .plan(nil) : .metaPlan(nil)
+                    Menu {
+                        Button("Aus Vorlage", systemImage: "square.grid.2x2") { path = [.templates] }
+                        if mode == .plans {
+                            Button("Leerer Plan", systemImage: "list.bullet.rectangle.portrait") { editor = .plan(nil) }
+                        } else {
+                            Button("Selbst zusammenstellen", systemImage: "rectangle.stack") { editor = .metaPlan(nil) }
+                        }
                     } label: {
                         Label("Neu", systemImage: "plus")
                     }
@@ -62,6 +71,16 @@ struct IOSPlansScreen: View {
                         .padding(.vertical, 12)
                         .background(.regularMaterial, in: Capsule())
                         .padding(.bottom, 12)
+                }
+            }
+            .navigationDestination(for: IOSPlansRoute.self) { route in
+                switch route {
+                case .templates:
+                    IOSPlanTemplatesScreen()
+                case .template(let id):
+                    if let template = PlanTemplateCatalog.shared.find(id: id) {
+                        IOSPlanTemplatePreviewScreen(template: template, unitSystem: unitSystem, onAdded: show)
+                    }
                 }
             }
         }
@@ -110,8 +129,23 @@ struct IOSPlansScreen: View {
         }
     }
 
-    @ViewBuilder
     private var planList: some View {
+        ScrollViewReader { proxy in
+            planRows
+                .task(id: revealed) {
+                    guard let revealed else { return }
+                    // The new row is laid out only after the templates have left the screen.
+                    try? await Task.sleep(for: .milliseconds(350))
+                    withAnimation(reduceMotion || theme.reducedMotion ? nil : .snappy(duration: 0.28)) {
+                        proxy.scrollTo(revealed, anchor: .top)
+                    }
+                    self.revealed = nil
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var planRows: some View {
         let overview = store.planOverview
         List {
             Group {
@@ -134,31 +168,18 @@ struct IOSPlansScreen: View {
             }
 
             // Labelled, not a bare icon next to "Neu": the library is where exercises are
-            // created and edited.
+            // created and edited, the templates are the quickest way to a first plan.
             Section {
-                Button {
-                    exerciseLibrary = IOSExerciseLibraryPresentation()
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "figure.strengthtraining.traditional")
-                            .font(.title3)
-                            .foregroundStyle(Color.accentColor)
-                            .frame(width: 32)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Übungsbibliothek").font(.geist(.headline)).foregroundStyle(.primary)
-                            Text("Übungen suchen, anlegen und bearbeiten").font(.geist(.caption)).thrymSecondaryText()
-                        }
-                        Spacer(minLength: 6)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .thrymSecondaryText()
-                    }
-                    .frame(minHeight: 48)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                IOSPlansEntryRow(
+                    systemImage: "figure.strengthtraining.traditional",
+                    title: String(localized: "Übungsbibliothek"),
+                    subtitle: String(localized: "Übungen suchen, anlegen und bearbeiten")
+                ) { exerciseLibrary = IOSExerciseLibraryPresentation() }
+                IOSPlansEntryRow(
+                    systemImage: "square.grid.2x2",
+                    title: String(localized: "Vorlagen entdecken"),
+                    subtitle: String(localized: "Fertige Programme ansehen und hinzufügen")
+                ) { path = [.templates] }
             }
 
             if let error = store.errorMessage {
@@ -185,6 +206,7 @@ struct IOSPlansScreen: View {
                                 onStart: { Task { await start { await store.startWorkout(name: plan.name, planId: plan.id) } } },
                                 onDelete: { pendingDelete = .plan(plan) }
                             )
+                            .id(IOSPlansRowID.plan(plan.id))
                         }
                     }
                 }
@@ -192,8 +214,17 @@ struct IOSPlansScreen: View {
                     Section { memberPlansLink(count: overview.memberPlanCount) }
                 }
             } else if overview.metaPlans.isEmpty {
-                ContentUnavailableView("Noch keine Meta-Pläne", systemImage: "rectangle.stack", description: Text("Bündele mehrere Trainingspläne zu einer wiederholbaren Rotation."))
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView {
+                    Label("Noch keine Meta-Pläne", systemImage: "rectangle.stack")
+                } description: {
+                    Text("Bündele mehrere Trainingspläne zu einer wiederholbaren Rotation.")
+                } actions: {
+                    Button { path = [.templates] } label: { Text("Vorlagen entdecken").frame(minHeight: 32) }
+                        .buttonStyle(.borderedProminent).thrymButtonText()
+                    Button { editor = .metaPlan(nil) } label: { Text("Selbst zusammenstellen").frame(minHeight: 32) }
+                        .buttonStyle(.bordered).thrymAccentText()
+                }
+                .listRowBackground(Color.clear)
             } else {
                 ForEach(overview.metaPlans) { entry in
                     IOSMetaPlanCard(
@@ -217,6 +248,23 @@ struct IOSPlansScreen: View {
         }
         .listStyle(.insetGrouped)
         .refreshable { await Task.yield() }
+    }
+
+    /// Back to the plans with the added template in view. No workout starts.
+    private func show(_ added: IOSInstalledPlanTemplate) {
+        if let id = added.metaPlanID {
+            mode = .metaPlans
+            if let entry = store.planOverview.metaPlans.first(where: { $0.id == id }) { expansion.expand(entry) }
+            revealed = .metaPlan(id)
+        } else {
+            mode = .plans
+            revealed = .plan(added.planID)
+        }
+        path = []
+        var announcement = AttributedString(String(localized: "„\(added.title)“ hinzugefügt"))
+        // High priority: the focus moves with the screen and would cut it off.
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// Says where the plans are that this list leaves out, and leads there.
@@ -249,6 +297,45 @@ struct IOSPlansScreen: View {
         isStarting = true
         defer { isStarting = false }
         _ = await startWorkout()
+    }
+}
+
+/// Scroll targets of the list.
+enum IOSPlansRowID: Hashable {
+    case plan(Int64)
+    case metaPlan(Int64)
+}
+
+/// A labelled way to another screen, above the plans.
+private struct IOSPlansEntryRow: View {
+    let systemImage: String
+    let title: String
+    let subtitle: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.title3)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.geist(.headline)).foregroundStyle(.primary)
+                    Text(subtitle).font(.geist(.caption)).thrymSecondaryText()
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .thrymSecondaryText()
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 

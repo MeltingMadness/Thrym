@@ -28,4 +28,15 @@ class MetaPlanExpansionTest {
         assertTrue(restored.isExpanded(2L, metaPlanCount = 2))
         assertFalse(restored.isExpanded(3L, metaPlanCount = 2))
     }
+
+    @Test
+    fun `an expanded meta plan stays open when it is not the only one`() {
+        val expansion = MetaPlanExpansion()
+
+        expansion.expand(1L)
+        expansion.expand(1L)
+
+        assertTrue(expansion.isExpanded(1L, metaPlanCount = 2))
+        assertFalse(expansion.isExpanded(2L, metaPlanCount = 2))
+    }
 }

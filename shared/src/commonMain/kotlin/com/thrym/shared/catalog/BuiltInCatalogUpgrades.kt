@@ -192,8 +192,9 @@ data class BuiltInCatalogUpgradeResult(
  *
  * Versions: [BASELINE_VERSION] is the catalog IronLog shipped (79 exercises). Every [steps] entry
  * raises the version: 2 adds two core exercises, 3 moves the built-in leg exercises from BEINE to
- * QUADRIZEPS and BEINBIZEPS, 4 adds the assisted and the negative bodyweight exercises. Each platform records the version its local data has reached outside the
- * data itself and outside backups (Android: SharedPreferences, iOS: UserDefaults, see
+ * QUADRIZEPS and BEINBIZEPS, 4 adds the assisted and the negative bodyweight exercises, 5 adds 24
+ * exercises from common programs. Each platform records the version its local data has reached
+ * outside the data itself and outside backups (Android: SharedPreferences, iOS: UserDefaults, see
  * [BuiltInCatalogVersionStore]):
  *
  * - **App start:** [upgradeInstalled] runs only the steps above the recorded version, once per
@@ -236,6 +237,34 @@ object BuiltInCatalogUpgrades {
             "Dips (Brust, negativ)",
             "Dips (Trizeps, negativ)",
             "Liegestütze (negativ)",
+        ),
+        // Exercises that the plan templates and common programs need.
+        AddBuiltInExercises.fromDefaultCatalog(
+            version = 5,
+            "Schrägbankpresse (Maschine)",
+            "Überzüge (Kurzhantel)",
+            "Pendlay-Rudern",
+            "Latdrücken am Kabel",
+            "Rudern im Hang",
+            "Umsetzen",
+            "Good Morning",
+            "Shrugs (Langhantel)",
+            "Shrugs (Kurzhantel)",
+            "Push Press",
+            "Seitheben (Maschine)",
+            "Trizepsstrecken über Kopf (Kurzhantel)",
+            "Trizepsstrecken über Kopf (Kabel)",
+            "Preacher Curls (SZ-Stange)",
+            "Preacher Curls (Maschine)",
+            "Glute Bridge (Langhantel)",
+            "Cable Pull-Through",
+            "Adduktion (Maschine)",
+            "Rumänisches Kreuzheben einbeinig (Kurzhantel)",
+            "Step-ups (Kurzhantel)",
+            "Kniebeuge (Körpergewicht)",
+            "Nordic Curl",
+            "Wadenheben stehend (Kurzhantel)",
+            "Crunch",
         ),
     )
 

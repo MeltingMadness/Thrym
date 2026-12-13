@@ -29,8 +29,6 @@ struct ThrymModeSwitcher<Mode: Hashable>: View {
     /// set by the screen itself stays silent.
     @State private var taps = 0
 
-    private static var glassInk: Color { Color(red: 11 / 255, green: 13 / 255, blue: 18 / 255) }
-
     var body: some View {
         let palette = theme.palette(for: colorScheme)
         HStack(spacing: 4) {
@@ -47,7 +45,8 @@ struct ThrymModeSwitcher<Mode: Hashable>: View {
 
     private func segmentButton(_ segment: ThrymModeSegment<Mode>, palette: ThrymTheme.Palette) -> some View {
         let selected = segment.mode == selection
-        let ink = selected ? selectedInk(palette: palette) : palette.textPrimary
+        let colors = ThrymSelectionColors(appearance: appearance, colorScheme: colorScheme, palette: palette)
+        let ink = selected ? colors.ink : palette.textPrimary
         return Button {
             guard !selected else { return }
             taps += 1
@@ -79,7 +78,7 @@ struct ThrymModeSwitcher<Mode: Hashable>: View {
             .background {
                 if selected {
                     Capsule()
-                        .fill(selectedFill(palette: palette))
+                        .fill(colors.fill)
                         .shadow(color: .black.opacity(appearance == .liquidGlass ? 0.28 : 0.12), radius: 6, y: 3)
                         .matchedGeometryEffect(id: "selection", in: selectionNamespace)
                 }
@@ -103,18 +102,22 @@ struct ThrymModeSwitcher<Mode: Hashable>: View {
                 .overlay { Capsule().strokeBorder(palette.separator) }
         }
     }
+}
 
-    private func selectedFill(palette: ThrymTheme.Palette) -> Color {
-        switch appearance {
-        case .liquidGlass: colorScheme == .dark ? .white : Self.glassInk
-        case .ember: palette.primary
-        }
-    }
+/// Fill and text of the selected one among several choices: neutral on glass, accent in Ember.
+struct ThrymSelectionColors {
+    let fill: Color
+    let ink: Color
 
-    private func selectedInk(palette: ThrymTheme.Palette) -> Color {
+    init(appearance: ThrymAppearance, colorScheme: ColorScheme, palette: ThrymTheme.Palette) {
+        let glassInk = Color(red: 11 / 255, green: 13 / 255, blue: 18 / 255)
         switch appearance {
-        case .liquidGlass: colorScheme == .dark ? Self.glassInk : .white
-        case .ember: palette.buttonText
+        case .liquidGlass:
+            fill = colorScheme == .dark ? .white : glassInk
+            ink = colorScheme == .dark ? glassInk : .white
+        case .ember:
+            fill = palette.primary
+            ink = palette.buttonText
         }
     }
 }

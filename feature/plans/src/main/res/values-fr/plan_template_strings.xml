@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_template_discover_title">Découvrir les modèles</string>
+    <string name="plan_template_discover_subtitle">Parcourir des programmes prêts à l’emploi et les ajouter</string>
+    <string name="plan_template_menu_from_template">À partir d’un modèle</string>
+    <string name="plan_template_menu_build_yourself">Composer toi-même</string>
+    <string name="plan_template_menu_empty_plan">Plan vide</string>
+    <string name="plan_template_list_title">Modèles</string>
+    <string name="plan_template_filter_group_cd">Filtrer par jours par semaine</string>
+    <plurals name="plan_template_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="plan_template_days_range">
+        <item quantity="one">%1$d–%2$d jour</item>
+        <item quantity="many">%1$d–%2$d jours</item>
+        <item quantity="other">%1$d–%2$d jours</item>
+    </plurals>
+    <plurals name="plan_template_days_per_week">
+        <item quantity="one">%1$d jour par semaine</item>
+        <item quantity="many">%1$d jours par semaine</item>
+        <item quantity="other">%1$d jours par semaine</item>
+    </plurals>
+    <string name="plan_template_days_per_week_range">De %1$d à %2$d jours par semaine</string>
+    <string name="plan_template_level_beginner">Débutant</string>
+    <string name="plan_template_level_intermediate">Intermédiaire</string>
+    <string name="plan_template_level_advanced">Avancé</string>
+    <string name="plan_template_level_beginner_intermediate">Débutant à intermédiaire</string>
+    <string name="plan_template_goal_strength">Force</string>
+    <string name="plan_template_goal_hypertrophy">Muscle</string>
+    <string name="plan_template_goal_strength_hypertrophy">Force et muscle</string>
+    <string name="plan_template_equipment_gym">Salle</string>
+    <string name="plan_template_equipment_home">À la maison</string>
+    <string name="plan_template_card_open_action">Ouvrir l’aperçu</string>
+    <string name="plan_template_list_footer">Les noms de programmes et les marques appartiennent à leurs propriétaires respectifs et servent uniquement à désigner la méthode d’entraînement. Thrym est indépendant et n’a aucun lien avec eux.</string>
+    <string name="plan_template_preview_title">Aperçu</string>
+    <string name="plan_template_preview_progress_title">Comment progresser</string>
+    <plurals name="plan_template_reps">
+        <item quantity="one">%1$d rép.</item>
+        <item quantity="many">%1$d rép.</item>
+        <item quantity="other">%1$d rép.</item>
+    </plurals>
+    <string name="plan_template_reps_range_cd">de %1$d à %2$d répétitions</string>
+    <plurals name="plan_template_total_reps_target">
+        <item quantity="one">Objectif : %1$d répétition au total</item>
+        <item quantity="many">Objectif : %1$d répétitions au total</item>
+        <item quantity="other">Objectif : %1$d répétitions au total</item>
+    </plurals>
+    <plurals name="plan_template_rest_minutes_cd">
+        <item quantity="one">%1$d minute de repos</item>
+        <item quantity="many">%1$d minutes de repos</item>
+        <item quantity="other">%1$d minutes de repos</item>
+    </plurals>
+    <plurals name="plan_template_rest_seconds_cd">
+        <item quantity="one">%1$d seconde de repos</item>
+        <item quantity="many">%1$d secondes de repos</item>
+        <item quantity="other">%1$d secondes de repos</item>
+    </plurals>
+    <string name="plan_template_copy_note">Ajouté comme ta propre copie. Tu peux tout modifier. Tu saisis les charges lors de la première séance.</string>
+    <string name="plan_template_add_button">Ajouter</string>
+    <string name="plan_template_adding">Ajout…</string>
+    <string name="plan_template_duplicate_title">Déjà présent</string>
+    <string name="plan_template_duplicate_text">« %1$s » figure déjà dans tes plans. L’ajouter à nouveau ? La nouvelle copie aura un numéro dans son nom.</string>
+    <string name="plan_template_duplicate_confirm">Ajouter à nouveau</string>
+    <string name="plan_template_added">« %1$s » ajouté</string>
+    <string name="plan_template_add_failed">Impossible d’ajouter le modèle.</string>
+</resources>

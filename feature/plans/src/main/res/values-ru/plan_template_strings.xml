@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_template_discover_title">Открыть шаблоны</string>
+    <string name="plan_template_discover_subtitle">Посмотреть готовые программы и добавить их</string>
+    <string name="plan_template_menu_from_template">Из шаблона</string>
+    <string name="plan_template_menu_build_yourself">Собрать самостоятельно</string>
+    <string name="plan_template_menu_empty_plan">Пустой план</string>
+    <string name="plan_template_list_title">Шаблоны</string>
+    <string name="plan_template_filter_group_cd">Фильтр по дням в неделю</string>
+    <plurals name="plan_template_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="plan_template_days_range">
+        <item quantity="one">%1$d–%2$d день</item>
+        <item quantity="few">%1$d–%2$d дня</item>
+        <item quantity="many">%1$d–%2$d дней</item>
+        <item quantity="other">%1$d–%2$d дня</item>
+    </plurals>
+    <plurals name="plan_template_days_per_week">
+        <item quantity="one">%1$d день в неделю</item>
+        <item quantity="few">%1$d дня в неделю</item>
+        <item quantity="many">%1$d дней в неделю</item>
+        <item quantity="other">%1$d дня в неделю</item>
+    </plurals>
+    <string name="plan_template_days_per_week_range">От %1$d до %2$d дней в неделю</string>
+    <string name="plan_template_level_beginner">Начальный уровень</string>
+    <string name="plan_template_level_intermediate">Средний уровень</string>
+    <string name="plan_template_level_advanced">Продвинутый уровень</string>
+    <string name="plan_template_level_beginner_intermediate">Начальный и средний уровень</string>
+    <string name="plan_template_goal_strength">Сила</string>
+    <string name="plan_template_goal_hypertrophy">Масса</string>
+    <string name="plan_template_goal_strength_hypertrophy">Сила и масса</string>
+    <string name="plan_template_equipment_gym">Зал</string>
+    <string name="plan_template_equipment_home">Дома</string>
+    <string name="plan_template_card_open_action">Открыть предпросмотр</string>
+    <string name="plan_template_list_footer">Названия программ и товарные знаки принадлежат их владельцам и используются только для обозначения метода тренировок. Thrym — независимое приложение и никак с ними не связано.</string>
+    <string name="plan_template_preview_title">Предпросмотр</string>
+    <string name="plan_template_preview_progress_title">Как прогрессировать</string>
+    <plurals name="plan_template_reps">
+        <item quantity="one">%1$d повт.</item>
+        <item quantity="few">%1$d повт.</item>
+        <item quantity="many">%1$d повт.</item>
+        <item quantity="other">%1$d повт.</item>
+    </plurals>
+    <string name="plan_template_reps_range_cd">от %1$d до %2$d повторений</string>
+    <plurals name="plan_template_total_reps_target">
+        <item quantity="one">Цель: всего %1$d повторение</item>
+        <item quantity="few">Цель: всего %1$d повторения</item>
+        <item quantity="many">Цель: всего %1$d повторений</item>
+        <item quantity="other">Цель: всего %1$d повторения</item>
+    </plurals>
+    <plurals name="plan_template_rest_minutes_cd">
+        <item quantity="one">%1$d минута отдыха</item>
+        <item quantity="few">%1$d минуты отдыха</item>
+        <item quantity="many">%1$d минут отдыха</item>
+        <item quantity="other">%1$d минуты отдыха</item>
+    </plurals>
+    <plurals name="plan_template_rest_seconds_cd">
+        <item quantity="one">%1$d секунда отдыха</item>
+        <item quantity="few">%1$d секунды отдыха</item>
+        <item quantity="many">%1$d секунд отдыха</item>
+        <item quantity="other">%1$d секунды отдыха</item>
+    </plurals>
+    <string name="plan_template_copy_note">Добавляется как твоя собственная копия. Изменить можно всё. Веса ты введёшь на первой тренировке.</string>
+    <string name="plan_template_add_button">Добавить</string>
+    <string name="plan_template_adding">Добавление…</string>
+    <string name="plan_template_duplicate_title">Уже есть</string>
+    <string name="plan_template_duplicate_text">«%1$s» уже есть в твоих планах. Добавить ещё раз? В названии новой копии будет номер.</string>
+    <string name="plan_template_duplicate_confirm">Добавить ещё раз</string>
+    <string name="plan_template_added">«%1$s» добавлено</string>
+    <string name="plan_template_add_failed">Не удалось добавить шаблон.</string>
+</resources>
