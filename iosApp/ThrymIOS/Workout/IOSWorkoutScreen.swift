@@ -21,6 +21,8 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     /// Sets of the exercise in the previous matching workout: the model for the three weights
     /// of the load distribution.
     var previousSets: [ILWorkoutSet] = []
+    /// Start of the workout `previousSets` come from; heads the list of the last sets.
+    var previousSessionDate: Date?
 
     var targetID: Int64? { target?.id }
 
@@ -858,7 +860,8 @@ struct IOSWorkoutScreen: View {
                     intensitySystem: settings.state.intensitySystem
                 ),
                 deloadMode: session.endTime == nil ? settings.state.deloadMode : "NONE",
-                previousSets: previousSets
+                previousSets: previousSets,
+                previousSessionDate: data.startDate(ofSessionWith: previousSets)
             ))
         }
 
@@ -883,7 +886,8 @@ struct IOSWorkoutScreen: View {
                 ),
                 deloadMode: session.endTime == nil ? settings.state.deloadMode : "NONE",
                 previousWorkReps: previous?.reps,
-                previousSets: previousSets
+                previousSets: previousSets,
+                previousSessionDate: data.startDate(ofSessionWith: previousSets)
             ))
         }
         return rows
@@ -1640,5 +1644,13 @@ private struct IOSWorkoutNotesSheet: View {
                 }
             }
         }
+    }
+}
+
+private extension ILTrainingData {
+    /// Start of the workout that `sets`, all of one workout, belong to.
+    func startDate(ofSessionWith sets: [ILWorkoutSet]) -> Date? {
+        guard let sessionID = sets.first?.sessionId else { return nil }
+        return workoutSessions.first { $0.id == sessionID }?.startDate
     }
 }

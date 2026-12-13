@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Training (Android und iOS): Jede Übung zeigt wieder, was du beim letzten Mal geloggt hast. Die Zeile „Letztes Training: 60 kg × 7 Wdh“ nennt den letzten Arbeitssatz und klappt mit dem Pfeil nach unten alle Sätze auf, mit Datum, Satztyp und RPE bzw. RIR. Auf iOS fehlte die Liste zuletzt, auf Android ersetzt die Zeile das Verlauf-Symbol im Kopf der Übung.
 - Assistierte Übungen: neue Kategorie „Assistiert“ und vier neue eingebaute Übungen, Klimmzug und Klimmzug (Untergriff) sowie Dips für Brust und Trizeps, jeweils „(assistiert)“. Statt eines Zusatzgewichts trägst du die Unterstützung durch Band oder Maschine ein; im Training, Verlauf, Plan und in der Statistik steht „Körpergewicht − 20 kg“. Weniger Unterstützung zählt als Rekord, die Progression nimmt schrittweise Unterstützung weg und endet beim eigenen Körpergewicht, ein Deload gibt mehr dazu. Zum Volumen trägt Unterstützung nichts bei.
 - Negative Übungen: Klimmzug, Klimmzug (Untergriff), Dips (Brust), Dips (Trizeps) und Liegestütze gibt es jetzt auch als „(negativ)“, also nur mit der Abwärtsbewegung. Bestehende Installationen und importierte Backups bekommen alle neun neuen Übungen automatisch.
 - Import aus anderen Apps: Unterstützte Sätze behalten ihre Unterstützung als Gewicht („Körpergewicht − 14 kg“), statt mit 0 kg und einer Zeile in der Trainingsnotiz gespeichert zu werden, und passen zu den neuen eingebauten Übungen.

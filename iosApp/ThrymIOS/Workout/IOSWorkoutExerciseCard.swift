@@ -105,17 +105,14 @@ struct IOSWorkoutExerciseCard: View {
                 .accessibilityValue("\(row.completedNormalSets) von \(displayTarget.sets) Arbeitssätzen")
             }
 
-            if let previousWeight = row.previousWorkWeightKg {
-                // With a stored distribution the last load reads "50 kg (20 · 20 · 10)".
-                let previousSet = row.previousWorkSet
-                let previousText = previousSet.map { iosSetLoadText(set: $0, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad) }
-                    ?? iosSetLoadText(weightKg: previousWeight, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad)
-                let previousSpoken = previousSet.map { iosSetLoadAccessibilityText(set: $0, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad) }
-                    ?? previousText
-                Label("Letztes passendes Training: \(previousText)", systemImage: "clock.arrow.circlepath")
-                    .font(.geist(.caption))
-                    .foregroundStyle(palette.information)
-                    .accessibilityLabel("Letztes passendes Gewicht \(previousSpoken)")
+            if !row.previousSets.isEmpty {
+                IOSWorkoutLastSets(
+                    sets: row.previousSets,
+                    date: row.previousSessionDate,
+                    unitSystem: unitSystem,
+                    addedLoad: row.exercise.tracksAddedLoad,
+                    intensitySystem: effectiveIntensitySystem
+                )
             }
 
             if let recommendation = row.nextSetRecommendation {

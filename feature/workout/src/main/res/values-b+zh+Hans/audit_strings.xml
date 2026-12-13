@@ -2,7 +2,8 @@
 <resources>
     <string name="workout_audit_plan_target_with_weight">计划目标：%1$d × %2$d @ %3$s</string>
     <string name="workout_audit_plan_target_no_weight">计划目标：%1$d × %2$d</string>
-    <string name="workout_audit_previous_session_title">上次训练（%1$s）</string>
+    <string name="workout_previous_session">上次训练</string>
+    <string name="workout_previous_session_summary">上次训练：%1$s</string>
     <string name="workout_audit_coach_suggestion">教练建议：%1$s</string>
     <string name="workout_audit_apply_coach_weight">应用</string>
     <string name="workout_audit_warmup_set">⚡ 热身组 %1$d</string>
