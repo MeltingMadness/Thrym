@@ -88,6 +88,7 @@ internal fun progressionSchemeLabel(config: ProgressionConfig): String = when (c
     is ProgressionConfig.DoubleProgression -> stringResource(R.string.workout_progression_double)
     is ProgressionConfig.TotalReps -> stringResource(R.string.workout_progression_total_reps)
     is ProgressionConfig.RpeRir -> stringResource(R.string.workout_progression_rpe_rir)
+    is ProgressionConfig.TrainingMax -> stringResource(R.string.progression_scheme_training_max)
     is ProgressionConfig.Invalid -> stringResource(R.string.workout_progression_invalid)
 }
 

@@ -1050,7 +1050,7 @@ class DashboardViewModel(
             nowEpochMillis
         ).filter { set ->
             val setDate = set.completedAt.toLocalDate()
-            MuscleVolumeCalculator.isCountedSet(set.setType) &&
+            MuscleVolumeCalculator.isCountedSet(set) &&
                 !setDate.isBefore(weekStart) &&
                 setDate.isBefore(weekEndExclusive)
         }
@@ -1082,7 +1082,7 @@ class DashboardViewModel(
         val completedWorkoutCount = weekSets
             .asSequence()
             .filter { set ->
-                MuscleVolumeCalculator.isCountedSet(set.setType) &&
+                MuscleVolumeCalculator.isCountedSet(set) &&
                     !set.completedAt.toLocalDate().isBefore(weekStart) &&
                     set.completedAt.toLocalDate().isBefore(weekEndExclusive)
             }

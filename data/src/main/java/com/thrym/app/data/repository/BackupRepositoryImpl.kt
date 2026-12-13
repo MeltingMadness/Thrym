@@ -26,6 +26,7 @@ import com.thrym.app.data.local.dao.MetaTrainingPlanDao
 import com.thrym.app.data.local.dao.PersonalRecordDao
 import com.thrym.app.data.local.dao.ProgressionDao
 import com.thrym.app.data.local.dao.ReadinessDataDao
+import com.thrym.app.data.local.dao.TrainingMaxDao
 import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.dao.WorkoutSetDao
@@ -39,6 +40,7 @@ import com.thrym.app.data.local.entity.ProgressionConfigColumns
 import com.thrym.app.data.local.entity.ProgressionSuggestionEntity
 import com.thrym.app.data.local.entity.ProgressionTargetColumns
 import com.thrym.app.data.local.entity.ReadinessDataEntity
+import com.thrym.app.data.local.entity.TrainingMaxEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
 import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
@@ -79,6 +81,7 @@ class BackupRepositoryImpl(
     private val personalRecordDao: PersonalRecordDao,
     private val progressionDao: ProgressionDao,
     private val readinessDataDao: ReadinessDataDao,
+    private val trainingMaxDao: TrainingMaxDao,
     private val buildInfo: BuildInfo
 ) : BackupRepository {
 
@@ -180,6 +183,8 @@ class BackupRepositoryImpl(
                 workoutSessionDao.deleteAll()
                 metaTrainingPlanDao.deleteAllMetaPlans()
                 trainingPlanDao.deleteAllPlans()
+                // Explicitly: built-in exercises stay, so no cascade would clear their values.
+                trainingMaxDao.deleteAll()
                 exerciseDao.deleteAllCustomExercises()
                 // As on iOS, whose reset seeds the catalog afresh, the load distribution of the
                 // remaining built-ins is off again.
@@ -275,7 +280,8 @@ class BackupRepositoryImpl(
             metaPlanSkips = metaTrainingPlanDao.getAllMetaPlanSkipsList().map { it.toBackup() },
             workoutPlanTargets = progressionDao.getAllTargets().map { it.toBackup() },
             progressionSuggestions = progressionDao.getAllSuggestions().map { it.toBackup() },
-            readinessData = readiness
+            readinessData = readiness,
+            trainingMaxes = trainingMaxDao.getAll().map { it.toBackup() }
         )
     }
 
@@ -377,7 +383,8 @@ class BackupRepositoryImpl(
         metaPlanSkips = metaPlanSkips.distinctBy { it.id }.map { it.toEntity() },
         workoutPlanTargets = workoutPlanTargets.distinctBy { it.id }.map { it.toEntity() },
         progressionSuggestions = progressionSuggestions.distinctBy { it.id }.map { it.toEntity() },
-        readinessData = readinessData
+        readinessData = readinessData,
+        trainingMaxes = trainingMaxes.distinctBy { it.id }.map { it.toEntity() }
     )
 
     private suspend fun deleteAllInOrder() {
@@ -392,11 +399,13 @@ class BackupRepositoryImpl(
         workoutSessionDao.deleteAll()
         metaTrainingPlanDao.deleteAllMetaPlans()
         trainingPlanDao.deleteAllPlans()
+        trainingMaxDao.deleteAll()
         exerciseDao.deleteAll()
     }
 
     private suspend fun insertAllInOrder(data: ImportData) {
         exerciseDao.replaceAll(data.exercises)
+        if (data.trainingMaxes.isNotEmpty()) trainingMaxDao.replaceAll(data.trainingMaxes)
         if (data.trainingPlans.isNotEmpty()) trainingPlanDao.replaceAllPlans(data.trainingPlans)
         if (data.metaTrainingPlans.isNotEmpty()) {
             metaTrainingPlanDao.replaceAllMetaPlans(data.metaTrainingPlans)
@@ -431,66 +440,6 @@ class BackupRepositoryImpl(
         )
     }
 
-    private fun WorkoutSessionEntity.toBackup(): BackupWorkoutSession = BackupWorkoutSession(
-        id = id,
-        startTime = startTime,
-        endTime = endTime,
-        durationSeconds = durationSeconds,
-        name = name,
-        notes = notes,
-        planId = planId,
-        metaPlanId = metaPlanId,
-        isDeload = isDeload
-    )
-
-    private fun PlanExerciseEntity.toBackup(): BackupPlanExercise = BackupPlanExercise(
-        id = id,
-        planId = planId,
-        exerciseId = exerciseId,
-        orderIndex = orderIndex,
-        supersetGroupId = supersetGroupId,
-        targetSets = targetSets,
-        targetReps = targetReps,
-        targetWeightKg = targetWeightKg,
-        progression = progression.toBackup(),
-        setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson),
-        restSeconds = restSeconds
-    )
-
-    private fun ProgressionConfigColumns.toBackup(): BackupProgressionConfig =
-        BackupProgressionConfig(
-            scheme = scheme,
-            incrementValue = incrementValue,
-            incrementUnit = incrementUnit,
-            incrementKg = incrementKg,
-            minReps = minReps,
-            maxReps = maxReps,
-            targetTotalReps = targetTotalReps,
-            targetRpe = targetRpe,
-            rpeTolerance = rpeTolerance,
-            stallThreshold = stallThreshold,
-            backoffPercent = backoffPercent,
-            ruleRevision = ruleRevision,
-            successThreshold = successThreshold
-        )
-
-    private fun ProgressionTargetColumns.toBackup(): BackupProgressionTarget =
-        BackupProgressionTarget(sets = sets, reps = reps, weightKg = weightKg)
-
-    private fun WorkoutPlanTargetEntity.toBackup(): BackupWorkoutPlanTarget =
-        BackupWorkoutPlanTarget(
-            id = id,
-            sessionId = sessionId,
-            planId = planId,
-            exerciseId = exerciseId,
-            orderIndex = orderIndex,
-            supersetGroupId = supersetGroupId,
-            target = target.toBackup(),
-            progression = progression.toBackup(),
-            setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson),
-            restSeconds = restSeconds
-        )
-
     private fun ProgressionSuggestionEntity.toBackup(): BackupProgressionSuggestion =
         BackupProgressionSuggestion(
             id = id,
@@ -520,28 +469,6 @@ class BackupRepositoryImpl(
             createdAtEpochMillis = createdAtEpochMillis,
             decidedAtEpochMillis = decidedAtEpochMillis
         )
-
-    private fun PersonalRecordEntity.toBackup(): BackupPersonalRecord = BackupPersonalRecord(
-        id = id,
-        exerciseId = exerciseId,
-        type = type,
-        value = value,
-        achievedAt = achievedAt
-    )
-
-    private fun MetaPlanItemEntity.toBackup(): BackupMetaPlanItem = BackupMetaPlanItem(
-        id = id,
-        metaPlanId = metaPlanId,
-        trainingPlanId = trainingPlanId,
-        orderIndex = orderIndex
-    )
-
-    private fun MetaPlanSkipEntity.toBackup(): BackupMetaPlanSkip = BackupMetaPlanSkip(
-        id = id,
-        metaPlanId = metaPlanId,
-        trainingPlanId = trainingPlanId,
-        skippedAt = skippedAt
-    )
 
     private fun BackupWorkoutSession.toEntity(): WorkoutSessionEntity = WorkoutSessionEntity(
         id = id,
@@ -632,12 +559,13 @@ class BackupRepositoryImpl(
         val metaPlanSkips: List<MetaPlanSkipEntity>,
         val workoutPlanTargets: List<WorkoutPlanTargetEntity>,
         val progressionSuggestions: List<ProgressionSuggestionEntity>,
-        val readinessData: ReadinessData
+        val readinessData: ReadinessData,
+        val trainingMaxes: List<TrainingMaxEntity>
     )
 
     private companion object {
         // This is the serialized backup payload version. It is independent of
-        // the Room database schema version (currently 17 as well by
+        // the Room database schema version (currently 18 as well by
         // coincidence, but the two evolve separately).
         const val SCHEMA_VERSION = CURRENT_BACKUP_SCHEMA_VERSION
         val REASON_ARGUMENTS_SERIALIZER = MapSerializer(String.serializer(), Double.serializer())
@@ -662,7 +590,8 @@ internal fun WorkoutSetEntity.toBackupWorkoutSet(): BackupWorkoutSet {
         planTargetSnapshotId = planTargetSnapshotId,
         loadTopKg = loadTopKg,
         loadMidKg = loadMidKg,
-        loadBottomKg = loadBottomKg
+        loadBottomKg = loadBottomKg,
+        cardio = cardio
     )
 }
 
@@ -688,5 +617,5 @@ internal fun BackupWorkoutSet.toWorkoutSetEntity(): WorkoutSetEntity {
         loadTopKg = loadTopKg,
         loadMidKg = loadMidKg,
         loadBottomKg = loadBottomKg
-    )
+    ).withCardio(cardio)
 }

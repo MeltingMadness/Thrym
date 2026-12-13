@@ -18,8 +18,10 @@
     <string name="exercise_category_kabel">Блок</string>
     <string name="exercise_category_eigengewicht">Собственный вес</string>
     <string name="exercise_category_assistiert">С поддержкой</string>
+    <string name="exercise_category_cardio">Кардио</string>
     <string name="record_type_max_weight">Макс. вес</string>
     <string name="record_type_max_reps">Макс. повторений</string>
     <string name="record_type_max_volume">Макс. объём</string>
     <string name="record_type_max_e1rm">Лучший e1RM</string>
+    <string name="progression_scheme_training_max">Тренировочный максимум</string>
 </resources>

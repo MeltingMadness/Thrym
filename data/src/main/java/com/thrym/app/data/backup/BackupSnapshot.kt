@@ -18,7 +18,9 @@ internal data class BackupSnapshot(
      * Readiness side channel. Already pruned against the snapshot's workout-set ids, so an
      * export can never carry an intention that points at a set the same document does not contain.
      */
-    val readinessData: ReadinessData = ReadinessData()
+    val readinessData: ReadinessData = ReadinessData(),
+    /** Training max history, oldest first. */
+    val trainingMaxes: List<BackupTrainingMax> = emptyList()
 ) {
     fun canonicalPayload(schemaVersion: Int): BackupPayloadV1 = BackupPayloadV1(
         formatVersion = FORMAT_VERSION,
@@ -36,7 +38,8 @@ internal data class BackupSnapshot(
         metaPlanSkips = metaPlanSkips,
         workoutPlanTargets = workoutPlanTargets,
         progressionSuggestions = progressionSuggestions,
-        readinessData = readinessData
+        readinessData = readinessData,
+        trainingMaxes = trainingMaxes
     )
 
     fun toExportPayload(
@@ -59,7 +62,8 @@ internal data class BackupSnapshot(
         metaPlanSkips = metaPlanSkips,
         workoutPlanTargets = workoutPlanTargets,
         progressionSuggestions = progressionSuggestions,
-        readinessData = readinessData
+        readinessData = readinessData,
+        trainingMaxes = trainingMaxes
     )
 
     private companion object {

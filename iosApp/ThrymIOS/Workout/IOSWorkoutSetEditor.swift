@@ -338,19 +338,20 @@ struct IOSWorkoutSetEditor: View {
             return
         }
 
-        let set = ILWorkoutSet(
-            id: existing?.id ?? 0,
-            sessionId: context.sessionID,
-            exerciseId: context.row.exercise.id,
-            setNumber: existing?.setNumber ?? context.row.nextSetNumber,
-            reps: reps,
-            weightKg: weightKg,
-            setType: existing?.setType ?? setType.rawValue,
-            completedAt: existing?.completedAt ?? Int64(Date().timeIntervalSince1970 * 1_000),
-            rpe: parsedIntensity,
-            planTargetSnapshotId: existing?.planTargetSnapshotId ?? context.row.target?.id,
-            isWarmup: nil
-        ).withLoadParts(storedLoadParts)
+        // An edited set is a copy, so that what the sheet does not show stays stored.
+        var set = existing ?? ILWorkoutSet(
+            setNumber: context.row.nextSetNumber,
+            completedAt: Int64(Date().timeIntervalSince1970 * 1_000)
+        )
+        set.sessionId = context.sessionID
+        set.exerciseId = context.row.exercise.id
+        set.reps = reps
+        set.weightKg = weightKg
+        set.setType = existing?.setType ?? setType.rawValue
+        set.rpe = parsedIntensity
+        set.planTargetSnapshotId = existing?.planTargetSnapshotId ?? context.row.target?.id
+        set.isWarmup = nil
+        set = set.withLoadParts(storedLoadParts)
 
         isSaving = true
         let success = await onSave(set, intention)

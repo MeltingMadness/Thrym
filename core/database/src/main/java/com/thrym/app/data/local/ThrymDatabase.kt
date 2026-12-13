@@ -12,6 +12,7 @@ import com.thrym.app.data.local.dao.MetaTrainingPlanDao
 import com.thrym.app.data.local.dao.PersonalRecordDao
 import com.thrym.app.data.local.dao.ProgressionDao
 import com.thrym.app.data.local.dao.ReadinessDataDao
+import com.thrym.app.data.local.dao.TrainingMaxDao
 import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.dao.WorkoutSetDao
@@ -23,6 +24,7 @@ import com.thrym.app.data.local.entity.PersonalRecordEntity
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.ProgressionSuggestionEntity
 import com.thrym.app.data.local.entity.ReadinessDataEntity
+import com.thrym.app.data.local.entity.TrainingMaxEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
 import com.thrym.app.data.local.entity.WorkoutSetEntity
@@ -42,9 +44,10 @@ import com.thrym.app.data.seed.ExerciseSeedData
         MetaPlanSkipEntity::class,
         WorkoutPlanTargetEntity::class,
         ProgressionSuggestionEntity::class,
-        ReadinessDataEntity::class
+        ReadinessDataEntity::class,
+        TrainingMaxEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class ThrymDatabase : RoomDatabase() {
@@ -56,6 +59,7 @@ abstract class ThrymDatabase : RoomDatabase() {
     abstract fun metaTrainingPlanDao(): MetaTrainingPlanDao
     abstract fun progressionDao(): ProgressionDao
     abstract fun readinessDataDao(): ReadinessDataDao
+    abstract fun trainingMaxDao(): TrainingMaxDao
 
     companion object {
         /** Migration 1 -> 2: Training Plans feature */
@@ -462,6 +466,48 @@ abstract class ThrymDatabase : RoomDatabase() {
         @VisibleForTesting
         fun migration16To17ForTests(): Migration = MIGRATION_16_17
 
+        /**
+         * Migration 17 -> 18.
+         *
+         * The training max history, the program position of meta plans, the category of plans and
+         * meta plans, and the cardio values of a set. Everything is additive: meta plans start in
+         * cycle 1, week 1, all other columns are nullable without a default. The percentage, AMRAP
+         * and week of a planned set live in the existing `setTargetsJson`, which stays untouched.
+         */
+        private val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `training_maxes` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `exerciseId` INTEGER NOT NULL,
+                        `valueKg` REAL NOT NULL,
+                        `recordedAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`exerciseId`) REFERENCES `exercises`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_training_maxes_exerciseId_recordedAt` " +
+                        "ON `training_maxes` (`exerciseId`, `recordedAt`)"
+                )
+                db.execSQL("ALTER TABLE `meta_training_plans` ADD COLUMN `programCycle` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE `meta_training_plans` ADD COLUMN `programWeek` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE `meta_training_plans` ADD COLUMN `programWeekStartedAt` INTEGER")
+                db.execSQL("ALTER TABLE `meta_training_plans` ADD COLUMN `programCycleStartedAt` INTEGER")
+                db.execSQL("ALTER TABLE `meta_training_plans` ADD COLUMN `category` TEXT")
+                db.execSQL("ALTER TABLE `training_plans` ADD COLUMN `category` TEXT")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `durationSeconds` INTEGER")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `distanceMeters` REAL")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `intervalRounds` INTEGER")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `intervalWorkSeconds` INTEGER")
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `intervalRestSeconds` INTEGER")
+            }
+        }
+
+        @VisibleForTesting
+        fun migration17To18ForTests(): Migration = MIGRATION_17_18
+
         private val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `workout_sessions` ADD COLUMN `isDeload` INTEGER")
@@ -674,7 +720,8 @@ abstract class ThrymDatabase : RoomDatabase() {
                     MIGRATION_13_14,
                     MIGRATION_14_15,
                     MIGRATION_15_16,
-                    MIGRATION_16_17
+                    MIGRATION_16_17,
+                    MIGRATION_17_18
                 )
                 .addCallback(SeedCallback())
                 .build()

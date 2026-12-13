@@ -3,6 +3,7 @@ package com.thrym.app.domain.util
 import com.thrym.app.domain.error.IntensityRangeException
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.workout.SetContent
 import com.thrym.shared.workout.SetLoad
 
 /**
@@ -69,7 +70,9 @@ object WorkoutNumericValidation {
     /** Throws before a repository mutation can persist malformed set values. */
     fun requireValidWorkoutSet(set: WorkoutSet) {
         require(set.setNumber > 0) { "Set number must be greater than 0" }
-        require(isValidReps(set.reps)) { "Reps must be greater than 0" }
+        require(if (set.isStrengthSet) isValidReps(set.reps) else SetContent.isConsistent(set.setType.name, set.reps, set.weightKg, set.cardio)) {
+            if (set.isStrengthSet) "Reps must be greater than 0" else "Cardio sets need valid values and have no reps and no weight"
+        }
         require(isValidWeightKg(set.weightKg)) { "Weight must be finite and not below the assistance limit" }
         require(isValidRpe(set.rpe)) { "RPE must be between $MIN_RPE and $MAX_RPE" }
         require(

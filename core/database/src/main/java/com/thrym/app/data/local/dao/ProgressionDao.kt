@@ -131,6 +131,7 @@ interface ProgressionDao {
               AND t.progressionTargetRpe IS NULL
               AND t.progressionRpeTolerance IS NULL
           )
+          AND t.progressionScheme NOT IN ('TM_CYCLE', 'TM_AMRAP')
           AND (
               NOT EXISTS (
                   SELECT 1 FROM progression_suggestions p
@@ -181,6 +182,7 @@ interface ProgressionDao {
               AND t.progressionTargetRpe IS NULL
               AND t.progressionRpeTolerance IS NULL
           )
+          AND t.progressionScheme NOT IN ('TM_CYCLE', 'TM_AMRAP')
           AND (
               NOT EXISTS (
                   SELECT 1 FROM progression_suggestions p
@@ -215,6 +217,18 @@ interface ProgressionDao {
         sourceEndTime: Long,
         sourceSessionId: Long
     ): List<Long>
+
+    /** The targets whose result can lead to a training max suggestion. */
+    @Query("SELECT * FROM workout_plan_targets WHERE progressionScheme IN ('TM_CYCLE', 'TM_AMRAP') ORDER BY id")
+    suspend fun getTrainingMaxTargets(): List<WorkoutPlanTargetEntity>
+
+    /** The targets of [planId] that belong to a program week. */
+    @Query("SELECT * FROM workout_plan_targets WHERE planId = :planId AND setTargetsJson LIKE '%\"week\"%' ORDER BY id")
+    suspend fun getTargetsWithWeeks(planId: Long): List<WorkoutPlanTargetEntity>
+
+    /** The targets of [sessionIds] with percentages of a training max. */
+    @Query("SELECT * FROM workout_plan_targets WHERE sessionId IN (:sessionIds) AND setTargetsJson LIKE '%\"percent\"%' ORDER BY id")
+    suspend fun getTargetsWithPercentages(sessionIds: List<Long>): List<WorkoutPlanTargetEntity>
 
     @Query("SELECT * FROM workout_plan_targets ORDER BY id")
     suspend fun getAllTargets(): List<WorkoutPlanTargetEntity>

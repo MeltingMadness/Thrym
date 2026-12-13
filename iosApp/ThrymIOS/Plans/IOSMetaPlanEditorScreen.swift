@@ -197,7 +197,8 @@ struct IOSMetaPlanEditorScreen: View {
                 orderIndex: index
             )
         }
-        let plan = ILMetaTrainingPlan(id: metaPlanID ?? 0, name: trimmedName, createdAt: existingPlan?.createdAt ?? 0)
+        var plan = existingPlan ?? ILMetaTrainingPlan(id: metaPlanID ?? 0)
+        plan.name = trimmedName
         isSaving = true
         defer { isSaving = false }
         guard await store.saveMetaPlan(plan, items: savedItems) else {

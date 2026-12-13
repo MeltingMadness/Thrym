@@ -22,10 +22,18 @@ class PlanTemplateRepositoryImpl(
     private val exerciseDao: ExerciseDao,
     private val trainingPlanDao: TrainingPlanDao,
     private val metaTrainingPlanDao: MetaTrainingPlanDao,
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    /** Begins the first week of an installed program. Null only in tests without programs. */
+    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null
 ) : PlanTemplateRepository {
 
     override suspend fun installTemplate(
+        templateId: String,
+        names: PlanTemplateNames,
+        unitSystem: UnitSystem
+    ): InstalledPlanTemplate = trainingMaxRepository.advancingWeeksIfPresent { install(templateId, names, unitSystem) }
+
+    private suspend fun install(
         templateId: String,
         names: PlanTemplateNames,
         unitSystem: UnitSystem
@@ -47,7 +55,11 @@ class PlanTemplateRepositoryImpl(
             plan.id to trainingPlanDao.replacePlanAndExercises(
                 plan = plan.toEntity().copy(id = 0L),
                 exercises = result.planExercises.filter { it.planId == plan.id }.map { planExercise ->
-                    planExercise.toEntity().copy(
+                    planExercise.copy(
+                        setTargets = planExercise.setTargets.map { set ->
+                            set.copy(percentOfExerciseId = set.percentOfExerciseId?.let { newExerciseIds[it] ?: it })
+                        }
+                    ).toEntity().copy(
                         id = 0L,
                         exerciseId = newExerciseIds[planExercise.exerciseId] ?: planExercise.exerciseId
                     )

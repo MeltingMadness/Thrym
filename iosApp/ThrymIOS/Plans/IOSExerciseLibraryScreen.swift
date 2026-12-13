@@ -157,17 +157,8 @@ struct IOSExerciseLibraryScreen: View {
         guard !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
-        let updated = ILExercise(
-            id: exercise.id,
-            name: exercise.name,
-            primaryMuscleGroup: exercise.primaryMuscleGroup,
-            secondaryMuscleGroups: exercise.secondaryMuscleGroups,
-            category: exercise.category,
-            isCustom: exercise.isCustom,
-            notes: exercise.notes,
-            isArchived: !exercise.isArchived,
-            loadDistribution: exercise.loadDistribution
-        )
+        var updated = exercise
+        updated.isArchived.toggle()
         _ = await store.saveExercise(updated)
     }
 

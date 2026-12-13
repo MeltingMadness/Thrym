@@ -74,8 +74,12 @@ data class ExerciseForm(
 ) {
     val canSave: Boolean get() = name.isNotBlank()
 
-    /** An assisted exercise has no load to distribute, so the switch is neither shown nor saved. */
-    val offersLoadDistribution: Boolean get() = !SetLoad.isAssisted(category.name)
+    /** Assisted and cardio exercises have no load to distribute: the switch is neither shown nor saved. */
+    val offersLoadDistribution: Boolean get() = !SetLoad.isAssisted(category.name) && !category.isCardio
+
+    /** Cardio cannot be recorded yet, so only an exercise that already has the category lists it. */
+    val offeredCategories: List<ExerciseCategory>
+        get() = ExerciseCategory.entries.filter { !it.isCardio || it == category }
 
     /** Groups the editor lists: every selectable group plus [legacyGroups], in display order. */
     val offeredGroups: List<MuscleGroup>
@@ -255,7 +259,7 @@ fun ExerciseEditorDialog(
                         onClick = { categoryExpanded = true }
                     )
                     DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                        ExerciseCategory.entries.forEach { category ->
+                        form.offeredCategories.forEach { category ->
                             DropdownMenuItem(
                                 text = { Text(category.label()) },
                                 onClick = {

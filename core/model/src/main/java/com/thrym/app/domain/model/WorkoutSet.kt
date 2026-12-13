@@ -1,7 +1,9 @@
 package com.thrym.app.domain.model
 
+import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.SetContent
 import java.time.LocalDateTime
 
 data class WorkoutSet(
@@ -21,8 +23,16 @@ data class WorkoutSet(
      */
     val loadTopKg: Double? = null,
     val loadMidKg: Double? = null,
-    val loadBottomKg: Double? = null
+    val loadBottomKg: Double? = null,
+    /** What a cardio set measured; such a set is NORMAL with 0 reps and 0 kg, see [SetContent]. */
+    val cardio: CardioBlock? = null
 ) {
+    /** Something was done: repetitions or cardio. */
+    val isLogged: Boolean get() = SetContent.isLogged(reps, cardio)
+
+    /** Only strength sets count for muscle volume, failure rate, records and the estimated 1RM. */
+    val isStrengthSet: Boolean get() = SetContent.isStrengthSet(cardio)
+
     /** The stored distribution, or null without one. */
     val loadParts: LoadParts?
         get() = LoadDistribution.partsOrNull(loadTopKg, loadMidKg, loadBottomKg)

@@ -102,6 +102,13 @@ internal object PortableProgressionAdapter {
             rpeTolerance = tolerance
         )
 
+        is ProgressionConfig.TrainingMax -> activeConfig(
+            scheme = scheme.name,
+            step = step,
+            failurePolicy = failurePolicy,
+            ruleRevision = ruleRevision
+        )
+
         is ProgressionConfig.Invalid -> ProgressionConfigInput(
             scheme = rawScheme,
             ruleRevision = ruleRevision,

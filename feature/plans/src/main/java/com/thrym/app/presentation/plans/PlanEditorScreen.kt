@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -416,8 +417,8 @@ private fun PlanExerciseCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = item.planExercise.setTargets.isEmpty(), onClick = { onSetTargetsChange(emptyList()) }, label = { Text(stringResource(UxR.string.plan_targets_simple)) }, colors = ThrymInteractiveColors.filterChip())
-                FilterChip(selected = item.planExercise.setTargets.isNotEmpty(), onClick = { showSetTargets = true }, label = { Text(stringResource(UxR.string.plan_targets_individual)) }, colors = ThrymInteractiveColors.filterChip())
+                FilterChip(selected = item.planExercise.setTargets.isEmpty(), enabled = !item.hasFixedTargets, onClick = { onSetTargetsChange(emptyList()) }, label = { Text(stringResource(UxR.string.plan_targets_simple)) }, colors = ThrymInteractiveColors.filterChip())
+                FilterChip(selected = item.planExercise.setTargets.isNotEmpty(), enabled = !item.hasFixedTargets, onClick = { showSetTargets = true }, label = { Text(stringResource(UxR.string.plan_targets_individual)) }, colors = ThrymInteractiveColors.filterChip())
             }
             if (item.planExercise.setTargets.isEmpty()) {
             Row(
@@ -476,10 +477,12 @@ private fun PlanExerciseCard(
 
             } else {
                 item.planExercise.setTargets.forEachIndexed { i, target ->
-                    Text(pluralStringResource(UxR.plurals.plan_target_summary, target.reps, i + 1, plannedSetLabel(target.kind), plainLoadText(target.weightKg, item.targetWeightInputUnit), target.reps), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
+                    Text(pluralStringResource(UxR.plurals.plan_target_summary, target.reps, i + 1, plannedSetLabel(target.kind), plannedLoadText(target, item.targetWeightInputUnit), target.reps), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
                 }
-                TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
-                Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
+                if (!item.hasFixedTargets) {
+                    TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
+                    Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
+                }
             }
 
             PlanRestTimeRow(
@@ -490,7 +493,7 @@ private fun PlanExerciseCard(
 
             TextButton(
                 onClick = onOpenProgression,
-                enabled = item.planExercise.setTargets.isEmpty(),
+                enabled = item.planExercise.setTargets.isEmpty() && !item.hasFixedTargets,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ThrymInteractiveColors.textButton()
             ) {
@@ -679,7 +682,9 @@ private fun ProgressionEditorSheet(
                                 )
                             }
                             ProgressionScheme.MANUAL,
-                            ProgressionScheme.LINEAR -> Unit
+                            ProgressionScheme.LINEAR,
+                            ProgressionScheme.TM_CYCLE,
+                            ProgressionScheme.TM_AMRAP -> Unit
                         }
 
                         ProgressionInput(
@@ -757,6 +762,15 @@ private fun ProgressionInput(
     }
 }
 
+/** The weight of a planned set, or its percentage of the training max ("65 %" / "65%"). */
+@Composable
+private fun plannedLoadText(target: com.thrym.shared.plans.PlannedSet, unit: UnitSystem): String =
+    target.percent?.let { percent ->
+        java.text.NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0])
+            .apply { maximumFractionDigits = 1 }
+            .format(percent / 100.0)
+    } ?: plainLoadText(target.weightKg, unit)
+
 @Composable
 private fun progressionSummary(config: ProgressionConfig): String {
     val status = when (config) {
@@ -775,6 +789,7 @@ private fun progressionSchemeName(scheme: ProgressionScheme): String = stringRes
         ProgressionScheme.DOUBLE -> R.string.plan_editor_progression_scheme_double
         ProgressionScheme.TOTAL_REPS -> R.string.plan_editor_progression_scheme_total_reps
         ProgressionScheme.RPE_RIR -> R.string.plan_editor_progression_scheme_rpe_rir
+        ProgressionScheme.TM_CYCLE, ProgressionScheme.TM_AMRAP -> R.string.progression_scheme_training_max
     }
 )
 
@@ -808,6 +823,8 @@ private fun progressionPreview(draft: ProgressionEditorUi): String {
             draft.step,
             unit
         )
+        // Never opened for these, see PlanExerciseUi.hasFixedTargets.
+        ProgressionScheme.TM_CYCLE, ProgressionScheme.TM_AMRAP -> progressionSchemeName(draft.scheme)
     }
 }
 

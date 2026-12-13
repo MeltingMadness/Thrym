@@ -151,7 +151,11 @@ struct IOSExerciseEditorScreen: View {
     /// has that is no longer offered (the legacy "BEINE"), so opening and saving an exercise
     /// never changes its groups behind the user's back.
     @State private var muscleGroups = ILMuscleGroups.selectable
-    private let categories = ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT", "ASSISTIERT"]
+    /// Cardio cannot be recorded yet, so only an exercise that already has the category lists it.
+    private var categories: [String] {
+        ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT", "ASSISTIERT"]
+            + (SetLoad.shared.isCardio(category: exercise?.category ?? "") ? ["CARDIO"] : [])
+    }
 
     var body: some View {
         Form {
@@ -226,8 +230,8 @@ struct IOSExerciseEditorScreen: View {
                 }
 
                 // For built-in and custom exercises alike. Not in draft mode: the import from
-                // other apps creates its exercises without a distribution. Support has none either.
-                if onDraft == nil, !isAssisted {
+                // other apps creates its exercises without a distribution.
+                if onDraft == nil, offersLoadDistribution {
                     Section {
                         Toggle("Lastverteilung", isOn: $loadDistribution)
                     } footer: {
@@ -355,18 +359,15 @@ struct IOSExerciseEditorScreen: View {
             errorMessage = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
             return
         }
-        let saved = ILExercise(
-            id: exercise?.id ?? 0,
-            name: trimmedName,
-            primaryMuscleGroup: primaryMuscle,
-            secondaryMuscleGroups: secondary,
-            category: category,
-            isCustom: exercise?.isCustom ?? true,
-            notes: notes,
-            isArchived: isArchived,
-            // Turning it off keeps the distributions already stored on sets.
-            loadDistribution: loadDistribution && !isAssisted
-        )
+        var saved = exercise ?? ILExercise(isCustom: true)
+        saved.name = trimmedName
+        saved.primaryMuscleGroup = primaryMuscle
+        saved.secondaryMuscleGroups = secondary
+        saved.category = category
+        saved.notes = notes
+        saved.isArchived = isArchived
+        // Turning it off keeps the distributions already stored on sets.
+        saved.loadDistribution = loadDistribution && offersLoadDistribution
         isSaving = true
         defer { isSaving = false }
         let knownIDs = Set((store.data?.exercises ?? []).map(\.id))
@@ -396,7 +397,10 @@ struct IOSExerciseEditorScreen: View {
         ILMuscleGroups.displayName(raw)
     }
 
-    private var isAssisted: Bool { SetLoad.shared.isAssisted(category: category) }
+    /// Support and cardio have no load to distribute.
+    private var offersLoadDistribution: Bool {
+        !SetLoad.shared.isAssisted(category: category) && !SetLoad.shared.isCardio(category: category)
+    }
 
     private var usesLegacyGroup: Bool {
         !ILMuscleGroups.isSelectable(primaryMuscle) || selectedSecondaryMuscles.contains { !ILMuscleGroups.isSelectable($0) }
@@ -419,6 +423,7 @@ struct IOSExerciseEditorScreen: View {
         case "KABEL": String(localized: "Kabel")
         case "EIGENGEWICHT": String(localized: "Eigengewicht")
         case "ASSISTIERT": String(localized: "Assistiert")
+        case "CARDIO": String(localized: "Cardio")
         default: raw
         }
     }

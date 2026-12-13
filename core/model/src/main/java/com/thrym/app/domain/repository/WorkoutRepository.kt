@@ -11,10 +11,21 @@ import com.thrym.shared.readinessdata.SetIntention
 import kotlinx.coroutines.flow.Flow
 
 interface WorkoutRepository {
+    /**
+     * Starts a workout or returns the running one. The targets of the plan are frozen with it,
+     * percentages of a training max with the weight they mean now. A plan that belongs to exactly
+     * one program starts in it, also without [metaPlanId]. [week] is the choice for a plan with
+     * weeks outside of a program. [TrainingMaxRepository.prepareStart] tells beforehand what is
+     * missing.
+     *
+     * @throws com.thrym.shared.trainingmax.ProgramException if a training max or a choice is
+     * missing; nothing is written then
+     */
     suspend fun startWorkout(
         name: String = "",
         planId: Long? = null,
-        metaPlanId: Long? = null
+        metaPlanId: Long? = null,
+        week: Int? = null
     ): Long
     suspend fun finishWorkout(sessionId: Long)
     suspend fun getActiveSession(): WorkoutSession?

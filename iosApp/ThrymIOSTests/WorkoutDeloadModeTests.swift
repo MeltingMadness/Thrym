@@ -17,6 +17,7 @@ final class WorkoutDeloadModeTests: XCTestCase {
         XCTAssertEqual(fields["planId"] as? Int64, 7)
         XCTAssertNil(fields["metaPlanId"])
         XCTAssertEqual(fields["isDeload"] as? Bool, false)
+        XCTAssertEqual(fields["autoApplyProgression"] as? Bool, false)
     }
 
     func testActiveDeloadModeMarksEveryStart() {
@@ -30,6 +31,23 @@ final class WorkoutDeloadModeTests: XCTestCase {
 
         XCTAssertEqual(fields["metaPlanId"] as? Int64, 3)
         XCTAssertEqual(fields["isDeload"] as? Bool, true)
+    }
+
+    func testStartCarriesUnitWeekAndAutomaticIncreases() {
+        let fields = iosWorkoutStartFields(
+            name: "",
+            planId: 7,
+            metaPlanId: nil,
+            week: 2,
+            explicitDeload: nil,
+            deloadModeActive: false,
+            unitSystem: "IMPERIAL",
+            autoApplyProgression: true
+        )
+
+        XCTAssertEqual(fields["week"] as? Int, 2)
+        XCTAssertEqual(fields["unitSystem"] as? String, "IMPERIAL")
+        XCTAssertEqual(fields["autoApplyProgression"] as? Bool, true)
     }
 
     func testExplicitDeloadEscalatesWithoutMode() {

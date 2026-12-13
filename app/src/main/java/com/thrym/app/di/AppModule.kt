@@ -26,6 +26,7 @@ import com.thrym.app.data.repository.ProgressionRepositoryImpl
 import com.thrym.app.data.repository.ReadinessProjectionSourceImpl
 import com.thrym.app.data.repository.ReadinessRepositoryImpl
 import com.thrym.app.data.repository.StatisticsRepositoryImpl
+import com.thrym.app.data.repository.TrainingMaxRepositoryImpl
 import com.thrym.app.data.repository.TrainingPlanRepositoryImpl
 import com.thrym.app.data.repository.WorkoutRepositoryImpl
 import com.thrym.app.domain.repository.AppPreferencesRepository
@@ -42,6 +43,7 @@ import com.thrym.app.domain.repository.ReadinessProjectionSource
 import com.thrym.app.domain.repository.ReadinessRepository
 import com.thrym.app.domain.repository.ReminderScheduler
 import com.thrym.app.domain.repository.StatisticsRepository
+import com.thrym.app.domain.repository.TrainingMaxRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.progression.ProgressionEngine
@@ -71,6 +73,7 @@ import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenPort
 import com.thrym.app.presentation.workout.lockscreen.createRestTimerLockScreen
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -100,6 +103,7 @@ val appModule = module {
     single { get<ThrymDatabase>().metaTrainingPlanDao() }
     single { get<ThrymDatabase>().progressionDao() }
     single { get<ThrymDatabase>().readinessDataDao() }
+    single { get<ThrymDatabase>().trainingMaxDao() }
     single<TransactionRunner> { RoomTransactionRunner(get()) }
     single<BackupDocumentIo> {
         ContentResolverBackupDocumentIo(androidContext())
@@ -128,23 +132,34 @@ val appModule = module {
             get(), get(), get(), get(), get(), get(),
             // Set intentions are persisted through the readiness store inside the
             // same Room transaction as the set itself.
-            get<ReadinessRepository>()
+            get<ReadinessRepository>(),
+            get<TrainingMaxRepositoryImpl>()
         ) {
             // Captured at session start so history keeps the deload context that was
             // in effect back then, instead of re-deriving it from the current switch.
             appPreferencesRepository.preferences.first().deloadMode
         }
     }
+    single {
+        val preferences = get<AppPreferencesRepository>().preferences
+        TrainingMaxRepositoryImpl(
+            database = get(),
+            transactionRunner = get(),
+            unitSystem = preferences.map { it.unitSystem },
+            autoApplyIncreases = preferences.map { it.autoApplyProgression }
+        )
+    }
+    single<TrainingMaxRepository> { get<TrainingMaxRepositoryImpl>() }
     single { ProgressionEngine() }
     single<ProgressionRepository> { ProgressionRepositoryImpl(get(), get(), get(), get(), get(), get()) }
     single<GamificationRepository> { GamificationRepositoryImpl(get(), get(), get(), get(), get()) }
     single<ReadinessRepository> { ReadinessRepositoryImpl(get(), get(), get()) }
     single<ReadinessProjectionSource> { ReadinessProjectionSourceImpl(get(), get()) }
     single<StatisticsRepository> { StatisticsRepositoryImpl(get(), get()) }
-    single<DeloadRepository> { DeloadRepositoryImpl(get(), get(), get()) }
-    single<TrainingPlanRepository> { TrainingPlanRepositoryImpl(get()) }
-    single<MetaTrainingPlanRepository> { MetaTrainingPlanRepositoryImpl(get()) }
-    single<PlanTemplateRepository> { PlanTemplateRepositoryImpl(get(), get(), get(), get()) }
+    single<DeloadRepository> { DeloadRepositoryImpl(get(), get(), get(), get()) }
+    single<TrainingPlanRepository> { TrainingPlanRepositoryImpl(get(), get()) }
+    single<MetaTrainingPlanRepository> { MetaTrainingPlanRepositoryImpl(get(), get()) }
+    single<PlanTemplateRepository> { PlanTemplateRepositoryImpl(get(), get(), get(), get(), trainingMaxRepository = get()) }
     single<AppPreferencesRepository> { AppPreferencesRepositoryImpl(androidContext(), get()) }
     single<OnboardingRepository> { OnboardingRepositoryImpl(androidContext()) }
     single {
@@ -173,6 +188,7 @@ val appModule = module {
             personalRecordDao = get(),
             progressionDao = get(),
             readinessDataDao = get(),
+            trainingMaxDao = get(),
             buildInfo = get()
         )
     }

@@ -9,6 +9,7 @@ import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadPrefill
 import com.thrym.shared.workout.LoadSample
@@ -31,6 +32,8 @@ fun lastWorkSetReachedTarget(
     previousSets: List<WorkoutSet>
 ): Boolean {
     val target = planTarget ?: return false
+    // With percentages every workout has other weights and reps.
+    if (TrainingPrograms.usesPercent(target.setTargets)) return false
     if (target.target.reps <= 0 || target.target.weightKg == 0.0) return false
     val lastWorkSet = previousSets.lastOrNull { !it.isWarmup } ?: return false
     return lastWorkSet.reps >= target.target.reps &&
@@ -196,6 +199,7 @@ internal fun configuredBackoffPercent(config: ProgressionConfig?): Double = when
     is ProgressionConfig.DoubleProgression -> config.failurePolicy.backoffPercent
     is ProgressionConfig.TotalReps -> config.failurePolicy.backoffPercent
     is ProgressionConfig.RpeRir -> config.failurePolicy.backoffPercent
+    is ProgressionConfig.TrainingMax -> config.failurePolicy.backoffPercent
     null,
     is ProgressionConfig.Manual,
     is ProgressionConfig.Invalid -> RpeAutoregulation.DEFAULT_BACKOFF_PERCENT

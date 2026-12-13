@@ -7,8 +7,16 @@ enum IOSProgressionScheme: String, CaseIterable, Identifiable {
     case double = "DOUBLE"
     case totalReps = "TOTAL_REPS"
     case rpeRir = "RPE_RIR"
+    case trainingMaxCycle = "TM_CYCLE"
+    case trainingMaxAmrap = "TM_AMRAP"
 
     var id: String { rawValue }
+
+    /// The rules the editor offers. The training max rules need sets in percent, which it cannot
+    /// edit yet; it only shows them, see `IOSPlanExerciseDraft.hasFixedTargets`.
+    static let selectable = allCases.filter { !$0.isTrainingMax }
+
+    var isTrainingMax: Bool { ProgressionSchemes.shared.isTrainingMax(scheme: rawValue) }
 
     var title: String {
         switch self {
@@ -17,6 +25,7 @@ enum IOSProgressionScheme: String, CaseIterable, Identifiable {
         case .double: String(localized: "Doppelprogression")
         case .totalReps: String(localized: "Gesamtwiederholungen")
         case .rpeRir: String(localized: "RPE/RIR")
+        case .trainingMaxCycle, .trainingMaxAmrap: String(localized: "Trainingsmaximum")
         }
     }
 }
@@ -88,12 +97,12 @@ struct IOSProgressionDraft: Equatable {
             incrementKg: stepKg,
             stallThreshold: stall,
             backoffPercent: backoff,
-            ruleRevision: 2,
+            ruleRevision: scheme.isTrainingMax ? 1 : 2,
             successThreshold: successes
         )
 
         switch scheme {
-        case .manual, .linear:
+        case .manual, .linear, .trainingMaxCycle, .trainingMaxAmrap:
             break
         case .double:
             guard let min = IOSNumber.parseInt(minReps), min > 0,
@@ -127,9 +136,15 @@ struct IOSProgressionValidationError: Error, Equatable {
     }
 }
 
+struct IOSPlanDraftError: Error, Equatable {
+    let message: String
+}
+
 struct IOSPlanExerciseDraft: Identifiable, Equatable {
     let id: UUID
-    var persistedID: Int64
+    /// The stored exercise this row edits. `record` copies it, so everything the row does not
+    /// show survives a save.
+    private let source: ILPlanExercise
     var exerciseID: Int64
     var setTargets: [ILPlannedSet] = []
     var targetSets: String
@@ -145,7 +160,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
     /// `category` is the stored category of the exercise; an assisted one asks for the support.
     init(record: ILPlanExercise, category: String = "", unitSystem: String) {
         id = UUID()
-        persistedID = record.id
+        source = record
         exerciseID = record.exerciseId
         setTargets = record.setTargets
         targetSets = String(record.targetSets)
@@ -170,7 +185,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
 
     init(exerciseID: Int64, category: String = "", unitSystem: String) {
         id = UUID()
-        persistedID = 0
+        source = ILPlanExercise(exerciseId: exerciseID)
         self.exerciseID = exerciseID
         targetSets = "3"
         targetReps = "10"
@@ -179,6 +194,53 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         supersetGroupID = nil
         progression = IOSProgressionDraft(unitSystem: unitSystem)
         restSeconds = nil
+    }
+
+    /// Sets with a percentage of the training max, a week, AMRAP or cardio, or a rule based on
+    /// the training max. The editor cannot change them yet; it shows them and saves them as they
+    /// are. Order, superset and rest time stay editable. Same rule as Android.
+    var hasFixedTargets: Bool {
+        setTargets.contains(where: \.usesTrainingMaxFields) || progression.scheme.isTrainingMax
+    }
+
+    /// The plan exercise to save: a copy of the stored one with the edited values.
+    /// `exerciseName` introduces errors of the progression rule.
+    func record(
+        planID: Int64,
+        orderIndex: Int,
+        exerciseName: String,
+        unitSystem: String
+    ) -> Result<ILPlanExercise, IOSPlanDraftError> {
+        var record = source
+        record.planId = planID
+        record.exerciseId = exerciseID
+        record.orderIndex = orderIndex
+        record.supersetGroupId = supersetGroupID
+        record.restSeconds = restSeconds
+        if hasFixedTargets { return .success(record) }
+
+        guard setTargets.allSatisfy({ $0.reps > 0 && $0.reps <= 1000 && SetLoad.shared.isValidWeightKg(weightKg: $0.weightKg) }), setTargets.count <= 100 else {
+            return .failure(.init(message: String(localized: "Bitte prüfe die einzelnen Satzvorgaben.")))
+        }
+        guard let sets = IOSNumber.parseInt(targetSets), sets > 0,
+              let reps = IOSNumber.parseInt(targetReps), reps > 0,
+              let targetWeight = targetWeightValue, targetWeight >= 0 else {
+            return .failure(.init(message: String(localized: "Sätze, Wiederholungen und Gewicht müssen gültige Zielwerte sein.")))
+        }
+        guard let weightKg = targetWeightKg(unitSystem: unitSystem) else {
+            return .failure(.init(message: String(localized: "Das Gewicht ist ungültig.")))
+        }
+        switch progression.validatedConfig() {
+        case .failure(let validation):
+            return .failure(.init(message: "\(exerciseName): \(validation.message)"))
+        case .success(let config):
+            record.targetSets = sets
+            record.targetReps = reps
+            record.targetWeightKg = weightKg
+            record.setTargets = setTargets
+            record.progression = config
+            return .success(record)
+        }
     }
 }
 

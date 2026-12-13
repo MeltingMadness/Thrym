@@ -9,7 +9,12 @@ enum class ExerciseCategory {
     EIGENGEWICHT,
 
     /** Bodyweight with support (band, machine); the support is stored as a negative weight. */
-    ASSISTIERT;
+    ASSISTIERT,
+
+    /** Endurance; its sets carry [WorkoutSet.cardio] instead of weight and reps. */
+    CARDIO;
+
+    val isCardio: Boolean get() = this == CARDIO
 
     companion object {
         fun safeValueOf(name: String, fallback: ExerciseCategory = LANGHANTEL): ExerciseCategory =

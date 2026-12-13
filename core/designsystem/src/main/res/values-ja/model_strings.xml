@@ -18,8 +18,10 @@
     <string name="exercise_category_kabel">ケーブル</string>
     <string name="exercise_category_eigengewicht">自重</string>
     <string name="exercise_category_assistiert">アシスト</string>
+    <string name="exercise_category_cardio">有酸素</string>
     <string name="record_type_max_weight">最大重量</string>
     <string name="record_type_max_reps">最大回数</string>
     <string name="record_type_max_volume">最大ボリューム</string>
     <string name="record_type_max_e1rm">最高 e1RM</string>
+    <string name="progression_scheme_training_max">トレーニングマックス</string>
 </resources>

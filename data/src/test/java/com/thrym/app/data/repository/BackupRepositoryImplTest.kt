@@ -13,6 +13,8 @@ import com.thrym.app.data.local.dao.MetaTrainingPlanDao
 import com.thrym.app.data.local.dao.PersonalRecordDao
 import com.thrym.app.data.local.dao.ProgressionDao
 import com.thrym.app.data.local.dao.ReadinessDataDao
+import com.thrym.shared.backup.BackupTrainingMax
+import com.thrym.app.data.local.dao.TrainingMaxDao
 import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.dao.WorkoutSetDao
@@ -26,6 +28,7 @@ import com.thrym.app.data.local.entity.ProgressionConfigColumns
 import com.thrym.app.data.local.entity.ProgressionSuggestionEntity
 import com.thrym.app.data.local.entity.ProgressionTargetColumns
 import com.thrym.app.data.local.entity.ReadinessDataEntity
+import com.thrym.app.data.local.entity.TrainingMaxEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
@@ -123,7 +126,7 @@ class BackupRepositoryImplTest {
 
         val written = harness.documentIo.writtenBytes ?: throw AssertionError("no document written")
         val payload = json.decodeFromString(BackupPayloadV1.serializer(), written.decodeToString())
-        assertEquals(17, payload.schemaVersion)
+        assertEquals(18, payload.schemaVersion)
         assertEquals(8.5, payload.workoutSets.single().rpe)
         assertEquals(30L, payload.workoutSets.single().planTargetSnapshotId)
         assertEquals("notiz", payload.exercises.single().notes)
@@ -170,7 +173,7 @@ class BackupRepositoryImplTest {
         val newerJson = """
             {
               "formatVersion": 1,
-              "schemaVersion": 18,
+              "schemaVersion": 19,
               "appVersion": "2.0",
               "exportedAtEpochMillis": 1000,
               "exercises": [
@@ -205,8 +208,8 @@ class BackupRepositoryImplTest {
             runBlocking { harness.repository.previewImport(URI) }
         }
 
-        assertEquals(18, error.backupSchemaVersion)
-        assertEquals(17, error.appSchemaVersion)
+        assertEquals(19, error.backupSchemaVersion)
+        assertEquals(18, error.appSchemaVersion)
         assertTrue(error.message.orEmpty().contains("newer than this app", ignoreCase = true))
         assertTrue(harness.transactionRunner.events.isEmpty())
         coVerify(exactly = 0) { harness.exerciseDao.getAllExercisesList() }
@@ -482,6 +485,29 @@ class BackupRepositoryImplTest {
         assertTrue("guard read must precede deletes", guardRead in 0 until delete)
         coVerify(exactly = 1) { harness.exerciseDao.deleteAll() }
         coVerify(exactly = 1) { harness.exerciseDao.replaceAll(any()) }
+    }
+
+    @Test
+    fun `import writes training maxes after their exercises and replaces the old ones`() {
+        val harness = Harness()
+        harness.stubSnapshotReads()
+        harness.stubMutations()
+        val payload = validPayload().copy(
+            schemaVersion = 18,
+            workoutSets = validPayload().workoutSets.map { it.copy(isWarmup = null, setType = "NORMAL") },
+            trainingMaxes = listOf(BackupTrainingMax(id = 3L, exerciseId = 1L, valueKg = 102.5, recordedAt = 1500L))
+        )
+        harness.documentIo.bytes = json.encodeToString(BackupPayloadV1.serializer(), payload).encodeToByteArray()
+
+        runBlocking { harness.repository.importBackup(URI, harness.documentIo.bytes.sha256Hex()) }
+
+        coVerifyOrder {
+            harness.trainingMaxDao.deleteAll()
+            harness.exerciseDao.replaceAll(any())
+            harness.trainingMaxDao.replaceAll(
+                listOf(TrainingMaxEntity(id = 3L, exerciseId = 1L, valueKg = 102.5, recordedAt = 1500L))
+            )
+        }
     }
 
     @Test
@@ -973,6 +999,8 @@ class BackupRepositoryImplTest {
         coVerify(exactly = 1) { harness.workoutSessionDao.deleteAll() }
         coVerify(exactly = 1) { harness.metaTrainingPlanDao.deleteAllMetaPlans() }
         coVerify(exactly = 1) { harness.trainingPlanDao.deleteAllPlans() }
+        // Built-in exercises stay, so no cascade would clear their training maxes.
+        coVerify(exactly = 1) { harness.trainingMaxDao.deleteAll() }
         coVerify(exactly = 1) { harness.exerciseDao.deleteAllCustomExercises() }
         coVerify(exactly = 1) { harness.exerciseDao.clearAllLoadDistribution() }
         coVerify(exactly = 0) { harness.exerciseDao.deleteAll() }
@@ -1274,6 +1302,7 @@ class BackupRepositoryImplTest {
         val personalRecordDao = mockk<PersonalRecordDao>(relaxed = true)
         val progressionDao = mockk<ProgressionDao>(relaxed = true)
         val readinessDataDao = mockk<ReadinessDataDao>(relaxed = true)
+        val trainingMaxDao = mockk<TrainingMaxDao>(relaxed = true)
 
         /** Raw readiness row; `null` mirrors "no row yet" and decodes to the empty document. */
         var readinessPayload: String? = null
@@ -1295,6 +1324,7 @@ class BackupRepositoryImplTest {
             personalRecordDao = personalRecordDao,
             progressionDao = progressionDao,
             readinessDataDao = readinessDataDao,
+            trainingMaxDao = trainingMaxDao,
             buildInfo = BuildInfo(versionName = "1.0", versionCode = 1)
         )
 

@@ -79,7 +79,8 @@ class FakeWorkoutRepository : WorkoutRepository {
     override suspend fun startWorkout(
         name: String,
         planId: Long?,
-        metaPlanId: Long?
+        metaPlanId: Long?,
+        week: Int?
     ): Long {
         // Invariant: there can only be one active session, matching WorkoutRepositoryImpl -
         // if one already exists, return its id and ignore the requested name/planId/metaPlanId.

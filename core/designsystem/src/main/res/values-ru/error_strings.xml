@@ -10,6 +10,7 @@
     <string name="error_exercise_notes_too_long">Заметка может содержать не более %1$d символов</string>
     <string name="error_exercise_too_many_secondary">Допускается не более трёх второстепенных групп мышц</string>
     <string name="error_exercise_primary_also_secondary">Основная группа мышц не может быть одновременно второстепенной</string>
+    <string name="error_exercise_cardio_category_locked">Нельзя переключаться между силовым и кардио, пока есть подходы или планы с этим упражнением</string>
     <string name="error_intensity_rpe_range">RPE должен быть от %1$d до %2$d</string>
     <string name="error_intensity_rir_range">RIR должен быть от %1$d до %2$d</string>
     <string name="error_plan_apply_session_not_found">Тренировка не найдена</string>
@@ -17,4 +18,10 @@
     <string name="error_plan_apply_no_plan">У этой тренировки нет плана</string>
     <string name="error_plan_apply_plan_exercise_missing">План был изменён. Проверь его в редакторе.</string>
     <string name="error_plan_apply_plan_changed">План изменился после тренировки. Проверь его в редакторе.</string>
+    <string name="error_program_missing_training_max">Для этой тренировки не задан тренировочный максимум</string>
+    <string name="error_program_no_external_load">Проценты от тренировочного максимума не подходят для упражнений с весом тела или с поддержкой</string>
+    <string name="error_program_choose_program">Этот план входит в несколько программ. Начни его из метаплана.</string>
+    <string name="error_program_choose_week">Сначала выбери неделю для этой тренировки</string>
+    <string name="error_program_invalid_week">Такой недели нет в этой программе</string>
+    <string name="error_program_invalid_training_max">Это недопустимый тренировочный максимум</string>
 </resources>

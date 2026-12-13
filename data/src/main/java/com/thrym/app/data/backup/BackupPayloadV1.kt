@@ -8,6 +8,7 @@ typealias BackupTrainingPlan = com.thrym.shared.backup.BackupTrainingPlan
 typealias BackupPlanExercise = com.thrym.shared.backup.BackupPlanExercise
 typealias BackupPersonalRecord = com.thrym.shared.backup.BackupPersonalRecord
 typealias BackupMetaTrainingPlan = com.thrym.shared.backup.BackupMetaTrainingPlan
+typealias BackupTrainingMax = com.thrym.shared.backup.BackupTrainingMax
 typealias BackupMetaPlanItem = com.thrym.shared.backup.BackupMetaPlanItem
 typealias BackupMetaPlanSkip = com.thrym.shared.backup.BackupMetaPlanSkip
 typealias BackupProgressionConfig = com.thrym.shared.backup.BackupProgressionConfig

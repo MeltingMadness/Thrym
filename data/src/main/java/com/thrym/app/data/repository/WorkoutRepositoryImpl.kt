@@ -34,6 +34,7 @@ import com.thrym.app.domain.repository.ReadinessRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.WorkoutCalculations
 import com.thrym.app.domain.util.WorkoutNumericValidation
+import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.readinessdata.SetIntention
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -76,6 +77,11 @@ class WorkoutRepositoryImpl(
      */
     private val readinessRepository: ReadinessRepository? = null,
     /**
+     * Resolves percentages and weeks of a plan and moves the weeks of programs. Left null only by
+     * test construction without programs; a plan is copied as it is then.
+     */
+    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null,
+    /**
      * Supplies the deload mode that is active when a session starts. The app wires
      * this to the preferences store; the default keeps unit tests free of prefs.
      *
@@ -92,7 +98,8 @@ class WorkoutRepositoryImpl(
     override suspend fun startWorkout(
         name: String,
         planId: Long?,
-        metaPlanId: Long?
+        metaPlanId: Long?,
+        week: Int?
     ): Long {
         return startWorkoutMutex.withLock {
             // Invariant: there can only be one active session.
@@ -101,6 +108,8 @@ class WorkoutRepositoryImpl(
             // Read before opening the write transaction: the session records the
             // deload context that was in effect when it started.
             val isDeload = currentDeloadMode() != null
+            val unit = trainingMaxRepository?.currentUnit() ?: UnitSystem.METRIC
+            val autoApplyIncreases = trainingMaxRepository?.appliesIncreasesAutomatically() ?: false
 
             transactionRunner.runInTransaction {
                 sessionDao.getActiveSession()?.let { return@runInTransaction it.id }
@@ -109,17 +118,22 @@ class WorkoutRepositoryImpl(
                         "Training plan $planId does not exist"
                     }
                 }
+                val startTime = EpochConverter.toLong(LocalDateTime.now())
+                val started = planId?.let {
+                    trainingMaxRepository?.startPlan(it, metaPlanId, week, unit, autoApplyIncreases, startTime)
+                        ?: TrainingMaxRepositoryImpl.StartedPlan(metaPlanId, trainingPlanDao.getExercisesForPlan(it))
+                }
                 val sessionId = sessionDao.insert(
                     WorkoutSessionEntity(
-                        startTime = EpochConverter.toLong(LocalDateTime.now()),
+                        startTime = startTime,
                         name = name,
                         planId = planId,
-                        metaPlanId = metaPlanId,
+                        metaPlanId = started?.metaPlanId ?: metaPlanId,
                         isDeload = isDeload
                     )
                 )
-                if (planId != null) {
-                    val targets = trainingPlanDao.getExercisesForPlan(planId)
+                if (planId != null && started != null) {
+                    val targets = started.exercises
                         .sortedBy { it.orderIndex }
                         .map { planExercise ->
                             WorkoutPlanTargetEntity(
@@ -148,7 +162,7 @@ class WorkoutRepositoryImpl(
         }
     }
 
-    override suspend fun finishWorkout(sessionId: Long) {
+    override suspend fun finishWorkout(sessionId: Long) = trainingMaxRepository.advancingWeeksIfPresent {
         transactionRunner.runInTransaction {
             val session = sessionDao.getSessionById(sessionId) ?: return@runInTransaction
             // Finishing is deliberately idempotent. A retry after a successful commit must not
@@ -219,7 +233,8 @@ class WorkoutRepositoryImpl(
                     updated.setNumber == stored.setNumber &&
                     updated.setType == stored.setType &&
                     updated.completedAt == stored.completedAt &&
-                    updated.planTargetSnapshotId == stored.planTargetSnapshotId
+                    updated.planTargetSnapshotId == stored.planTargetSnapshotId &&
+                    (updated.cardio == null) == (stored.cardio == null)
             ) {
                 "Workout set identity fields cannot be changed"
             }
@@ -244,7 +259,8 @@ class WorkoutRepositoryImpl(
                     updated.setNumber == stored.setNumber &&
                     updated.setType == stored.setType &&
                     updated.completedAt == stored.completedAt &&
-                    updated.planTargetSnapshotId == stored.planTargetSnapshotId
+                    updated.planTargetSnapshotId == stored.planTargetSnapshotId &&
+                    (updated.cardio == null) == (stored.cardio == null)
             ) {
                 "Workout set identity fields cannot be changed"
             }

@@ -12,6 +12,7 @@ import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeightStep
 import com.thrym.app.domain.repository.TrainingPlanRepository
+import com.thrym.shared.plans.PlannedSet
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.fakes.FakeAppPreferencesRepository
 import com.thrym.app.fakes.FakeExerciseRepository
@@ -116,6 +117,54 @@ class PlanEditorViewModelTest {
         val config = fakePlanRepo.getPlanById(planId)!!.exercises.single().progressionConfig as ProgressionConfig.Linear
         assertEquals(3, config.successThreshold)
         assertEquals(2, config.ruleRevision)
+    }
+
+    @Test
+    fun `a plan with percentages is read-only for its targets and survives editing the rest`() = runTest {
+        val percent = PlanExercise(
+            exerciseId = mockExercise1.id,
+            exerciseName = mockExercise1.name,
+            orderIndex = 0,
+            targetSets = 1,
+            targetReps = 5,
+            targetWeightKg = 0.0,
+            setTargets = listOf(
+                PlannedSet("WARMUP", reps = 5, percent = 40.0, week = 1),
+                PlannedSet(reps = 5, percent = 85.0, amrap = true, week = 1),
+                PlannedSet(reps = 3, percent = 90.0, percentOfExerciseId = 2L, week = 2),
+                PlannedSet(reps = 3, percent = 70.5, week = 2)
+            ),
+            progressionConfig = ProgressionConfig.TrainingMax(
+                ProgressionScheme.TM_CYCLE, WeightStep(5.0, UnitSystem.IMPERIAL, 2.26796185), FailurePolicy(3, 10.0)
+            )
+        )
+        val planId = fakePlanRepo.seed(TrainingPlan(name = "5/3/1", category = "Kraft", exercises = listOf(percent)))
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+        val loaded = vm.uiState.value.exercises.single()
+        assertTrue(loaded.hasFixedTargets)
+
+        // Nothing that would replace the percentages or the rule has an effect.
+        vm.updateSetTargets(0, listOf(PlannedSet(reps = 8, weightKg = 60.0)))
+        vm.updateSetTargets(0, emptyList())
+        vm.updateTargetSetsInput(0, "9")
+        vm.updateTargetWeightInput(0, "80")
+        vm.openProgressionEditor(0)
+        assertNull(vm.uiState.value.progressionEditor)
+        assertEquals(loaded, vm.uiState.value.exercises.single())
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.updatePlanName("Neuer Name")
+        vm.updateRestSeconds(0, 150)
+        vm.addExercise(mockExercise2)
+        vm.savePlan()
+        advanceUntilIdle()
+
+        val saved = fakePlanRepo.getPlanById(planId)!!
+        assertEquals("Neuer Name", saved.name)
+        assertEquals("Kraft", saved.category)
+        assertEquals(percent.copy(restSeconds = 150), saved.exercises.first().copy(id = percent.id))
+        assertEquals(2, saved.exercises.size)
     }
 
     @Test

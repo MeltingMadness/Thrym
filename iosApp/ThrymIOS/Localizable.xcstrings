@@ -23576,6 +23576,58 @@
         }
       }
     },
+    "Cardio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cardio"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cardio"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cardio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cardio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有酸素"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cardio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кардио"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有氧"
+          }
+        }
+      }
+    },
     "Check-in": {
       "localizations": {
         "de": {
@@ -24924,6 +24976,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "这是 Thrym 备份。请使用“导入备份”。"
+          }
+        }
+      }
+    },
+    "Das ist kein gültiges Trainingsmaximum.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist kein gültiges Trainingsmaximum."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn't a valid training max."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese máximo de entrenamiento no es válido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce max d’entraînement n’est pas valide."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このトレーニングマックスは無効です。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse máximo de treino não é válido."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это недопустимый тренировочный максимум."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该训练最大重量无效。"
           }
         }
       }
@@ -30049,6 +30155,60 @@
         }
       }
     },
+    "Diese Daten stammen aus einer neueren App-Version. Aktualisiere die App, um sie zu verwenden.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Daten stammen aus einer neueren App-Version. Aktualisiere die App, um sie zu verwenden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This data is from a newer app version. Update the app to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos datos son de una versión más reciente de la app. Actualiza la app para usarlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces données proviennent d’une version plus récente de l’app. Mets l’app à jour pour les utiliser."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデータは新しいバージョンのアプリで作成されています。使用するにはアプリを更新してください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estes dados são de uma versão mais recente do app. Atualize o app para usá-los."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти данные созданы в более новой версии приложения. Обнови приложение, чтобы использовать их."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些数据来自更新版本的应用。请更新应用后再使用。"
+          }
+        }
+      }
+    },
     "Diese Woche": {
       "localizations": {
         "de": {
@@ -30101,6 +30261,60 @@
         }
       }
     },
+    "Diese Woche gibt es in diesem Programm nicht.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Woche gibt es in diesem Programm nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This program doesn't have that week."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa semana no existe en este programa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette semaine n’existe pas dans ce programme."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このプログラムにその週はありません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essa semana não existe neste programa."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Такой недели нет в этой программе."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此方案中没有这一周。"
+          }
+        }
+      }
+    },
     "Dieser Meta-Plan hat noch keine Workouts.": {
       "localizations": {
         "de": {
@@ -30149,6 +30363,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "此元计划还没有训练。"
+          }
+        }
+      }
+    },
+    "Dieser Plan gehört zu mehreren Programmen. Starte ihn aus dem Meta-Plan.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Plan gehört zu mehreren Programmen. Starte ihn aus dem Meta-Plan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This plan belongs to several programs. Start it from the meta plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este plan pertenece a varios programas. Inícialo desde el metaplan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce plan appartient à plusieurs programmes. Lance-le depuis le méta-plan."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このプランは複数のプログラムに含まれています。メタプランから開始してください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este plano faz parte de vários programas. Inicie-o pelo metaplano."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот план входит в несколько программ. Начни его из метаплана."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此计划属于多个方案。请从元计划中开始。"
           }
         }
       }
@@ -36237,6 +36505,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "此筛选条件下还没有纪录。"
+          }
+        }
+      }
+    },
+    "Für dieses Training fehlt ein Trainingsmaximum.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für dieses Training fehlt ein Trainingsmaximum."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workout needs a training max that isn't set yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta un máximo de entrenamiento para este entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il manque un max d’entraînement pour cette séance."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このトレーニングに必要なトレーニングマックスが未設定です。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta um máximo de treino para este treino."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этой тренировки не задан тренировочный максимум."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此训练还缺少训练最大重量。"
           }
         }
       }
@@ -56427,6 +56749,60 @@
         }
       }
     },
+    "Prozente vom Trainingsmaximum gehen nicht bei Übungen mit Körpergewicht oder Unterstützung.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prozente vom Trainingsmaximum gehen nicht bei Übungen mit Körpergewicht oder Unterstützung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentages of a training max don't work for bodyweight or assisted exercises."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los porcentajes del máximo de entrenamiento no sirven para ejercicios con peso corporal o asistidos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pourcentages du max d’entraînement ne s’appliquent pas aux exercices au poids du corps ou assistés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自重種目とアシスト種目では、トレーニングマックスの割合を使えません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentuais do máximo de treino não funcionam em exercícios com peso corporal ou assistidos."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проценты от тренировочного максимума не подходят для упражнений с весом тела или с поддержкой."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自重动作和辅助动作不能使用训练最大重量的百分比。"
+          }
+        }
+      }
+    },
     "Pull": {
       "extractionState": "manual",
       "localizations": {
@@ -68318,6 +68694,58 @@
         }
       }
     },
+    "Trainingsmaximum": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsmaximum"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training max"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máximo de entrenamiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max d’entraînement"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングマックス"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máximo de treino"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировочный максимум"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练最大重量"
+          }
+        }
+      }
+    },
     "Trainingsplan hinzufügen": {
       "localizations": {
         "de": {
@@ -75635,6 +76063,60 @@
         }
       }
     },
+    "Wähle zuerst die Woche für dieses Training.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle zuerst die Woche für dieses Training."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the week for this workout first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige primero la semana de este entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisis d’abord la semaine de cette séance."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先にこのトレーニングの週を選んでください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha primeiro a semana deste treino."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала выбери неделю для этой тренировки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先选择此训练的周次。"
+          }
+        }
+      }
+    },
     "Zeigt den Trainingskopf": {
       "localizations": {
         "de": {
@@ -79218,6 +79700,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "两个精简的全身训练，各三个动作"
+          }
+        }
+      }
+    },
+    "Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can't switch between strength and cardio while sets or plans use this exercise."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No puedes cambiar entre fuerza y cardio mientras haya series o planes con este ejercicio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de passer de la force au cardio ou inversement tant que des séries ou des plans utilisent cet exercice."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この種目を使うセットやプランがある間は、筋力と有酸素を切り替えられません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível alternar entre força e cardio enquanto houver séries ou planos com este exercício."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нельзя переключаться между силовым и кардио, пока есть подходы или планы с этим упражнением."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有训练组或计划使用此动作时，无法在力量与有氧之间切换。"
           }
         }
       }

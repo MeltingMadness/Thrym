@@ -52,7 +52,7 @@ class SharedProgressionEngine {
             )
         }
 
-        if (source.config.scheme == "MANUAL") {
+        if (ProgressionSchemes.hasNoTargetSuggestion(source.config.scheme)) {
             return ProgressionResult(
                 outcomeType = ProgressionOutcomeType.NOT_APPLICABLE,
                 sourceTarget = target,
@@ -516,7 +516,8 @@ class SharedProgressionEngine {
                 config.incrementKg == null && config.minReps == null && config.maxReps == null &&
                 config.targetTotalReps == null && config.targetRpe == null && config.rpeTolerance == null
 
-            "LINEAR" -> activeFieldsValid(config) && config.minReps == null && config.maxReps == null &&
+            "LINEAR", ProgressionSchemes.TM_CYCLE, ProgressionSchemes.TM_AMRAP ->
+                activeFieldsValid(config) && config.minReps == null && config.maxReps == null &&
                 config.targetTotalReps == null && config.targetRpe == null && config.rpeTolerance == null
 
             "DOUBLE" -> activeFieldsValid(config) && config.minReps != null && config.maxReps != null &&
@@ -562,7 +563,7 @@ class SharedProgressionEngine {
                     tolerance.isFinite() && tolerance in 0.0..2.0
             }
 
-            "LINEAR" -> true
+            "LINEAR", ProgressionSchemes.TM_CYCLE, ProgressionSchemes.TM_AMRAP -> true
             else -> false
         }
     }
@@ -685,7 +686,7 @@ object SharedProgressionConfigValidator {
                 // of the stored revision/policy values.
             }
 
-            "LINEAR" -> {
+            "LINEAR", ProgressionSchemes.TM_CYCLE, ProgressionSchemes.TM_AMRAP -> {
                 addActiveConfigErrors(errors, target, config)
                 if (config.minReps != null || config.maxReps != null ||
                     config.targetTotalReps != null || config.targetRpe != null || config.rpeTolerance != null
@@ -769,7 +770,9 @@ object SharedProgressionConfigValidator {
         if (unit == "IMPERIAL") weightKg * KG_TO_LB else weightKg
 }
 
-private val SUPPORTED_SCHEMES = setOf("MANUAL", "LINEAR", "DOUBLE", "TOTAL_REPS", "RPE_RIR")
+private val SUPPORTED_SCHEMES = setOf(
+    "MANUAL", "LINEAR", "DOUBLE", "TOTAL_REPS", "RPE_RIR", ProgressionSchemes.TM_CYCLE, ProgressionSchemes.TM_AMRAP
+)
 private val SUPPORTED_UNITS = setOf("METRIC", "IMPERIAL")
 
 private fun validSuccessThreshold(config: ProgressionConfigInput): Boolean =

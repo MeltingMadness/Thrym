@@ -21,7 +21,10 @@ import com.thrym.shared.readiness.SetIntentionCodes
 import com.thrym.shared.readiness.SetType
 import com.thrym.shared.readiness.TodaySessionInput
 import com.thrym.shared.readiness.TrendSetInput
+import com.thrym.shared.progression.ProgressionSchemes
+import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.SetLoad
+import com.thrym.shared.workout.isStrengthSet
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -46,6 +49,8 @@ import kotlin.time.Instant
  * * a session's progression goal comes exclusively from its immutable
  *   `workoutPlanTargets` snapshot; without one the goal stays unknown instead of
  *   applying today's plan row to history;
+ * * a slot with percentages of a training max is left out: its estimated 1RM falls over a program
+ *   wave although everything goes to plan;
  * * a row is one trained slot, not one exercise: the same exercise may sit in
  *   several slots of one session (`orderIndex`), and each set names its slot through
  *   `planTargetSnapshotId`. The core merges the slots of one session into a single
@@ -115,8 +120,9 @@ object SharedReadinessProjection {
             }
             .sortedWith(compareBy({ it.startTime }, { it.id }))
         val completedSessionIds = completedSessions.map { it.id }.toSet()
+        // Cardio sets carry no load and no reps, so they are no strength trend and no muscle load.
         val eligibleSets = payload.workoutSets
-            .filter { it.sessionId in completedSessionIds && it.completedAt <= nowEpochMillis }
+            .filter { it.sessionId in completedSessionIds && it.completedAt <= nowEpochMillis && it.isStrengthSet }
         val setsBySession = eligibleSets
             .groupBy { it.sessionId }
             .mapValues { (_, sets) -> sets.groupBy { it.exerciseId } }
@@ -269,6 +275,8 @@ object SharedReadinessProjection {
                 for ((slot, slotSets) in bySlot.entries.sortedBy { it.key }) {
                     val bound = slot != NO_TARGET_SLOT
                     val target = if (bound) targetsById[slot] else onlyTarget
+                    // Percentages change load and reps every week, so there is nothing to compare.
+                    if (target != null && TrainingPrograms.usesPercent(target.setTargets)) continue
                     val slotIndex = target?.orderIndex ?: planExercise?.orderIndex ?: 0
                     slotsByExercise.getOrPut(exerciseId) { mutableSetOf() }.add(slotIndex)
                     pending += exerciseId to ExerciseSessionInput(
@@ -370,7 +378,7 @@ object SharedReadinessProjection {
     ): List<String> {
         if (planId == null) return emptyList()
         return payload.planExercises
-            .filter { it.planId == planId }
+            .filter { it.planId == planId && it.setTargets.none { target -> target.cardio != null } }
             .sortedBy { it.orderIndex }
             .mapNotNull { exerciseById[it.exerciseId]?.primaryMuscleGroup }
             .mapNotNull(::canonicalMuscle)
@@ -423,7 +431,8 @@ object SharedReadinessProjection {
     /** Maps the persisted Android scheme names onto the portable vocabulary. */
     private fun progressionScheme(raw: String?): ProgressionScheme =
         when (raw?.trim()?.uppercase()) {
-            "MANUAL" -> ProgressionScheme.MANUAL
+            // A training max scheme changes the training max, not the target of the plan.
+            ProgressionSchemes.MANUAL, ProgressionSchemes.TM_CYCLE, ProgressionSchemes.TM_AMRAP -> ProgressionScheme.MANUAL
             "LINEAR", "LINEAR_LOAD" -> ProgressionScheme.LINEAR_LOAD
             "DOUBLE", "DOUBLE_PROGRESSION" -> ProgressionScheme.DOUBLE_PROGRESSION
             "TOTAL_REPS" -> ProgressionScheme.TOTAL_REPS

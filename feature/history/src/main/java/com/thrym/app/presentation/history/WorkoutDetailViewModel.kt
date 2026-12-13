@@ -266,6 +266,7 @@ class WorkoutDetailViewModel(
         is ProgressionConfig.DoubleProgression -> step
         is ProgressionConfig.TotalReps -> step
         is ProgressionConfig.RpeRir -> step
+        is ProgressionConfig.TrainingMax -> step
         is ProgressionConfig.Manual,
         is ProgressionConfig.Invalid -> null
     }

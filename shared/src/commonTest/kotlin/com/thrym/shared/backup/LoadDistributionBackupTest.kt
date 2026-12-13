@@ -27,9 +27,8 @@ class LoadDistributionBackupTest {
     }
 
     @Test
-    fun currentSchemaIsSeventeen() {
-        assertEquals(17, CURRENT_BACKUP_SCHEMA_VERSION)
-        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, LOAD_DISTRIBUTION_BACKUP_SCHEMA_VERSION)
+    fun distributionCameWithSchemaSeventeen() {
+        assertEquals(17, LOAD_DISTRIBUTION_BACKUP_SCHEMA_VERSION)
     }
 
     @Test

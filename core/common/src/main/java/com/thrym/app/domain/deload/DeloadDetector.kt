@@ -211,7 +211,7 @@ class DeloadDetector(val config: Config = Config()) {
     private fun rpeCreep(sessions: List<DeloadSessionInput>): RpeStats {
         val sessionAverages = sessions.mapNotNull { session ->
             val rpes = session.sets
-                .filter { it.setType == SetType.NORMAL && it.rpe != null }
+                .filter { it.setType == SetType.NORMAL && it.isStrengthSet && it.rpe != null }
                 .mapNotNull { it.rpe }
             if (rpes.isEmpty()) return@mapNotNull null
             rpes.average()
@@ -233,6 +233,7 @@ class DeloadDetector(val config: Config = Config()) {
         var failures = 0
         for (session in sessions) {
             for (set in session.sets) {
+                if (!set.isStrengthSet) continue
                 when (set.setType) {
                     SetType.NORMAL -> workSets += 1
                     SetType.FAILURE -> {

@@ -7,6 +7,8 @@ import com.thrym.app.domain.error.ExerciseValidationException.Reason
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.repository.ExerciseRepository
+import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -57,6 +59,11 @@ class ExerciseRepositoryImpl(
             )
         )
         validateUniqueName(name = sanitized.name, excludeId = sanitized.id, previousName = existing.name)
+        // Strength and cardio sets carry different values, so the switch is only open before use.
+        val wasCardio = SetLoad.isCardio(existing.category)
+        if (wasCardio != sanitized.category.isCardio && isUsed(sanitized.id)) {
+            fail(Reason.CARDIO_CATEGORY_LOCKED, "Sets or plans use this exercise, it cannot switch between strength and cardio")
+        }
         exerciseDao.updateExercise(ExerciseEntity.fromDomain(sanitized))
     }
 
@@ -65,7 +72,7 @@ class ExerciseRepositoryImpl(
             ?: fail(Reason.NOT_FOUND, "Exercise $id not found")
         if (!existing.isCustom) fail(Reason.NOT_CUSTOM_DELETE, "Only custom exercises can be deleted")
 
-        if (exerciseDao.isExerciseReferenced(id)) {
+        if (isUsed(id)) {
             exerciseDao.archiveCustomExercise(id)
         } else {
             exerciseDao.deleteCustomExercise(id)
@@ -77,6 +84,12 @@ class ExerciseRepositoryImpl(
             fail(Reason.NOT_FOUND, "Exercise $id not found")
         }
     }
+
+    /** Training max entries alone are no use; they go with the exercise. */
+    private suspend fun isUsed(id: Long): Boolean =
+        exerciseDao.isExerciseReferenced(id) ||
+            exerciseDao.getSetTargetsWithExerciseReference()
+                .any { id in PlannedSets.referencedExerciseIds(PlannedSets.decode(it)) }
 
     private suspend fun validateUniqueName(name: String, excludeId: Long?, previousName: String? = null) {
         // SQLite lower()/NOCASE fold only ASCII, so umlaut variants like

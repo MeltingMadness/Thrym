@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.plans.PlanRestTime
 import com.thrym.app.presentation.common.toSharedWeekStart
@@ -34,6 +35,7 @@ import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.GamificationRepository
 import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.repository.StatisticsRepository
+import com.thrym.app.domain.repository.TrainingMaxRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.shared.progression.ProgressionAutoApply
@@ -84,6 +86,7 @@ class ActiveWorkoutViewModel(
     private val progressionRepository: ProgressionRepository,
     private val appPreferencesRepository: AppPreferencesRepository,
     private val gamificationRepository: GamificationRepository,
+    private val trainingMaxRepository: TrainingMaxRepository,
     private val strings: UiStrings,
     private val lockScreen: RestTimerLockScreenPort = RestTimerLockScreenPort.None
 ) : ViewModel() {
@@ -185,7 +188,9 @@ class ActiveWorkoutViewModel(
                 exerciseIds = exerciseIds,
                 scope = previousSessionScope(
                     planId = planId,
-                    metaPlanId = metaPlanId,
+                    // A plan can also start in its program without being opened from the meta plan.
+                    metaPlanId = metaPlanId.takeIf { it > 0L }
+                        ?: workoutRepository.getSessionById(sessionId)?.metaPlanId ?: 0L,
                     shareAcrossContexts = shareAcrossContexts
                 )
             )
@@ -262,6 +267,7 @@ class ActiveWorkoutViewModel(
         appPreferencesRepository.preferences
     ) { rows, prefs ->
         rows.mapNotNull { row ->
+            if (TrainingPrograms.usesPercent(row.planTarget?.setTargets.orEmpty())) return@mapNotNull null
             if (
                 effectiveRowIntensitySystem(prefs.intensitySystem, row.planTarget) ==
                 IntensitySystem.OFF
@@ -1291,8 +1297,9 @@ class ActiveWorkoutViewModel(
 
     /**
      * "Steigerungen automatisch übernehmen": the session's increases go into the plan as with
-     * "Alle sicheren übernehmen" ([ProgressionAutoApply]); backoffs wait in the review. A failure
-     * leaves the suggestions pending, so the athlete can still decide them there.
+     * "Alle sicheren übernehmen" ([ProgressionAutoApply]); backoffs wait in the review. The same
+     * goes for increases of a training max. A failure leaves the suggestions pending, so the
+     * athlete can still decide them there.
      */
     private suspend fun autoApplyIncreases(completedSessionId: Long) {
         try {
@@ -1308,9 +1315,11 @@ class ActiveWorkoutViewModel(
                     (suggestion.outcome as? ProgressionOutcome.ProposeChange)?.let { suggestion.id to it.proposedTarget }
                 }
                 .toMap()
-            if (selected.isEmpty()) return
-            progressionRepository.acceptSuggestions(selected)
-            progressionRepository.reconcileOutstandingSuggestions()
+            if (selected.isNotEmpty()) {
+                progressionRepository.acceptSuggestions(selected)
+                progressionRepository.reconcileOutstandingSuggestions()
+            }
+            trainingMaxRepository.applyAutomaticIncreases()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             runCatching {

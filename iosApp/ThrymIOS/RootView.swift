@@ -45,6 +45,8 @@ struct RootView: View {
             // Central deload wiring for every workout start: the settings mode is authoritative,
             // and the store sends an explicit `false` while no mode is active.
             training.deloadModeActive = settings.state.deloadMode != "NONE"
+            training.unitSystem = settings.state.unitSystem
+            training.autoApplyProgression = settings.state.autoApplyProgression
             if training.deloadModeActive {
                 _ = await training.markActiveSessionDeload()
             }
@@ -70,6 +72,8 @@ struct RootView: View {
                 IOSRestTimerLockScreen.shared.sync(sessionID: id, candidates: [], enabled: false)
             }
         }
+        .onChange(of: settings.state.unitSystem) { _, newValue in training.unitSystem = newValue }
+        .onChange(of: settings.state.autoApplyProgression) { _, newValue in training.autoApplyProgression = newValue }
         .onChange(of: settings.state.deloadMode) { _, newValue in
             let active = newValue != "NONE"
             training.deloadModeActive = active

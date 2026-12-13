@@ -110,6 +110,7 @@ The internal design and engineering documents in `docs/` are written in **German
 | [`docs/features/level-und-xp.md`](docs/features/level-und-xp.md) | XP, levels and chapters, the level card and the achievements view |
 | [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Importing workouts from Liftin, Alpha Progression and Boostcamp and training plans from Alpha Progression: parsers, exercise matching, preview and merge |
 | [`docs/features/rollierendes-volumen.md`](docs/features/rollierendes-volumen.md) | Rolling training volume in statistics: periods, display modes, plan filter, comparison |
+| [`docs/features/trainingsmaximum.md`](docs/features/trainingsmaximum.md) | Training max, program weeks, plan categories and cardio sets: data model, storage and calculation rules |
 | [`docs/features/lastverteilung.md`](docs/features/lastverteilung.md) | Load distribution for machines with several lever arms: data model, rules, display |
 | [`docs/features/pausentimer-sperrbildschirm.md`](docs/features/pausentimer-sperrbildschirm.md) | Rest timer on the lock screen: Android notification, iOS Live Activity, shared rules |
 | [`docs/readiness-data-integration.md`](docs/readiness-data-integration.md) | Daily check-in and set intention: data model and integration |

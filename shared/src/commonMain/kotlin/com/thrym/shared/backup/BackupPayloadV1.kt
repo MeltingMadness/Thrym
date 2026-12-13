@@ -26,13 +26,19 @@ import kotlinx.serialization.Serializable
  * [BackupWorkoutSet.loadTopKg], [BackupWorkoutSet.loadMidKg] and
  * [BackupWorkoutSet.loadBottomKg]. All of them are omitted from the JSON
  * while unset, so data without a distribution exports exactly as before.
+ *
+ * Schema 18 adds training maxes ([BackupPayloadV1.trainingMaxes], the percentage, AMRAP and week
+ * fields of [com.thrym.shared.plans.PlannedSet], the schemes `TM_CYCLE` and `TM_AMRAP`, the program
+ * position of [BackupMetaTrainingPlan]), plan categories and cardio sets ([BackupWorkoutSet.cardio],
+ * exercise category `CARDIO`). All of them are omitted from the JSON while unused.
  */
-const val CURRENT_BACKUP_SCHEMA_VERSION = 17
+const val CURRENT_BACKUP_SCHEMA_VERSION = 18
 const val SET_TYPE_BACKUP_SCHEMA_VERSION = 12
 const val READINESS_BACKUP_SCHEMA_VERSION = 13
 const val SESSION_DELOAD_BACKUP_SCHEMA_VERSION = 13
 const val PLAN_REST_BACKUP_SCHEMA_VERSION = 16
 const val LOAD_DISTRIBUTION_BACKUP_SCHEMA_VERSION = 17
+const val TRAINING_MAX_BACKUP_SCHEMA_VERSION = 18
 
 const val NORMAL_SET_TYPE = "NORMAL"
 const val WARMUP_SET_TYPE = "WARMUP"
@@ -71,8 +77,28 @@ data class BackupPayloadV1(
      * decodes to "no readiness data" and every set stays
      * [com.thrym.shared.readinessdata.SetIntention.UNKNOWN].
      */
-    val readinessData: ReadinessData = ReadinessData()
+    val readinessData: ReadinessData = ReadinessData(),
+    /** Schema 18+: every training max that was set, oldest first. Omitted from the JSON while empty. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val trainingMaxes: List<BackupTrainingMax> = emptyList()
 )
+
+/**
+ * One entry in the training max history of an exercise (schema 18+). The current value is the one
+ * with the highest [recordedAt], then the highest [id], see [currentTrainingMax].
+ */
+@Serializable
+data class BackupTrainingMax(
+    val id: Long,
+    val exerciseId: Long,
+    val valueKg: Double,
+    /** Same clock as [BackupWorkoutSession.startTime]. */
+    val recordedAt: Long
+)
+
+/** The training max of [exerciseId] that counts now, or null if none was ever set. */
+fun List<BackupTrainingMax>.currentTrainingMax(exerciseId: Long): BackupTrainingMax? =
+    filter { it.exerciseId == exerciseId }.maxWithOrNull(compareBy({ it.recordedAt }, { it.id }))
 
 @Serializable
 data class BackupExercise(
@@ -151,7 +177,13 @@ data class BackupWorkoutSet(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val loadMidKg: Double? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val loadBottomKg: Double? = null
+    val loadBottomKg: Double? = null,
+    /**
+     * Schema 18+: what a cardio set measured. Such a set is `NORMAL` with 0 reps and 0 kg, see
+     * [com.thrym.shared.workout.SetContent]. Null for strength sets and then omitted from the JSON.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val cardio: com.thrym.shared.workout.CardioBlock? = null
 ) {
     /** True when any of the three load parts is stored. */
     val hasLoadParts: Boolean
@@ -194,7 +226,10 @@ data class BackupWorkoutSet(
 data class BackupTrainingPlan(
     val id: Long,
     val name: String,
-    val createdAt: Long
+    val createdAt: Long,
+    /** Schema 18+: free text of 1 to 40 characters, null without a category. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val category: String? = null
 )
 
 @Serializable
@@ -292,8 +327,36 @@ data class BackupPersonalRecord(
 data class BackupMetaTrainingPlan(
     val id: Long,
     val name: String,
-    val createdAt: Long
-)
+    val createdAt: Long,
+    /**
+     * Schema 18+: position in a program with weeks, see `docs/features/trainingsmaximum.md`. Never
+     * taken from an edit form: saving a meta plan keeps the stored values.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val programCycle: Int = 1,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val programWeek: Int = 1,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val programWeekStartedAt: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val programCycleStartedAt: Long? = null,
+    /** Schema 18+: free text of 1 to 40 characters, null without a category. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val category: String? = null
+) {
+    val hasProgramPosition: Boolean
+        get() = programCycle != 1 || programWeek != 1 || programWeekStartedAt != null || programCycleStartedAt != null
+}
+
+/** Category text of plans and meta plans as it is stored: trimmed, null when blank. */
+object PlanCategory {
+    const val MAX_LENGTH = 40
+
+    fun normalized(category: String?): String? = category?.trim()?.takeIf { it.isNotEmpty() }
+
+    fun isValid(category: String?): Boolean =
+        category == null || (category.isNotBlank() && category.length <= MAX_LENGTH)
+}
 
 @Serializable
 data class BackupMetaPlanItem(

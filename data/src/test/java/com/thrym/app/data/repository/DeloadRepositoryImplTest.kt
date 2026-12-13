@@ -1,10 +1,14 @@
 package com.thrym.app.data.repository
 
 import com.thrym.app.data.local.dao.ExerciseDao
+import com.thrym.app.data.local.dao.ProgressionDao
 import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.local.dao.WorkoutSetDao
 import com.thrym.app.data.local.entity.EpochConverter
 import com.thrym.app.data.local.entity.ExerciseEntity
+import com.thrym.app.data.local.entity.ProgressionConfigColumns
+import com.thrym.app.data.local.entity.ProgressionTargetColumns
+import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
 import com.thrym.app.data.local.entity.WorkoutSetEntity
 import com.thrym.app.domain.deload.DeloadDetector
@@ -12,6 +16,8 @@ import com.thrym.app.domain.model.DeloadSignal
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.SetType
+import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.plans.PlannedSets
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -26,11 +32,13 @@ class DeloadRepositoryImplTest {
     private val sessionDao: WorkoutSessionDao = mockk()
     private val setDao: WorkoutSetDao = mockk()
     private val exerciseDao: ExerciseDao = mockk()
+    private val progressionDao: ProgressionDao = mockk { coEvery { getTargetsWithPercentages(any()) } returns emptyList() }
     private val today = LocalDate.of(2026, 9, 1)
     private val repository = DeloadRepositoryImpl(
         sessionDao = sessionDao,
         setDao = setDao,
         exerciseDao = exerciseDao,
+        progressionDao = progressionDao,
         detector = DeloadDetector(),
         now = { today },
         // Keep the timestamp upper-bound tests independent of the host clock.
@@ -110,6 +118,32 @@ class DeloadRepositoryImplTest {
     }
 
     @Test
+    fun `assess leaves exercises with percentages out of the trend`() = runTest {
+        coEvery { sessionDao.getAllCompletedSessionsList() } returns
+            listOf(session(1, today.minusWeeks(2)), session(2, today.minusWeeks(1)), session(3, today))
+        coEvery { setDao.getSetsForSessions(any()) } returns listOf(
+            entitySet(1, 10, 100.0, date = today.minusWeeks(2)),
+            entitySet(2, 10, 95.0, date = today.minusWeeks(1)),
+            entitySet(3, 10, 90.0, date = today)
+        )
+        coEvery { exerciseDao.getExercisesByIds(any()) } returns listOf(exercise(10, ExerciseCategory.LANGHANTEL))
+        assertEquals(10L, repository.assess().strongestExerciseId)
+
+        coEvery { progressionDao.getTargetsWithPercentages(listOf(1L, 2L, 3L)) } returns listOf(
+            WorkoutPlanTargetEntity(
+                sessionId = 1, planId = 1, exerciseId = 10, orderIndex = 0, supersetGroupId = null,
+                target = ProgressionTargetColumns(sets = 1, reps = 5, weightKg = 100.0),
+                progression = ProgressionConfigColumns(),
+                setTargetsJson = PlannedSets.encode(
+                    listOf(PlannedSet(reps = 5, weightKg = 100.0, percent = 80.0, trainingMaxKg = 125.0))
+                )
+            )
+        )
+
+        assertEquals(0, repository.assess().analyzedCompoundCount)
+    }
+
+    @Test
     fun `assess without sessions returns an empty assessment`() = runTest {
         coEvery { sessionDao.getAllCompletedSessionsList() } returns emptyList()
 
@@ -180,6 +214,7 @@ class DeloadRepositoryImplTest {
             sessionDao = sessionDao,
             setDao = setDao,
             exerciseDao = exerciseDao,
+            progressionDao = progressionDao,
             detector = DeloadDetector(),
             now = { today },
             nowEpochMillis = { nowMillis }
