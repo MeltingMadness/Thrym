@@ -1,5 +1,7 @@
 package com.thrym.app.presentation.dashboard
 
+import com.thrym.app.presentation.cardio.cardioLine
+import com.thrym.app.presentation.cardio.CardioSummary
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,6 +54,7 @@ import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.currentLocale
+import com.thrym.app.presentation.cardio.cardioPlanTarget
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberUiStrings
 import com.thrym.app.presentation.common.weekFooterText
@@ -65,6 +68,7 @@ import com.thrym.app.presentation.theme.LocalAppearanceStyle
 import com.thrym.app.presentation.theme.liquidGlass
 import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.app.presentation.trainingmax.programSetsSummary
+import com.thrym.shared.cardio.CardioProfile
 import com.thrym.core.designsystem.R
 import com.thrym.feature.dashboard.R as DashboardR
 import com.thrym.shared.plans.MetaPlanNames
@@ -267,7 +271,7 @@ internal fun GlassCommandCenterCard(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            val target = exerciseTarget(exercise, recommended.metaPlan?.programWeek ?: 1, unitSystem)
+                            val target = exerciseTarget(exercise, planExercises[exercise.exerciseId], recommended.metaPlan?.programWeek ?: 1, unitSystem)
                             Text(
                                 text = target.text,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
@@ -309,10 +313,20 @@ internal fun GlassCommandCenterCard(
 /**
  * "3 × 8 · 82,5 kg", with assistance "3 × 8 · −20 kg"; without a target weight only sets and reps.
  * The sets of a program differ from each other, so there the heaviest of this week is named:
- * "8 Sätze · 5+ × 85 %".
+ * "8 Sätze · 5+ × 85 %". Cardio has neither: "30 min" or "8 × 1:00 / 1:00".
  */
 @Composable
-private fun exerciseTarget(exercise: PlanExercise, programWeek: Int, unitSystem: UnitSystem): PlannedSetsLine {
+private fun exerciseTarget(
+    exercise: PlanExercise,
+    definition: Exercise?,
+    programWeek: Int,
+    unitSystem: UnitSystem
+): PlannedSetsLine {
+    if (definition?.category?.isCardio == true) {
+        return rememberUiStrings().cardioPlanTarget(
+            exercise.targetSets, exercise.setTargets, CardioProfile.forExercise(definition.name), unitSystem
+        )
+    }
     rememberUiStrings().programSetsSummary(exercise.setTargets, programWeek, unitSystem)?.let { return it }
     val volume = "${exercise.targetSets} × ${exercise.targetReps}"
     val text = if (exercise.targetWeightKg != 0.0) {
@@ -365,6 +379,8 @@ internal fun GlassWeekStrip(
     days: List<DashboardWeekDay>,
     workoutsThisWeek: Int,
     volumeKg: Double,
+    /** Stands in for the volume of a week without strength sets. */
+    cardio: CardioSummary?,
     unitSystem: UnitSystem,
     weeklyGoal: WeeklyGoalStatus? = null
 ) {
@@ -381,7 +397,13 @@ internal fun GlassWeekStrip(
 
     DashboardPanel(modifier = Modifier.fillMaxWidth()) {
       Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val weekDescription = weeklyGoal?.let { strings.weekProgressDescription(it) }
+        val onlyCardio = cardio?.takeIf { it.isOnlyCardio }?.let(strings::cardioLine)
+        val figures = onlyCardio ?: WeightFormatting.formatVolume(volumeKg, unitSystem).let { PlannedSetsLine(it, it) }
+        val trainings = pluralStringResource(DashboardR.plurals.dashboard_ui_training_count, workoutsThisWeek, workoutsThisWeek)
+        val weekDescription = listOfNotNull(
+            weeklyGoal?.let { strings.weekProgressDescription(it) } ?: onlyCardio?.let { trainings },
+            onlyCardio?.description
+        ).joinToString(". ").ifEmpty { null }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = if (weekDescription != null) {
@@ -399,8 +421,8 @@ internal fun GlassWeekStrip(
             Text(
                 text = listOf(
                     weeklyGoal?.let { strings.weekProgressText(it) }
-                        ?: pluralStringResource(DashboardR.plurals.dashboard_ui_training_count, workoutsThisWeek, workoutsThisWeek),
-                    WeightFormatting.formatVolume(volumeKg, unitSystem)
+                        ?: trainings,
+                    figures.text
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Bold

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -71,6 +73,7 @@ import com.thrym.app.presentation.theme.AthleticLabel
 import com.thrym.app.presentation.theme.GlassLevel
 import com.thrym.app.presentation.theme.LocalAppearanceStyle
 import com.thrym.app.presentation.theme.liquidGlass
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -100,7 +103,7 @@ internal data class RailItem(val key: String, val name: String, val status: Rail
 internal fun GlassWorkoutHeader(
     label: String,
     startTime: LocalDateTime,
-    progressText: String,
+    progress: PlannedSetsLine,
     finishLabel: String,
     onFinish: () -> Unit
 ) {
@@ -121,13 +124,14 @@ internal fun GlassWorkoutHeader(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Goes below the clock with large type instead of breaking after every letter.
+            FlowRow(itemVerticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ElapsedTimeText(startTime)
                 Text(
-                    text = progressText,
+                    text = progress.text,
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 5.dp)
+                    modifier = Modifier.padding(bottom = 5.dp).semantics { contentDescription = progress.description }
                 )
             }
         }
@@ -472,12 +476,13 @@ internal fun GlassPrimaryButton(
     text: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null
 ) {
     val dark = isDarkGlass()
     val container = if (dark) Color.White else GlassInk
     val content = if (dark) GlassInk else Color.White
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
@@ -486,8 +491,10 @@ internal fun GlassPrimaryButton(
             .background(if (enabled) container else container.copy(alpha = 0.35f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        icon?.let { Icon(it, contentDescription = null, tint = content, modifier = Modifier.size(22.dp)) }
         Text(
             text = text,
             color = content,

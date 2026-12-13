@@ -36,8 +36,6 @@ import androidx.compose.ui.unit.sp
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.util.DateFormatting
-import com.thrym.app.domain.util.WeightFormatting
-import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.app.presentation.theme.AthleticLabel
 import com.thrym.app.presentation.common.localizedName
@@ -48,7 +46,6 @@ import com.thrym.feature.workout.R as WorkoutR
 import com.thrym.shared.recognition.CompletionFacts
 import com.thrym.shared.recognition.StrengthMark
 import com.thrym.shared.workout.SessionRecordSummary
-import com.thrym.shared.workout.SetLoad
 /**
  * Workout summary in Liquid Glass: "Geschafft.", three lenses (duration, volume, exercises),
  * the record board on tinted glass, the logged sets, and "Fertig" as the bright main action.
@@ -67,12 +64,10 @@ internal fun GlassWorkoutCompletion(
     trainingMaxes: @Composable () -> Unit,
     followUps: @Composable () -> Unit
 ) {
-    val sets = rows.flatMap { it.sets }.filter { it.reps > 0 }.distinctBy { it.id }
+    val sets = rows.flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }
     val remaining = rows.sumOf { it.openSlotCount() }
-    val trainedRows = rows.filter { row -> row.sets.any { it.reps > 0 } }
-    val volumeText = WeightFormatting.formatVolume(sets.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }, unitSystem)
-    val volumeNumber = volumeText.substringBeforeLast(' ')
-    val volumeUnit = volumeText.substringAfterLast(' ')
+    val trainedRows = rows.filter { row -> row.sets.any { it.isLogged } }
+    val figures = rows.workoutFigures(unitSystem)
 
     Column(
         Modifier
@@ -132,19 +127,27 @@ internal fun GlassWorkoutCompletion(
                     label = stringResource(R.string.workout_summary_duration),
                     modifier = Modifier.weight(1f)
                 )
-                CompletionLens(
-                    value = volumeNumber,
-                    unit = volumeUnit,
-                    label = stringResource(R.string.workout_summary_volume),
-                    modifier = Modifier.weight(1f)
-                )
-                CompletionLens(
+                figures.main.forEach { figure ->
+                    // "45 min" as a large and a small line; without a space it stays in one piece.
+                    val parts = figure.value.text.split(' ', '\u00A0')
+                    CompletionLens(
+                        value = parts.dropLast(1).joinToString(" ").ifEmpty { figure.value.text },
+                        unit = if (parts.size > 1) parts.last() else "",
+                        label = figure.label,
+                        modifier = Modifier.weight(1f),
+                        // "Distance in kilometers: 5" already says what it is.
+                        description = figure.value.description.takeIf { it.startsWith(figure.label) } ?: "${figure.label}, ${figure.value.description}"
+                    )
+                }
+                // With time and distance of pure cardio the row is full.
+                if (figures.main.size < 2) CompletionLens(
                     value = trainedRows.size.toString(),
                     unit = pluralStringResource(WorkoutR.plurals.workout_glass_exercise_unit, trainedRows.size),
                     label = stringResource(WorkoutR.string.workout_glass_exercises_label),
                     modifier = Modifier.weight(1f)
                 )
             }
+            figures.cardioNote?.let { CardioNote(it, Modifier.align(Alignment.CenterHorizontally)) }
 
             facts?.let { CompletionFactsBlock(it) }
             recordSummary?.let { CompletionRecordsCard(it, rows, unitSystem, marks) }
@@ -159,8 +162,7 @@ internal fun GlassWorkoutCompletion(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(row.exercise.localizedName(), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                    row.sets.filter { it.reps > 0 }.forEach { set ->
-                        val line = summarySetLine(set, unitSystem, row.exercise.tracksAddedLoad)
+                    row.summaryLines(unitSystem).forEach { line ->
                         Text(
                             line.text,
                             modifier = line.semantics(),
@@ -196,8 +198,13 @@ internal fun GlassWorkoutCompletion(
 }
 
 @Composable
-private fun CompletionLens(value: String, unit: String, label: String, modifier: Modifier) {
-    val description = stringResource(UxR.string.workout_completion_metric_cd, label, value, unit)
+private fun CompletionLens(
+    value: String,
+    unit: String,
+    label: String,
+    modifier: Modifier,
+    description: String = stringResource(UxR.string.workout_completion_metric_cd, label, value, unit)
+) {
     Column(
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -219,7 +226,7 @@ private fun CompletionLens(value: String, unit: String, label: String, modifier:
                 style = TextStyle(fontFeatureSettings = "tnum"),
                 maxLines = 1
             )
-            Text(unit, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (unit.isNotEmpty()) Text(unit, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         Text(label.uppercase(currentLocale()), style = AthleticLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

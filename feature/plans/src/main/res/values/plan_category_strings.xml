@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_category_for">Category for %1$s</string>
+    <string name="plan_category_none">None</string>
+    <string name="plan_category_new">New category</string>
+    <string name="plan_category_name">Category name</string>
+    <string name="plan_category_name_hint">For example Strength or Rehab</string>
+    <string name="plan_category_uncategorized">No category</string>
+    <string name="plan_category_rename">Rename</string>
+    <string name="plan_category_rename_cd">Rename category %1$s</string>
+    <string name="plan_category_rename_title">Rename category</string>
+    <string name="plan_category_rename_plans_hint">Applies to all plans in this category.</string>
+    <string name="plan_category_rename_meta_hint">Applies to all meta plans in this category.</string>
+    <string name="plan_category_merge_hint">%1$s already exists. Both categories will be merged.</string>
+    <string name="plan_category_empty">Enter a name.</string>
+    <string name="plan_category_too_long">At most %1$d characters.</string>
+    <string name="plan_category_failed">The category couldn’t be saved.</string>
+</resources>

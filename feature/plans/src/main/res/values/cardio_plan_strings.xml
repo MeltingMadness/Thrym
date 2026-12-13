@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_blocks_label">Blocks</string>
+    <string name="cardio_target_toggle">Set a target</string>
+    <string name="cardio_target_title">Target per block</string>
+    <string name="cardio_target_hint">Time and intervals are already filled in during your workout. You enter the distance yourself.</string>
+    <string name="cardio_target_edit_cd">Change target for %1$s</string>
+    <string name="cardio_target_mixed">The blocks have different targets. If you change something, it applies to all of them.</string>
+    <string name="cardio_target_check">Check the target for %1$s.</string>
+</resources>

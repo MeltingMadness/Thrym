@@ -16,8 +16,8 @@ struct IOSWorkoutExercisePicker: View {
     /// without it each one goes to `onSelect`.
     var onSelectAll: (([ILExercise]) -> Void)?
     @State private var searchText = ""
-    /// Stored code of the filtered primary group; nil shows all.
-    @State private var group: String?
+    /// Nil shows all.
+    @State private var group: IOSExerciseGroup?
     @State private var selected: [Int64] = []
     @State private var creator: IOSExerciseEditorPresentation?
     /// Exercises created from here; kept until the caller's list has them.
@@ -27,10 +27,14 @@ struct IOSWorkoutExercisePicker: View {
         let added = created.filter { !known.contains($0.id) }
         return added.isEmpty ? exercises : (exercises + added).sortedByDisplayName()
     }
+    /// Without "Cardio" where no cardio exercise can be chosen.
+    private var groups: [IOSExerciseGroup] {
+        IOSExerciseGroup.allCases.filter { $0 != .cardio || allExercises.contains(where: \.isCardio) }
+    }
     private var filtered: [ILExercise] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return allExercises.filter {
-            (group == nil || ILMuscleGroups.code($0.primaryMuscleGroup) == group) &&
+            (group?.contains($0) ?? true) &&
             (query.isEmpty || $0.nameMatches(query) || $0.categoryDisplayName.localizedCaseInsensitiveContains(query))
         }
     }
@@ -45,7 +49,7 @@ struct IOSWorkoutExercisePicker: View {
                     HStack {
                         filter(String(localized: "Alle"), value: nil)
                         // Only the selectable groups, as on Android and in the library.
-                        ForEach(ILMuscleGroups.selectable, id: \.self) { code in filter(ILMuscleGroups.displayName(code), value: code) }
+                        ForEach(groups) { filter($0.title, value: $0) }
                     }.padding(.horizontal)
                 }
                 if !singleSelection {
@@ -146,10 +150,11 @@ struct IOSWorkoutExercisePicker: View {
         .accessibilityValue(selected.contains(exercise.id) ? String(localized: "Ausgewählt") : excludedIDs.contains(exercise.id) ? String(localized: "Bereits hinzugefügt") : String(localized: "Nicht ausgewählt"))
         .thrymListRows()
     }
-    private func filter(_ name: String, value: String?) -> some View {
+    private func filter(_ name: String, value: IOSExerciseGroup?) -> some View {
         Button(name) { group = value }
             .buttonStyle(.bordered)
             .tint(group == value ? .accentColor : .secondary)
             .thrymAccentText()
+            .accessibilityAddTraits(group == value ? .isSelected : [])
     }
 }

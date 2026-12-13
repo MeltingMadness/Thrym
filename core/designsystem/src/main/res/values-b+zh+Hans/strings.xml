@@ -157,6 +157,7 @@
     <string name="workout_detail_title">训练详情</string>
     <string name="workout_detail_not_found_title">未找到训练</string>
     <string name="workout_detail_not_found_subtitle">此训练已不存在或链接无效。</string>
+    <string name="workout_detail_duration">时长：%1$d 分钟</string>
     <string name="workout_detail_meta">时长：%1$d 分钟 · 训练量：%2$s</string>
     <string name="workout_detail_record_cd">个人纪录</string>
     <string name="workout_detail_progression_title">进阶教练</string>
@@ -509,4 +510,6 @@
     <string name="plan_editor_progression_success_threshold">提升前需成功的训练次数</string>
     <string name="plan_editor_progression_error_success_threshold">请选择连续 1 到 6 次可比较的成功。</string>
     <string name="plan_editor_progression_success_hint">所有正式组都必须达到目标。减量会被跳过；更换重量或目标会重新开始确认。</string>
+    <string name="workout_summary_duration_minutes">%1$d 分钟</string>
+    <string name="workout_summary_duration_under_minute">&lt; 1 分钟</string>
 </resources>

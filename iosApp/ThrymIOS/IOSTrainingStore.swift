@@ -258,6 +258,12 @@ final class IOSTrainingStore {
         }
     }
 
+    /// The recorded cardio blocks of finished workouts, for `CardioFigures`.
+    func cardioSets(timeZoneId: String = TimeZone.current.identifier) -> [CardioSetRecord] {
+        // `0` means every exercise.
+        feature.cardioSets(exerciseId: 0, nowEpochMillis: Int64(Date().timeIntervalSince1970 * 1_000), timeZoneId: timeZoneId)
+    }
+
     /// Return success only after Kotlin has validated and durably persisted the mutation.
     @discardableResult
     func command(_ op: String, fields: [String: Any] = [:]) async -> Bool {

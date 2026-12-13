@@ -55,6 +55,10 @@ fun DashboardStatisticsScreen(onBack: () -> Unit, viewModel: DashboardViewModel 
             ) {
                 item(key = "training_trend") { TrainingTrendCard(state.trainingTrend, viewModel::reloadTrainingTrend) }
                 item(key = "weekly_volume") { WeeklyVolumeCard(state.weeklyVolume, state.unitSystem) }
+                // Only for those who do cardio: without any in these weeks there is no card.
+                if (state.cardioWeeks?.isEmpty() != true) {
+                    item(key = "cardio_weeks") { CardioWeeksCard(state.cardioWeeks) }
+                }
                 item(key = "rolling_volume") {
                     RollingVolumeCard(
                         state = state.rollingVolume,

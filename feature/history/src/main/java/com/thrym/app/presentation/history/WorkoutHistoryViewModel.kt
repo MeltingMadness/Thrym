@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.update
+import com.thrym.shared.cardio.CardioTotal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -74,7 +75,9 @@ data class WorkoutHistoryItem(
     val session: WorkoutSession,
     val exerciseCount: Int = 0,
     val setCount: Int = 0,
-    val totalVolume: Double = 0.0
+    val totalVolume: Double = 0.0,
+    /** Time and distance of the cardio blocks, null without any. */
+    val cardio: CardioTotal? = null
 )
 
 data class WorkoutHistoryUiState(
@@ -121,7 +124,8 @@ class WorkoutHistoryViewModel(
                     session = summary.session,
                     exerciseCount = summary.exerciseCount,
                     setCount = summary.setCount,
-                    totalVolume = summary.totalVolume
+                    totalVolume = summary.totalVolume,
+                    cardio = summary.cardio
                 )
             }
         }

@@ -116,7 +116,8 @@ extension ILWorkoutSet {
     }
 
     /// Android keeps a zero-repetition failure attempt visible in history while
-    /// hiding empty normal rows. This also preserves an actual zero as evidence.
-    var iosVisibleInHistory: Bool { reps > 0 || iosIsFailure }
+    /// hiding empty normal rows. This also preserves an actual zero as evidence. Cardio counts
+    /// too, although it has no reps.
+    var iosVisibleInHistory: Bool { isLogged || iosIsFailure }
     var iosCountsAsWorkSet: Bool { !iosIsWarmup && iosVisibleInHistory }
 }

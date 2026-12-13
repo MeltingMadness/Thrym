@@ -4,6 +4,7 @@ import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
 import com.thrym.shared.model.ExerciseCategory
 import com.thrym.shared.model.MuscleGroup
+import com.thrym.shared.workout.SetLoad
 
 /**
  * The exercises of the current data, as both imports (workouts and plans) see them when they
@@ -62,8 +63,12 @@ internal class ImportExerciseCatalog(
         fun newExerciseKey(target: ExerciseImportTarget.NewExercise): String =
             BuiltInExerciseNameTable.matchKey(target.name)
 
-        /** Only values the editors offer: a selectable muscle group, a known category. */
-        fun sanitize(draft: ExerciseImportTarget.NewExercise): ExerciseImportTarget.NewExercise {
+        /**
+         * Only values the editors offer: a selectable muscle group, a known category. Sets with
+         * reps and weight never make a cardio exercise, so the workout import passes
+         * [allowCardio] false.
+         */
+        fun sanitize(draft: ExerciseImportTarget.NewExercise, allowCardio: Boolean = true): ExerciseImportTarget.NewExercise {
             // Only groups the editors offer; the legacy BEINE becomes QUADRIZEPS.
             val primary = ExerciseMatcher.selectableMuscle(draft.primaryMuscleGroup) ?: MuscleGroup.BRUST.name
             return draft.copy(
@@ -75,6 +80,7 @@ internal class ImportExerciseCatalog(
                     .distinct()
                     .take(3),
                 category = draft.category.takeIf { category -> ExerciseCategory.entries.any { it.name == category } }
+                    ?.takeIf { allowCardio || !SetLoad.isCardio(it) }
                     ?: ExerciseCategory.LANGHANTEL.name,
                 notes = draft.notes.trim(),
             )

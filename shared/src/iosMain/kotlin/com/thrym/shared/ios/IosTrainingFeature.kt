@@ -18,6 +18,8 @@ import com.thrym.shared.analytics.RollingVolumeFilter
 import com.thrym.shared.analytics.SharedReadinessProjection
 import com.thrym.shared.analytics.SharedRollingVolume
 import com.thrym.shared.analytics.SharedTrainingAnalytics
+import com.thrym.shared.cardio.CardioFigures
+import com.thrym.shared.cardio.CardioSetRecord
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.model.UnitSystem
@@ -260,6 +262,16 @@ class IosTrainingFeature {
             TrainingMaxTargets.forDeload(PlannedSets.decode(setTargetsJson), UnitSystem.valueOf(unitSystem)),
         )
 
+    /**
+     * The recorded cardio blocks of finished workouts, of one exercise or with `exerciseId` 0 of
+     * all. [CardioFigures] makes the exercise page and the weekly minutes from them.
+     */
+    fun cardioSets(exerciseId: Long, nowEpochMillis: Long, timeZoneId: String): List<CardioSetRecord> =
+        readSnapshot { data ->
+            CardioFigures.recordedSets(data, nowEpochMillis, timeZoneId)
+                .filter { exerciseId == 0L || it.exerciseId == exerciseId }
+        }.orEmpty()
+
     /** A rejected request, such as a week that does not exist, is no error of the store. */
     private fun <T> readSnapshot(read: (BackupPayloadV1) -> T): T? {
         val store = IosTrainingStore.current() ?: return null
@@ -396,6 +408,27 @@ class IosTrainingFeature {
             )
 
             "plan.delete" -> activeStore.deleteTrainingPlan(command.requiredLong("id"))
+
+            // The category alone, without the plan content. Without "category" it is removed.
+            "plan.setCategory" -> activeStore.setTrainingPlanCategory(
+                planId = command.requiredLong("id"),
+                category = command.optionalString("category"),
+            )
+
+            "plan.renameCategory" -> activeStore.renameTrainingPlanCategory(
+                from = command.requiredString("from"),
+                to = command.requiredString("to"),
+            )
+
+            "metaplan.setCategory" -> activeStore.setMetaTrainingPlanCategory(
+                metaPlanId = command.requiredLong("id"),
+                category = command.optionalString("category"),
+            )
+
+            "metaplan.renameCategory" -> activeStore.renameMetaTrainingPlanCategory(
+                from = command.requiredString("from"),
+                to = command.requiredString("to"),
+            )
 
             "metaplan.save" -> activeStore.saveMetaTrainingPlan(
                 plan = command.requiredObject("plan").decode<BackupMetaTrainingPlan>(),

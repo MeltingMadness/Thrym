@@ -15,5 +15,11 @@ interface MetaTrainingPlanRepository {
      * meta plan uses are deleted in the same transaction. Workout history is kept either way.
      */
     suspend fun deleteMetaPlan(metaPlanId: Long, deletePlans: Boolean = false)
+
+    /** As [TrainingPlanRepository.setCategory]; items, week and cycle of the meta plan stay. */
+    suspend fun setCategory(metaPlanId: Long, category: String?) { error("Plan categories are not supported") }
+
+    /** As [TrainingPlanRepository.renameCategory], for the categories of the meta plans. */
+    suspend fun renameCategory(from: String, to: String) { error("Plan categories are not supported") }
     suspend fun skipCurrentSubPlan(metaPlanId: Long, expectedTrainingPlanId: Long): Boolean
 }

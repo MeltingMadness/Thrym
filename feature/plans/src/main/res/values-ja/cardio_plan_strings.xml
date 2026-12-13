@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_blocks_label">ブロック</string>
+    <string name="cardio_target_toggle">目標を設定</string>
+    <string name="cardio_target_title">ブロックごとの目標</string>
+    <string name="cardio_target_hint">時間とインターバルはトレーニング中に自動で入ります。距離は自分で入力します。</string>
+    <string name="cardio_target_edit_cd">%1$s の目標を変更</string>
+    <string name="cardio_target_mixed">ブロックごとに目標が異なります。変更するとすべてに適用されます。</string>
+    <string name="cardio_target_check">%1$s の目標を確認してください。</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_category_for">%1$s 的类别</string>
+    <string name="plan_category_none">无</string>
+    <string name="plan_category_new">新类别</string>
+    <string name="plan_category_name">类别名称</string>
+    <string name="plan_category_name_hint">例如：力量、康复</string>
+    <string name="plan_category_uncategorized">未分类</string>
+    <string name="plan_category_rename">重命名</string>
+    <string name="plan_category_rename_cd">重命名类别 %1$s</string>
+    <string name="plan_category_rename_title">重命名类别</string>
+    <string name="plan_category_rename_plans_hint">适用于该类别中的所有计划。</string>
+    <string name="plan_category_rename_meta_hint">适用于该类别中的所有元计划。</string>
+    <string name="plan_category_merge_hint">%1$s 已存在。两个类别将合并。</string>
+    <string name="plan_category_empty">请输入名称。</string>
+    <string name="plan_category_too_long">最多 %1$d 个字符。</string>
+    <string name="plan_category_failed">无法保存类别。</string>
+</resources>

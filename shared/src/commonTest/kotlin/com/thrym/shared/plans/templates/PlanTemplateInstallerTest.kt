@@ -242,7 +242,7 @@ class PlanTemplateInstallerTest {
 
         assertValid(result.payload)
         val row = result.addedExercises.single()
-        assertEquals(115L, row.id)
+        assertEquals(catalog.maxOf { it.id } + 1L, row.id)
         assertEquals(catalog.single { it.name == "Kniebeuge (Langhantel)" }, row.copy(id = 26L))
         // The squat is in both workouts and points to the same new row.
         assertEquals(listOf(0, 3), result.planExercises.indices.filter { result.planExercises[it].exerciseId == row.id })

@@ -7,6 +7,7 @@ import com.thrym.shared.importing.ImportExerciseCatalog.Companion.toBackupExerci
 import com.thrym.shared.plans.MetaPlanNames
 import com.thrym.shared.plans.NewTrainingPlan
 import com.thrym.shared.plans.PlanGraphBuilder
+import com.thrym.shared.workout.SetLoad
 import kotlinx.datetime.LocalDate
 
 /**
@@ -339,20 +340,23 @@ class ForeignPlanImportSession(
             }
         }
 
+        val cardioIds = exercises.filter { SetLoad.isCardio(it.category) }.map { it.id }.toSet()
         val builder = PlanGraphBuilder(current, nowMillis)
         fun newPlan(name: String, day: PreparedDay): NewTrainingPlan {
             val groups = supersetGroups(day.exercises)
             return NewTrainingPlan(
                 name,
                 day.exercises.mapIndexed { index, exercise ->
+                    val exerciseId = exerciseIdByKey.getValue(exercise.key)
                     BackupPlanExercise(
                         id = 0L,
                         planId = 0L,
-                        exerciseId = exerciseIdByKey.getValue(exercise.key),
+                        exerciseId = exerciseId,
                         orderIndex = index,
                         supersetGroupId = groups[index],
                         targetSets = exercise.sets,
-                        targetReps = exercise.reps,
+                        // A cardio exercise has blocks, the goal in reps says nothing there.
+                        targetReps = if (exerciseId in cardioIds) 1 else exercise.reps,
                         targetWeightKg = 0.0,
                     )
                 },

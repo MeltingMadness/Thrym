@@ -34,7 +34,7 @@ internal data class SetDraft(
 
 /** The sets that count as logged, in logging order. */
 internal val ExerciseWithSets.loggedSets: List<WorkoutSet>
-    get() = sets.filter { it.reps > 0 }
+    get() = sets.filter { it.isLogged }
 
 /** Only normal and failure sets count as work sets. */
 internal val SetType.isCountedWorkSet: Boolean

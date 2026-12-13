@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_blocks_label">Blocos</string>
+    <string name="cardio_target_toggle">Com meta</string>
+    <string name="cardio_target_title">Meta por bloco</string>
+    <string name="cardio_target_hint">A duração e os intervalos já aparecem preenchidos no treino. A distância você digita.</string>
+    <string name="cardio_target_edit_cd">Alterar meta de %1$s</string>
+    <string name="cardio_target_mixed">Os blocos têm metas diferentes. Se você mudar algo, vale para todos.</string>
+    <string name="cardio_target_check">Confira a meta de %1$s.</string>
+</resources>

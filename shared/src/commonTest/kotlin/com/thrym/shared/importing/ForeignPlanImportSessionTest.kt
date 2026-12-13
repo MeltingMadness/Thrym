@@ -164,6 +164,19 @@ class ForeignPlanImportSessionTest {
     }
 
     @Test
+    fun aPlanRowOnACardioExerciseHasBlocksInsteadOfReps() {
+        val session = session(text = ForeignPlanImportFixtures.ENGLISH_CSV.replace("Pull-Up", "Schwimmen"))
+        val merged = session.merge(session.plans.indices.toSet(), emptyMap(), german, now).payload
+        val swimming = merged.exercises.single { it.name == "Schwimmen" }
+
+        assertValid(merged)
+        assertEquals("CARDIO", swimming.category)
+        val row = merged.planExercises.single { it.exerciseId == swimming.id }
+        assertEquals(3, row.targetSets)
+        assertEquals(1, row.targetReps)
+    }
+
+    @Test
     fun mergeCreatesOnePlanPerDayAndAMetaPlanPerMultiDayPlan() {
         val session = session()
         val result = session.merge(setOf(0, 1, 2), emptyMap(), german, now)

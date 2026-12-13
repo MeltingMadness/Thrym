@@ -116,4 +116,18 @@
     <string name="exercise_builtin_nordic_curl">Nordic Curl</string>
     <string name="exercise_builtin_standing_calf_raise_dumbbell">Standing Calf Raise (Dumbbell)</string>
     <string name="exercise_builtin_crunch">Crunch</string>
+    <string name="exercise_builtin_walking">Walking</string>
+    <string name="exercise_builtin_incline_walking">Incline Walking</string>
+    <string name="exercise_builtin_jogging">Jogging</string>
+    <string name="exercise_builtin_treadmill">Treadmill</string>
+    <string name="exercise_builtin_sprint_intervals">Sprint Intervals</string>
+    <string name="exercise_builtin_cycling">Cycling</string>
+    <string name="exercise_builtin_stationary_bike">Stationary Bike</string>
+    <string name="exercise_builtin_air_bike">Air Bike</string>
+    <string name="exercise_builtin_rowing_machine">Rowing Machine</string>
+    <string name="exercise_builtin_ski_erg">Ski Erg</string>
+    <string name="exercise_builtin_elliptical">Elliptical</string>
+    <string name="exercise_builtin_stair_climber">Stair Climber</string>
+    <string name="exercise_builtin_jump_rope">Jump Rope</string>
+    <string name="exercise_builtin_swimming">Swimming</string>
 </resources>

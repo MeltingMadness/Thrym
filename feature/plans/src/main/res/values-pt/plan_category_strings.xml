@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_category_for">Categoria para %1$s</string>
+    <string name="plan_category_none">Nenhuma</string>
+    <string name="plan_category_new">Nova categoria</string>
+    <string name="plan_category_name">Nome da categoria</string>
+    <string name="plan_category_name_hint">Por exemplo, Força ou Reabilitação</string>
+    <string name="plan_category_uncategorized">Sem categoria</string>
+    <string name="plan_category_rename">Renomear</string>
+    <string name="plan_category_rename_cd">Renomear a categoria %1$s</string>
+    <string name="plan_category_rename_title">Renomear categoria</string>
+    <string name="plan_category_rename_plans_hint">Vale para todos os planos desta categoria.</string>
+    <string name="plan_category_rename_meta_hint">Vale para todos os metaplanos desta categoria.</string>
+    <string name="plan_category_merge_hint">%1$s já existe. As duas categorias serão unidas.</string>
+    <string name="plan_category_empty">Digite um nome.</string>
+    <string name="plan_category_too_long">No máximo %1$d caracteres.</string>
+    <string name="plan_category_failed">Não foi possível salvar a categoria.</string>
+</resources>

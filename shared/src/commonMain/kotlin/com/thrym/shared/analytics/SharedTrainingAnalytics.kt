@@ -420,7 +420,8 @@ object SharedTrainingAnalytics {
     ): TrainingReadiness {
         val windowStart = shiftWeeks(today, -DELOAD_WINDOW_WEEKS)
         val sessionSets = sets.groupBy { it.sessionId }
-            .mapValues { (_, grouped) -> grouped.filter { localDate(it.completedAt, timeZone) >= windowStart } }
+            // Cardio is no strength load: a workout with nothing else is no data point either.
+            .mapValues { (_, grouped) -> grouped.filter { it.isStrengthSet && localDate(it.completedAt, timeZone) >= windowStart } }
         val trainingSessions = sessions
             .filter { it.startDate >= windowStart && sessionSets[it.id].orEmpty().isNotEmpty() }
             .sortedBy { it.startEpochMillis }

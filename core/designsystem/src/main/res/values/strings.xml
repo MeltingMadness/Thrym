@@ -83,8 +83,8 @@
     <string name="workout_summary_headline_partial">Partial workout saved</string>
     <string name="workout_summary_headline_complete">Workout complete</string>
     <string name="workout_summary_duration">Duration</string>
-    <string name="workout_summary_duration_minutes" translatable="false">%1$d min</string>
-    <string name="workout_summary_duration_under_minute" translatable="false">&lt; 1 min</string>
+    <string name="workout_summary_duration_minutes">%1$d min</string>
+    <string name="workout_summary_duration_under_minute">&lt; 1 min</string>
     <string name="workout_summary_sets">Sets</string>
     <string name="workout_summary_volume">Volume</string>
     <string name="workout_summary_review_plan_changes">Review plan changes</string>
@@ -178,6 +178,7 @@
     <string name="workout_detail_title">Workout details</string>
     <string name="workout_detail_not_found_title">Workout not found</string>
     <string name="workout_detail_not_found_subtitle">This workout no longer exists or the link is invalid.</string>
+    <string name="workout_detail_duration">Duration: %1$d min</string>
     <string name="workout_detail_meta">Duration: %1$d min · Volume: %2$s</string>
     <string name="workout_detail_record_cd">Personal record</string>
     <string name="workout_detail_pr_badge" translatable="false">PR</string>

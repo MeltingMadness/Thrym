@@ -10,6 +10,7 @@ import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.LoadParts
 import com.thrym.app.presentation.common.usesLoadDistribution
 import kotlinx.coroutines.flow.map
@@ -123,7 +124,8 @@ sealed interface WorkoutRetryDescriptor {
         val intensity: String,
         val submissionId: Long,
         val intention: SetIntention,
-        val loadParts: LoadParts? = null
+        val loadParts: LoadParts? = null,
+        val cardio: CardioBlock? = null
     ) : WorkoutRetryDescriptor
 
     data class UpdateSet(
@@ -132,7 +134,8 @@ sealed interface WorkoutRetryDescriptor {
         val weightKg: Double,
         val intensity: String,
         val intention: SetIntention?,
-        val loadParts: LoadParts? = null
+        val loadParts: LoadParts? = null,
+        val cardio: CardioBlock? = null
     ) : WorkoutRetryDescriptor
 
     data class DeleteSet(val setId: Long) : WorkoutRetryDescriptor
@@ -208,8 +211,11 @@ sealed class WorkoutEvent {
         val mark: StrengthMark? = null
     ) : WorkoutEvent()
 
-    /** A set was deleted; the UI offers to undo it. */
-    data class SetDeleted(val setNumber: Int) : WorkoutEvent()
+    /**
+     * A set was deleted; the UI offers to undo it. [cardioBlock] is the place of a cardio block
+     * on its card, which numbers the blocks in their order; null for a strength set.
+     */
+    data class SetDeleted(val setNumber: Int, val cardioBlock: Int? = null) : WorkoutEvent()
 
     /**
      * Exercises were added from the picker: [key] (the first of them) becomes the active

@@ -18,7 +18,7 @@ struct IOSExerciseLibraryScreen: View {
 
     @Environment(IOSTrainingStore.self) private var store
     @State private var filter: Filter = .active
-    @State private var muscleGroupFilter: String?
+    @State private var groupFilter: IOSExerciseGroup?
     @State private var searchText = ""
     @State private var editor: IOSExerciseEditorPresentation?
     @State private var pendingDelete: ILExercise?
@@ -32,13 +32,11 @@ struct IOSExerciseLibraryScreen: View {
         case .archived: filtered = all.filter(\.isArchived)
         case .all: filtered = all
         }
-        let muscleFiltered = muscleGroupFilter.map { muscle in
-            filtered.filter { $0.primaryMuscleGroup == muscle }
-        } ?? filtered
+        let groupFiltered = groupFilter.map { filtered.filter($0.contains) } ?? filtered
         guard !searchText.isEmpty else {
-            return muscleFiltered.sortedByDisplayName()
+            return groupFiltered.sortedByDisplayName()
         }
-        return muscleFiltered
+        return groupFiltered
             .filter {
                 $0.nameMatches(searchText) ||
                     $0.primaryMuscleGroupDisplayName.localizedCaseInsensitiveContains(searchText) ||
@@ -60,22 +58,22 @@ struct IOSExerciseLibraryScreen: View {
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
 
                     Menu {
-                        Button("Alle Muskelgruppen") { muscleGroupFilter = nil }
+                        Button("Alle Muskelgruppen") { groupFilter = nil }
                         Divider()
-                        ForEach(ILMuscleGroups.selectable, id: \.self) { muscle in
+                        ForEach(IOSExerciseGroup.allCases) { group in
                             Button {
-                                muscleGroupFilter = muscle
+                                groupFilter = group
                             } label: {
-                                if muscleGroupFilter == muscle {
-                                    Label(ILMuscleGroups.displayName(muscle), systemImage: "checkmark")
+                                if groupFilter == group {
+                                    Label(group.title, systemImage: "checkmark")
                                 } else {
-                                    Text(ILMuscleGroups.displayName(muscle))
+                                    Text(group.title)
                                 }
                             }
                         }
                     } label: {
                         Label(
-                            muscleGroupFilter.map(ILMuscleGroups.displayName) ?? String(localized: "Alle Muskelgruppen"),
+                            groupFilter?.title ?? String(localized: "Alle Muskelgruppen"),
                             systemImage: "line.3.horizontal.decrease.circle"
                         )
                     }
@@ -179,7 +177,9 @@ private struct IOSExerciseListRow: View {
     var body: some View {
         Button(action: onOpen) {
             HStack(spacing: 12) {
-                Image(systemName: exercise.isCustom ? "person.crop.circle.badge.plus" : "figure.strengthtraining.traditional")
+                Image(systemName: exercise.isCustom
+                    ? "person.crop.circle.badge.plus"
+                    : exercise.isCardio ? "figure.run" : "figure.strengthtraining.traditional")
                     .font(.title3)
                     .foregroundStyle(exercise.isArchived ? Color.secondary : Color.accentColor)
                     .frame(width: 30)

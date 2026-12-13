@@ -8,7 +8,7 @@ Die Regeln liegen in `:shared` (`shared/src/commonMain/kotlin/com/thrym/shared/g
 
 | Ereignis | XP | Grenze |
 |---|---|---|
-| Abgeschlossenes Training mit mindestens einem Arbeitssatz | 100 | eins je Kalendertag voll, weitere am selben Tag 25 |
+| Abgeschlossenes Training mit mindestens einem Arbeitssatz oder Cardio-Block | 100 | eins je Kalendertag voll, weitere am selben Tag 25 |
 | Rekord (wie `SessionRecords`) | 40 | je Übung einmal, höchstens 3 Übungen je Training |
 | Neue Marke (`StrengthMarks`) | 60 | je Übung einmal |
 | Übernommene Steigerung (`ACCEPTED`, `ProgressionAutoApply.isSafeIncrease`) | 30 | höchstens 3 je Training |
@@ -16,7 +16,7 @@ Die Regeln liegen in `:shared` (`shared/src/commonMain/kotlin/com/thrym/shared/g
 | Comeback (vorheriges Training mindestens 21 Tage her) | 150 | |
 
 - Höchstens 400 XP je Training; was darüber liegt, fällt in der Aufschlüsselung von unten weg.
-- Volumen bringt keine XP. Das erste Training einer Übung bringt keinen Rekord.
+- Volumen bringt keine XP. Das erste Training einer Übung bringt keinen Rekord. Für Bestwerte im [Cardio](cardio.md) gibt es keine XP; Feier und „So sammelst du XP“ sagen das.
 - Wer ein Training löscht, verliert dessen XP. Das wird nicht gefeiert und nicht angezeigt.
 
 ## Level, Kapitel und Sterne

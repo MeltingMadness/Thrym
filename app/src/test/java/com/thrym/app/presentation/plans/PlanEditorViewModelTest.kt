@@ -1,9 +1,14 @@
 package com.thrym.app.presentation.plans
 
+import com.thrym.app.presentation.common.exerciseName
+import com.thrym.shared.cardio.CardioField
+import com.thrym.shared.workout.CardioBlock
 import androidx.lifecycle.SavedStateHandle
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.FailurePolicy
+import com.thrym.app.domain.model.MetaTrainingPlan
+import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.ProgressionConfig
@@ -16,6 +21,7 @@ import com.thrym.shared.plans.PlannedSet
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.fakes.FakeAppPreferencesRepository
 import com.thrym.app.fakes.FakeExerciseRepository
+import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +48,7 @@ class PlanEditorViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var fakePlanRepo: RecordingTrainingPlanRepository
     private lateinit var fakeExerciseRepo: FakeExerciseRepository
+    private lateinit var fakeMetaPlanRepo: FakeMetaTrainingPlanRepository
     private lateinit var preferencesRepository: FakeAppPreferencesRepository
 
     private val mockExercise1 = Exercise(
@@ -63,6 +70,7 @@ class PlanEditorViewModelTest {
         Dispatchers.setMain(testDispatcher)
         fakePlanRepo = RecordingTrainingPlanRepository()
         fakeExerciseRepo = FakeExerciseRepository()
+        fakeMetaPlanRepo = FakeMetaTrainingPlanRepository()
         preferencesRepository = FakeAppPreferencesRepository()
         fakeExerciseRepo.addExercise(mockExercise1)
         fakeExerciseRepo.addExercise(mockExercise2)
@@ -78,6 +86,7 @@ class PlanEditorViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf("planId" to planId)),
             planRepository = fakePlanRepo,
             exerciseRepository = fakeExerciseRepo,
+            metaPlanRepository = fakeMetaPlanRepo,
             appPreferencesRepository = preferencesRepository,
             strings = com.thrym.app.fakes.TestUiStrings
         )
@@ -233,23 +242,147 @@ class PlanEditorViewModelTest {
         assertNull(bodyweight.uiState.value.progressionEditor)
     }
 
-    @Test
-    fun `cardio targets stay read-only`() = runTest {
-        val cardio = percentExercise.copy(
-            setTargets = listOf(PlannedSet(reps = 1, cardio = com.thrym.shared.workout.CardioBlock(durationSeconds = 600))),
-            progressionConfig = ProgressionConfig.Manual()
+    private val jogging = Exercise(id = 60L, name = "Joggen", primaryMuscleGroup = MuscleGroup.QUADRIZEPS, category = ExerciseCategory.CARDIO)
+
+    private suspend fun cardioPlan(vararg blocks: CardioBlock): Long {
+        fakeExerciseRepo.addExercise(jogging)
+        return fakePlanRepo.savePlan(
+            TrainingPlan(
+                name = "Ausdauer",
+                exercises = listOf(
+                    PlanExercise(
+                        exerciseId = jogging.id,
+                        orderIndex = 0,
+                        targetSets = blocks.size.coerceAtLeast(1),
+                        targetReps = 1,
+                        setTargets = blocks.map { PlannedSet(reps = 1, cardio = it) }
+                    )
+                )
+            )
         )
-        val (_, vm) = editorFor(cardio)
+    }
+
+    @Test
+    fun `a cardio exercise starts as one block and its target is saved for every block`() = runTest {
+        fakeExerciseRepo.addExercise(jogging)
+        val vm = createViewModel()
+        vm.updatePlanName("Ausdauer")
+        vm.addExercise(jogging)
         advanceUntilIdle()
-        assertTrue(vm.uiState.value.exercises.single().hasFixedTargets)
-
-        vm.updateSetTargets(0, listOf(PlannedSet(reps = 8, weightKg = 60.0)))
-        vm.updateSetTargets(0, emptyList())
+        val added = vm.uiState.value.exercises.single()
+        assertEquals("1", added.targetSetsInput)
+        assertFalse(added.cardio!!.hasTarget)
+        assertFalse(added.canChooseProgression)
         vm.openProgressionEditor(0)
-
         assertNull(vm.uiState.value.progressionEditor)
-        assertEquals(cardio.setTargets, vm.uiState.value.exercises.single().planExercise.setTargets)
-        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.setCardioHasTarget(0, true)
+        assertEquals("20:00", vm.uiState.value.exercises.single().cardio!!.draft.time)
+        vm.updateCardioDraft(0, vm.uiState.value.exercises.single().cardio!!.draft.copy(time = "30", distance = "5"))
+        vm.updateTargetSetsInput(0, "2")
+        vm.savePlan()
+        advanceUntilIdle()
+
+        val saved = fakePlanRepo.getAllPlans().first().single().exercises.single()
+        val block = CardioBlock(durationSeconds = 1800, distanceMeters = 5000.0)
+        assertEquals(listOf(block, block), saved.setTargets.map { it.cardio })
+        assertEquals(2, saved.targetSets)
+        assertEquals(1, saved.targetReps)
+        assertEquals(0.0, saved.targetWeightKg, 0.0)
+        assertEquals(ProgressionConfig.Manual(), saved.progressionConfig)
+    }
+
+    @Test
+    fun `intervals chosen for the first time start with a suggestion`() = runTest {
+        val vm = createViewModel(cardioPlan(CardioBlock(durationSeconds = 1200)))
+        advanceUntilIdle()
+        vm.updateCardioDraft(0, vm.uiState.value.exercises.single().cardio!!.draft.copy(isInterval = true))
+
+        val draft = vm.uiState.value.exercises.single().cardio!!.draft
+        assertEquals(listOf("8", "0:30", "1:30"), listOf(draft.rounds, draft.work, draft.rest))
+        assertEquals("20:00", draft.time)
+    }
+
+    @Test
+    fun `a cardio target that cannot be read names its exercise and is not saved`() = runTest {
+        val planId = cardioPlan(CardioBlock(durationSeconds = 1200))
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+        vm.updateCardioDraft(0, vm.uiState.value.exercises.single().cardio!!.draft.copy(time = "", distance = ""))
+        vm.savePlan()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isSaved)
+        assertEquals(CardioField.TIME, state.exercises.single().cardio!!.problem!!.field)
+        val strings = com.thrym.app.fakes.TestUiStrings
+        assertEquals(
+            strings.get(com.thrym.feature.plans.R.string.cardio_target_check, strings.exerciseName(jogging)), state.error
+        )
+
+        vm.updateTargetSetsInput(0, "101")
+        vm.validateTargetInput(0, PlanExerciseNumericField.SETS)
+        assertEquals(setOf(PlanExerciseNumericField.SETS), vm.uiState.value.targetInputErrors[0])
+        vm.updateTargetSetsInput(0, "1")
+        vm.setCardioHasTarget(0, false)
+        vm.savePlan()
+        advanceUntilIdle()
+        assertEquals(emptyList<PlannedSet>(), fakePlanRepo.getPlanById(planId)!!.exercises.single().setTargets)
+    }
+
+    @Test
+    fun `different blocks stay as they are until something is changed`() = runTest {
+        val first = CardioBlock(durationSeconds = 600)
+        val planId = cardioPlan(first, CardioBlock(distanceMeters = 1234.5))
+        val stored = fakePlanRepo.getPlanById(planId)!!.exercises.single().setTargets
+        val untouched = createViewModel(planId)
+        advanceUntilIdle()
+        assertTrue(untouched.uiState.value.exercises.single().cardio!!.isMixed)
+        assertFalse(untouched.uiState.value.hasUnsavedChanges)
+        untouched.updatePlanName("Neu")
+        untouched.savePlan()
+        advanceUntilIdle()
+        assertEquals(stored, fakePlanRepo.getPlanById(planId)!!.exercises.single().setTargets)
+
+        val changed = createViewModel(planId)
+        advanceUntilIdle()
+        changed.updateTargetSetsInput(0, "3")
+        changed.savePlan()
+        advanceUntilIdle()
+        assertEquals(List(3) { first }, fakePlanRepo.getPlanById(planId)!!.exercises.single().setTargets.map { it.cardio })
+    }
+
+    @Test
+    fun `the category is chosen in the editor and keeps the known spelling`() = runTest {
+        fakePlanRepo.savePlan(TrainingPlan(name = "Anderer", category = "Kraft"))
+        val planId = cardioPlan()
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+        assertEquals(listOf("Kraft"), vm.uiState.value.categories)
+        vm.updateCategory(" kraft ")
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+        vm.savePlan()
+        advanceUntilIdle()
+        assertEquals("Kraft", fakePlanRepo.getPlanById(planId)!!.category)
+    }
+
+    @Test
+    fun `a plan in a meta plan offers no category but keeps its own`() = runTest {
+        val planId = fakePlanRepo.seed(TrainingPlan(name = "Pull", category = "Kraft"))
+        fakeMetaPlanRepo.saveMetaPlan(
+            MetaTrainingPlan(name = "PPL", items = listOf(MetaTrainingPlanItem(trainingPlanId = planId, orderIndex = 0)))
+        )
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isInMetaPlan)
+        vm.updatePlanName("Pull A")
+        vm.savePlan()
+        advanceUntilIdle()
+        assertEquals("Kraft", fakePlanRepo.getPlanById(planId)!!.category)
+
+        val freePlan = createViewModel(fakePlanRepo.seed(TrainingPlan(name = "Frei")))
+        advanceUntilIdle()
+        assertFalse(freePlan.uiState.value.isInMetaPlan)
     }
 
     @Test

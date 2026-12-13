@@ -23,6 +23,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.repository.AppPreferencesRepository
+import com.thrym.app.domain.util.AppLogger
+import com.thrym.shared.plans.PlanCategories
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 data class PlanListItem(
     val plan: TrainingPlan,
@@ -39,6 +46,9 @@ data class PlanListUiState(
     /** The plans that are in no meta plan; the others are listed with their meta plan. */
     val plans: List<PlanListItem> = emptyList(),
     val plansInMetaPlansCount: Int = 0,
+    /** The categories of all plans, also of those listed with a meta plan. */
+    val categories: List<String> = emptyList(),
+    val unitSystem: UnitSystem = UnitSystem.METRIC,
     val isLoading: Boolean = true,
     val error: String? = null
 )
@@ -48,6 +58,7 @@ class TrainingPlanListViewModel(
     private val exerciseRepository: ExerciseRepository,
     private val workoutRepository: WorkoutRepository,
     private val metaTrainingPlanRepository: MetaTrainingPlanRepository,
+    private val appPreferencesRepository: AppPreferencesRepository,
     workoutStartFlowFactory: WorkoutStartFlowFactory,
     private val strings: UiStrings
 ) : ViewModel() {
@@ -60,6 +71,16 @@ class TrainingPlanListViewModel(
 
     init {
         loadPlans()
+        observeUnitSystem()
+    }
+
+    private fun observeUnitSystem() {
+        viewModelScope.launch {
+            appPreferencesRepository.preferences
+                .map { it.unitSystem }
+                .distinctUntilChanged()
+                .collect { unitSystem -> _uiState.value = _uiState.value.copy(unitSystem = unitSystem) }
+        }
     }
 
     private fun loadPlans() {
@@ -82,11 +103,12 @@ class TrainingPlanListViewModel(
                         lastDoneDaysAgo = lastStartByPlanId[plan.id]?.toDaysAgo()
                     )
                 }
-                freePlans to memberPlanIds.size
-            }.collect { (freePlans, memberCount) ->
+                Triple(freePlans, memberPlanIds.size, PlanCategories.names(plans.map { it.category }))
+            }.collect { (freePlans, memberCount, categories) ->
                 _uiState.value = _uiState.value.copy(
                     plans = freePlans,
                     plansInMetaPlansCount = memberCount,
+                    categories = categories,
                     isLoading = false,
                     error = null
                 )
@@ -102,6 +124,24 @@ class TrainingPlanListViewModel(
                 _uiState.value = _uiState.value.copy(
                     error = e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_delete), strings)
                 )
+            }
+        }
+    }
+
+    /** Saves only the category, nothing else of the plan. */
+    fun setCategory(planId: Long, category: String?) = changeCategories { planRepository.setCategory(planId, category) }
+
+    /** For all plans of the category [from]; the name of another category merges the two. */
+    fun renameCategory(from: String, to: String) = changeCategories { planRepository.renameCategory(from, to) }
+
+    private fun changeCategories(change: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                change()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                runCatching { AppLogger.e("PlanListVM", "Kategorie nicht gespeichert: ${e.message}", e) }
+                _uiState.value = _uiState.value.copy(error = strings.get(UxR.string.plan_category_failed))
             }
         }
     }

@@ -75,6 +75,14 @@ Französisch und Portugiesisch zählen 0 zu `one` („0 série“), Spanisch nic
 | so viele Wiederholungen wie möglich (AMRAP) | as many reps as possible | autant de répétitions que possible | todas las repeticiones que puedas | o máximo de repetições | как можно больше повторений | 尽量多做 | できるだけ多く |
 | rechnet mit (Bezugsübung) | based on | basé sur | basado en | baseado em | расчёт от | 按…计算 | …をもとに計算 |
 | Cardio | cardio | cardio | cardio | cardio | кардио | 有氧 | 有酸素 |
+| durchgehend (Cardio) | steady | continu | continuo | contínuo | без пауз | 持续 | 持続 |
+| Intervalle | intervals | intervalles | intervalos | intervalos | интервалы | 间歇 | インターバル |
+| Runde (Intervalle) | round | tour | ronda | rodada | раунд | 轮 | ラウンド |
+| Belastung (Intervalle) | work | effort | esfuerzo | esforço | нагрузка | 运动 | 運動 |
+| Block (ein Cardio-Eintrag) | block | bloc | bloque | bloco | блок | 段 | ブロック |
+| Strecke | distance | distance | distancia | distância | дистанция | 距离 | 距離 |
+| Tempo (Zeit je Strecke) | pace | allure | ritmo | ritmo | темп | 配速 | ペース |
+| Kategorie | category | catégorie | categoría | categoria | категория | 类别 | カテゴリ |
 | Pause | rest | repos | descanso | descanso | отдых | 休息 | 休憩 |
 | Check-in | check-in | check-in | check-in | check-in | чек-ин | 状态打卡 | チェックイン |
 | Muskelkater | soreness | courbatures | agujetas | dor muscular | крепатура | 肌肉酸痛 | 筋肉痛 |

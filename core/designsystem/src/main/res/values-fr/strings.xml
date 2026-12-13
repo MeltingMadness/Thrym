@@ -159,6 +159,7 @@
     <string name="workout_detail_title">Détail de la séance</string>
     <string name="workout_detail_not_found_title">Séance introuvable</string>
     <string name="workout_detail_not_found_subtitle">Cette séance n\'existe plus ou le lien n\'est pas valide.</string>
+    <string name="workout_detail_duration">Durée : %1$d min</string>
     <string name="workout_detail_meta">Durée : %1$d min · Volume : %2$s</string>
     <string name="workout_detail_record_cd">Record personnel</string>
     <string name="workout_detail_progression_title">Coach de progression</string>
@@ -513,4 +514,6 @@
     <string name="plan_editor_progression_success_threshold">Séances réussies avant la hausse</string>
     <string name="plan_editor_progression_error_success_threshold">Choisis de 1 à 6 réussites comparables d\'affilée.</string>
     <string name="plan_editor_progression_success_hint">Toutes les séries de travail doivent atteindre l\'objectif. Les décharges sont ignorées ; une autre charge ou un autre objectif relance la confirmation.</string>
+    <string name="workout_summary_duration_minutes">%1$d min</string>
+    <string name="workout_summary_duration_under_minute">&lt; 1 min</string>
 </resources>

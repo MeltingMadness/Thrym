@@ -6,6 +6,7 @@ struct IOSMetaPlanEditorScreen: View {
 
     let metaPlanID: Int64?
     @State private var name = ""
+    @State private var category: String?
     @State private var items: [IOSMetaPlanItemDraft] = []
     @State private var hasLoaded = false
     @State private var errorMessage: String?
@@ -26,7 +27,7 @@ struct IOSMetaPlanEditorScreen: View {
     }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var hasUnsavedChanges: Bool {
-        trimmedName != existingPlan?.name || items.map(\.trainingPlanID) != storedItems.map(\.trainingPlanId)
+        trimmedName != existingPlan?.name || category != existingPlan?.category || items.map(\.trainingPlanID) != storedItems.map(\.trainingPlanId)
     }
     private var availablePlans: [ILTrainingPlan] {
         (data?.trainingPlans ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -38,6 +39,10 @@ struct IOSMetaPlanEditorScreen: View {
                 Section("Meta-Plan") {
                     TextField("Name", text: $name)
                         .textInputAutocapitalization(.words)
+                    IOSPlanCategoryField(
+                        kind: .metaPlan, entryID: metaPlanID, entryName: name, category: $category,
+                        existing: IOSPlanCategories.names((data?.metaTrainingPlans ?? []).map(\.category))
+                    )
                     if let plan = existingPlan {
                         LabeledContent("Erstellt", value: plan.createdDate.formatted(date: .abbreviated, time: .omitted))
                     }
@@ -147,6 +152,7 @@ struct IOSMetaPlanEditorScreen: View {
         guard !hasLoaded else { return }
         hasLoaded = true
         name = existingPlan?.name ?? ""
+        category = existingPlan?.category
         items = storedItems.map(IOSMetaPlanItemDraft.init(record:))
     }
 
@@ -200,6 +206,7 @@ struct IOSMetaPlanEditorScreen: View {
         }
         var plan = existingPlan ?? ILMetaTrainingPlan(id: metaPlanID ?? 0)
         plan.name = trimmedName
+        plan.category = category
         isSaving = true
         defer { isSaving = false }
         guard await store.saveMetaPlan(plan, items: savedItems) else {

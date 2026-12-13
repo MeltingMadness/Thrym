@@ -193,9 +193,9 @@ data class BuiltInCatalogUpgradeResult(
  * Versions: [BASELINE_VERSION] is the catalog IronLog shipped (79 exercises). Every [steps] entry
  * raises the version: 2 adds two core exercises, 3 moves the built-in leg exercises from BEINE to
  * QUADRIZEPS and BEINBIZEPS, 4 adds the assisted and the negative bodyweight exercises, 5 adds 24
- * exercises from common programs. Each platform records the version its local data has reached
- * outside the data itself and outside backups (Android: SharedPreferences, iOS: UserDefaults, see
- * [BuiltInCatalogVersionStore]):
+ * exercises from common programs, 6 adds 14 cardio exercises. Each platform records the version
+ * its local data has reached outside the data itself and outside backups (Android:
+ * SharedPreferences, iOS: UserDefaults, see [BuiltInCatalogVersionStore]):
  *
  * - **App start:** [upgradeInstalled] runs only the steps above the recorded version, once per
  *   version. On iOS a user may rename a built-in exercise; matching by name on every start would
@@ -265,6 +265,24 @@ object BuiltInCatalogUpgrades {
             "Nordic Curl",
             "Wadenheben stehend (Kurzhantel)",
             "Crunch",
+        ),
+        // Cardio.
+        AddBuiltInExercises.fromDefaultCatalog(
+            version = 6,
+            "Gehen",
+            "Steigungsgehen",
+            "Joggen",
+            "Laufband",
+            "Sprintintervalle",
+            "Fahrrad",
+            "Ergometer",
+            "Air Bike",
+            "Rudergerät",
+            "Ski-Ergometer",
+            "Crosstrainer",
+            "Treppensteiger",
+            "Seilspringen",
+            "Schwimmen",
         ),
     )
 

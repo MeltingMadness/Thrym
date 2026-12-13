@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_exercise_hint">重量と回数の代わりに、時間、距離、インターバルを記録します。</string>
+    <string name="cardio_mode_cd">入力の種類</string>
+    <string name="cardio_mode_steady">持続</string>
+    <string name="cardio_mode_intervals">インターバル</string>
+    <string name="cardio_time_label">時間</string>
+    <string name="cardio_time_hint">30 は 30 分、12:30 は 12 分 30 秒です。</string>
+    <string name="cardio_interval_hint">30 は 30 秒、1:30 は 1 分 30 秒です。</string>
+    <string name="cardio_separator_hint">コロンの代わりにコンマやピリオドも使えます。</string>
+    <string name="cardio_time_field_cd">時間（分）</string>
+    <string name="cardio_distance_label">距離（%1$s）</string>
+    <string name="cardio_distance_optional">距離（%1$s）、任意</string>
+    <string name="cardio_distance_total_optional">合計距離（%1$s）、任意</string>
+    <string name="cardio_distance_last_cd">前回 %1$s</string>
+    <string name="cardio_distance_target_cd">目標 %1$s</string>
+    <string name="cardio_rounds_label">ラウンド</string>
+    <string name="cardio_work_label">運動</string>
+    <string name="cardio_work_field_cd">運動時間（秒）</string>
+    <string name="cardio_rest_field_cd">休憩時間（秒）</string>
+    <string name="cardio_total_time">合計時間 %1$s</string>
+    <string name="cardio_last_time">前回：%1$s</string>
+    <string name="cardio_block_n">ブロック %1$d</string>
+    <string name="cardio_block_log">ブロック %1$d を記録</string>
+    <string name="cardio_block_add">ブロックを追加</string>
+    <string name="cardio_block_edit">ブロックを編集</string>
+    <string name="cardio_block_delete">ブロックを削除</string>
+    <string name="cardio_block_delete_text">このブロックはトレーニングから完全に削除されます。</string>
+    <string name="cardio_block_deleted">ブロック %1$d を削除しました</string>
+    <string name="cardio_block_log_cd">ブロック %1$d を記録：%2$s</string>
+    <string name="cardio_block_enter_cd">ブロック %1$d の値を入力</string>
+    <string name="cardio_block_done_cd">ブロック %1$d 完了：%2$s</string>
+    <string name="cardio_missing_time_or_distance">時間か距離を入力してください。</string>
+    <string name="cardio_missing_rounds">ラウンド数を入力してください。</string>
+    <string name="cardio_missing_work">運動時間を入力してください。</string>
+    <string name="cardio_missing_rest">休憩を入力してください。0 は休憩なしです。</string>
+    <string name="cardio_invalid_time">この時間は使えません。30 や 12:30 のように、24 時間以内で入力してください。</string>
+    <string name="cardio_invalid_interval">この時間は使えません。30（30 秒）や 1:30 のように入力してください。</string>
+    <string name="cardio_invalid_distance">0 より大きく %1$s 以下の距離を入力してください。</string>
+    <string name="cardio_invalid_rounds">1～%1$d ラウンドで入力してください。</string>
+    <string name="cardio_invalid_blocks">1～%1$d ブロックで入力してください。</string>
+    <string name="cardio_value_minutes">%1$s 分</string>
+    <string name="cardio_value_hours">%1$s 時間</string>
+    <string name="cardio_value_km">%1$s km</string>
+    <string name="cardio_value_mi">%1$s マイル</string>
+    <string name="cardio_value_m">%1$s m</string>
+    <string name="cardio_unit_km">km</string>
+    <string name="cardio_unit_mi">マイル</string>
+    <string name="cardio_unit_m">m</string>
+    <string name="cardio_pace_km">%1$s 分/km</string>
+    <string name="cardio_pace_mi">%1$s 分/マイル</string>
+    <string name="cardio_pace_500m">%1$s /500 m</string>
+    <string name="cardio_pace_100m">%1$s /100 m</string>
+    <string name="cardio_speed_kmh">%1$s km/h</string>
+    <string name="cardio_speed_mph">%1$s mph</string>
+    <string name="cardio_line">有酸素：%1$s</string>
+    <string name="cardio_time">有酸素の時間</string>
+    <string name="cardio_distance">距離</string>
+    <plurals name="cardio_spoken_hours">
+        <item quantity="other">%1$d 時間</item>
+    </plurals>
+    <plurals name="cardio_spoken_minutes">
+        <item quantity="other">%1$d 分</item>
+    </plurals>
+    <plurals name="cardio_spoken_seconds">
+        <item quantity="other">%1$d 秒</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals">
+        <item quantity="other">%1$d ラウンド、運動 %2$s、休憩 %3$s</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals_no_rest">
+        <item quantity="other">%1$d ラウンド、運動 %2$s、休憩なし</item>
+    </plurals>
+    <string name="cardio_spoken_distance_km">距離（キロメートル）：%1$s</string>
+    <string name="cardio_spoken_distance_mi">距離（マイル）：%1$s</string>
+    <string name="cardio_spoken_distance_m">距離（メートル）：%1$s</string>
+    <string name="cardio_spoken_pace_km">1 キロメートルあたり %1$s</string>
+    <string name="cardio_spoken_pace_mi">1 マイルあたり %1$s</string>
+    <string name="cardio_spoken_pace_500m">500 メートルあたり %1$s</string>
+    <string name="cardio_spoken_pace_100m">100 メートルあたり %1$s</string>
+    <string name="cardio_spoken_speed_kmh">時速 %1$s キロメートル</string>
+    <string name="cardio_spoken_speed_mph">時速 %1$s マイル</string>
+    <plurals name="cardio_blocks_count">
+        <item quantity="other">%1$d ブロック</item>
+    </plurals>
+    <string name="cardio_target_none">目標なし</string>
+    <string name="cardio_deload_note">ディロード中も有酸素はそのままです。</string>
+    <string name="cardio_stats_sessions">最近のセッション</string>
+    <string name="cardio_stats_longest_time">最長時間</string>
+    <string name="cardio_stats_longest_distance">最長距離</string>
+    <string name="cardio_stats_best_pace">最高の平均ペース</string>
+    <string name="cardio_stats_best_speed">最高の平均速度</string>
+    <string name="cardio_stats_best_hint">%1$s 以上を続けた場合が対象です。インターバルは含みません。</string>
+    <string name="cardio_stats_empty">この種目を含む完了したトレーニングはまだありません。</string>
+    <string name="cardio_weeks_title">週ごとの有酸素（分）</string>
+    <string name="cardio_weeks_current">今週はここまで %1$s</string>
+    <string name="cardio_weeks_hint">完了したトレーニングを集計します。インターバルでは間の休憩も含みます。</string>
+    <string name="cardio_weeks_bar_cd">%1$s からの週：%2$s</string>
+    <string name="cardio_load_failed">有酸素の集計を読み込めませんでした。</string>
+    <string name="cardio_xp_note">有酸素もトレーニングとして数えます。自己ベストの XP はつきません。</string>
+</resources>

@@ -1,5 +1,9 @@
 package com.thrym.app.presentation.history
 
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
+import com.thrym.app.presentation.common.rememberUiStrings
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.thrym.feature.history.R as UxR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,7 +84,6 @@ import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.util.DateFormatting
-import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.EmptyStateScreen
 import com.thrym.app.presentation.common.ModeSegment
 import com.thrym.app.presentation.common.ThrymModeSwitcher
@@ -637,18 +640,17 @@ private fun WorkoutCard(
                 Spacer(modifier = Modifier.height(dims.spacingSm))
 
                 val durationMin = item.session.durationSeconds / 60
-                val statsList = mutableListOf<String>()
-                statsList.add(stringResource(UxR.string.history_duration_minutes, durationMin))
-                statsList.add(pluralStringResource(UxR.plurals.history_glass_exercises, item.exerciseCount, item.exerciseCount))
-                if (item.totalVolume > 0) {
-                    statsList.add(WeightFormatting.formatVolume(item.totalVolume, unitSystem))
-                }
+                val figures = listOf(
+                    stringResource(UxR.string.history_duration_minutes, durationMin),
+                    pluralStringResource(UxR.plurals.history_glass_exercises, item.exerciseCount, item.exerciseCount)
+                ).map { PlannedSetsLine(it, it) } + rememberUiStrings().historyFigures(item, unitSystem)
 
                 Text(
-                    text = statsList.joinToString(" • "),
+                    text = figures.joinToString(" • ") { it.text },
+                    modifier = Modifier.semantics { contentDescription = figures.joinToString(", ") { it.description } },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = if (item.cardio == null) 2 else Int.MAX_VALUE,
                     overflow = TextOverflow.Ellipsis
                 )
             }

@@ -98,11 +98,14 @@ struct IOSHistoryAchievements: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
                     .modifier(IOSAchievementsSurface())
-                    Text(IOSGamification.sessionCapRule())
-                        .font(.geist(.footnote))
-                        .thrymSecondaryText()
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 4)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(IOSGamification.sessionCapRule())
+                        Text("Cardio zählt als Training. Für Rekorde gibt es dabei keine XP.")
+                    }
+                    .font(.geist(.footnote))
+                    .thrymSecondaryText()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
                 }
             }
             .padding(.horizontal, 16)

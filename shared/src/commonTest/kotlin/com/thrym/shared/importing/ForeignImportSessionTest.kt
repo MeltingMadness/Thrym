@@ -80,6 +80,24 @@ class ForeignImportSessionTest {
     private val current = payload(sessions = listOf(existingSession), sets = listOf(existingSet), records = listOf(existingRecord))
 
     @Test
+    fun setsWithRepsNeverEndUpInACardioExercise() {
+        val rower = idOf("Rudergerät")
+        val text = csv.replace("Latzug", "Rudergerät")
+        val session = ForeignImportSession(current, parsed(text), zone)
+        val mapping = session.mappings.single { it.sourceName == "Rudergerät" }
+        assertIs<ExerciseImportTarget.NewExercise>(mapping.match.target)
+
+        // Neither the proposal nor a choice from an outdated screen.
+        listOf(session.proposedTargets, session.proposedTargets + (mapping.key to ExerciseImportTarget.Existing(rower))).forEach { targets ->
+            val merged = session.merge(targets, texts).payload
+            assertTrue(merged.workoutSets.none { it.exerciseId == rower })
+            val created = merged.exercises.filter { it.id > catalog.maxOf { row -> row.id } }
+            assertTrue(created.none { it.category == "CARDIO" || it.name == "Rudergerät" })
+            assertTrue(BackupPayloadValidator.validate(merged, CURRENT_BACKUP_SCHEMA_VERSION).isValid)
+        }
+    }
+
+    @Test
     fun mappingsListEveryExerciseWithItsSetsAndProposal() {
         val session = ForeignImportSession(current, parsed(), zone)
         val byName = session.mappings.associateBy { it.sourceName }

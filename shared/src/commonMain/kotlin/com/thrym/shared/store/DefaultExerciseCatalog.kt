@@ -125,6 +125,21 @@ object DefaultExerciseCatalog {
         exercise(112, "Nordic Curl", "BEINBIZEPS", "", "EIGENGEWICHT"),
         exercise(113, "Wadenheben stehend (Kurzhantel)", "WADEN", "", "KURZHANTEL"),
         exercise(114, "Crunch", "CORE", "", "EIGENGEWICHT"),
+        // Catalog version 6: cardio. The category makes them cardio, the groups are the ones that work.
+        exercise(115, "Gehen", "QUADRIZEPS", "WADEN,GESAESS", "CARDIO"),
+        exercise(116, "Steigungsgehen", "GESAESS", "QUADRIZEPS,WADEN,BEINBIZEPS", "CARDIO"),
+        exercise(117, "Joggen", "QUADRIZEPS", "WADEN,BEINBIZEPS,GESAESS", "CARDIO"),
+        exercise(118, "Laufband", "QUADRIZEPS", "WADEN,BEINBIZEPS,GESAESS", "CARDIO"),
+        exercise(119, "Sprintintervalle", "QUADRIZEPS", "BEINBIZEPS,GESAESS,WADEN", "CARDIO"),
+        exercise(120, "Fahrrad", "QUADRIZEPS", "WADEN,GESAESS", "CARDIO"),
+        exercise(121, "Ergometer", "QUADRIZEPS", "WADEN,GESAESS", "CARDIO"),
+        exercise(122, "Air Bike", "QUADRIZEPS", "SCHULTERN,GESAESS,CORE", "CARDIO"),
+        exercise(123, "Rudergerät", "RUECKEN", "QUADRIZEPS,GESAESS,BIZEPS", "CARDIO"),
+        exercise(124, "Ski-Ergometer", "RUECKEN", "TRIZEPS,CORE,SCHULTERN", "CARDIO"),
+        exercise(125, "Crosstrainer", "QUADRIZEPS", "GESAESS,BEINBIZEPS", "CARDIO"),
+        exercise(126, "Treppensteiger", "QUADRIZEPS", "GESAESS,WADEN", "CARDIO"),
+        exercise(127, "Seilspringen", "WADEN", "QUADRIZEPS,SCHULTERN", "CARDIO"),
+        exercise(128, "Schwimmen", "RUECKEN", "SCHULTERN,CORE,TRIZEPS", "CARDIO"),
     )
 
     private fun exercise(id: Long, name: String, primary: String, secondary: String, category: String) =

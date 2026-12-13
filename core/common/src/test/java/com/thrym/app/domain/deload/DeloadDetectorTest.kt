@@ -5,6 +5,7 @@ import com.thrym.app.domain.model.DeloadAssessmentStatus
 import com.thrym.app.domain.model.DeloadSignal
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.workout.CardioBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -75,6 +76,17 @@ class DeloadDetectorTest {
             )
         }
         session(id = index + 1L, date = date, sets = sets)
+    }
+
+    @Test
+    fun `cardio changes nothing in the assessment`() {
+        fun run(date: LocalDate) = set(weightKg = 0.0, reps = 0, rpe = 10.0, exerciseId = 3L, completedAt = date.atTime(15, 0))
+            .copy(cardio = CardioBlock(durationSeconds = 1_800))
+        val strength = weeklySessions(weeklyE1rm = listOf(100.0, 100.0, 95.0, 95.0), sessionRpe = 8.0, failure = true)
+        val mixed = strength.map { it.copy(sets = it.sets + run(it.startTime.toLocalDate())) } +
+            session(id = 99L, date = today.minusDays(1), sets = listOf(run(today.minusDays(1))))
+
+        assertEquals(detector.assess(strength, compoundIds, today), detector.assess(mixed, compoundIds, today))
     }
 
     // --- e1RM trend ----------------------------------------------------------

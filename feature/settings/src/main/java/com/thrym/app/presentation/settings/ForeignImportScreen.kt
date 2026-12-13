@@ -168,11 +168,14 @@ internal fun ExerciseAssignmentOverlays(
     pickerForKey: String?,
     onPickerDismiss: () -> Unit
 ) {
+    // Imported sets have repetitions and weight, so they never go to a cardio exercise; plans may.
+    val offersCardio = state.review == null
     pickerForKey?.let { key ->
         ExercisePickerSheet(
             onDismiss = onPickerDismiss,
             onExerciseSelected = { exercise -> viewModel.chooseExisting(key, exercise.id) },
-            singleSelection = true
+            singleSelection = true,
+            offersCardio = offersCardio
         )
     }
 
@@ -184,6 +187,7 @@ internal fun ExerciseAssignmentOverlays(
             onConfirm = viewModel::confirmDraft,
             // The import creates its exercises without a load distribution (as on iOS).
             showLoadDistribution = false,
+            offersCardio = offersCardio,
             errorMessage = when (draft.nameProblem) {
                 NewExerciseNameProblem.EMPTY -> stringResource(R.string.foreign_import_name_empty)
                 NewExerciseNameProblem.TAKEN -> stringResource(R.string.foreign_import_name_taken)

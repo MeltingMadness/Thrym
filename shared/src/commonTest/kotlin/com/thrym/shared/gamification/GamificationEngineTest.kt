@@ -29,6 +29,7 @@ class GamificationEngineTest {
         increases: List<Long> = emptyList(),
         goalHistory: List<WeeklyGoalChange> = listOf(WeeklyGoalChange(0, 7)),
         unit: UnitSystem = UnitSystem.METRIC,
+        cardio: Set<Long> = emptySet(),
     ) = GamificationEngine.evaluate(
         GamificationInput(
             sessions = sessions,
@@ -39,6 +40,7 @@ class GamificationEngineTest {
             weekStart = WeekStart.MONDAY,
             goalHistory = goalHistory,
             unitSystem = unit,
+            cardioSessionIds = cardio,
         )
     )
 
@@ -59,6 +61,29 @@ class GamificationEngineTest {
 
         assertEquals(0, state.totalXp)
         assertNull(state.session(1))
+    }
+
+    @Test
+    fun aCardioWorkoutCountsAsTrainingAndForTheWeeklyGoalOnly() {
+        val state = evaluate(
+            listOf(session(1, monday), session(2, monday + 1)),
+            listOf(set(1)),
+            goalHistory = listOf(WeeklyGoalChange(0, 2)),
+            cardio = setOf(2),
+        )
+
+        assertEquals(listOf(XpSource.TRAINING, XpSource.WEEKLY_GOAL), state.session(2)?.entries?.map { it.source })
+        assertEquals(100, state.entry(2, XpSource.TRAINING)?.xp)
+    }
+
+    @Test
+    fun cardioNextToWorkSetsChangesNothing() {
+        val sessions = listOf(session(1, monday), session(2, monday + 1))
+        val sets = listOf(set(1, kg = 50.0), set(2, kg = 60.0))
+
+        assertEquals(evaluate(sets = sets, sessions = sessions), evaluate(sets = sets, sessions = sessions, cardio = setOf(1, 2)))
+        // A set of an unfinished workout is not among the sessions.
+        assertEquals(evaluate(sets = sets, sessions = sessions), evaluate(sets = sets, sessions = sessions, cardio = setOf(3)))
     }
 
     @Test

@@ -159,6 +159,7 @@
     <string name="workout_detail_title">Detalhes do treino</string>
     <string name="workout_detail_not_found_title">Treino não encontrado</string>
     <string name="workout_detail_not_found_subtitle">Este treino não existe mais ou o link é inválido.</string>
+    <string name="workout_detail_duration">Duração: %1$d min</string>
     <string name="workout_detail_meta">Duração: %1$d min · Volume: %2$s</string>
     <string name="workout_detail_record_cd">Recorde pessoal</string>
     <string name="workout_detail_progression_title">Coach de progressão</string>
@@ -513,4 +514,6 @@
     <string name="plan_editor_progression_success_threshold">Sessões bem-sucedidas antes do aumento</string>
     <string name="plan_editor_progression_error_success_threshold">Escolha de 1 a 6 sucessos comparáveis seguidos.</string>
     <string name="plan_editor_progression_success_hint">Todas as séries válidas precisam atingir a meta. Deloads são ignorados; outra carga ou meta começa uma nova confirmação.</string>
+    <string name="workout_summary_duration_minutes">%1$d min</string>
+    <string name="workout_summary_duration_under_minute">&lt; 1 min</string>
 </resources>

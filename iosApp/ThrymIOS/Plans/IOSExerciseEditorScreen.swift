@@ -136,6 +136,8 @@ struct IOSExerciseEditorScreen: View {
     /// [onDraft] instead of the store. [onDraft] returns an error to show, or nil to close.
     var draft: IOSExerciseDraft?
     var onDraft: ((IOSExerciseDraft) -> String?)?
+    /// False where the exercise is made for sets with reps and weight.
+    var allowsCardio = true
     @State private var name = ""
     @State private var primaryMuscle = "BRUST"
     @State private var selectedSecondaryMuscles: Set<String> = []
@@ -151,10 +153,8 @@ struct IOSExerciseEditorScreen: View {
     /// has that is no longer offered (the legacy "BEINE"), so opening and saving an exercise
     /// never changes its groups behind the user's back.
     @State private var muscleGroups = ILMuscleGroups.selectable
-    /// Cardio cannot be recorded yet, so only an exercise that already has the category lists it.
     private var categories: [String] {
-        ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT", "ASSISTIERT"]
-            + (SetLoad.shared.isCardio(category: exercise?.category ?? "") ? ["CARDIO"] : [])
+        ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT", "ASSISTIERT"] + (allowsCardio ? ["CARDIO"] : [])
     }
 
     var body: some View {
@@ -183,6 +183,8 @@ struct IOSExerciseEditorScreen: View {
                     } else if let exercise, exercise.displayName != exercise.name, name == exercise.name {
                         // The field edits the stored canonical name; say how the app shows it.
                         Text("Mitgelieferte Übung. Die App zeigt sie als „\(exercise.displayName)“ an.")
+                    } else if SetLoad.shared.isCardio(category: category) {
+                        Text("Hier zählen Zeit, Strecke oder Intervalle statt Gewicht und Wiederholungen.")
                     }
                 }
 

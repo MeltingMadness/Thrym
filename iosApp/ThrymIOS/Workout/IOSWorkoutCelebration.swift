@@ -77,6 +77,8 @@ extension IOSWorkoutRecords {
 struct IOSWorkoutCelebration: View {
     let session: ILWorkoutSession
     let sets: [ILWorkoutSet]
+    /// Nil without cardio.
+    var cardio: IOSCardioSummary?
     let facts: CompletionFacts?
     let celebration: SessionCelebration?
     let highlights: [IOSWorkoutHighlightText]
@@ -209,7 +211,14 @@ struct IOSWorkoutCelebration: View {
                     )
                     metric(String(localized: "Sätze"), "\(sets.count)")
                 }
-                metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: volume, unitSystem: unitSystem))
+                if cardio?.isOnlyCardio != true {
+                    metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: volume, unitSystem: unitSystem))
+                }
+                if let cardio {
+                    HStack(spacing: 12) {
+                        ForEach(cardio.figures, id: \.title) { metric($0.title, $0.value.text, spoken: $0.value.spoken) }
+                    }
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 48)
@@ -238,11 +247,11 @@ struct IOSWorkoutCelebration: View {
         }
     }
 
-    private func metric(_ title: String, _ value: String) -> some View {
+    private func metric(_ title: String, _ value: String, spoken: String? = nil) -> some View {
         ThrymCard(tone: .elevated) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.geist(.caption)).thrymSecondaryText()
-                Text(value).font(.geist(.title2, weight: .bold).monospacedDigit())
+                Text(value).font(.geist(.title2, weight: .bold).monospacedDigit()).accessibilityLabel(spoken ?? value)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

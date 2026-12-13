@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.core.designsystem.R
 import com.thrym.app.domain.model.AppPreferences
+import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.RecordType
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.repository.AppPreferencesRepository
@@ -94,6 +95,8 @@ fun ExerciseStatsScreen(
     )
     val dims = thrymDimens
     val liquidGlass = isLiquidGlass()
+    val cardio = state.cardio
+    val cardioExercise = state.exercise
 
     LaunchedEffect(state.chartData, preferences.unitSystem) {
         if (state.chartData.isNotEmpty()) {
@@ -142,7 +145,7 @@ fun ExerciseStatsScreen(
             ) {
                 item {
                     GlassStatsHeader(
-                        subtitle = state.exercise?.let { stringResource(UxR.string.stats_exercise_details, it.primaryMuscleGroup.label(), it.category.label()) },
+                        subtitle = state.exercise?.detailsLabel(),
                         onBack = onBack
                     )
                 }
@@ -154,6 +157,10 @@ fun ExerciseStatsScreen(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-1.4).sp
                     )
+                }
+                if (cardioExercise != null && cardio != null) {
+                    cardioStats(cardioExercise, cardio, preferences.unitSystem)
+                    return@LazyColumn
                 }
                 item {
                     GlassStatsHero(
@@ -207,11 +214,16 @@ fun ExerciseStatsScreen(
                 item {
                     state.exercise?.let { exercise ->
                         Text(
-                            text = stringResource(UxR.string.stats_exercise_details, exercise.primaryMuscleGroup.label(), exercise.category.label()),
+                            text = exercise.detailsLabel(),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+
+                if (cardioExercise != null && cardio != null) {
+                    cardioStats(cardioExercise, cardio, preferences.unitSystem)
+                    return@LazyColumn
                 }
 
                 item {
@@ -458,6 +470,11 @@ fun ExerciseStatsScreen(
         }
     }
 }
+
+/** Muscle group and category; cardio counts towards no muscle group. */
+@Composable
+private fun Exercise.detailsLabel(): String =
+    if (category.isCardio) category.label() else stringResource(UxR.string.stats_exercise_details, primaryMuscleGroup.label(), category.label())
 
 @Composable
 private fun LastWorkoutComparisonCard(

@@ -71,4 +71,5 @@
         <item quantity="many">Añadir %1$d ejercicios</item>
         <item quantity="other">Añadir %1$d ejercicios</item>
     </plurals>
+    <string name="workout_glass_unit_minutes">min</string>
 </resources>

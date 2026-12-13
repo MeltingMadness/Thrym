@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_blocks_label">Блоки</string>
+    <string name="cardio_target_toggle">С целью</string>
+    <string name="cardio_target_title">Цель на блок</string>
+    <string name="cardio_target_hint">Время и интервалы на тренировке уже заполнены. Дистанцию нужно ввести вручную.</string>
+    <string name="cardio_target_edit_cd">Изменить цель для «%1$s»</string>
+    <string name="cardio_target_mixed">У блоков разные цели. Любое изменение действует для всех.</string>
+    <string name="cardio_target_check">Проверь цель для «%1$s».</string>
+</resources>

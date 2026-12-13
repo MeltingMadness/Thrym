@@ -7,7 +7,6 @@ import com.thrym.app.presentation.common.GlassSearchField
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -28,7 +26,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -55,12 +52,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.app.domain.model.Exercise
-import com.thrym.app.domain.model.MuscleGroup
 import androidx.compose.ui.res.pluralStringResource
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.domain.model.ExerciseTrainingSummary
 import com.thrym.app.presentation.common.EmptyStateScreen
 import com.thrym.app.presentation.common.ExerciseEditorDialog
+import com.thrym.app.presentation.common.ExerciseFilterChips
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.LoadingScreen
 import com.thrym.app.presentation.common.label
@@ -141,27 +138,11 @@ fun ExerciseLibraryScreen(
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = dims.spacingMd),
-                horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
-            ) {
-                FilterChip(
-                    selected = state.selectedMuscleGroup == null,
-                    onClick = { viewModel.onMuscleGroupSelected(null) },
-                    label = { Text(stringResource(id = R.string.common_all)) },
-                    colors = ThrymInteractiveColors.filterChip()
-                )
-                MuscleGroup.selectable.forEach { group ->
-                    FilterChip(
-                        selected = state.selectedMuscleGroup == group,
-                        onClick = { viewModel.onMuscleGroupSelected(group) },
-                        label = { Text(group.label()) },
-                        colors = ThrymInteractiveColors.filterChip()
-                    )
-                }
-            }
+            ExerciseFilterChips(
+                selected = state.filter,
+                onSelect = viewModel::onFilterSelected,
+                modifier = Modifier.padding(horizontal = dims.spacingMd)
+            )
 
             Spacer(modifier = Modifier.height(dims.spacingXs))
 

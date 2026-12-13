@@ -10,6 +10,7 @@ Die Berechnung liegt einmal in `:shared` (`shared/src/commonMain/kotlin/com/thry
 - Nur abgeschlossene Trainings, nur Sätze mit `completedAt` bis jetzt.
 - Körpergewichtsübungen zählen nur mit ihrer Zusatzlast; ein Satz ohne Zusatzlast oder mit Unterstützung bringt 0 kg, zählt aber als Arbeitssatz. Deshalb zeigt die Karte immer auch die Zahl der Arbeitssätze (und der Trainings).
 - Deload-Trainings zählen mit. Enthält der Zeitraum oder die Vorperiode ein Training mit `isDeload`, steht darunter ein Hinweis („Enthält Deload-Trainings“, „Die Vorperiode enthält …“, „Beide Zeiträume …“).
+- [Cardio](cardio.md) zählt nicht mit.
 
 ## Zeiträume
 

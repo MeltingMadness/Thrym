@@ -114,4 +114,18 @@
     <string name="exercise_builtin_nordic_curl">Нордические сгибания ног</string>
     <string name="exercise_builtin_standing_calf_raise_dumbbell">Подъём на носки стоя (гантели)</string>
     <string name="exercise_builtin_crunch">Скручивания</string>
+    <string name="exercise_builtin_walking">Ходьба</string>
+    <string name="exercise_builtin_incline_walking">Ходьба в гору</string>
+    <string name="exercise_builtin_jogging">Бег</string>
+    <string name="exercise_builtin_treadmill">Беговая дорожка</string>
+    <string name="exercise_builtin_sprint_intervals">Спринтерские интервалы</string>
+    <string name="exercise_builtin_cycling">Велосипед</string>
+    <string name="exercise_builtin_stationary_bike">Велотренажёр</string>
+    <string name="exercise_builtin_air_bike">Аэробайк</string>
+    <string name="exercise_builtin_rowing_machine">Гребной тренажёр</string>
+    <string name="exercise_builtin_ski_erg">Лыжный эргометр</string>
+    <string name="exercise_builtin_elliptical">Эллиптический тренажёр</string>
+    <string name="exercise_builtin_stair_climber">Тренажёр-лестница</string>
+    <string name="exercise_builtin_jump_rope">Прыжки со скакалкой</string>
+    <string name="exercise_builtin_swimming">Плавание</string>
 </resources>

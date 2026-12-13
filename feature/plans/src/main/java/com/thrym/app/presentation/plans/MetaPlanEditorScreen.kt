@@ -152,6 +152,9 @@ fun MetaPlanEditorScreen(
                     singleLine = true
                 )
             }
+            item {
+                PlanCategoryField(state.name, state.category, state.categories, onChange = viewModel::updateCategory)
+            }
 
             item {
                 Text(

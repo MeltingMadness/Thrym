@@ -140,6 +140,9 @@ enum class NewExerciseNameProblem {
  * Every proposed new exercise has a name no exercise has yet, so its sets never end up in an
  * existing one. A taken name gets the source's equipment or, for assisted exercises,
  * [assistedNameSuffix] ("assistiert", in the app language) in brackets.
+ *
+ * The sets have reps and weight, so they never go to a cardio exercise, not even one of the same
+ * name: the import proposes an exercise of its own for them.
  */
 class ForeignImportSession(
     val current: BackupPayloadV1,
@@ -149,7 +152,7 @@ class ForeignImportSession(
 ) {
     val format: ForeignImportFormat get() = parsed.format
 
-    private val matcher = ExerciseMatcher(current.exercises, parsed.format)
+    private val matcher = ExerciseMatcher(current.exercises.filterNot { SetLoad.isCardio(it.category) }, parsed.format)
     private val catalog = ImportExerciseCatalog(current.exercises, assistedNameSuffix)
     private val workouts: List<PreparedWorkout>
     private val baseSkips: Map<ForeignImportSkipReason, Int>
@@ -294,7 +297,7 @@ class ForeignImportSession(
                 continue
             }
             val id = nextExerciseId++
-            exercises += ImportExerciseCatalog.sanitize(draft).toBackupExercise(id)
+            exercises += ImportExerciseCatalog.sanitize(draft, allowCardio = false).toBackupExercise(id)
             newExerciseIds[nameKey] = id
         }
 
@@ -397,8 +400,10 @@ class ForeignImportSession(
 
     private fun resolve(targets: Map<String, ExerciseImportTarget>, key: String): ExerciseImportTarget {
         val target = targets[key] ?: mappings.first { it.key == key }.match.target
-        if (target is ExerciseImportTarget.Existing && current.exercises.none { it.id == target.exerciseId }) {
-            // An id that does not exist (stale UI state) falls back to the proposal.
+        if (target is ExerciseImportTarget.Existing &&
+            current.exercises.none { it.id == target.exerciseId && !SetLoad.isCardio(it.category) }
+        ) {
+            // An id that does not exist (stale UI state) or a cardio exercise falls back to the proposal.
             return mappings.first { it.key == key }.match.target
         }
         return target

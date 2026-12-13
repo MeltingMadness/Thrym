@@ -7,6 +7,7 @@ import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.fakes.FakeAppPreferencesRepository
 import com.thrym.app.fakes.FakeExerciseRepository
 import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
@@ -26,6 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
+import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrainingPlanListViewModelTest {
@@ -76,7 +78,7 @@ class TrainingPlanListViewModelTest {
         planRepo.savePlan(TrainingPlan(name = "Plan A", exercises = sharedExercises))
         planRepo.savePlan(TrainingPlan(name = "Plan B", exercises = sharedExercises))
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
 
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -86,7 +88,7 @@ class TrainingPlanListViewModelTest {
 
     @Test
     fun `startPlanWorkout startet neue Session wenn keine aktive Session existiert`() = runTest {
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
         val plan = TrainingPlan(id = 101L, name = "Push", exercises = emptyList())
         var createdSessionId: Long? = null
@@ -115,7 +117,7 @@ class TrainingPlanListViewModelTest {
             ),
             isActive = true
         )
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
         val plan = TrainingPlan(id = 101L, name = "Push", exercises = emptyList())
         var callbackCalled = false
@@ -144,7 +146,7 @@ class TrainingPlanListViewModelTest {
             )
         )
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = vm.uiState.value
@@ -162,7 +164,7 @@ class TrainingPlanListViewModelTest {
         val firstId = metaPlanRepo.saveMetaPlan(MetaTrainingPlan(name = "PPL", items = items(pushId, pullId, pushId)))
         metaPlanRepo.saveMetaPlan(MetaTrainingPlan(name = "PP", items = items(pullId)))
 
-        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf(freeId), vm.uiState.value.plans.map { it.plan.id })
@@ -173,5 +175,37 @@ class TrainingPlanListViewModelTest {
 
         assertEquals(setOf(pushId, freeId), vm.uiState.value.plans.mapTo(mutableSetOf()) { it.plan.id })
         assertEquals(1, vm.uiState.value.plansInMetaPlansCount)
+    }
+
+    @Test
+    fun `a category is set, shared in its known spelling, renamed and merged`() = runTest {
+        val first = planRepo.savePlan(TrainingPlan(name = "A", category = "Kraft"))
+        val second = planRepo.savePlan(TrainingPlan(name = "B"))
+        val third = planRepo.savePlan(TrainingPlan(name = "C", category = "Reha"))
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        testDispatcher.scheduler.advanceUntilIdle()
+        fun categories() = vm.uiState.value.plans.associate { it.plan.id to it.plan.category }
+
+        vm.setCategory(second, "KRAFT")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("Kraft", categories()[second])
+
+        vm.renameCategory("Kraft", "reha")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(mapOf(first to "Reha", second to "Reha", third to "Reha"), categories())
+        assertEquals(listOf("Reha"), vm.uiState.value.categories)
+        assertEquals(null, vm.uiState.value.error)
+    }
+
+    @Test
+    fun `headings stand in the order of the language and only if there is a category`() {
+        assertFalse(categoryGroups(listOf(null, null), Locale.GERMANY).hasHeadings)
+        assertEquals(1, categoryGroups(listOf(null, null), Locale.GERMANY).positionOf(1))
+
+        val groups = categoryGroups(listOf("Zug", null, "Übung", "Reha", "zug"), Locale.GERMANY)
+        assertEquals(listOf("Reha", "Übung", "Zug", null), groups.map { it.name })
+        // Reha, 3, Übung, 2, Zug, 0, 4, without, 1
+        assertEquals(listOf(5, 8, 3, 1, 6), (0..4).map(groups::positionOf))
+        assertEquals(-1, groups.positionOf(-1))
     }
 }

@@ -139,7 +139,7 @@ If you can only write English (or English and German), fill the other languages 
   - a step with the next catalog version in `BuiltInCatalogUpgrades.steps` (same folder), so that existing installations and imported backups get the exercise too
   - Android lookup table: `core/designsystem/src/main/java/com/thrym/app/presentation/common/BuiltInExerciseNames.kt`, plus the name in `exercise_names.xml` in every `values*/` folder of `core/designsystem/src/main/res/` (`values/` is English, `values-de/` German and identical to the canonical name)
   - iOS lookup table: `iosApp/ThrymIOS/Exercises.xcstrings`, in all languages
-  - the expected count of built-in exercises (currently 114) in `BuiltInExerciseNamesTest` (Android) and `StringCatalogTests` (iOS)
+  - the expected count of built-in exercises (currently 128) in `BuiltInExerciseNamesTest` (Android) and `StringCatalogTests` (iOS)
 - Format numbers, weights and dates with locale-aware APIs. Don't hard-code decimal separators or date patterns.
 - To add a language, please open an issue first. The steps are listed in [`docs/uebersetzungen.md`](docs/uebersetzungen.md#eine-sprache-hinzufügen) (German): resource folders, `locales_config.xml`, `localeFilters`, the iOS catalogs and project generator, `check-translations.py` and the store texts.
 

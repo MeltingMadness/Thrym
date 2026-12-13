@@ -18,10 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.thrym.app.presentation.common.WorkoutTimer
 import com.thrym.app.presentation.theme.AthleticNumber
 import com.thrym.app.presentation.theme.thrymDimens
+import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.core.designsystem.R
 import java.time.LocalDateTime
 
@@ -36,8 +39,8 @@ internal fun WorkoutHeader(
     loggedSetCount: Int,
     plannedSetCount: Int,
     completedPlannedSetCount: Int,
-    /** Null leaves the volume out (simple workout view). */
-    volumeText: String?,
+    /** Volume, or time and distance of pure cardio; null leaves them out (simple workout view). */
+    figures: PlannedSetsLine?,
     modifier: Modifier = Modifier,
     restTimers: @Composable ColumnScope.() -> Unit = {}
 ) {
@@ -86,11 +89,12 @@ internal fun WorkoutHeader(
                     drawStopIndicator = {}
                 )
             }
-            volumeText?.let {
+            figures?.let {
                 Text(
-                    text = stringResource(R.string.workout_header_volume, it),
+                    text = it.text,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { contentDescription = it.description }
                 )
             }
             restTimers()

@@ -7,6 +7,7 @@ import com.thrym.shared.backup.BackupMetaTrainingPlan
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPayloadValidator
 import com.thrym.shared.backup.BackupPlanExercise
+import com.thrym.shared.backup.BackupProgressionConfig
 import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
@@ -16,13 +17,14 @@ import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
-import com.thrym.shared.backup.PlanCategory
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
+import com.thrym.shared.cardio.CardioPlan
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.plans.MetaPlanMember
 import com.thrym.shared.plans.MetaPlanMembership
+import com.thrym.shared.plans.PlanCategories
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
@@ -35,6 +37,7 @@ import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SessionRecords
 import com.thrym.shared.workout.SetContent
 import com.thrym.shared.workout.SetLoad
+import com.thrym.shared.workout.isStrengthSet
 import com.thrym.shared.workout.withConsistentLoadDistributions
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,6 +137,14 @@ private fun BackupPayloadV1.usesExercise(exerciseId: Long): Boolean =
     planExercises.any { it.exerciseId == exerciseId || exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) } ||
         workoutSets.any { it.exerciseId == exerciseId } ||
         workoutPlanTargets.any { it.exerciseId == exerciseId || exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) }
+
+/** A cardio exercise in a plan: no weight, no reps and nothing that could progress. */
+private fun BackupPlanExercise.asCardio(): BackupPlanExercise = copy(
+    targetSets = CardioPlan.storedBlockCount(targetSets, setTargets),
+    targetReps = CardioPlan.PLACEHOLDER_REPS,
+    targetWeightKg = 0.0,
+    progression = BackupProgressionConfig(),
+)
 
 /** Shown to the user; iOS looks the translation up by this text (`ilSharedMessage`). */
 internal const val NEWER_SCHEMA_MESSAGE =
@@ -550,17 +561,25 @@ class SharedStateStore(
                 nextId(usedPlanExerciseIds.toList()).also(usedPlanExerciseIds::add)
             }
             usedPlanExerciseIds.add(exerciseId)
+            val isCardio = SetLoad.isCardio(current.exercises.first { it.id == exercise.exerciseId }.category)
             exercise.copy(
                 id = exerciseId,
                 planId = planId,
                 orderIndex = index,
-                setTargets = PlannedSets.withoutOwnReference(exercise.setTargets, exercise.exerciseId),
-            )
+                setTargets = PlannedSets.withoutOwnReference(
+                    CardioPlan.fittingSetTargets(isCardio, exercise.setTargets),
+                    exercise.exerciseId,
+                ),
+            ).let { if (isCardio) it.asCardio() else it }
         }
+        val category = PlanCategories.resolve(
+            plan.category,
+            current.trainingPlans.filterNot { it.id == planId }.map { it.category },
+        )
         val updated = current.copy(
             trainingPlans = current.trainingPlans
                 .filterNot { it.id == planId }
-                .plus(plan.copy(id = planId, createdAt = createdAt, category = PlanCategory.normalized(plan.category)))
+                .plus(plan.copy(id = planId, createdAt = createdAt, category = category))
                 .sortedBy { it.id },
             planExercises = current.planExercises
                 .filterNot { it.planId == planId }
@@ -568,6 +587,51 @@ class SharedStateStore(
         )
         persistAndPublish(updated.withAdvancedWeeks())
         planId
+    }
+
+    /** Assigns only the category of a plan, null removes it; nothing else of the plan changes. */
+    suspend fun setTrainingPlanCategory(planId: Long, category: String?) = mutex.withLock {
+        val current = snapshot()
+        require(current.trainingPlans.any { it.id == planId }) { "Training plan $planId does not exist" }
+        val resolved = PlanCategories.resolve(category, current.trainingPlans.filterNot { it.id == planId }.map { it.category })
+        persistAndPublish(
+            current.copy(trainingPlans = current.trainingPlans.map { if (it.id == planId) it.copy(category = resolved) else it }),
+        )
+    }
+
+    /** As [setTrainingPlanCategory], for a meta-plan; week and cycle stay. */
+    suspend fun setMetaTrainingPlanCategory(metaPlanId: Long, category: String?) = mutex.withLock {
+        val current = snapshot()
+        require(current.metaTrainingPlans.any { it.id == metaPlanId }) { "Meta-training plan $metaPlanId does not exist" }
+        val resolved = PlanCategories.resolve(
+            category,
+            current.metaTrainingPlans.filterNot { it.id == metaPlanId }.map { it.category },
+        )
+        persistAndPublish(
+            current.copy(
+                metaTrainingPlans = current.metaTrainingPlans.map { if (it.id == metaPlanId) it.copy(category = resolved) else it },
+            ),
+        )
+    }
+
+    /** Renames a category of the plans in one step, see [PlanCategories.renamed]. Meta-plans have their own. */
+    suspend fun renameTrainingPlanCategory(from: String, to: String) = mutex.withLock {
+        val current = snapshot()
+        val categories = PlanCategories.renamed(current.trainingPlans.map { it.category }, from, to)
+        persistAndPublish(
+            current.copy(trainingPlans = current.trainingPlans.mapIndexed { index, plan -> plan.copy(category = categories[index]) }),
+        )
+    }
+
+    /** Renames a category of the meta-plans in one step, see [PlanCategories.renamed]. */
+    suspend fun renameMetaTrainingPlanCategory(from: String, to: String) = mutex.withLock {
+        val current = snapshot()
+        val categories = PlanCategories.renamed(current.metaTrainingPlans.map { it.category }, from, to)
+        persistAndPublish(
+            current.copy(
+                metaTrainingPlans = current.metaTrainingPlans.mapIndexed { index, plan -> plan.copy(category = categories[index]) },
+            ),
+        )
     }
 
     suspend fun applyPerformedSetTargets(sessionId: Long) = mutex.withLock {
@@ -639,7 +703,15 @@ class SharedStateStore(
         val updated = current.copy(
             metaTrainingPlans = current.metaTrainingPlans
                 .filterNot { it.id == metaPlanId }
-                .plus(base.copy(name = plan.name, category = PlanCategory.normalized(plan.category)))
+                .plus(
+                    base.copy(
+                        name = plan.name,
+                        category = PlanCategories.resolve(
+                            plan.category,
+                            current.metaTrainingPlans.filterNot { it.id == metaPlanId }.map { it.category },
+                        ),
+                    ),
+                )
                 .sortedBy { it.id },
             metaPlanItems = current.metaPlanItems
                 .filterNot { it.metaPlanId == metaPlanId }
@@ -1070,7 +1142,8 @@ class SharedStateStore(
                 ?: current.readinessData,
         )
         val changed = reconciledSet != stored
-        val reconciled = if (owner.endTime != null && changed) {
+        // Cardio never counts for the progression, so no suggestion rests on it.
+        val reconciled = if (owner.endTime != null && changed && stored.isStrengthSet) {
             markPendingProgressionSuggestionsStale(updated, owner.id)
         } else {
             updated
@@ -1092,7 +1165,7 @@ class SharedStateStore(
                 setIntentions = current.readinessData.setIntentions.filterNot { it.setId == setId },
             ),
         )
-        val reconciled = if (owner.endTime != null) {
+        val reconciled = if (owner.endTime != null && stored.isStrengthSet) {
             markPendingProgressionSuggestionsStale(updated, owner.id)
         } else {
             updated

@@ -8,7 +8,7 @@ import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MetaPlanRotationEvent
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
-import com.thrym.shared.backup.PlanCategory
+import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
@@ -62,8 +62,11 @@ class MetaTrainingPlanRepositoryImpl(
     override suspend fun saveMetaPlan(plan: MetaTrainingPlan): Long {
         val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
 
-        val category = PlanCategory.normalized(plan.category)
-        require(PlanCategory.isValid(category)) { "Invalid meta plan category" }
+        val category = PlanCategories.resolve(
+            plan.category,
+            if (plan.category.isNullOrBlank()) emptyList()
+            else metaTrainingPlanDao.getAllMetaPlansList().filterNot { it.id == plan.id }.map { it.category }
+        )
         val entity = if (plan.id == 0L) {
             MetaTrainingPlanEntity(
                 id = 0L,
@@ -99,6 +102,12 @@ class MetaTrainingPlanRepositoryImpl(
             }
         }
     }
+
+    override suspend fun setCategory(metaPlanId: Long, category: String?) =
+        metaTrainingPlanDao.setMetaPlanCategory(metaPlanId, category)
+
+    override suspend fun renameCategory(from: String, to: String) =
+        metaTrainingPlanDao.renameMetaPlanCategory(from, to)
 
     override suspend fun skipCurrentSubPlan(
         metaPlanId: Long,

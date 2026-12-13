@@ -14,6 +14,7 @@ Gespeichert wird `WorkoutLoggingStyle` (`DETAILED`/`SIMPLE`, in `:shared` und `c
 - Das Menü „…“ (Android: drei Punkte) enthält „Weiterer Satz“, „Aufwärmsatz“, „Dropsatz“ und das Verschieben. „Weiterer Satz“ ist gesperrt, solange die aktive Zeile schon ein Arbeitssatz ist.
 - Nicht zu sehen sind Volumen, Übungsleiste, Coach-Vorschläge, Absicht und Scheibenrechner. Die Vollbildpause öffnet sich nicht von selbst, ein Tipp auf die Pausenleiste öffnet sie.
 - RPE/RIR erscheint nur bei Plänen mit dem Schema RPE/RIR und nur bei Arbeitssätzen, weil diese Pläne sonst nie steigern würden.
+- [Cardio](cardio.md) hat statt der Tabelle Blöcke mit Zeit, Strecke oder Intervallen, ohne RPE.
 - Bei großer Schrift stehen die Felder untereinander.
 
 ## Regeln beim Speichern

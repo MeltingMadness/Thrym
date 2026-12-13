@@ -143,6 +143,20 @@ object ExerciseSeedData {
         ex("Nordic Curl", "BEINBIZEPS", "", "EIGENGEWICHT"),
         ex("Wadenheben stehend (Kurzhantel)", "WADEN", "", "KURZHANTEL"),
         ex("Crunch", "CORE", "", "EIGENGEWICHT"),
+        ex("Gehen", "QUADRIZEPS", "WADEN,GESAESS", "CARDIO"),
+        ex("Steigungsgehen", "GESAESS", "QUADRIZEPS,WADEN,BEINBIZEPS", "CARDIO"),
+        ex("Joggen", "QUADRIZEPS", "WADEN,BEINBIZEPS,GESAESS", "CARDIO"),
+        ex("Laufband", "QUADRIZEPS", "WADEN,BEINBIZEPS,GESAESS", "CARDIO"),
+        ex("Sprintintervalle", "QUADRIZEPS", "BEINBIZEPS,GESAESS,WADEN", "CARDIO"),
+        ex("Fahrrad", "QUADRIZEPS", "WADEN,GESAESS", "CARDIO"),
+        ex("Ergometer", "QUADRIZEPS", "WADEN,GESAESS", "CARDIO"),
+        ex("Air Bike", "QUADRIZEPS", "SCHULTERN,GESAESS,CORE", "CARDIO"),
+        ex("Rudergerät", "RUECKEN", "QUADRIZEPS,GESAESS,BIZEPS", "CARDIO"),
+        ex("Ski-Ergometer", "RUECKEN", "TRIZEPS,CORE,SCHULTERN", "CARDIO"),
+        ex("Crosstrainer", "QUADRIZEPS", "GESAESS,BEINBIZEPS", "CARDIO"),
+        ex("Treppensteiger", "QUADRIZEPS", "GESAESS,WADEN", "CARDIO"),
+        ex("Seilspringen", "WADEN", "QUADRIZEPS,SCHULTERN", "CARDIO"),
+        ex("Schwimmen", "RUECKEN", "SCHULTERN,CORE,TRIZEPS", "CARDIO"),
     )
 
     private fun ex(

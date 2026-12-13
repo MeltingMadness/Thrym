@@ -65,7 +65,8 @@ class GamificationRepositoryImpl(
                     acceptedIncreaseSessionIds = increases,
                     weekStart = WeekStart.valueOf(preferences.weekStart.name),
                     goalHistory = preferences.weeklyGoalHistory,
-                    unitSystem = UnitSystem.valueOf(preferences.unitSystem.name)
+                    unitSystem = UnitSystem.valueOf(preferences.unitSystem.name),
+                    cardioSessionIds = sets.filter { it.cardio != null }.mapTo(HashSet()) { it.sessionId }
                 )
             )
         }

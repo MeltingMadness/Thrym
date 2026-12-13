@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cardio_exercise_hint">This uses time, distance or intervals instead of weight and reps.</string>
+    <string name="cardio_mode_cd">Type of entry</string>
+    <string name="cardio_mode_steady">Steady</string>
+    <string name="cardio_mode_intervals">Intervals</string>
+    <string name="cardio_time_label">Time</string>
+    <string name="cardio_time_hint">30 means 30 minutes, 12:30 means 12 minutes and 30 seconds.</string>
+    <string name="cardio_interval_hint">30 means 30 seconds, 1:30 means 1 minute and 30 seconds.</string>
+    <string name="cardio_separator_hint">You can type a comma or a point instead of the colon.</string>
+    <string name="cardio_time_field_cd">Time in minutes</string>
+    <string name="cardio_distance_label">Distance (%1$s)</string>
+    <string name="cardio_distance_optional">Distance (%1$s), optional</string>
+    <string name="cardio_distance_total_optional">Total distance (%1$s), optional</string>
+    <string name="cardio_distance_last_cd">Last time %1$s</string>
+    <string name="cardio_distance_target_cd">Target %1$s</string>
+    <string name="cardio_rounds_label">Rounds</string>
+    <string name="cardio_work_label">Work</string>
+    <string name="cardio_work_field_cd">Work in seconds</string>
+    <string name="cardio_rest_field_cd">Rest in seconds</string>
+    <string name="cardio_total_time">Total time %1$s</string>
+    <string name="cardio_last_time">Last time: %1$s</string>
+    <string name="cardio_block_n">Block %1$d</string>
+    <string name="cardio_block_log">Log block %1$d</string>
+    <string name="cardio_block_add">Another block</string>
+    <string name="cardio_block_edit">Edit block</string>
+    <string name="cardio_block_delete">Delete block</string>
+    <string name="cardio_block_delete_text">The block will be permanently removed from this workout.</string>
+    <string name="cardio_block_deleted">Block %1$d deleted</string>
+    <string name="cardio_block_log_cd">Log block %1$d: %2$s</string>
+    <string name="cardio_block_enter_cd">Enter values for block %1$d</string>
+    <string name="cardio_block_done_cd">Block %1$d done: %2$s</string>
+    <string name="cardio_missing_time_or_distance">Enter a time or a distance.</string>
+    <string name="cardio_missing_rounds">Enter the number of rounds.</string>
+    <string name="cardio_missing_work">Enter how long the work lasts.</string>
+    <string name="cardio_missing_rest">Enter the rest. 0 means no rest.</string>
+    <string name="cardio_invalid_time">This time doesn’t work. Type for example 30 or 12:30, at most 24 hours.</string>
+    <string name="cardio_invalid_interval">This time doesn’t work. Type for example 30 for 30 seconds or 1:30.</string>
+    <string name="cardio_invalid_distance">Enter a distance above 0, at most %1$s.</string>
+    <string name="cardio_invalid_rounds">Enter 1 to %1$d rounds.</string>
+    <string name="cardio_invalid_blocks">Enter 1 to %1$d blocks.</string>
+    <string name="cardio_value_minutes">%1$s min</string>
+    <string name="cardio_value_hours">%1$s h</string>
+    <string name="cardio_value_km">%1$s km</string>
+    <string name="cardio_value_mi">%1$s mi</string>
+    <string name="cardio_value_m">%1$s m</string>
+    <string name="cardio_unit_km">km</string>
+    <string name="cardio_unit_mi">mi</string>
+    <string name="cardio_unit_m">m</string>
+    <string name="cardio_pace_km">%1$s min/km</string>
+    <string name="cardio_pace_mi">%1$s min/mi</string>
+    <string name="cardio_pace_500m">%1$s /500 m</string>
+    <string name="cardio_pace_100m">%1$s /100 m</string>
+    <string name="cardio_speed_kmh">%1$s km/h</string>
+    <string name="cardio_speed_mph">%1$s mph</string>
+    <string name="cardio_line">Cardio: %1$s</string>
+    <string name="cardio_time">Cardio time</string>
+    <string name="cardio_distance">Distance</string>
+    <plurals name="cardio_spoken_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="cardio_spoken_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="cardio_spoken_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals">
+        <item quantity="one">%1$d round, work %2$s, rest %3$s</item>
+        <item quantity="other">%1$d rounds, work %2$s, rest %3$s</item>
+    </plurals>
+    <plurals name="cardio_spoken_intervals_no_rest">
+        <item quantity="one">%1$d round, work %2$s, no rest</item>
+        <item quantity="other">%1$d rounds, work %2$s, no rest</item>
+    </plurals>
+    <string name="cardio_spoken_distance_km">Distance in kilometers: %1$s</string>
+    <string name="cardio_spoken_distance_mi">Distance in miles: %1$s</string>
+    <string name="cardio_spoken_distance_m">Distance in meters: %1$s</string>
+    <string name="cardio_spoken_pace_km">%1$s per kilometer</string>
+    <string name="cardio_spoken_pace_mi">%1$s per mile</string>
+    <string name="cardio_spoken_pace_500m">%1$s per 500 meters</string>
+    <string name="cardio_spoken_pace_100m">%1$s per 100 meters</string>
+    <string name="cardio_spoken_speed_kmh">%1$s kilometers per hour</string>
+    <string name="cardio_spoken_speed_mph">%1$s miles per hour</string>
+    <plurals name="cardio_blocks_count">
+        <item quantity="one">%1$d block</item>
+        <item quantity="other">%1$d blocks</item>
+    </plurals>
+    <string name="cardio_target_none">No target</string>
+    <string name="cardio_deload_note">Cardio stays the same during a deload.</string>
+    <string name="cardio_stats_sessions">Recent sessions</string>
+    <string name="cardio_stats_longest_time">Longest time</string>
+    <string name="cardio_stats_longest_distance">Longest distance</string>
+    <string name="cardio_stats_best_pace">Best average pace</string>
+    <string name="cardio_stats_best_speed">Best average speed</string>
+    <string name="cardio_stats_best_hint">Counts from %1$s in one go, without intervals.</string>
+    <string name="cardio_stats_empty">No finished workout with this exercise yet.</string>
+    <string name="cardio_weeks_title">Cardio minutes per week</string>
+    <string name="cardio_weeks_current">This week so far: %1$s</string>
+    <string name="cardio_weeks_hint">Counts finished workouts. For intervals, the rests in between count too.</string>
+    <string name="cardio_weeks_bar_cd">Week of %1$s: %2$s</string>
+    <string name="cardio_load_failed">The cardio summary couldn’t be loaded.</string>
+    <string name="cardio_xp_note">Cardio counts as a workout. It earns no XP for records.</string>
+    <string name="cardio_intervals" translatable="false">%1$d × %2$s / %3$s</string>
+    <string name="cardio_times_blocks" translatable="false">%1$d × %2$s</string>
+    <string name="cardio_times_blocks_grouped" translatable="false">%1$d × (%2$s)</string>
+</resources>

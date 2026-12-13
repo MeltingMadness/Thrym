@@ -76,6 +76,15 @@ import com.thrym.app.presentation.theme.thrymDimens
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.presentation.cardio.withCardioTarget
+import com.thrym.app.presentation.common.currentLocale
+import com.thrym.app.presentation.common.rememberUiStrings
+import com.thrym.shared.plans.PlanCategories
+import com.thrym.shared.plans.PlanCategoryGroup
 
 /** Height of the floating button with its margin, minus the list's own padding and gap. */
 private val FAB_CLEARANCE = 56.dp
@@ -104,6 +113,13 @@ fun TrainingPlanListScreen(
     val metaPlanExpansion = rememberMetaPlanExpansion()
     var deletePlanId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleteMetaPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var categoryPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var categoryMetaPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // A category of the list that is open: plans and meta plans have their own.
+    var renamedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    val locale = currentLocale()
+    val planGroups = remember(state.plans, locale) { categoryGroups(state.plans.map { it.plan.category }, locale) }
+    val metaPlanGroups = remember(metaState.items, locale) { categoryGroups(metaState.items.map { it.metaPlan.category }, locale) }
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -118,9 +134,11 @@ fun TrainingPlanListScreen(
         metaPlanId?.let(metaPlanExpansion::expand)
         val position = snapshotFlow {
             if (metaPlanId == null) {
-                state.plans.indexOfFirst { it.plan.id == addedTemplate.planId }
+                categoryGroups(state.plans.map { it.plan.category }, locale)
+                    .positionOf(state.plans.indexOfFirst { it.plan.id == addedTemplate.planId })
             } else {
-                metaState.items.indexOfFirst { it.metaPlan.id == metaPlanId }
+                categoryGroups(metaState.items.map { it.metaPlan.category }, locale)
+                    .positionOf(metaState.items.indexOfFirst { it.metaPlan.id == metaPlanId })
             }
         }.first { it >= 0 }
         listState.requestScrollToItem(LIST_HEADER_ITEMS + position)
@@ -204,15 +222,17 @@ fun TrainingPlanListScreen(
                                 )
                             }
                         }
-                        items(state.plans, key = { it.plan.id }) { item ->
+                        categorized(planGroups, state.plans, key = { it.plan.id }, onRename = { renamedCategory = it }) { item ->
                             SwipeToDeletePlanCard(
                                 item = item,
+                                unitSystem = state.unitSystem,
                                 onStart = {
                                     viewModel.startPlanWorkout(item.plan) { sessionId, planId ->
                                         onStartWorkout(sessionId, planId, null)
                                     }
                                 },
                                 onClick = { onEditPlan(item.plan.id) },
+                                onCategory = { categoryPlanId = item.plan.id },
                                 onDelete = { deletePlanId = item.plan.id }
                             )
                         }
@@ -240,13 +260,16 @@ fun TrainingPlanListScreen(
                             }
                         }
                     } else {
-                        items(metaState.items, key = { "meta_${it.metaPlan.id}" }) { item ->
+                        categorized(
+                            metaPlanGroups, metaState.items, key = { "meta_${it.metaPlan.id}" }, onRename = { renamedCategory = it }
+                        ) { item ->
                             MetaPlanListCard(
                                 item = item,
                                 expanded = metaPlanExpansion.isExpanded(item.metaPlan.id, metaState.items.size),
                                 onToggle = { metaPlanExpansion.toggle(item.metaPlan.id, metaState.items.size) },
                                 onEdit = { onEditMetaPlan(item.metaPlan.id) },
                                 onDelete = { deleteMetaPlanId = item.metaPlan.id },
+                                onCategory = { categoryMetaPlanId = item.metaPlan.id },
                                 programActions = ProgramActions(
                                     onTrainingMaxes = { metaPlanViewModel.programs.openTrainingMaxes(item.metaPlan.id) },
                                     onChangeWeek = { metaPlanViewModel.programs.openChangeWeek(item.metaPlan.id) },
@@ -294,6 +317,53 @@ fun TrainingPlanListScreen(
             }
         }
 
+        categoryPlanId?.let { id ->
+            state.plans.firstOrNull { it.plan.id == id }?.plan?.let { plan ->
+                ChooseCategoryDialog(
+                    entryName = plan.name,
+                    selected = plan.category,
+                    categories = state.categories,
+                    onChoose = {
+                        viewModel.setCategory(id, it)
+                        categoryPlanId = null
+                    },
+                    onDismiss = { categoryPlanId = null }
+                )
+            }
+        }
+
+        val metaPlanCategories = PlanCategories.names(metaState.items.map { it.metaPlan.category })
+        categoryMetaPlanId?.let { id ->
+            metaState.items.firstOrNull { it.metaPlan.id == id }?.metaPlan?.let { metaPlan ->
+                ChooseCategoryDialog(
+                    entryName = metaPlan.name,
+                    selected = metaPlan.category,
+                    categories = metaPlanCategories,
+                    onChoose = {
+                        metaPlanViewModel.setCategory(id, it)
+                        categoryMetaPlanId = null
+                    },
+                    onDismiss = { categoryMetaPlanId = null }
+                )
+            }
+        }
+
+        renamedCategory?.let { name ->
+            val ofPlans = mode == PlansMode.PLANS
+            RenameCategoryDialog(
+                name = name,
+                categories = if (ofPlans) state.categories else metaPlanCategories,
+                appliesTo = stringResource(
+                    if (ofPlans) PlansR.string.plan_category_rename_plans_hint else PlansR.string.plan_category_rename_meta_hint
+                ),
+                onConfirm = { newName ->
+                    if (ofPlans) viewModel.renameCategory(name, newName) else metaPlanViewModel.renameCategory(name, newName)
+                    renamedCategory = null
+                },
+                onDismiss = { renamedCategory = null }
+            )
+        }
+
         deleteMetaPlanId?.let { id ->
             metaState.items.firstOrNull { it.metaPlan.id == id }?.let { item ->
                 DeleteMetaPlanDialog(
@@ -306,6 +376,28 @@ fun TrainingPlanListScreen(
                 )
             }
         }
+    }
+}
+
+/**
+ * The [entries] under the headings of their [groups]. Without any category it is just the list,
+ * as it was before there were categories.
+ */
+private fun <T> LazyListScope.categorized(
+    groups: List<PlanCategoryGroup>,
+    entries: List<T>,
+    key: (T) -> Any,
+    onRename: (String) -> Unit,
+    content: @Composable (T) -> Unit
+) {
+    val hasHeadings = groups.hasHeadings
+    groups.forEach { group ->
+        if (hasHeadings) {
+            item(key = "category_${group.name}", contentType = "category") {
+                PlanCategoryHeading(name = group.name, onRename = { group.name?.let(onRename) })
+            }
+        }
+        items(group.indices.map(entries::get), key = key) { content(it) }
     }
 }
 
@@ -391,10 +483,13 @@ private fun MetaPlansEmptyActions(onOpenTemplates: () -> Unit, onCreateMetaPlan:
 @Composable
 private fun SwipeToDeletePlanCard(
     item: PlanListItem,
+    unitSystem: UnitSystem,
     onStart: () -> Unit,
     onClick: () -> Unit,
+    onCategory: () -> Unit,
     onDelete: () -> Unit
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val dismissState = rememberSwipeToDismissBoxState()
 
     LaunchedEffect(dismissState.currentValue) {
@@ -428,7 +523,19 @@ private fun SwipeToDeletePlanCard(
             }
         }
     ) {
-        PlanCard(item = item, onStart = onStart, onClick = onClick, onLongClick = onDelete)
+        Box {
+            PlanCard(item = item, unitSystem = unitSystem, onStart = onStart, onClick = onClick, onLongClick = { menuOpen = true })
+            ActionsMenu(
+                expanded = menuOpen,
+                onDismiss = { menuOpen = false },
+                actions = listOf(
+                    MenuAction(stringResource(R.string.dashboard_start_workout), onClick = onStart),
+                    MenuAction(stringResource(R.string.common_edit), onClick = onClick),
+                    MenuAction(stringResource(R.string.exercises_category_label), onClick = onCategory),
+                    MenuAction(stringResource(R.string.common_delete), destructive = true, onClick = onDelete)
+                )
+            )
+        }
     }
 }
 
@@ -448,6 +555,7 @@ internal fun planDetails(exerciseCount: Int, lastDoneDaysAgo: Long?): String = l
 @Composable
 private fun PlanCard(
     item: PlanListItem,
+    unitSystem: UnitSystem,
     onStart: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit
@@ -460,6 +568,8 @@ private fun PlanCard(
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onClick,
+                // What TalkBack offers for holding the card.
+                onLongClickLabel = stringResource(R.string.common_more_actions_cd, item.plan.name),
                 onLongClick = onLongClick
             ),
         tone = ThrymSurfaceTone.ELEVATED
@@ -483,13 +593,19 @@ private fun PlanCard(
 
             if (item.exercises.isNotEmpty()) {
                 val unknownExercise = stringResource(PlansR.string.plan_unknown_exercise)
+                val strings = rememberUiStrings()
+                val exercises = item.plan.exercises.zip(item.exercises) { planned, exercise ->
+                    val name = exercise?.localizedName() ?: unknownExercise
+                    strings.withCardioTarget(name, planned, exercise, unitSystem)
+                }
                 Spacer(modifier = Modifier.height(dims.spacingSm))
                 Text(
-                    text = item.exercises.map { it?.localizedName() ?: unknownExercise }.joinToString(" · "),
+                    text = exercises.joinToString(" · ") { it.text },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { contentDescription = exercises.joinToString(" · ") { it.description } }
                 )
             }
 

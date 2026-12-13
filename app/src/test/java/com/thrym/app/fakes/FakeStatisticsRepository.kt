@@ -5,6 +5,7 @@ import com.thrym.app.domain.model.PersonalRecord
 import com.thrym.app.domain.model.RecordType
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.repository.StatisticsRepository
+import com.thrym.shared.cardio.CardioSetRecord
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -33,6 +34,11 @@ class FakeStatisticsRepository : StatisticsRepository {
     fun markSessionCompleted(sessionId: Long) {
         completedSessionIds += sessionId
     }
+
+    val cardioSets = mutableListOf<CardioSetRecord>()
+
+    override suspend fun getCardioSets(nowEpochMillis: Long, exerciseId: Long?): List<CardioSetRecord> =
+        cardioSets.filter { it.completedAt <= nowEpochMillis && (exerciseId == null || it.exerciseId == exerciseId) }
 
     override suspend fun checkAndUpdateRecord(exerciseId: Long, type: RecordType, value: Double): Boolean {
         updatedRecords.add(Triple(exerciseId, type, value))

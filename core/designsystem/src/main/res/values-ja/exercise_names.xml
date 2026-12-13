@@ -114,4 +114,18 @@
     <string name="exercise_builtin_nordic_curl">ノルディックカール</string>
     <string name="exercise_builtin_standing_calf_raise_dumbbell">スタンディングカーフレイズ（ダンベル）</string>
     <string name="exercise_builtin_crunch">クランチ</string>
+    <string name="exercise_builtin_walking">ウォーキング</string>
+    <string name="exercise_builtin_incline_walking">インクラインウォーク</string>
+    <string name="exercise_builtin_jogging">ジョギング</string>
+    <string name="exercise_builtin_treadmill">トレッドミル</string>
+    <string name="exercise_builtin_sprint_intervals">スプリントインターバル</string>
+    <string name="exercise_builtin_cycling">サイクリング</string>
+    <string name="exercise_builtin_stationary_bike">フィットネスバイク</string>
+    <string name="exercise_builtin_air_bike">エアバイク</string>
+    <string name="exercise_builtin_rowing_machine">ローイングマシン</string>
+    <string name="exercise_builtin_ski_erg">スキーエルゴメーター</string>
+    <string name="exercise_builtin_elliptical">クロストレーナー</string>
+    <string name="exercise_builtin_stair_climber">ステアクライマー</string>
+    <string name="exercise_builtin_jump_rope">縄跳び</string>
+    <string name="exercise_builtin_swimming">水泳</string>
 </resources>

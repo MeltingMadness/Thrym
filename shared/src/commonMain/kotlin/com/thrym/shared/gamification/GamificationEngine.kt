@@ -34,6 +34,7 @@ data class SessionXp(
  * sets; sets of other sessions are ignored. [categoryByExercise] holds the stored category code,
  * [addedLoadExerciseIds] the exercises whose weight is an added load, as in [SessionRecords].
  * [acceptedIncreaseSessionIds] holds the source session once per accepted increase.
+ * [cardioSessionIds] are the workouts with at least one recorded cardio set.
  *
  * The goal history counts whether or not the weekly goal is shown: switching it off must not take
  * XP away, and an empty history (after a backup import) means the default goal. The ladders of
@@ -48,6 +49,7 @@ data class GamificationInput(
     val weekStart: WeekStart,
     val goalHistory: List<WeeklyGoalChange>,
     val unitSystem: UnitSystem,
+    val cardioSessionIds: Set<Long> = emptySet(),
 )
 
 data class GamificationState(
@@ -80,7 +82,8 @@ data class SessionCelebration(
 
 /**
  * XP of a whole history. Everything is derived, nothing stored: a backup import brings its XP
- * along and both platforms get the same result. Only workouts with a work set earn XP. One pass
+ * along and both platforms get the same result. Only workouts with a work set or a cardio set earn
+ * XP. Cardio counts as training and for the weekly goal, it has no records and no marks. One pass
  * over the history, oldest first, so a thousand workouts stay fast.
  *
  * A record or mark compares with earlier workouts. The first workout of an exercise brings
@@ -103,7 +106,7 @@ object GamificationEngine {
         val workSets = input.sets.filter(SessionRecords::isWorkSet).groupBy { it.sessionId }
         val increases = input.acceptedIncreaseSessionIds.groupingBy { it }.eachCount()
         val ordered = input.sessions.distinctBy { it.id }
-            .filter { it.id in workSets }
+            .filter { it.id in workSets || it.id in input.cardioSessionIds }
             .sortedWith(compareBy({ it.orderKey }, { it.id }))
 
         val imperial = input.unitSystem == UnitSystem.IMPERIAL
@@ -116,7 +119,7 @@ object GamificationEngine {
         val sessions = ordered.map { session ->
             var records = 0
             var marks = 0
-            workSets.getValue(session.id).groupBy { it.exerciseId }.forEach { (exerciseId, sets) ->
+            workSets[session.id].orEmpty().groupBy { it.exerciseId }.forEach { (exerciseId, sets) ->
                 val bests = bestsByExercise.getOrPut(exerciseId) { ExerciseBests() }
                 val addedLoad = exerciseId in input.addedLoadExerciseIds
                 val category = input.categoryByExercise[exerciseId].orEmpty()

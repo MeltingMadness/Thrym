@@ -259,7 +259,12 @@ struct IOSDashboardGlassCommandCenter: View {
 
     /// "3 × 8 · 82,5 kg", support "3 × 8 · −20 kg"; without a target weight only sets and reps.
     /// Sets in percent differ from each other: "8 Sätze · 5+ × 85 %" names their heaviest.
+    /// Cardio reads "30 min" or "8 × 1:00 / 1:00".
     private func target(_ exercise: ILPlanExercise) -> IOSPlannedSetsLine {
+        if let stored = data?.exercises.first(where: { $0.id == exercise.exerciseId }), stored.isCardio {
+            return IOSCardioFormat(exercise: stored, unitSystem: unitSystem)
+                .target(blockCount: exercise.targetSets, setTargets: exercise.setTargets)
+        }
         if exercise.setTargets.contains(where: { $0.usesWeekOrPercent || $0.amrap }),
            let summary = IOSPlannedSetsText.summary(of: exercise.setTargets, week: programWeek, unitSystem: unitSystem) {
             return summary
@@ -280,10 +285,18 @@ struct IOSDashboardGlassWeekStrip: View {
     let unitSystem: String
     /// With a weekly goal the header reads "2 von 3 · 4.320 kg" and the streak sits below the days.
     var weeklyGoal: WeeklyGoalStatus? = nil
+    /// Cardio of the week; stands in for the volume while that is 0.
+    var cardio: IOSCardioSummary? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.thrymTheme) private var theme
     @Environment(\.thrymAppearance) private var appearance
+
+    private var load: IOSPlannedSetsLine {
+        if volumeKg == 0, let cardio { return cardio.namedLine }
+        let volume = ilVolumeText(volumeKg.rounded(), unitSystem: unitSystem)
+        return IOSPlannedSetsLine(text: volume, spoken: volume)
+    }
 
     var body: some View {
         if appearance == .liquidGlass {
@@ -307,12 +320,12 @@ struct IOSDashboardGlassWeekStrip: View {
                     .tracking(0.8)
                     .thrymSecondaryText()
                 Spacer()
-                Text("\(weeklyGoal.map(IOSRecognition.weekProgressText) ?? ilWorkoutCountText(workoutsThisWeek)) · \(ilVolumeText(volumeKg.rounded(), unitSystem: unitSystem))")
+                Text("\(weeklyGoal.map(IOSRecognition.weekProgressText) ?? ilWorkoutCountText(workoutsThisWeek)) · \(load.text)")
                     .font(.geist(.subheadline, weight: .bold))
                     .monospacedDigit()
                     .accessibilityLabel(weeklyGoal.map {
-                        "\(IOSRecognition.weekProgressAccessibility($0)), \(ilVolumeText(volumeKg.rounded(), unitSystem: unitSystem))"
-                    } ?? "\(ilWorkoutCountText(workoutsThisWeek)), \(ilVolumeText(volumeKg.rounded(), unitSystem: unitSystem))")
+                        "\(IOSRecognition.weekProgressAccessibility($0)), \(load.spoken)"
+                    } ?? "\(ilWorkoutCountText(workoutsThisWeek)), \(load.spoken)")
             }
             HStack(spacing: 0) {
                 ForEach(days) { day in

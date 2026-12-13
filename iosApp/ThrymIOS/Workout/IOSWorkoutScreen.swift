@@ -56,6 +56,12 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
 
     var loggingSlots: [ILPlannedSet] {
         guard let target else { return [] }
+        // A deload leaves cardio as planned.
+        if isCardio {
+            return target.setTargets.isEmpty
+                ? Array(repeating: ILPlannedSet(reps: 1), count: min(100, max(0, target.target.sets)))
+                : target.setTargets
+        }
         if let deloadSlots { return deloadSlots }
         if !target.setTargets.isEmpty {
             var remainingWork = displayTarget?.sets ?? target.target.sets
@@ -200,6 +206,8 @@ struct IOSWorkoutScreen: View {
     private static let headID = "workout-head"
     @State private var localErrorMessage: String?
     @State private var deletedSet: ILWorkoutSet?
+    /// Number of the deleted set on its card, where cardio blocks are counted by position.
+    @State private var deletedBlockNumber: Int?
     @State private var deletedIntention: ILSetIntention = .unknown
     @State private var undoToken: UUID?
     @State private var isRestoringSet = false
@@ -232,7 +240,11 @@ struct IOSWorkoutScreen: View {
                 VStack(spacing: 0) {
                     if let deletedSet, deletedSet.sessionId == activeSession?.id {
                         HStack {
-                            Text("Satz \(deletedSet.setNumber) gelöscht")
+                            if let deletedBlockNumber {
+                                Text("Block \(deletedBlockNumber) gelöscht")
+                            } else {
+                                Text("Satz \(deletedSet.setNumber) gelöscht")
+                            }
                             Spacer()
                             Button("Rückgängig", action: undoDeleteSet)
                                 .frame(minHeight: 44)
@@ -353,9 +365,43 @@ struct IOSWorkoutScreen: View {
         )
     }
 
+    @ViewBuilder
     private func setEditorSheet(context: IOSWorkoutSetEditorContext) -> some View {
-        IOSWorkoutSetEditor(context: context, onSave: saveSet, onDelete: deleteSet)
+        if context.row.isCardio {
+            cardioEditorSheet(context: context)
+        } else {
+            IOSWorkoutSetEditor(context: context, onSave: saveSet, onDelete: deleteSet)
+        }
     }
+
+    private func cardioEditorSheet(context: IOSWorkoutSetEditorContext) -> some View {
+        let row = context.row
+        let stored = context.existingSet
+        let prefill = row.cardioPrefill
+        return IOSCardioSetEditor(
+            context: IOSCardioSetEditorContext(
+                exercise: row.exercise,
+                stored: stored,
+                prefill: prefill.draft,
+                distanceHint: stored == nil ? prefill.distanceHint : nil,
+                unitSystem: settings.state.unitSystem,
+                showsRPE: stored?.rpe != nil || asksForCardioRPE
+            ),
+            onSave: { block, rpe in
+                var set = stored ?? row.cardioSet(
+                    block, rpe: rpe, sessionID: context.sessionID,
+                    completedAt: Int64(Date().timeIntervalSince1970 * 1_000)
+                )
+                set.cardio = block
+                set.rpe = rpe
+                return await saveSet(set, intention: context.intention)
+            },
+            onDelete: stored.map { set in { deleteSet(set) } }
+        )
+    }
+
+    /// The simple view never asks for the effort.
+    private var asksForCardioRPE: Bool { !usesSimpleLogging && settings.state.intensitySystem.uppercased() != "OFF" }
 
     @ViewBuilder
     private var notesSheet: some View {
@@ -723,6 +769,14 @@ struct IOSWorkoutScreen: View {
         let volume = rows.reduce(0.0) { total, row in
             total + row.sets.reduce(0.0) { $0 + $1.volumeKg }
         }
+        let cardio = IOSCardioSummary(
+            sets: rows.flatMap(\.sets), exercises: rows.map(\.exercise), unitSystem: settings.state.unitSystem
+        )
+        // Cardio moves no weight: "0 kg" would say nothing.
+        let isOnlyCardio = cardio?.isOnlyCardio ?? (!rows.isEmpty && rows.allSatisfy(\.isCardio))
+        let load = isOnlyCardio
+            ? cardio?.namedLine.text
+            : ilVolumeText(volume.rounded(), unitSystem: settings.state.unitSystem)
         let progress = planned > 0 ? String(localized: "\(planned - open) / \(planned) Sätze") : ilSetCountText(logged)
         // The simple view shows no volume and no rail.
         let simple = usesSimpleLogging
@@ -731,7 +785,7 @@ struct IOSWorkoutScreen: View {
             IOSWorkoutGlassHeader(
                 label: label ?? name,
                 startDate: session.startDate,
-                progressText: simple ? progress : "\(progress) · \(ilVolumeText(volume.rounded(), unitSystem: settings.state.unitSystem))",
+                progressText: simple ? progress : [progress, load].compactMap { $0 }.joined(separator: " · "),
                 hasNotes: !session.notes.isEmpty,
                 onNotes: { showingNotes = true },
                 onDiscard: { showingCancelConfirmation = true },
@@ -799,7 +853,26 @@ struct IOSWorkoutScreen: View {
                 // Superset members move with their header, so only single cards get arrows.
                 let single = movable && group.supersetGroupID == nil
                 Group {
-                    if usesSimpleLogging {
+                    if row.isCardio {
+                        IOSWorkoutCardioCard(
+                            row: row,
+                            unitSystem: settings.state.unitSystem,
+                            sessionID: sessionID,
+                            isSimple: usesSimpleLogging,
+                            showsOriginBadge: activeSession?.planId != nil,
+                            showsRPE: asksForCardioRPE,
+                            tapGuard: logTapGuard,
+                            drafts: entryDrafts,
+                            onAddBlock: { presentNewSet(for: row, sessionID: sessionID, defaultSetType: .normal) },
+                            onEditSet: { presentEditSet($0, row: row, sessionID: sessionID) },
+                            onDeleteSet: deleteSet,
+                            onSaveSet: saveSet,
+                            canMoveUp: canMoveUp,
+                            canMoveDown: canMoveDown,
+                            onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                        )
+                    } else if usesSimpleLogging {
                         IOSWorkoutSimpleCard(
                             row: row,
                             unitSystem: settings.state.unitSystem,
@@ -997,10 +1070,10 @@ struct IOSWorkoutScreen: View {
                 exercise: exercise,
                 target: target,
                 displayTarget: deloadSlots.map(IOSWorkoutProgramDeload.summary)
-                    ?? (session.endTime == nil ? deloadAdjustedTarget(target.target) : target.target),
+                    ?? (session.endTime == nil && !exercise.isCardio ? deloadAdjustedTarget(target.target) : target.target),
                 sets: sets,
                 previousWorkWeightKg: Self.lastWorkSet(of: previousSets)?.weightKg,
-                nextSetRecommendation: IOSWorkoutNextSetCoach.evaluate(
+                nextSetRecommendation: exercise.isCardio ? nil : IOSWorkoutNextSetCoach.evaluate(
                     sets: sets,
                     target: target,
                     intensitySystem: settings.state.intensitySystem
@@ -1033,7 +1106,7 @@ struct IOSWorkoutScreen: View {
                 displayTarget: nil,
                 sets: sets,
                 previousWorkWeightKg: previous?.weightKg,
-                nextSetRecommendation: IOSWorkoutNextSetCoach.evaluate(
+                nextSetRecommendation: exercise.isCardio ? nil : IOSWorkoutNextSetCoach.evaluate(
                     sets: sets,
                     target: nil,
                     intensitySystem: settings.state.intensitySystem
@@ -1229,8 +1302,9 @@ struct IOSWorkoutScreen: View {
         let wasDone = session.flatMap { session in
             data.map { exerciseRows(session: session, data: $0).allPlannedSetsDone }
         } ?? true
-        // Records compare the exercise's sets before and after the save; warm-ups never count.
-        let recordsBefore = resolvedIOSWorkoutSetType(set) == .warmup
+        // Records compare the exercise's sets before and after the save; warm-ups and cardio never
+        // count.
+        let recordsBefore = resolvedIOSWorkoutSetType(set) == .warmup || set.cardio != nil
             ? nil
             : data.map { IOSWorkoutRecords.recordInputs(exerciseID: set.exerciseId, data: $0) }
         let success = await store.saveSet(set, intention: intention)
@@ -1262,8 +1336,8 @@ struct IOSWorkoutScreen: View {
 
         // Android keeps one timer per exercise key. A warmup or the final planned
         // work set removes only that row's timer; another superset member keeps
-        // counting independently.
-        if set.id == 0, let session = activeSession {
+        // counting independently. A cardio block starts no rest.
+        if set.id == 0, set.cardio == nil, let session = activeSession {
             let rowKey = iosWorkoutRestTimerRowKey(for: set)
             if resolvedIOSWorkoutSetType(set) == .warmup {
                 dismissRestTimer(rowKey: rowKey)
@@ -1353,6 +1427,7 @@ struct IOSWorkoutScreen: View {
     private func deleteSet(_ set: ILWorkoutSet) {
         guard !store.isBusy, !isRestoringSet else { return }
         let intention = store.intention(forSetId: set.id)
+        let blockNumber = set.cardio == nil ? nil : blockNumber(of: set)
         Task {
             let success = await store.command("set.delete", fields: ["id": set.id])
             if !success {
@@ -1360,10 +1435,18 @@ struct IOSWorkoutScreen: View {
             } else if activeSession?.id == set.sessionId {
                 store.errorMessage = nil
                 deletedSet = set
+                deletedBlockNumber = blockNumber
                 deletedIntention = intention
                 undoToken = UUID()
             }
         }
+    }
+
+    /// The number the card shows for a cardio block.
+    private func blockNumber(of set: ILWorkoutSet) -> Int? {
+        guard let session = activeSession, let data else { return nil }
+        let row = exerciseRows(session: session, data: data).first { $0.id == iosWorkoutRestTimerRowKey(for: set) }
+        return row?.sets.firstIndex { $0.id == set.id }.map { $0 + 1 } ?? set.setNumber
     }
 
     private func undoDeleteSet() {

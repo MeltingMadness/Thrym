@@ -21,6 +21,8 @@ struct IOSPlansScreen: View {
     @State private var exerciseLibrary: IOSExerciseLibraryPresentation?
     @State private var pendingDelete: IOSPlansDeleteRequest?
     @State private var programSheet: IOSProgramSheet?
+    @State private var categoryRequest: IOSPlanCategoryRequest?
+    @State private var categoryRename: IOSPlanCategoryRenameRequest?
     /// Lives here, so it outlasts a change of the tab or of the mode.
     @State private var expansion = IOSMetaPlanExpansion()
     @State private var isStarting = false
@@ -100,6 +102,17 @@ struct IOSPlansScreen: View {
             IOSExerciseLibraryScreen()
         }
         .sheet(item: $programSheet) { IOSProgramSheetContent(sheet: $0, unitSystem: unitSystem) }
+        .sheet(item: $categoryRequest) { request in
+            IOSPlanCategorySheet(request: request) { category in
+                guard await store.setCategory(category, of: request.kind, id: request.entryID) else { return false }
+                // The entry may have moved out of sight.
+                if !IOSPlanCategories.isSame(category, request.current) {
+                    revealed = request.kind == .plan ? .plan(request.entryID) : .metaPlan(request.entryID)
+                }
+                return true
+            }
+        }
+        .sheet(item: $categoryRename) { IOSPlanCategoryRenameSheet(request: $0) }
         .confirmationDialog(
             pendingDelete.map { String(localized: "\($0.title) löschen?") } ?? String(localized: "Löschen?"),
             isPresented: Binding(
@@ -198,18 +211,14 @@ struct IOSPlansScreen: View {
                     ContentUnavailableView("Noch keine Pläne", systemImage: "list.bullet.rectangle", description: Text("Lege einen Trainingsplan an, um Übungen und Ziele zu speichern."))
                         .listRowBackground(Color.clear)
                 }
-                if !plans.isEmpty {
-                    Section {
-                        ForEach(plans) { plan in
-                            IOSPlanListRow(
-                                plan: plan,
-                                exerciseCount: exerciseCount(of: plan),
-                                onOpen: { editor = .plan(plan.id) },
-                                onStart: { Task { await start { await store.requestWorkoutStart(name: plan.name, planId: plan.id) } } },
-                                onDelete: { pendingDelete = .plan(plan) }
-                            )
-                            .id(IOSPlansRowID.plan(plan.id))
+                let groups = IOSPlanCategories.groups(plans, category: \.category)
+                ForEach(groups, id: \.name) { group in
+                    if IOSPlanCategories.showsHeadings(groups) {
+                        Section { planRows(group.entries, of: plans) } header: {
+                            IOSPlanCategoryHeading(name: group.name) { rename($0, of: .plan, in: plans.map(\.category)) }
                         }
+                    } else {
+                        Section { planRows(group.entries, of: plans) }
                     }
                 }
                 if overview.memberPlanCount > 0 {
@@ -229,23 +238,20 @@ struct IOSPlansScreen: View {
                 .listRowBackground(Color.clear)
             } else {
                 let programs = store.programs(of: overview.metaPlans)
-                ForEach(overview.metaPlans) { entry in
-                    IOSMetaPlanCard(
-                        entry: entry,
-                        program: programs[entry.id],
-                        isExpanded: expansion.isExpanded(entry, of: overview.metaPlans),
-                        isBusy: isStarting || store.isBusy,
-                        exerciseCount: exerciseCount,
-                        onToggle: { expansion.toggle(entry, of: overview.metaPlans) },
-                        onEdit: { editor = .metaPlan(entry.id) },
-                        onDelete: { pendingDelete = .metaPlan(entry) },
-                        onStartWorkout: { workout in
-                            Task { await start { await store.requestWorkoutStart(workout, of: entry.plan) } }
-                        },
-                        onEditWorkout: { editor = .plan($0.id) },
-                        onDeleteWorkout: { pendingDelete = .plan($0) },
-                        onProgram: { programSheet = IOSProgramSheet(kind: $0, metaPlanID: entry.id) }
-                    )
+                let groups = IOSPlanCategories.groups(overview.metaPlans, category: \.plan.category)
+                ForEach(groups, id: \.name) { group in
+                    ForEach(group.entries) { entry in
+                        metaPlanCard(
+                            entry,
+                            of: overview.metaPlans,
+                            program: programs[entry.id],
+                            heading: IOSPlanCategories.showsHeadings(groups) && entry.id == group.entries.first?.id
+                                ? IOSPlanCategoryHeading(name: group.name) {
+                                    rename($0, of: .metaPlan, in: overview.metaPlans.map(\.plan.category))
+                                }
+                                : nil
+                        )
+                    }
                 }
             }
             }
@@ -253,6 +259,60 @@ struct IOSPlansScreen: View {
         }
         .listStyle(.insetGrouped)
         .refreshable { await Task.yield() }
+    }
+
+    private func planRows(_ group: [ILTrainingPlan], of plans: [ILTrainingPlan]) -> some View {
+        ForEach(group) { plan in
+            IOSPlanListRow(
+                plan: plan,
+                exerciseCount: exerciseCount(of: plan),
+                onOpen: { editor = .plan(plan.id) },
+                onStart: { Task { await start { await store.requestWorkoutStart(name: plan.name, planId: plan.id) } } },
+                onCategory: {
+                    categoryRequest = IOSPlanCategoryRequest(
+                        kind: .plan, entryID: plan.id, entryName: plan.name, current: plan.category,
+                        existing: IOSPlanCategories.names(plans.map(\.category))
+                    )
+                },
+                onDelete: { pendingDelete = .plan(plan) }
+            )
+            .id(IOSPlansRowID.plan(plan.id))
+        }
+    }
+
+    private func metaPlanCard(
+        _ entry: IOSMetaPlanEntry,
+        of metaPlans: [IOSMetaPlanEntry],
+        program: IOSMetaPlanProgram?,
+        heading: IOSPlanCategoryHeading?
+    ) -> some View {
+        IOSMetaPlanCard(
+            entry: entry,
+            heading: heading,
+            program: program,
+            isExpanded: expansion.isExpanded(entry, of: metaPlans),
+            isBusy: isStarting || store.isBusy,
+            exerciseCount: exerciseCount,
+            onToggle: { expansion.toggle(entry, of: metaPlans) },
+            onEdit: { editor = .metaPlan(entry.id) },
+            onCategory: {
+                categoryRequest = IOSPlanCategoryRequest(
+                    kind: .metaPlan, entryID: entry.id, entryName: entry.plan.name, current: entry.plan.category,
+                    existing: IOSPlanCategories.names(metaPlans.map(\.plan.category))
+                )
+            },
+            onDelete: { pendingDelete = .metaPlan(entry) },
+            onStartWorkout: { workout in
+                Task { await start { await store.requestWorkoutStart(workout, of: entry.plan) } }
+            },
+            onEditWorkout: { editor = .plan($0.id) },
+            onDeleteWorkout: { pendingDelete = .plan($0) },
+            onProgram: { programSheet = IOSProgramSheet(kind: $0, metaPlanID: entry.id) }
+        )
+    }
+
+    private func rename(_ name: String, of kind: IOSPlanCategoryKind, in categories: [String?]) {
+        categoryRename = IOSPlanCategoryRenameRequest(kind: kind, name: name, existing: IOSPlanCategories.names(categories))
     }
 
     /// Back to the plans with the added template in view. No workout starts.
@@ -377,6 +437,7 @@ private struct IOSPlanListRow: View {
     let exerciseCount: Int
     let onOpen: () -> Void
     let onStart: () -> Void
+    let onCategory: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
@@ -400,6 +461,7 @@ private struct IOSPlanListRow: View {
                 Menu {
                     Button("Training starten", systemImage: "play.fill", action: onStart)
                     Button("Bearbeiten", systemImage: "pencil", action: onOpen)
+                    Button("Kategorie", systemImage: "folder", action: onCategory)
                     Button("Löschen", systemImage: "trash", role: .destructive, action: onDelete)
                 } label: {
                     Image(systemName: "ellipsis.circle")

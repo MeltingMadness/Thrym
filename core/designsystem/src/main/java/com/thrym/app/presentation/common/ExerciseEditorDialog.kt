@@ -77,10 +77,6 @@ data class ExerciseForm(
     /** Assisted and cardio exercises have no load to distribute: the switch is neither shown nor saved. */
     val offersLoadDistribution: Boolean get() = !SetLoad.isAssisted(category.name) && !category.isCardio
 
-    /** Cardio cannot be recorded yet, so only an exercise that already has the category lists it. */
-    val offeredCategories: List<ExerciseCategory>
-        get() = ExerciseCategory.entries.filter { !it.isCardio || it == category }
-
     /** Groups the editor lists: every selectable group plus [legacyGroups], in display order. */
     val offeredGroups: List<MuscleGroup>
         get() = MuscleGroup.displayOrder.filter { it.isSelectable || it in legacyGroups }
@@ -144,6 +140,8 @@ data class ExerciseForm(
  * [showLoadDistribution]: false hides the load distribution switch, for callers that do not save
  * it (the import from other apps creates its exercises without a distribution, as on iOS).
  *
+ * [offersCardio]: false leaves out the category Cardio, for sets with repetitions and weight.
+ *
  * The state is hoisted: the caller owns [form] and decides what a confirm does. A failed
  * save belongs in [errorMessage], shown inside the dialog, because anything behind a modal
  * is hidden. While [isSaving] is true both buttons are locked, so a second tap can't
@@ -159,7 +157,8 @@ fun ExerciseEditorDialog(
     errorMessage: String? = null,
     isSaving: Boolean = false,
     builtInName: String? = null,
-    showLoadDistribution: Boolean = true
+    showLoadDistribution: Boolean = true,
+    offersCardio: Boolean = true
 ) {
     val dims = thrymDimens
     var groupExpanded by remember { mutableStateOf(false) }
@@ -259,7 +258,7 @@ fun ExerciseEditorDialog(
                         onClick = { categoryExpanded = true }
                     )
                     DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                        form.offeredCategories.forEach { category ->
+                        ExerciseCategory.entries.filter { offersCardio || !it.isCardio || it == form.category }.forEach { category ->
                             DropdownMenuItem(
                                 text = { Text(category.label()) },
                                 onClick = {
@@ -269,6 +268,13 @@ fun ExerciseEditorDialog(
                             )
                         }
                     }
+                }
+                if (form.category.isCardio) {
+                    Text(
+                        text = stringResource(id = R.string.cardio_exercise_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 ThrymTextField(
@@ -354,8 +360,8 @@ const val LOAD_DISTRIBUTION_SWITCH_TAG = "exercise_load_distribution_switch"
  * drop-down role, so TalkBack reads the field and a double tap opens the menu.
  */
 @Composable
-private fun DropdownField(label: String, value: String, onClick: () -> Unit) {
-    Box {
+fun DropdownField(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier) {
         ThrymTextField(
             value = value,
             onValueChange = {},
