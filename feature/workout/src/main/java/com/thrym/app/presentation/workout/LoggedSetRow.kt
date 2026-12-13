@@ -53,6 +53,7 @@ import com.thrym.shared.workout.LoadDistributionFormatter
 import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.SessionSetBadge
+import com.thrym.shared.workout.SetLoad
 import androidx.compose.material3.Surface
 import com.thrym.app.presentation.theme.AthleticNumber
 import com.thrym.app.presentation.theme.ButtonSize
@@ -79,6 +80,8 @@ internal fun LoggedSetRow(
     unitSystem: UnitSystem,
     /** Bodyweight exercise: the weight is the added load ("Bodyweight + 10 kg"). */
     addedLoad: Boolean = false,
+    /** Category of the exercise (stored code); it decides whether the edit card asks for assistance. */
+    category: String,
     /** The exercise's load distribution switch; the edit card then shows the three fields. */
     loadDistribution: Boolean = false,
     plateCalculatorEnabled: Boolean,
@@ -111,7 +114,8 @@ internal fun LoggedSetRow(
     }
 
     if (isEditing) {
-        val showsLoadFields = loadDistribution || set.loadParts != null
+        val assistance = SetLoad.entersAssistance(category, set.weightKg)
+        val showsLoadFields = (loadDistribution && !assistance) || set.loadParts != null
         ActiveSetCockpitCard(
             setNumber = displayNumber,
             setType = set.setType,
@@ -128,6 +132,7 @@ internal fun LoggedSetRow(
             intensitySystem = intensitySystem,
             unitSystem = unitSystem,
             addedLoad = addedLoad,
+            assistance = assistance && !showsLoadFields,
             // A stored distribution stays editable after the switch was turned off; a set
             // without one starts with its total in "mid".
             loadDistribution = showsLoadFields,
@@ -210,7 +215,7 @@ internal fun LoggedSetRow(
                                     set.reps,
                                     repsUnit
                                 )
-                                set.weightKg == 0.0 || addedLoad ->
+                                set.weightKg <= 0.0 || addedLoad ->
                                     stringResource(UxR.string.workout_bodyweight_set_value, setLoadText(set.weightKg, unitSystem, addedLoad), set.reps, repsUnit)
                                 else ->
                                     stringResource(UxR.string.workout_weighted_set_value, weightText, WeightFormatting.unitLabel(unitSystem), set.reps, repsUnit)

@@ -306,7 +306,7 @@ struct IOSExerciseStatisticsScreen: View {
     private func metricText(_ session: ILExerciseAnalyticsSession, unitSystem: String) -> String {
         switch selectedMetric {
         case .e1rm: return ilWeightText(session.maxE1rmKg, unitSystem: unitSystem)
-        case .weight: return ilWeightText(session.maxWeightKg, unitSystem: unitSystem)
+        case .weight: return ilLoadText(session.maxWeightKg, unitSystem: unitSystem)
         case .reps: return String(localized: "\(session.maxReps) Wdh.")
         case .volume: return ilVolumeText(session.volumeKg, unitSystem: unitSystem)
         }
@@ -315,7 +315,8 @@ struct IOSExerciseStatisticsScreen: View {
     private func metricAxisValue(_ value: Double, unitSystem: String) -> String {
         switch selectedMetric {
         case .reps: return value.formatted(.number.precision(.fractionLength(0...0)))
-        case .e1rm, .weight, .volume: return ilWeightText(value, unitSystem: unitSystem)
+        case .weight: return ilLoadText(value, unitSystem: unitSystem, compact: true)
+        case .e1rm, .volume: return ilWeightText(value, unitSystem: unitSystem)
         }
     }
 }
@@ -458,7 +459,7 @@ private struct IOSExerciseLastWorkoutComparisonCard: View {
     private func metricText(_ session: ILExerciseAnalyticsSession) -> String {
         switch metric {
         case .e1rm: return ilWeightText(session.maxE1rmKg, unitSystem: unitSystem)
-        case .weight: return ilWeightText(session.maxWeightKg, unitSystem: unitSystem)
+        case .weight: return ilLoadText(session.maxWeightKg, unitSystem: unitSystem)
         case .reps: return String(localized: "\(session.maxReps) Wdh.")
         case .volume: return ilVolumeText(session.volumeKg, unitSystem: unitSystem)
         }
@@ -499,7 +500,7 @@ private struct IOSExerciseSessionHistoryCard: View {
                             Text(metricText(session))
                                 .font(.geist(.body, weight: .semibold))
                         }
-                        Text("\(ilWeightText(session.maxWeightKg, unitSystem: unitSystem)) · \(session.maxReps) Wdh. · \(ilWeightText(session.maxE1rmKg, unitSystem: unitSystem)) e1RM · \(ilVolumeText(session.volumeKg, unitSystem: unitSystem))")
+                        Text("\(ilLoadText(session.maxWeightKg, unitSystem: unitSystem)) · \(session.maxReps) Wdh. · \(ilWeightText(session.maxE1rmKg, unitSystem: unitSystem)) e1RM · \(ilVolumeText(session.volumeKg, unitSystem: unitSystem))")
                             .font(.geist(.caption))
                             .thrymSecondaryText()
                     }
@@ -515,7 +516,7 @@ private struct IOSExerciseSessionHistoryCard: View {
     private func metricText(_ session: ILExerciseAnalyticsSession) -> String {
         switch selectedMetric {
         case .e1rm: return ilWeightText(session.maxE1rmKg, unitSystem: unitSystem)
-        case .weight: return ilWeightText(session.maxWeightKg, unitSystem: unitSystem)
+        case .weight: return ilLoadText(session.maxWeightKg, unitSystem: unitSystem)
         case .reps: return String(localized: "\(session.maxReps) Wdh.")
         case .volume: return ilVolumeText(session.volumeKg, unitSystem: unitSystem)
         }

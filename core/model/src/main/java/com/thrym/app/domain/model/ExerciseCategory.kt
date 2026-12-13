@@ -6,7 +6,10 @@ enum class ExerciseCategory {
     KURZHANTEL,
     MASCHINE,
     KABEL,
-    EIGENGEWICHT;
+    EIGENGEWICHT,
+
+    /** Bodyweight with support (band, machine); the support is stored as a negative weight. */
+    ASSISTIERT;
 
     companion object {
         fun safeValueOf(name: String, fallback: ExerciseCategory = LANGHANTEL): ExerciseCategory =

@@ -287,7 +287,7 @@ class ProgressionLifecycleTest {
         assertEquals("PENDING", store.snapshot().progressionSuggestions.single().status)
     }
 
-    private fun singleSessionStore(): SharedStateStore {
+    private fun singleSessionStore(weightKg: Double = 100.0): SharedStateStore {
         val store = newStore()
         val config = linearConfig()
         return runBlockingStoreTransaction(store) { state ->
@@ -304,9 +304,9 @@ class ProgressionLifecycleTest {
                     ),
                 ),
                 workoutSets = listOf(
-                    workoutSet(40L, 1, 8, 100.0, 30L),
-                    workoutSet(41L, 2, 8, 100.0, 30L),
-                    workoutSet(42L, 3, 8, 100.0, 30L),
+                    workoutSet(40L, 1, 8, weightKg, 30L),
+                    workoutSet(41L, 2, 8, weightKg, 30L),
+                    workoutSet(42L, 3, 8, weightKg, 30L),
                 ),
                 trainingPlans = listOf(
                     com.thrym.shared.backup.BackupTrainingPlan(10L, "Push", 1_000L),
@@ -319,7 +319,7 @@ class ProgressionLifecycleTest {
                         orderIndex = 0,
                         targetSets = 3,
                         targetReps = 8,
-                        targetWeightKg = 100.0,
+                        targetWeightKg = weightKg,
                         progression = config,
                     ),
                 ),
@@ -330,12 +330,26 @@ class ProgressionLifecycleTest {
                         planId = 10L,
                         exerciseId = 1L,
                         orderIndex = 0,
-                        target = BackupProgressionTarget(3, 8, 100.0),
+                        target = BackupProgressionTarget(3, 8, weightKg),
                         progression = config,
                     ),
                 ),
             )
         }
+    }
+
+    @Test
+    fun acceptedStepOfAnAssistedExerciseTakesSupportAway() = runTest {
+        val store = singleSessionStore(weightKg = -20.0)
+        val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 9_000L })
+        lifecycle.generateForFinishedSession(20L)
+        val suggestion = store.snapshot().progressionSuggestions.single()
+        assertEquals(-17.5, suggestion.suggestedTarget?.weightKg)
+
+        assertEquals(setOf(suggestion.id), lifecycle.autoApplySafeIncreases(20L))
+
+        assertEquals(-17.5, store.snapshot().planExercises.single().targetWeightKg)
+        assertEquals("ACCEPTED", store.snapshot().progressionSuggestions.single().status)
     }
 
     private fun twoSessionStore(firstWeight: Double, secondWeight: Double): SharedStateStore {

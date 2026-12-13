@@ -102,6 +102,7 @@ import com.thrym.app.presentation.common.rememberUiStrings
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.thrymMotion
 import com.thrym.shared.workout.SessionOrderMove
+import com.thrym.shared.workout.SetLoad
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import com.thrym.app.presentation.workout.lockscreen.ReportWorkoutScreenVisibility
@@ -532,7 +533,7 @@ fun ActiveWorkoutScreen(
                 val railScope = rememberCoroutineScope()
                 activeSession?.let { session ->
                     val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.reps > 0 } }
-                    val loggedVolumeKg = state.exercisesWithSets.sumOf { row -> row.sets.filter { it.reps > 0 }.sumOf { it.weightKg * it.reps } }
+                    val loggedVolumeKg = state.exercisesWithSets.sumOf { row -> row.sets.filter { it.reps > 0 }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) } }
                     if (liquidGlass) {
                         val sessionName = session.name.takeIf { it.isNotBlank() }
                             ?: stringResource(id = R.string.workout_title_default)

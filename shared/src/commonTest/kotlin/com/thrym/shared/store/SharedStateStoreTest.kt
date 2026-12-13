@@ -233,7 +233,7 @@ class SharedStateStoreTest {
             SharedStateStore.decodeAndUpgradeForPreview(savedRecovery.serialized),
         )
         // The backup's exercise, then the built-ins the import appends (BuiltInCatalogUpgrades).
-        assertEquals(listOf(42L, 43L, 44L), store.snapshot().exercises.map { it.id })
+        assertEquals(listOf("Imported") + builtInsAfterIronLog, store.snapshot().exercises.map { it.name })
     }
 
     @Test
@@ -658,11 +658,8 @@ class SharedStateStoreTest {
         val result = store.importJson(importedJson)
 
         // Local seed rows do not come back; only the built-ins of later catalog versions follow.
-        assertEquals(listOf(42L, 43L, 44L), result.exercises.map { it.id })
-        assertEquals(
-            listOf("Imported", "Antirotations-Kabelzug (einarmig)", "Pallof Press"),
-            result.exercises.map { it.name },
-        )
+        assertEquals(listOf("Imported") + builtInsAfterIronLog, result.exercises.map { it.name })
+        assertEquals((42L..53L).toList(), result.exercises.map { it.id })
         assertTrue(result.exercises.none { it.id == exercise.id })
     }
 
@@ -1046,6 +1043,9 @@ class SharedStateStoreTest {
             personalRecords = records,
         )
     }
+
+    /** The built-ins of catalog version 2 and later; IronLog shipped the 79 before them. */
+    private val builtInsAfterIronLog = DefaultExerciseCatalog.exercises().drop(79).map { it.name }
 
     private fun newStore(
         persistence: MemoryPersistence,

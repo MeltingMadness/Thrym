@@ -192,7 +192,7 @@ data class BuiltInCatalogUpgradeResult(
  *
  * Versions: [BASELINE_VERSION] is the catalog IronLog shipped (79 exercises). Every [steps] entry
  * raises the version: 2 adds two core exercises, 3 moves the built-in leg exercises from BEINE to
- * QUADRIZEPS and BEINBIZEPS. Each platform records the version its local data has reached outside the
+ * QUADRIZEPS and BEINBIZEPS, 4 adds the assisted and the negative bodyweight exercises. Each platform records the version its local data has reached outside the
  * data itself and outside backups (Android: SharedPreferences, iOS: UserDefaults, see
  * [BuiltInCatalogVersionStore]):
  *
@@ -225,6 +225,18 @@ object BuiltInCatalogUpgrades {
         ),
         // Robert's wish: quads and hamstrings instead of one "Beine" group.
         ReassignBuiltInMuscleGroups.fromDefaultCatalog(version = 3, previous = LEGS_BEFORE_SPLIT),
+        AddBuiltInExercises.fromDefaultCatalog(
+            version = 4,
+            "Klimmzug (assistiert)",
+            "Klimmzug (Untergriff, assistiert)",
+            "Dips (Brust, assistiert)",
+            "Dips (Trizeps, assistiert)",
+            "Klimmzug (negativ)",
+            "Klimmzug (Untergriff, negativ)",
+            "Dips (Brust, negativ)",
+            "Dips (Trizeps, negativ)",
+            "Liegestütze (negativ)",
+        ),
     )
 
     /** Version of the catalog that [DefaultExerciseCatalog] seeds. */

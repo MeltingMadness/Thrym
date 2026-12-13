@@ -1,5 +1,6 @@
 package com.thrym.shared.progression
 
+import com.thrym.shared.workout.SetLoad
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -75,7 +76,9 @@ class SharedProgressionEngine {
         if (mixed && config.ruleRevision == 1) return mixedWeightOutcome(target, countedSets)
         val actualWeightKg = uniformWeight ?: countedSets.minOf { it.weightKg }
         val actualReps = countedSets.minOf { it.reps }
-        if (mixed && actualWeightKg + PROGRESSION_WEIGHT_TOLERANCE_KG < target.weightKg) {
+        // A target of 0 kg sets no weight; support is always below it and still confirms its own load.
+        val supportWithoutTarget = target.weightKg == 0.0 && countedSets.all { it.weightKg < 0.0 }
+        if (mixed && !supportWithoutTarget && actualWeightKg + PROGRESSION_WEIGHT_TOLERANCE_KG < target.weightKg) {
             return mixedLoadRepeat(target, countedSets)
         }
         if (config.ruleRevision == 2 && (!increasedWeight(actualWeightKg, config).isFinite() ||
@@ -351,7 +354,7 @@ class SharedProgressionEngine {
             )
         }
         val countedSets = workSets.take(targetSets)
-        if (countedSets.any { it.reps < 0 || !it.weightKg.isFinite() || it.weightKg < 0.0 }) {
+        if (countedSets.any { it.reps < 0 || !SetLoad.isValidWeightKg(it.weightKg) }) {
             return Prepared.Invalid(
                 insufficient(
                     target = source.target,
@@ -478,7 +481,9 @@ class SharedProgressionEngine {
 
     private fun increasedWeight(actualWeightKg: Double, config: ProgressionConfigInput): Double {
         val display = toDisplay(actualWeightKg, requireNotNull(config.incrementUnit))
-        return toKg(display + requireNotNull(config.incrementValue), config.incrementUnit)
+        val step = requireNotNull(config.incrementValue)
+        val increased = toKg(display + step, config.incrementUnit)
+        return SetLoad.afterStepKg(actualWeightKg, increased, stepKg = toKg(step, config.incrementUnit))
     }
 
     private fun backedOffWeight(
@@ -487,16 +492,18 @@ class SharedProgressionEngine {
         backoffPercent: Double
     ): Double {
         val display = toDisplay(actualWeightKg, requireNotNull(config.incrementUnit))
-        val desiredReduction = display * backoffPercent / 100.0
+        val desiredReduction = abs(display) * backoffPercent / 100.0
         val step = requireNotNull(config.incrementValue)
         // Round the number of downward steps, never the absolute load. This
         // preserves offset dumbbell series such as 4 / 5.5 / 7 / 8.5 kg.
         val stepsDown = floor(desiredReduction / step + 0.5).coerceAtLeast(1.0)
-        return toKg((display - stepsDown * step).coerceAtLeast(0.0), config.incrementUnit)
+        val reduced = display - stepsDown * step
+        // A load stops at 0. Support (a negative weight) has no such floor: a back-off adds to it.
+        return toKg(if (display < 0.0) reduced else reduced.coerceAtLeast(0.0), config.incrementUnit)
     }
 
     private fun isValidTarget(target: ProgressionTargetInput): Boolean =
-        target.sets > 0 && target.reps > 0 && target.weightKg.isFinite() && target.weightKg >= 0.0
+        target.sets > 0 && target.reps > 0 && SetLoad.isValidWeightKg(target.weightKg)
 
     private fun isValidConfig(
         target: ProgressionTargetInput,
@@ -665,7 +672,7 @@ object SharedProgressionConfigValidator {
         if (!validSuccessThreshold(config)) errors += "config.successThreshold"
         if (target.sets <= 0) errors += "target.sets"
         if (target.reps <= 0) errors += "target.reps"
-        if (!target.weightKg.isFinite() || target.weightKg < 0.0) errors += "target.weightKg"
+        if (!SetLoad.isValidWeightKg(target.weightKg)) errors += "target.weightKg"
         if (config.storageReason != null || config.scheme !in SUPPORTED_SCHEMES) {
             errors += "config"
             return errors.toList()

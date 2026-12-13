@@ -327,6 +327,106 @@ class SessionRecordsTest {
         assertEquals(listOf("MAX_WEIGHT", "MAX_E1RM", "MAX_REPS"), SessionRecords.liveImprovements(today, history, after, false).map { it.type })
     }
 
+    @Test
+    fun lessSupportIsAWeightRecord() {
+        val history = listOf(
+            set(1, session = 1, exercise = pullUp, weight = -20.0, reps = 8),
+            set(2, session = 1, exercise = pullUp, weight = -25.0, reps = 8),
+        )
+        val record = set(3, session = today, exercise = pullUp, weight = -10.0, reps = 5)
+
+        assertEquals(SessionRecordLine("MAX_WEIGHT", -10.0, -20.0, 3L), assistedLine(history, record))
+        // The same support is a tie, more support is easier.
+        assertNull(assistedLine(history, record.copy(weightKg = -20.0)))
+        assertNull(assistedLine(history, record.copy(weightKg = -30.0)))
+    }
+
+    @Test
+    fun fromSupportToTheOwnBodyWeightAndToAnAddedLoad() {
+        val support = listOf(set(1, session = 1, exercise = pullUp, weight = -5.0, reps = 8))
+        val bodyweight = set(2, session = today, exercise = pullUp, weight = 0.0, reps = 5)
+        assertEquals(SessionRecordLine("MAX_WEIGHT", 0.0, -5.0, 2L), assistedLine(support, bodyweight))
+        assertEquals(SessionRecordLine("MAX_WEIGHT", 10.0, -5.0, 2L), assistedLine(support, bodyweight.copy(weightKg = 10.0)))
+
+        // Once 0 kg was reached, support again is no record, and an added load beats the 0 kg.
+        val unassisted = support + set(3, session = 1, exercise = pullUp, weight = 0.0, reps = 8)
+        assertNull(assistedLine(unassisted, bodyweight.copy(weightKg = -2.5)))
+        assertEquals(SessionRecordLine("MAX_WEIGHT", 2.5, 0.0, 2L), assistedLine(unassisted, bodyweight.copy(weightKg = 2.5)))
+    }
+
+    @Test
+    fun theFirstAssistedWorkoutHasNoRecords() {
+        val sets = listOf(
+            set(1, session = today, exercise = pullUp, weight = -20.0, reps = 8),
+            set(2, session = today, exercise = pullUp, weight = -15.0, reps = 6),
+        )
+
+        val exercise = SessionRecords.summarize(today, listOf(pullUp), sets, listOf(pullUp)).exercises.single()
+
+        assertTrue(exercise.firstTime && exercise.lines.isEmpty())
+        assertEquals(2L, exercise.bestSetId) // the least support
+        assertTrue(SessionRecords.liveImprovements(today, sets.take(1), sets, true).isEmpty())
+    }
+
+    @Test
+    fun plainBodyweightNeverHasAWeightRecord() {
+        val history = listOf(set(1, session = 1, exercise = pullUp, weight = 0.0, reps = 8))
+        val more = history + set(2, session = today, exercise = pullUp, weight = 0.0, reps = 10)
+
+        listOf(true, false).forEach { addedLoad ->
+            val added = if (addedLoad) listOf(pullUp) else emptyList()
+            val lines = SessionRecords.summarize(today, listOf(pullUp), more, added).exercises.single().lines
+            assertEquals(listOf("MAX_REPS"), lines.map { it.type })
+            assertEquals(listOf("MAX_REPS"), SessionRecords.liveImprovements(today, history, more, addedLoad).map { it.type })
+        }
+    }
+
+    @Test
+    fun supportGivesNoE1rmAndNeverANegativeVolume() {
+        // Without the added-load flag every type is asked; support must not leak into any of them.
+        val history = listOf(set(1, session = 1, exercise = pullUp, weight = -20.0, reps = 8))
+        val less = history + set(2, session = today, exercise = pullUp, weight = -10.0, reps = 9)
+        assertEquals(
+            listOf("MAX_WEIGHT", "MAX_REPS"),
+            SessionRecords.summarize(today, listOf(pullUp), less, emptyList()).exercises.single().lines.map { it.type },
+        )
+
+        // The assisted set adds 0 kg to the 5 × 10 kg; it does not take 200 kg away.
+        val mixed = history + listOf(
+            set(2, session = today, exercise = pullUp, weight = 10.0, reps = 5),
+            set(3, session = today, exercise = pullUp, weight = -20.0, reps = 10),
+        )
+        val volume = SessionRecords.summarize(today, listOf(pullUp), mixed, emptyList())
+            .exercises.single().lines.single { it.type == "MAX_VOLUME" }
+        assertEquals(SessionRecordLine("MAX_VOLUME", 50.0, null, null), volume)
+    }
+
+    @Test
+    fun liveSupportMustAlsoBeatTheRunningWorkout() {
+        val history = listOf(set(1, session = 1, exercise = pullUp, weight = -20.0, reps = 8))
+        val first = history + set(2, session = today, exercise = pullUp, weight = -15.0, reps = 5)
+        val second = first + set(3, session = today, exercise = pullUp, weight = -15.0, reps = 5)
+        val third = second + set(4, session = today, exercise = pullUp, weight = 0.0, reps = 2)
+
+        assertEquals(listOf("MAX_WEIGHT"), SessionRecords.liveImprovements(today, history, first, true).map { it.type })
+        assertTrue(SessionRecords.liveImprovements(today, first, second, true).isEmpty())
+        // The gain counts from the best before the workout, as on the completion screen.
+        assertEquals(
+            listOf(SessionRecordLine("MAX_WEIGHT", 0.0, -20.0, 4L)),
+            SessionRecords.liveImprovements(today, second, third, true),
+        )
+    }
+
+    /** The weight line of [logged] after [history]; live and the completion screen must agree on it. */
+    private fun assistedLine(history: List<RecordSetInput>, logged: RecordSetInput): SessionRecordLine? {
+        val after = history + logged
+        val summary = SessionRecords.summarize(today, listOf(pullUp), after, listOf(pullUp))
+            .exercises.flatMap { it.lines }.singleOrNull { it.type == "MAX_WEIGHT" }
+        val live = SessionRecords.liveImprovements(today, history, after, addedLoad = true).singleOrNull { it.type == "MAX_WEIGHT" }
+        assertEquals(summary, live)
+        return summary
+    }
+
     private fun set(
         id: Long,
         session: Long,

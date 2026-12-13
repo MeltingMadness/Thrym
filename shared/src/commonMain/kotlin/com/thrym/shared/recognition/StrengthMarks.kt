@@ -142,7 +142,8 @@ object StrengthMarks {
 
     internal fun reaches(kind: StrengthMarkKind, imperial: Boolean, set: RecordSetInput, mark: Int): Boolean =
         when (kind) {
-            StrengthMarkKind.REPS -> set.reps >= mark
+            // Reps with support are easier ones; they reach no bodyweight mark.
+            StrengthMarkKind.REPS -> set.weightKg >= 0.0 && set.reps >= mark
             StrengthMarkKind.LOAD, StrengthMarkKind.ADDED_LOAD -> {
                 val value = if (imperial) set.weightKg / KG_PER_LB else set.weightKg
                 val tolerance = if (imperial) LB_TOLERANCE else KG_TOLERANCE

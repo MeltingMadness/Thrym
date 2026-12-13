@@ -128,8 +128,11 @@
     <string name="workout_value_source_last_workout">Gewicht aus dem letzten Training · editierbar</string>
     <string name="weight_bodyweight">Körpergewicht</string>
     <string name="weight_bodyweight_plus_load">Körpergewicht + %1$s</string>
+    <string name="weight_bodyweight_minus_load">Körpergewicht −\u00A0%1$s</string>
     <string name="weight_added_load">Zusatzgewicht</string>
     <string name="weight_added_load_field_label">Zusatz (%1$s)</string>
+    <string name="weight_assistance">Unterstützung</string>
+    <string name="weight_assistance_field_label">Unterstützung (%1$s)</string>
     <string name="workout_edit_set_action">Satz bearbeiten</string>
     <string name="workout_set_details_show">RPE / RIR · Satztyp · Absicht · Scheiben</string>
     <string name="workout_set_details_hide">Details schließen</string>

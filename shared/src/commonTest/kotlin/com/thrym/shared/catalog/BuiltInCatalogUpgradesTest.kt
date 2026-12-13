@@ -29,16 +29,64 @@ class BuiltInCatalogUpgradesTest {
     private val antiRotation = catalog.single { it.name == "Antirotations-Kabelzug (einarmig)" }
     private val pallof = catalog.single { it.name == "Pallof Press" }
 
+    /** The assisted and the negative exercises of version 4. */
+    private val assistedAndNegative = catalog.drop(VERSION_TWO_BUILT_IN_COUNT)
+
     @Test
     fun versionTwoAddsBothCoreExercisesAsTheDefaultCatalogDefinesThem() {
-        assertEquals(3, BuiltInCatalogUpgrades.currentVersion)
-        assertEquals(listOf(antiRotation, pallof), catalog.drop(LEGACY_BUILT_IN_COUNT))
+        val added = BuiltInCatalogUpgrades.upgrade(
+            legacyCatalog,
+            BuiltInCatalogUpgrades.BASELINE_VERSION,
+            BuiltInCatalogUpgrades.steps.filter { it.version == 2 },
+        ).added
+        assertEquals(listOf(antiRotation, pallof), added)
         assertEquals(listOf(80L, 81L), listOf(antiRotation.id, pallof.id))
         assertEquals(
             BackupExercise(80L, "Antirotations-Kabelzug (einarmig)", "CORE", "RUECKEN", "KABEL", isCustom = false),
             antiRotation,
         )
         assertEquals(BackupExercise(81L, "Pallof Press", "CORE", "", "KABEL", isCustom = false), pallof)
+    }
+
+    @Test
+    fun versionFourAddsTheAssistedAndNegativeExercises() {
+        assertEquals(4, BuiltInCatalogUpgrades.currentVersion)
+        assertEquals(90, catalog.size)
+        fun row(id: Long, name: String, primary: String, secondary: String, category: String) =
+            BackupExercise(id, name, primary, secondary, category, isCustom = false)
+        val expected = listOf(
+            row(82, "Klimmzug (assistiert)", "RUECKEN", "BIZEPS", "ASSISTIERT"),
+            row(83, "Klimmzug (Untergriff, assistiert)", "RUECKEN", "BIZEPS", "ASSISTIERT"),
+            row(84, "Dips (Brust, assistiert)", "BRUST", "TRIZEPS,SCHULTERN", "ASSISTIERT"),
+            row(85, "Dips (Trizeps, assistiert)", "TRIZEPS", "BRUST,SCHULTERN", "ASSISTIERT"),
+            row(86, "Klimmzug (negativ)", "RUECKEN", "BIZEPS", "EIGENGEWICHT"),
+            row(87, "Klimmzug (Untergriff, negativ)", "RUECKEN", "BIZEPS", "EIGENGEWICHT"),
+            row(88, "Dips (Brust, negativ)", "BRUST", "TRIZEPS,SCHULTERN", "EIGENGEWICHT"),
+            row(89, "Dips (Trizeps, negativ)", "TRIZEPS", "BRUST,SCHULTERN", "EIGENGEWICHT"),
+            row(90, "Liegestütze (negativ)", "BRUST", "TRIZEPS,SCHULTERN,CORE", "EIGENGEWICHT"),
+        )
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(catalog.take(VERSION_TWO_BUILT_IN_COUNT), recordedVersion = 3)
+
+        assertEquals(expected, result.added)
+        assertTrue(result.updated.isEmpty())
+        assertEquals(catalog, result.exercises)
+        assertEquals(4, result.version)
+    }
+
+    @Test
+    fun anOwnAssistedExerciseIsNotDoubledByVersionFour() {
+        // An own exercise from before version 4, under the English name of a new built-in.
+        val ownPullUp = BackupExercise(82L, "Pull-Up (Assisted)", "RUECKEN", "", "MASCHINE", isCustom = true)
+
+        val result = BuiltInCatalogUpgrades.upgradeInstalled(
+            catalog.take(VERSION_TWO_BUILT_IN_COUNT) + ownPullUp,
+            recordedVersion = 3,
+        )
+
+        assertEquals(assistedAndNegative.drop(1).map { it.name }, result.added.map { it.name })
+        assertEquals((83L..90L).toList(), result.added.map { it.id })
+        assertEquals(ownPullUp, result.exercises.single { it.id == 82L })
     }
 
     @Test
@@ -51,14 +99,14 @@ class BuiltInCatalogUpgradesTest {
     }
 
     @Test
-    fun installationWithTheLegacyCatalogGetsBothExercisesWithTheFreshInstallIds() {
+    fun installationWithTheLegacyCatalogGetsEveryNewExerciseWithItsFreshInstallId() {
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog, recordedVersion = null)
 
-        assertEquals(listOf(antiRotation, pallof), result.added)
+        assertEquals(listOf(antiRotation, pallof) + assistedAndNegative, result.added)
         // Version 3 moves the leg exercises to QUADRIZEPS and BEINBIZEPS.
         assertEquals(LEGS_BEFORE_SPLIT.keys, result.updated.map { it.name }.toSet())
         assertEquals(catalog, result.exercises)
-        assertEquals(3, result.version)
+        assertEquals(4, result.version)
     }
 
     @Test
@@ -67,21 +115,21 @@ class BuiltInCatalogUpgradesTest {
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + landmine, recordedVersion = null)
 
-        assertEquals(listOf(81L, 82L), result.added.map { it.id })
-        assertEquals(listOf(antiRotation.name, pallof.name), result.added.map { it.name })
+        assertEquals((81L..91L).toList(), result.added.map { it.id })
+        assertEquals(catalog.drop(LEGACY_BUILT_IN_COUNT).map { it.name }, result.added.map { it.name })
         assertEquals(currentLegacyRows + landmine, result.exercises.take(LEGACY_BUILT_IN_COUNT + 1))
     }
 
     @Test
     fun customExerciseWithTheSameNameBlocksOnlyThatExercise() {
         // Case, surrounding and repeated whitespace do not matter; archived rows count too.
-        val ownPallof = custom(90L, "  pallof   PRESS ").copy(notes = "mit Band", isArchived = true)
+        val ownPallof = custom(95L, "  pallof   PRESS ").copy(notes = "mit Band", isArchived = true)
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + ownPallof, recordedVersion = null)
 
-        assertEquals(listOf(antiRotation.name), result.added.map { it.name })
-        assertEquals(91L, result.added.single().id)
-        assertEquals(ownPallof, result.exercises.single { it.id == 90L })
+        assertEquals((listOf(antiRotation) + assistedAndNegative).map { it.name }, result.added.map { it.name })
+        assertEquals(96L, result.added.first().id)
+        assertEquals(ownPallof, result.exercises.single { it.id == 95L })
     }
 
     @Test
@@ -90,7 +138,7 @@ class BuiltInCatalogUpgradesTest {
 
         val result = BuiltInCatalogUpgrades.upgradeInstalled(legacyCatalog + ownPull, recordedVersion = null)
 
-        assertEquals(listOf(pallof.name), result.added.map { it.name })
+        assertEquals((listOf(pallof) + assistedAndNegative).map { it.name }, result.added.map { it.name })
     }
 
     @Test
@@ -111,7 +159,7 @@ class BuiltInCatalogUpgradesTest {
         val result = BuiltInCatalogUpgrades.upgradeInstalled(renamed, recordedVersion = 2)
 
         assertFalse(result.changed)
-        assertEquals(3, result.version)
+        assertEquals(4, result.version)
     }
 
     @Test
@@ -163,7 +211,7 @@ class BuiltInCatalogUpgradesTest {
         val writesBefore = persistence.writeCount
         val relaunched = SharedStateStore(persistence, catalogVersionStore = versions)
 
-        assertEquals(LEGACY_BUILT_IN_COUNT + 2, relaunched.snapshot().exercises.size)
+        assertEquals(catalog.size, relaunched.snapshot().exercises.size)
         assertEquals("Pallof (Kabelturm)", relaunched.snapshot().exercises.single { it.id == pallof.id }.name)
         assertEquals(writesBefore, persistence.writeCount)
         assertEquals(1, versions.writeCount)
@@ -190,7 +238,7 @@ class BuiltInCatalogUpgradesTest {
             imported.exercises.take(backup.exercises.size),
         )
         assertEquals(
-            listOf(antiRotation.copy(id = 83L), pallof.copy(id = 84L)),
+            catalog.drop(LEGACY_BUILT_IN_COUNT).mapIndexed { index, row -> row.copy(id = 83L + index) },
             imported.exercises.drop(backup.exercises.size),
         )
         assertEquals(backup.copy(exercises = imported.exercises), imported)
@@ -219,7 +267,10 @@ class BuiltInCatalogUpgradesTest {
 
         assertEquals(1, imported.exercises.count { it.name == "Pallof Press" })
         assertTrue(imported.exercises.single { it.name == "Pallof Press" }.isCustom)
-        assertEquals(listOf(antiRotation.copy(id = 81L)), imported.exercises.drop(LEGACY_BUILT_IN_COUNT + 1))
+        assertEquals(
+            (listOf(antiRotation) + assistedAndNegative).mapIndexed { index, row -> row.copy(id = 81L + index) },
+            imported.exercises.drop(LEGACY_BUILT_IN_COUNT + 1),
+        )
     }
 
     @Test
@@ -310,5 +361,8 @@ class BuiltInCatalogUpgradesTest {
 
     private companion object {
         const val LEGACY_BUILT_IN_COUNT = 79
+
+        /** Version 3 only regroups, so it has as many built-ins as version 2. */
+        const val VERSION_TWO_BUILT_IN_COUNT = 81
     }
 }

@@ -37,6 +37,7 @@ Runde Zahlen, die eine Übung zum ersten Mal erreicht, nur bei Langhantel- und E
 | Zusatzlast | `EIGENGEWICHT` | kg: +10 bis +100 in 10er-Schritten. lb: +25 bis +225 in 25er-Schritten |
 | Wiederholungen | `EIGENGEWICHT` | 5, 10, 15, 20, 25, 30, 40, 50 |
 
+- Assistierte Übungen (`ASSISTIERT`) haben keine Marken, und ein Satz mit Unterstützung erreicht auch in einer Eigengewichtsübung keine Wiederholungsmarke.
 - Es zählen nur Arbeitssätze (keine Aufwärmsätze). lb-Marken gelten mit einer Toleranz von 0,2 lb, weil Gewichte in kg gespeichert sind.
 - Eine Marke ist neu, wenn kein Satz aus einem anderen Training sie schon erreicht hat. Das allererste Training einer Übung setzt keine Marke, weil es nichts zum Vergleichen gibt.
 - **Rekordtafel im Abschluss:** Je Übung steht vor den Rekorden eine Zeile „MARKE · 100 kg · Erstmals“. Marken zählen nicht zur Zahl der Rekorde im Kopf.

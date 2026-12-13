@@ -90,6 +90,16 @@ object DefaultExerciseCatalog {
         // through BuiltInCatalogUpgrades (catalog version 2).
         exercise(80, "Antirotations-Kabelzug (einarmig)", "CORE", "RUECKEN", "KABEL"),
         exercise(81, "Pallof Press", "CORE", "", "KABEL"),
+        // Catalog version 4: with support, and only the lowering half of the movement.
+        exercise(82, "Klimmzug (assistiert)", "RUECKEN", "BIZEPS", "ASSISTIERT"),
+        exercise(83, "Klimmzug (Untergriff, assistiert)", "RUECKEN", "BIZEPS", "ASSISTIERT"),
+        exercise(84, "Dips (Brust, assistiert)", "BRUST", "TRIZEPS,SCHULTERN", "ASSISTIERT"),
+        exercise(85, "Dips (Trizeps, assistiert)", "TRIZEPS", "BRUST,SCHULTERN", "ASSISTIERT"),
+        exercise(86, "Klimmzug (negativ)", "RUECKEN", "BIZEPS", "EIGENGEWICHT"),
+        exercise(87, "Klimmzug (Untergriff, negativ)", "RUECKEN", "BIZEPS", "EIGENGEWICHT"),
+        exercise(88, "Dips (Brust, negativ)", "BRUST", "TRIZEPS,SCHULTERN", "EIGENGEWICHT"),
+        exercise(89, "Dips (Trizeps, negativ)", "TRIZEPS", "BRUST,SCHULTERN", "EIGENGEWICHT"),
+        exercise(90, "Liegestütze (negativ)", "BRUST", "TRIZEPS,SCHULTERN,CORE", "EIGENGEWICHT"),
     )
 
     private fun exercise(id: Long, name: String, primary: String, secondary: String, category: String) =

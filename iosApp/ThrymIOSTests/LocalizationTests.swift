@@ -134,6 +134,9 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(try text("Zusatzgewicht", "en"), "Added weight")
         XCTAssertEqual(try text("Zusatz (\("kg"))", "en"), "Added (kg)")
         XCTAssertEqual(try text("Zusatz (\("kg"))", "de"), "Zusatz (kg)")
+        XCTAssertEqual(try text("Körpergewicht − \("20 kg")", "en"), "Bodyweight −\u{00A0}20 kg")
+        XCTAssertEqual(try text("Körpergewicht − \("20 kg")", "de"), "Körpergewicht −\u{00A0}20 kg")
+        XCTAssertEqual(try text("Unterstützung (\("kg"))", "en"), "Assistance (kg)")
     }
 
     func testPercentChangesFollowTheLocale() {

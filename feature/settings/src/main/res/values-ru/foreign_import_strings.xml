@@ -90,7 +90,7 @@
     <string name="foreign_import_row_target">→ %1$s</string>
     <string name="foreign_import_badge_check">Проверь</string>
     <string name="foreign_import_badge_new">Новое</string>
-    <string name="foreign_import_badge_assisted">С поддержкой: сохраняется с 0 кг, поддержка записывается в заметку тренировки.</string>
+    <string name="foreign_import_badge_assisted">С поддержкой: поддержка вычитается из собственного веса.</string>
     <string name="foreign_import_action_change">Изменить сопоставление</string>
     <string name="foreign_import_action_choose">Выбрать упражнение</string>
     <string name="foreign_import_action_new">Создать как своё упражнение</string>
@@ -101,7 +101,6 @@
     <string name="foreign_import_name_taken">Упражнение с таким названием уже есть, возможно в архиве или встроенное. Выбери другое название или само упражнение через «Выбрать упражнение».</string>
     <string name="foreign_import_done">Импорт завершён. Тренировок: %1$d, подходов: %2$d, новых упражнений: %3$d.</string>
     <string name="foreign_import_note_source">Импортировано из %1$s</string>
-    <string name="foreign_import_note_assistance">Поддержка</string>
     <string name="foreign_import_assisted_suffix">с поддержкой</string>
     <string name="foreign_import_plans_section">Планы</string>
     <string name="foreign_import_plans_hint">Выбран самый новый план. Выбери другие планы, чтобы импортировать и их.</string>

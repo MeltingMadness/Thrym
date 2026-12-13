@@ -126,8 +126,6 @@ class IosForeignImportFeature {
      */
     fun importReview(
         sourceNote: String,
-        assistanceLabel: String,
-        decimalSeparator: String,
         onResult: (IosForeignImportSummary?, String?) -> Unit,
     ) {
         val current = review ?: return onResult(null, null)
@@ -138,7 +136,7 @@ class IosForeignImportFeature {
                         IosTrainingStore.currentError() ?: "Trainingsdaten konnten nicht geladen werden."
                     )
                 val merged = withContext(Dispatchers.Default) {
-                    current.merge(ForeignImportTexts(sourceNote, assistanceLabel, decimalSeparator))
+                    current.merge(ForeignImportTexts(sourceNote))
                 }
                 store.mergeIfUnchangedWithRecovery(merged.payload, current.session.current) { recovery ->
                     // Runs under the store's transaction mutex: only persist the snapshot.

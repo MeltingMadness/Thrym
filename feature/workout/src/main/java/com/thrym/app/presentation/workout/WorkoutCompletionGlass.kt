@@ -48,6 +48,7 @@ import com.thrym.feature.workout.R as WorkoutR
 import com.thrym.shared.recognition.CompletionFacts
 import com.thrym.shared.recognition.StrengthMark
 import com.thrym.shared.workout.SessionRecordSummary
+import com.thrym.shared.workout.SetLoad
 /**
  * Workout summary in Liquid Glass: "Geschafft.", three lenses (duration, volume, exercises),
  * the record board on tinted glass, the logged sets, and "Fertig" as the bright main action.
@@ -68,7 +69,7 @@ internal fun GlassWorkoutCompletion(
     val sets = rows.flatMap { it.sets }.filter { it.reps > 0 }.distinctBy { it.id }
     val remaining = rows.sumOf { it.openSlotCount() }
     val trainedRows = rows.filter { row -> row.sets.any { it.reps > 0 } }
-    val volumeText = WeightFormatting.formatVolume(sets.sumOf { it.weightKg * it.reps }, unitSystem)
+    val volumeText = WeightFormatting.formatVolume(sets.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }, unitSystem)
     val volumeNumber = volumeText.substringBeforeLast(' ')
     val volumeUnit = volumeText.substringAfterLast(' ')
 

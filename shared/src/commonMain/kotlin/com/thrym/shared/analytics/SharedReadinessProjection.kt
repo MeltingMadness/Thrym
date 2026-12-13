@@ -21,6 +21,7 @@ import com.thrym.shared.readiness.SetIntentionCodes
 import com.thrym.shared.readiness.SetType
 import com.thrym.shared.readiness.TodaySessionInput
 import com.thrym.shared.readiness.TrendSetInput
+import com.thrym.shared.workout.SetLoad
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -436,7 +437,7 @@ object SharedReadinessProjection {
             "KURZHANTEL" -> EquipmentType.DUMBBELL
             "MASCHINE" -> EquipmentType.MACHINE
             "KABEL" -> EquipmentType.CABLE
-            "EIGENGEWICHT" -> EquipmentType.BODYWEIGHT
+            SetLoad.CATEGORY_BODYWEIGHT, SetLoad.CATEGORY_ASSISTED -> EquipmentType.BODYWEIGHT
             else -> EquipmentType.UNKNOWN
         }
 

@@ -90,7 +90,7 @@ struct IOSWorkoutExerciseCard: View {
                 HStack(spacing: 12) {
                     Label("Ziel \(displayTarget.sets) × \(displayTarget.reps)", systemImage: "target")
                     // No weight target reads as bodyweight, as on Android: the weight is left out.
-                    if displayTarget.weightKg > 0 {
+                    if displayTarget.weightKg != 0 || row.hasBodyweightTarget {
                         Text("@ \(iosSetLoadText(weightKg: displayTarget.weightKg, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad))")
                     }
                     Spacer()
@@ -158,11 +158,11 @@ struct IOSWorkoutExerciseCard: View {
             }
 
             if row.target == nil || !row.isComplete {
-                // The inner id resets the entry for the next set; the outer one stays, so the
+                // The inner id resets the entry for the next set and when the field changes its meaning; the outer one stays, so the
                 // superset jump can scroll to it.
                 VStack(spacing: 0) {
                     IOSWorkoutInlineSetEntry(row: row, sessionID: sessionID, unitSystem: unitSystem, onSave: onSaveSet)
-                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)")
+                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)")
                 }
                 .id(IOSWorkoutCardScrollRequest.entryID(row.id))
             } else {
@@ -256,7 +256,7 @@ extension IOSWorkoutExerciseCard {
 private struct IOSWorkoutSetRow: View {
     let set: ILWorkoutSet
     let unitSystem: String
-    /// Bodyweight exercise: the weight is the added load ("Körpergewicht + 10 kg").
+    /// Bodyweight exercise: the weight is the added load ("Körpergewicht + 10 kg") or support.
     let addedLoad: Bool
     let intensitySystem: String
     var badge: SessionSetBadge?
@@ -338,6 +338,8 @@ private struct IOSWorkoutInlineSetEntry: View {
     let unitSystem: String
     let onSave: (ILWorkoutSet, ILSetIntention) async -> Bool
     @State private var weight: String
+    /// Whether `weight` is a load or the support; fixed by the prefilled weight.
+    private let weightEntry: IOSWeightEntry
     /// The three weights while the exercise uses the load distribution; `weight` is unused then.
     @State private var loadInput: IOSLoadPartsInput
     /// The prefill and its text: a field left as prefilled saves the exact kg, not the rounded lb.
@@ -352,7 +354,8 @@ private struct IOSWorkoutInlineSetEntry: View {
 
     init(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String, onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool) {
         self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.onSave = onSave
-        _weight = State(initialValue: IOSNumber.format(IOSWeight.display(kg: row.defaultWeightKg, unit: unitSystem)))
+        _weight = State(initialValue: IOSWeightEntry.text(kilograms: row.defaultWeightKg, unitSystem: unitSystem))
+        weightEntry = row.weightEntry
         prefilledLoadParts = row.usesLoadDistribution ? row.defaultLoadParts : .zero
         prefilledLoadInput = row.usesLoadDistribution
             ? IOSLoadPartsInput(parts: prefilledLoadParts, unitSystem: unitSystem)
@@ -369,7 +372,7 @@ private struct IOSWorkoutInlineSetEntry: View {
         if row.target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
         if row.sets.contains(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return String(localized: "Werte aus dem letzten Satz übernommen · editierbar") }
         if row.target == nil, row.previousWorkWeightKg != nil, row.previousWorkReps != nil { return String(localized: "Werte aus dem letzten Training · editierbar") }
-        if (row.displayTarget?.weightKg ?? 0) <= 0, row.previousWorkWeightKg != nil { return String(localized: "Gewicht aus dem letzten Training · editierbar") }
+        if (row.displayTarget?.weightKg ?? 0) == 0, !row.hasBodyweightTarget, row.previousWorkWeightKg != nil { return String(localized: "Gewicht aus dem letzten Training · editierbar") }
         return row.target == nil ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
     }
     var body: some View {
@@ -420,13 +423,18 @@ private struct IOSWorkoutInlineSetEntry: View {
             } else {
                 HStack(spacing: 10) {
                     let stepText = IOSNumber.format(weightStep)
+                    let unit = IOSWeight.label(unitSystem)
                     IOSWorkoutGlassStepper(
-                        label: row.exercise.tracksAddedLoad ? String(localized: "Zusatzgewicht") : String(localized: "Gewicht"),
+                        label: weightEntry.label(addedLoad: row.exercise.tracksAddedLoad),
                         text: $weight,
-                        unit: IOSWeight.label(unitSystem),
+                        unit: unit,
                         keyboard: .decimalPad,
-                        decreaseLabel: String(localized: "Gewicht um \(stepText) \(IOSWeight.label(unitSystem)) verringern"),
-                        increaseLabel: String(localized: "Gewicht um \(stepText) \(IOSWeight.label(unitSystem)) erhöhen"),
+                        decreaseLabel: weightEntry.assistance
+                            ? String(localized: "Unterstützung um \(stepText) \(unit) verringern")
+                            : String(localized: "Gewicht um \(stepText) \(unit) verringern"),
+                        increaseLabel: weightEntry.assistance
+                            ? String(localized: "Unterstützung um \(stepText) \(unit) erhöhen")
+                            : String(localized: "Gewicht um \(stepText) \(unit) erhöhen"),
                         onDecrease: { adjustWeight(-weightStep) },
                         onIncrease: { adjustWeight(weightStep) }
                     )
@@ -466,8 +474,8 @@ private struct IOSWorkoutInlineSetEntry: View {
                         Text("Geplant bis zum Versagen").tag(ILSetIntention.plannedFailure)
                         Text("Ziel unerwartet verfehlt").tag(ILSetIntention.unexpectedTargetMiss)
                     }
-                    // No plate calculator for a load spread over several lever arms.
-                    if settings.state.plateCalculatorEnabled, !row.usesLoadDistribution, let value = IOSNumber.parse(weight) {
+                    // No plate calculator for support or a load spread over several lever arms.
+                    if settings.state.plateCalculatorEnabled, !weightEntry.assistance, !row.usesLoadDistribution, let value = IOSNumber.parse(weight) {
                         IOSWorkoutPlateVisualizer(targetWeightKg: IOSWeight.kilograms(value: value, unit: unitSystem), barbellWeightKg: settings.state.barbellWeightKg, availablePlates: settings.state.availablePlates, unitSystem: unitSystem)
                     }
                 }.padding(.top, 8)
@@ -494,9 +502,7 @@ private struct IOSWorkoutInlineSetEntry: View {
                 field(String(localized: "Wiederholungen"), text: $reps, keyboard: .numberPad)
             } else {
                 HStack(spacing: 12) {
-                    field(row.exercise.tracksAddedLoad
-                          ? String(localized: "Zusatz (\(IOSWeight.label(unitSystem)))")
-                          : String(localized: "Gewicht (\(IOSWeight.label(unitSystem)))"), text: $weight, keyboard: .decimalPad)
+                    field(weightEntry.shortLabel(addedLoad: row.exercise.tracksAddedLoad, unitSystem: unitSystem), text: $weight, keyboard: .decimalPad)
                     field(String(localized: "Wiederholungen"), text: $reps, keyboard: .numberPad)
                 }
             }
@@ -512,8 +518,8 @@ private struct IOSWorkoutInlineSetEntry: View {
                         Text("Geplant bis zum Versagen").tag(ILSetIntention.plannedFailure)
                         Text("Ziel unerwartet verfehlt").tag(ILSetIntention.unexpectedTargetMiss)
                     }
-                    // No plate calculator for a load spread over several lever arms.
-                    if settings.state.plateCalculatorEnabled, !row.usesLoadDistribution, let value = IOSNumber.parse(weight) {
+                    // No plate calculator for support or a load spread over several lever arms.
+                    if settings.state.plateCalculatorEnabled, !weightEntry.assistance, !row.usesLoadDistribution, let value = IOSNumber.parse(weight) {
                         IOSWorkoutPlateVisualizer(targetWeightKg: IOSWeight.kilograms(value: value, unit: unitSystem), barbellWeightKg: settings.state.barbellWeightKg, availablePlates: settings.state.availablePlates, unitSystem: unitSystem)
                     }
                 }.padding(.top, 8)
@@ -542,10 +548,11 @@ private struct IOSWorkoutInlineSetEntry: View {
         let loadParts = row.usesLoadDistribution
             ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: prefilledLoadInput, original: prefilledLoadParts)
             : nil
-        let enteredWeight = row.usesLoadDistribution ? loadParts?.totalKg : IOSNumber.parse(weight)
+        let enteredKg = row.usesLoadDistribution
+            ? loadParts?.totalKg
+            : weightEntry.kilograms(entered: IOSNumber.parse(weight), unitSystem: unitSystem)
         guard !busy, let count = IOSNumber.parseInt(reps), count > 0,
-              let value = enteredWeight, value >= 0 else { error = String(localized: "Bitte Gewicht und Wiederholungen prüfen."); return }
-        let kg = loadParts?.totalKg ?? IOSWeight.kilograms(value: value, unit: unitSystem)
+              let kg = enteredKg else { error = String(localized: "Bitte Gewicht und Wiederholungen prüfen."); return }
         guard kg.isFinite else { error = String(localized: "Gewicht ist ungültig."); return }
         let rpe: Double?
         do {

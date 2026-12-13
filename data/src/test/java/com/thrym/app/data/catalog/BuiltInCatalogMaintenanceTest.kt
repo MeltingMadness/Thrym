@@ -23,7 +23,7 @@ class BuiltInCatalogMaintenanceTest {
             DefaultExerciseCatalog.exercises().map { listOf(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups, it.category) },
             ExerciseSeedData.getAll().map { listOf(it.name, it.primaryMuscleGroup, it.secondaryMuscleGroups, it.category) }
         )
-        assertEquals((1L..81L).toList(), DefaultExerciseCatalog.exercises().map { it.id })
+        assertEquals((1L..90L).toList(), DefaultExerciseCatalog.exercises().map { it.id })
     }
 
     @Test
@@ -39,7 +39,7 @@ class BuiltInCatalogMaintenanceTest {
     }
 
     @Test
-    fun `installation with the 79 IronLog built-ins gets both new exercises`() {
+    fun `installation with the 79 IronLog built-ins gets every new exercise`() {
         val landmine = custom(80L, "Landmine Press (einarmig)")
         val db = FakeExerciseTable(ironLogRows() + landmine)
         val versions = MemoryVersionStore()
@@ -49,14 +49,10 @@ class BuiltInCatalogMaintenanceTest {
         // Existing rows keep their ids; the leg exercises get the split groups (version 3).
         assertEquals(seeded().take(79) + landmine, db.rows.take(80))
         // Room assigns the ids of new rows.
-        assertEquals(listOf(81L, 82L), db.rows.drop(80).map { it.id })
-        assertEquals(
-            listOf("Antirotations-Kabelzug (einarmig)", "Pallof Press"),
-            db.rows.drop(80).map { it.name }
-        )
-        assertEquals(listOf(false, false), db.rows.drop(80).map { it.isCustom })
+        assertEquals((81L..91L).toList(), db.rows.drop(80).map { it.id })
+        assertEquals(seeded().drop(79).map { it.copy(id = 0L) }, db.rows.drop(80).map { it.copy(id = 0L) })
         assertEquals(1, db.transactions)
-        assertEquals(3, versions.version)
+        assertEquals(4, versions.version)
     }
 
     @Test
@@ -69,16 +65,16 @@ class BuiltInCatalogMaintenanceTest {
             category = "MASCHINE",
             isCustom = true
         )
-        val versionTwo = seeded().map { it.withLegsBeforeSplit() } + ownLegPress
+        val versionTwo = seeded().take(81).map { it.withLegsBeforeSplit() } + ownLegPress
         val db = FakeExerciseTable(versionTwo)
         val versions = MemoryVersionStore(version = 2)
 
         val result = runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
 
-        assertEquals(seeded() + ownLegPress, db.rows)
+        assertEquals(seeded().take(81) + ownLegPress, db.rows.take(82))
         assertEquals(LEGS_BEFORE_SPLIT.keys, result?.updated?.map { it.name }?.toSet())
         assertEquals(1, db.transactions)
-        assertEquals(3, versions.version)
+        assertEquals(4, versions.version)
         assertEquals("QUADRIZEPS", db.rows.single { it.name == "Kniebeuge (Langhantel)" }.primaryMuscleGroup)
         assertEquals("BEINBIZEPS", db.rows.single { it.name == "Beinbeuger sitzend" }.primaryMuscleGroup)
     }
@@ -105,7 +101,10 @@ class BuiltInCatalogMaintenanceTest {
 
         runBlocking { db.maintenance(MemoryVersionStore()).upgradeInstalledCatalog() }
 
-        assertEquals(listOf("PALLOF PRESS", "Antirotations-Kabelzug (einarmig)"), db.rows.drop(79).map { it.name })
+        assertEquals(
+            listOf("PALLOF PRESS", "Antirotations-Kabelzug (einarmig)") + seeded().drop(81).map { it.name },
+            db.rows.drop(79).map { it.name }
+        )
         assertEquals(ownPallof, db.rows.single { it.id == 80L })
     }
 
@@ -184,5 +183,17 @@ class BuiltInCatalogMaintenanceTest {
         override fun writeVersion(version: Int) {
             this.version = version
         }
+    }
+
+    @Test
+    fun `installation at catalog version 3 gets the assisted and the negative exercises`() {
+        val db = FakeExerciseTable(seeded().take(81))
+        val versions = MemoryVersionStore(version = 3)
+
+        runBlocking { db.maintenance(versions).upgradeInstalledCatalog() }
+
+        assertEquals(seeded(), db.rows)
+        assertEquals(List(4) { "ASSISTIERT" } + List(5) { "EIGENGEWICHT" }, db.rows.drop(81).map { it.category })
+        assertEquals(4, versions.version)
     }
 }

@@ -182,7 +182,10 @@ object GamificationEngine {
         }
     }
 
-    /** The running bests of one exercise over the workouts seen so far. */
+    /**
+     * The running bests of one exercise over the workouts seen so far. Weights of 0 kg and below
+     * are kept too (signed): less support than before is a record like more load.
+     */
     private class ExerciseBests {
         private var trained = false
         private val bests = HashMap<String, Double>()
@@ -190,7 +193,7 @@ object GamificationEngine {
 
         fun beatenBy(sets: List<RecordSetInput>, addedLoad: Boolean): Boolean =
             trained && SessionRecords.typesFor(addedLoad).any { type ->
-                val value = SessionRecords.sessionBest(type, sets) ?: return@any false
+                val value = SessionRecords.sessionBest(type, sets, signed = true) ?: return@any false
                 val previous = bests[type] ?: return@any true
                 value - previous >= SessionRecords.minStep(type) - RECORD_EPSILON
             }
@@ -204,7 +207,7 @@ object GamificationEngine {
         fun update(sets: List<RecordSetInput>, category: String, imperial: Boolean) {
             trained = true
             SessionRecords.TYPE_ORDER.forEach { type ->
-                val value = SessionRecords.sessionBest(type, sets) ?: return@forEach
+                val value = SessionRecords.sessionBest(type, sets, signed = true) ?: return@forEach
                 bests[type] = maxOf(value, bests[type] ?: value)
             }
             StrengthMarks.kindsFor(category).forEach { kind ->

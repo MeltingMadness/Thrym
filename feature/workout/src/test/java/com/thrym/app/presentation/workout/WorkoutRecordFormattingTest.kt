@@ -147,6 +147,22 @@ class WorkoutRecordFormattingTest {
     }
 
     @Test
+    fun `assistance reads as bodyweight minus the support`() {
+        val minusLoad = "string:${R.string.weight_bodyweight_minus_load}:[20 kg]"
+        assertEquals(minusLoad, formatRecordValue(german, RecordType.MAX_WEIGHT, -20.0, UnitSystem.METRIC, addedLoad = true))
+        // Less support is a gain.
+        assertEquals("+5 kg", formatRecordDelta(german, RecordType.MAX_WEIGHT, 5.0, UnitSystem.METRIC))
+        assertEquals(
+            "string:${WorkoutR.string.workout_records_context_weight}:[$minusLoad]",
+            formatRecordContext(german, RecordType.MAX_REPS, set(weightKg = -20.0, reps = 8), UnitSystem.METRIC, addedLoad = true)
+        )
+        assertEquals(
+            "string:${WorkoutR.string.workout_bodyweight_set_value}:[$minusLoad, 8, plurals:${R.plurals.common_reps_unit}:8:[]]",
+            formatFirstBestSet(german, set(weightKg = -20.0, reps = 8), UnitSystem.METRIC, addedLoad = true)
+        )
+    }
+
+    @Test
     fun `an added-load reps record names its load as bodyweight plus the load`() {
         assertEquals(
             "string:${WorkoutR.string.workout_records_context_weight}:[string:${R.string.weight_bodyweight_plus_load}:[10 kg]]",

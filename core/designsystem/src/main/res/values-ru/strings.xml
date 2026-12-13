@@ -125,8 +125,11 @@
     <string name="workout_value_source_last_workout">Вес из прошлой тренировки · можно изменить</string>
     <string name="weight_bodyweight">Собственный вес</string>
     <string name="weight_bodyweight_plus_load">Собственный вес + %1$s</string>
+    <string name="weight_bodyweight_minus_load">Собственный вес −\u00A0%1$s</string>
     <string name="weight_added_load">Доп. вес</string>
     <string name="weight_added_load_field_label">Доп. вес (%1$s)</string>
+    <string name="weight_assistance">Поддержка</string>
+    <string name="weight_assistance_field_label">Поддержка (%1$s)</string>
     <string name="workout_edit_set_action">Изменить подход</string>
     <string name="workout_set_details_show">RPE / RIR · тип подхода · намерение · блины</string>
     <string name="workout_set_details_hide">Скрыть подробности</string>

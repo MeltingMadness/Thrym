@@ -85,19 +85,20 @@ class SharedRollingVolumeTest {
                 set(5L, 1L, at, setType = FAILURE_SET_TYPE, weightKg = 90.0, reps = 2),
                 set(6L, 1L, at, weightKg = 100.0, reps = 0),
                 set(7L, 1L, at, weightKg = Double.NaN, reps = 5),
-                set(8L, 1L, at, weightKg = -10.0, reps = 5),
+                set(8L, 1L, at, weightKg = -1_000.5, reps = 5), // more support than any body weighs
                 set(9L, 1L, now + 60_000L, weightKg = 100.0, reps = 5), // completed in the future
                 set(10L, 1L, at, weightKg = 0.0, reps = 12), // bodyweight without extra load
                 set(11L, 2L, at, weightKg = 100.0, reps = 5),
                 set(12L, 3L, now + day, weightKg = 100.0, reps = 5),
+                set(13L, 1L, at, weightKg = -20.0, reps = 10), // 20 kg of support
             ),
         )
 
         val window = SharedRollingVolume.compute(payload, now, "UTC").window(RollingVolumeRange.DAYS_30)!!
 
         assertEquals(500.0 + 400.0 + 180.0, window.volumeKg)
-        // Normal, drop, failure and the bodyweight set: four work sets.
-        assertEquals(4, window.workSets)
+        // Normal, drop, failure, the bodyweight set and the assisted one: five work sets.
+        assertEquals(5, window.workSets)
         assertEquals(1, window.sessions)
     }
 

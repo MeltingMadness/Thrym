@@ -147,8 +147,10 @@ enum IOSLoadDistribution {
         return ILLoadParts(prefill.parts)
     }
 
+    /// Sets with support (a negative weight) have nothing to spread over the positions.
     private static func samples(_ sets: [ILWorkoutSet]) -> [LoadSample] {
         sets
+            .filter { $0.weightKg >= 0 }
             .sorted { ($0.setNumber, $0.completedAt, $0.id) < ($1.setNumber, $1.completedAt, $1.id) }
             .map { set in
                 LoadSample(setType: set.resolvedSetType, weightKg: set.weightKg, parts: set.loadParts?.shared)

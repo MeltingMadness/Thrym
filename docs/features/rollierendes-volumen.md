@@ -6,9 +6,9 @@ Die Berechnung liegt einmal in `:shared` (`shared/src/commonMain/kotlin/com/thry
 
 ## Volumen
 
-- Gewicht × Wiederholungen der Arbeitssätze, dieselbe Regel wie die Acht-Wochen-Linie (`SharedTrainingAnalytics.workSetTonnage`): Normal-, Drop-, Failure- und Backoff-Sätze zählen, Aufwärmsätze und unbekannte Satztypen nicht. Sätze ohne Wiederholungen und mit negativem oder nicht endlichem Gewicht fallen heraus.
+- Gewicht × Wiederholungen der Arbeitssätze, dieselbe Regel wie die Acht-Wochen-Linie (`SharedTrainingAnalytics.workSetTonnage`): Normal-, Drop-, Failure- und Backoff-Sätze zählen, Aufwärmsätze und unbekannte Satztypen nicht. Sätze ohne Wiederholungen und mit ungültigem Gewicht fallen heraus.
 - Nur abgeschlossene Trainings, nur Sätze mit `completedAt` bis jetzt.
-- Körpergewichtsübungen zählen nur mit ihrer Zusatzlast; ein Satz ohne Zusatzlast bringt 0 kg, zählt aber als Arbeitssatz. Deshalb zeigt die Karte immer auch die Zahl der Arbeitssätze (und der Trainings).
+- Körpergewichtsübungen zählen nur mit ihrer Zusatzlast; ein Satz ohne Zusatzlast oder mit Unterstützung bringt 0 kg, zählt aber als Arbeitssatz. Deshalb zeigt die Karte immer auch die Zahl der Arbeitssätze (und der Trainings).
 - Deload-Trainings zählen mit. Enthält der Zeitraum oder die Vorperiode ein Training mit `isDeload`, steht darunter ein Hinweis („Enthält Deload-Trainings“, „Die Vorperiode enthält …“, „Beide Zeiträume …“).
 
 ## Zeiträume

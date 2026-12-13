@@ -81,4 +81,13 @@
     <string name="exercise_builtin_leg_press_calf_raise">レッグプレスカーフレイズ</string>
     <string name="exercise_builtin_single_arm_anti_rotation_cable_pull">ワンアーム・アンチローテーション・ケーブルプル</string>
     <string name="exercise_builtin_pallof_press">パロフプレス</string>
+    <string name="exercise_builtin_pull_up_assisted">懸垂（アシスト）</string>
+    <string name="exercise_builtin_chin_up_assisted">チンアップ（アシスト）</string>
+    <string name="exercise_builtin_chest_dip_assisted">ディップス（胸、アシスト）</string>
+    <string name="exercise_builtin_triceps_dip_assisted">ディップス（上腕三頭筋、アシスト）</string>
+    <string name="exercise_builtin_pull_up_negative">懸垂（ネガティブ）</string>
+    <string name="exercise_builtin_chin_up_negative">チンアップ（ネガティブ）</string>
+    <string name="exercise_builtin_chest_dip_negative">ディップス（胸、ネガティブ）</string>
+    <string name="exercise_builtin_triceps_dip_negative">ディップス（上腕三頭筋、ネガティブ）</string>
+    <string name="exercise_builtin_push_up_negative">腕立て伏せ（ネガティブ）</string>
 </resources>

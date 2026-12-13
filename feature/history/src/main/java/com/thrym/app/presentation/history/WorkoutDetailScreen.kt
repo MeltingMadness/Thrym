@@ -3,12 +3,14 @@ package com.thrym.app.presentation.history
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.accentText
 import com.thrym.feature.history.R as UxR
+import com.thrym.app.presentation.common.plainLoadText
 import com.thrym.app.presentation.common.setLoadContentDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.thrym.app.presentation.common.setLoadTextWithDistribution
 import com.thrym.app.presentation.common.tracksAddedLoad
+import com.thrym.app.presentation.common.usesLoadDistribution
 import com.thrym.app.presentation.common.ThrymTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.heightIn
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.SetLoad
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -108,10 +111,12 @@ fun WorkoutDetailScreen(
         if (set == null) {
             editSetId = null
         } else {
+            val assistance = SetLoad.entersAssistance(detail.exercise.category.name, set.weightKg)
             HistorySetEditDialog(
                 set = set,
                 addedLoad = detail.exercise.tracksAddedLoad,
-                loadDistribution = detail.exercise.loadDistribution || set.loadParts != null,
+                assistance = assistance,
+                loadDistribution = (detail.exercise.usesLoadDistribution && !assistance) || set.loadParts != null,
                 intention = state.setIntentions[set.id],
                 intentionsLoaded = state.intentionsLoaded,
                 unitSystem = preferences.unitSystem,
@@ -525,8 +530,8 @@ private fun TargetChangesSummary(
             Text(
                 text = stringResource(
                     R.string.progression_review_change_weight,
-                    WeightFormatting.formatWeight(outcome.source.weightKg, unitSystem),
-                    WeightFormatting.formatWeight(proposed.weightKg, unitSystem)
+                    plainLoadText(outcome.source.weightKg, unitSystem),
+                    plainLoadText(proposed.weightKg, unitSystem)
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -237,7 +237,7 @@ class FakeWorkoutRepository : WorkoutRepository {
                             WorkoutNumericValidation.isValidWeightKg(it.weightKg)
                     }
                     .fold(0.0) { total, set ->
-                        val volume = set.weightKg * set.reps.toDouble()
+                        val volume = com.thrym.shared.workout.SetLoad.volumeKg(set.weightKg, set.reps)
                         val next = total + volume
                         if (volume.isFinite() && next.isFinite()) next else total
                     }
@@ -299,7 +299,7 @@ class FakeWorkoutRepository : WorkoutRepository {
         return sets.value
             .filter { it.sessionId == sessionId && !it.isWarmup }
             .fold(0.0) { total, set ->
-                val volume = set.weightKg * set.reps.toDouble()
+                val volume = com.thrym.shared.workout.SetLoad.volumeKg(set.weightKg, set.reps)
                 val next = total + volume
                 if (volume.isFinite() && next.isFinite()) next else total
             }

@@ -3,6 +3,8 @@ package com.thrym.app.presentation.plans
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.app.presentation.common.exerciseName
 import com.thrym.app.presentation.common.toUserDetail
+import com.thrym.app.presentation.common.tracksAddedLoad
+import com.thrym.shared.workout.SetLoad
 import com.thrym.feature.plans.R as UxR
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -82,6 +84,11 @@ data class PlanExerciseUi(
     val targetSetsInput: String = planExercise.targetSets.takeIf { it > 0 }?.toString() ?: "",
     val targetRepsInput: String = planExercise.targetReps.takeIf { it > 0 }?.toString() ?: "",
     val targetWeightInput: String = "",
+    /**
+     * [targetWeightInput] is the support, stored as a negative target weight ([SetLoad]). Set
+     * together with the prefill, so the meaning of the field does not change while typing.
+     */
+    val targetWeightIsAssistance: Boolean = SetLoad.entersAssistance(exercise.category.name, planExercise.targetWeightKg),
     val targetWeightInputUnit: UnitSystem = UnitSystem.METRIC,
     val targetWeightInputDirty: Boolean = false
 )
@@ -364,7 +371,7 @@ class PlanEditorViewModel(
                 0.0
             } else {
                 parseNonNegativeDecimal(value)
-                    ?.let { WeightFormatting.convertToKg(it, item.targetWeightInputUnit) }
+                    ?.let { item.targetWeightKgFor(it) }
             }
             weightKg?.let { parsed ->
                 item.copy(planExercise = item.planExercise.copy(targetWeightKg = parsed))
@@ -381,8 +388,8 @@ class PlanEditorViewModel(
             PlanExerciseNumericField.REPS -> parsePositiveTargetInt(item.targetRepsInput) != null
             PlanExerciseNumericField.WEIGHT -> item.targetWeightInput.isBlank() ||
                 parseNonNegativeDecimal(item.targetWeightInput)
-                    ?.let { WeightFormatting.convertToKg(it, item.targetWeightInputUnit) }
-                    ?.isFinite() == true
+                    ?.let { item.targetWeightKgFor(it) }
+                    ?.let(SetLoad::isValidWeightKg) == true
         }
         val fields = if (valid) {
             current.targetInputErrors[index].orEmpty() - field
@@ -560,6 +567,9 @@ class PlanEditorViewModel(
         if (!com.thrym.shared.plans.PlannedSets.valid(targets)) return
         val current = _uiState.value
         val row = current.exercises.getOrNull(index) ?: return
+        val allowsAssistance = row.exercise.tracksAddedLoad || row.planExercise.targetWeightKg < 0.0 ||
+            row.planExercise.setTargets.any { it.weightKg < 0.0 }
+        if (!allowsAssistance && targets.any { it.weightKg < 0.0 }) return
         val work = targets.filter { it.kind != "WARMUP" }
         val first = work.firstOrNull()
         val plan = row.planExercise.copy(
@@ -965,6 +975,10 @@ class PlanEditorViewModel(
     private fun parsePositiveInt(value: String): Int? =
         parseInteger(value)?.takeIf { it > 0 }
 
+    /** The weight to store for [entered], the number typed in the unit of this row. */
+    private fun PlanExerciseUi.targetWeightKgFor(entered: Double): Double =
+        SetLoad.signedWeightKg(WeightFormatting.convertToKg(entered, targetWeightInputUnit), targetWeightIsAssistance)
+
     private fun parseNonNegativeDecimal(value: String): Double? =
         parseDecimal(value)?.takeIf { it.isFinite() && it >= 0.0 }
 
@@ -978,15 +992,13 @@ class PlanEditorViewModel(
             val weight = if (item.targetWeightInput.isBlank()) {
                 0.0
             } else {
-                parseNonNegativeDecimal(item.targetWeightInput)?.let {
-                    WeightFormatting.convertToKg(it, item.targetWeightInputUnit)
-                }
+                parseNonNegativeDecimal(item.targetWeightInput)?.let { item.targetWeightKgFor(it) }
             }
 
             val invalidFields = buildSet {
                 if (sets == null) add(PlanExerciseNumericField.SETS)
                 if (reps == null) add(PlanExerciseNumericField.REPS)
-                if (weight == null || !weight.isFinite() || weight < 0.0) {
+                if (weight == null || !SetLoad.isValidWeightKg(weight)) {
                     add(PlanExerciseNumericField.WEIGHT)
                 }
             }
@@ -1029,7 +1041,10 @@ class PlanEditorViewModel(
         if (planExercise.targetWeightKg == 0.0) {
             ""
         } else if (planExercise.targetWeightKg.isFinite()) {
-            editableWeight(WeightFormatting.convertToDisplay(planExercise.targetWeightKg, unitSystem), unitSystem)
+            editableWeight(
+                WeightFormatting.convertToDisplay(SetLoad.enteredKg(planExercise.targetWeightKg), unitSystem),
+                unitSystem
+            )
         } else {
             planExercise.targetWeightKg.toString()
         }

@@ -12,7 +12,8 @@ enum class OneRepMaxFormula {
 }
 
 /**
- * Zentralisierte Trainings-Berechnungen.
+ * Zentralisierte Trainings-Berechnungen. Ohne positives Gewicht (Körpergewicht,
+ * Unterstützung) gibt es kein geschätztes 1RM; die Formeln liefern dann 0.
  */
 object WorkoutCalculations {
 
@@ -26,6 +27,7 @@ object WorkoutCalculations {
      * @return Geschätztes 1RM, oder das Gewicht selbst bei 1 oder weniger Wiederholungen
      */
     fun calculateE1RM(weightKg: Double, reps: Int): Double {
+        if (weightKg <= 0.0) return 0.0
         if (reps <= 1) return weightKg
         return weightKg * (1 + reps / 30.0)
     }
@@ -44,6 +46,7 @@ object WorkoutCalculations {
      * @return Geschätztes 1RM
      */
     fun calculateBrzycki1RM(weightKg: Double, reps: Int): Double {
+        if (weightKg <= 0.0) return 0.0
         if (reps <= 1 || reps >= 37) return weightKg
         return weightKg / (1.0278 - 0.0278 * reps)
     }

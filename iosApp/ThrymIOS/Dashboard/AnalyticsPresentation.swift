@@ -76,6 +76,13 @@ func ilWeightText(_ kilograms: Double?, unitSystem: String, signed: Bool = false
     return sign + value.formatted(.number.precision(.fractionLength(0...1))) + " " + ilWeightUnit(unitSystem)
 }
 
+/// Weight of an exercise in the statistics: "82,5 kg", support "Körpergewicht − 20 kg", or
+/// "−20 kg" with `compact`, e.g. for an axis.
+func ilLoadText(_ kilograms: Double, unitSystem: String, compact: Bool = false) -> String {
+    let format: (Double) -> String = { ilWeightText($0, unitSystem: unitSystem) }
+    return compact ? iosCompactLoadText(kilograms, format: format) : iosPlainLoadText(kilograms, format: format)
+}
+
 /// Signed change in percent points (5 = 5 %). The locale decides spacing and signs:
 /// "+5.0%" in English, "+5,0 %" in German.
 func ilPercentChangeText(_ percent: Double, fractionDigits: ClosedRange<Int> = 1...1, locale: Locale = .current) -> String {
@@ -122,8 +129,11 @@ func ilRecordTypeText(_ raw: String) -> String {
 
 func ilRecordValueText(type: String, value: Double, unitSystem: String) -> String {
     switch type.uppercased() {
+    case "MAX_WEIGHT" where value == 0:
+        // Only with support in the history: the first set without it.
+        return String(localized: "Körpergewicht")
     case "MAX_WEIGHT", "MAX_E1RM":
-        return ilWeightText(value, unitSystem: unitSystem)
+        return ilLoadText(value, unitSystem: unitSystem)
     case "MAX_VOLUME":
         return ilVolumeText(value, unitSystem: unitSystem)
     case "MAX_REPS":

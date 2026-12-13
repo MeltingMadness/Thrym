@@ -62,8 +62,8 @@ internal fun formatRecordValue(
     addedLoad: Boolean = false
 ): String =
     when (type) {
-        RecordType.MAX_WEIGHT -> if (addedLoad) {
-            strings.setLoadText(value, unitSystem, addedLoad = true)
+        RecordType.MAX_WEIGHT -> if (addedLoad || value <= 0.0) {
+            strings.setLoadText(value, unitSystem, addedLoad)
         } else {
             WeightFormatting.formatWeight(value, unitSystem, strings.locale)
         }
@@ -98,7 +98,7 @@ internal fun formatRecordContext(
     set ?: return null
     return when (type) {
         RecordType.MAX_WEIGHT -> strings.get(WorkoutR.string.workout_records_context_reps, set.reps)
-        RecordType.MAX_REPS -> set.weightKg.takeIf { it > 0.0 }?.let {
+        RecordType.MAX_REPS -> set.weightKg.takeIf { it != 0.0 }?.let {
             strings.get(WorkoutR.string.workout_records_context_weight, strings.setLoadText(it, unitSystem, addedLoad))
         }
         RecordType.MAX_E1RM, RecordType.MAX_VOLUME -> null
@@ -112,7 +112,7 @@ internal fun formatRecordContext(
  */
 internal fun formatFirstBestSet(strings: UiStrings, set: WorkoutSet, unitSystem: UnitSystem, addedLoad: Boolean = false): String {
     val repsUnit = strings.getQuantity(R.plurals.common_reps_unit, set.reps)
-    if (set.weightKg == 0.0 || addedLoad) {
+    if (set.weightKg <= 0.0 || addedLoad) {
         return strings.get(
             WorkoutR.string.workout_bodyweight_set_value,
             strings.setLoadText(set.weightKg, unitSystem, addedLoad),
@@ -187,10 +187,10 @@ internal fun liveRecordDetail(strings: UiStrings, record: LiveRecordUi, unitSyst
             delta
         )
     }
-    if (record.type == RecordType.MAX_WEIGHT && record.addedLoad) {
+    if (record.type == RecordType.MAX_WEIGHT && (record.addedLoad || record.value <= 0.0)) {
         return strings.get(
             WorkoutR.string.workout_record_live_detail_unlabeled,
-            formatRecordValue(strings, record.type, record.value, unitSystem, addedLoad = true),
+            formatRecordValue(strings, record.type, record.value, unitSystem, record.addedLoad),
             delta
         )
     }

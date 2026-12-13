@@ -20,7 +20,7 @@ internal enum class ImportEquipment {
             "KURZHANTEL" -> DUMBBELL
             "KABEL" -> CABLE
             "MASCHINE" -> MACHINE
-            "EIGENGEWICHT" -> BODYWEIGHT
+            "EIGENGEWICHT", "ASSISTIERT" -> BODYWEIGHT
             else -> null
         }
 

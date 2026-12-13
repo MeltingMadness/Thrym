@@ -1,6 +1,7 @@
 package com.thrym.shared.backup
 
 import com.thrym.shared.readinessdata.ReadinessDataValidator
+import com.thrym.shared.workout.SetLoad
 import kotlin.math.abs
 
 data class BackupValidationResult(
@@ -560,8 +561,8 @@ object BackupPayloadValidator {
     ) {
         if (target.sets <= 0) errors += "$label target sets must be positive"
         if (target.reps <= 0) errors += "$label target reps must be positive"
-        if (!target.weightKg.isFinite() || target.weightKg < 0.0) {
-            errors += "$label target weight must be finite and non-negative"
+        if (!SetLoad.isValidWeightKg(target.weightKg)) {
+            errors += "$label target weight is out of range"
         }
     }
 

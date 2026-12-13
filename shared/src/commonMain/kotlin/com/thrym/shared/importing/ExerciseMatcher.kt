@@ -4,6 +4,7 @@ import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.model.MuscleGroupOrder
+import com.thrym.shared.workout.SetLoad
 
 /** How sure the import is that a foreign exercise is the proposed Thrym exercise. */
 enum class ExerciseMatchConfidence {
@@ -53,17 +54,17 @@ data class ExerciseMatch(
  * The category of a new exercise comes from the equipment the name or the source names (also
  * inside a compound word), else from bodyweight words ("Nordic Curl", "Sissy Squat", "Dips"),
  * else EIGENGEWICHT when no set of the exercise carries a load (`hasLoad` false), else from the
- * most similar exercise, else LANGHANTEL. Assisted exercises are always EIGENGEWICHT.
+ * most similar exercise, else LANGHANTEL. Assisted exercises are always ASSISTIERT.
  *
  * When the source names the equipment separately (Alpha Progression, Boostcamp), steps 1 and 2 only
  * count if the exercise's equipment does not contradict it: "Kreuzheben · Kurzhantel" is not the
  * barbell "Kreuzheben".
  *
- * Assisted exercises (negative weight in the source) only match a custom exercise of the same name;
- * else they become their own custom exercise, because their sets are stored with 0 kg and must not
- * mix with the records of the unassisted exercise. They never go to a built-in exercise, which is
- * always the unassisted one. The proposed name may still be taken; [ForeignImportSession] makes it
- * unique.
+ * Assisted exercises (negative weight in the source, or a name that says so) only match an exercise
+ * that is assisted too (category `ASSISTIERT`, built-in or custom) or a custom exercise of the same
+ * name; else they become their own custom exercise and never mix with the unassisted one. The other
+ * way round an unassisted name is never matched to an assisted exercise by similarity. The proposed
+ * name may still be taken; [ForeignImportSession] makes it unique.
  */
 class ExerciseMatcher(
     exercises: List<BackupExercise>,
@@ -89,7 +90,7 @@ class ExerciseMatcher(
         val categoryEquipment = ImportEquipment.ofCategory(exercise.category)
         names.distinct().map { name ->
             val normalized = ExerciseNameNormalizer.normalize(name)
-            Candidate(exercise, normalized, normalized.equipment + listOfNotNull(categoryEquipment))
+            Candidate(exercise, name, normalized, normalized.equipment + listOfNotNull(categoryEquipment))
         }
     }
 
@@ -128,7 +129,7 @@ class ExerciseMatcher(
                 )
             }
         }
-        val best = bestCandidate(normalized)
+        val best = bestCandidate(normalized, withAssisted = namesAssistance(name))
         if (best != null && best.second >= SUGGESTION_THRESHOLD) {
             return ExerciseMatch(ExerciseImportTarget.Existing(best.first.exercise.id), ExerciseMatchConfidence.SUGGESTION)
         }
@@ -152,20 +153,26 @@ class ExerciseMatcher(
     }
 
     private fun assistedMatch(name: String): ExerciseMatch {
-        // A custom exercise of the same name, e.g. from an earlier import (archived ones too, as
+        // An exercise of the same name, e.g. from an earlier import (archived ones too, as
         // for unassisted names), else another spelling of an active one.
-        byMatchKey[BuiltInExerciseNameTable.matchKey(name)]?.takeIf { it.isCustom }?.let { return certain(it) }
+        byMatchKey[BuiltInExerciseNameTable.matchKey(name)]?.takeIf(::canBeAssisted)?.let { return certain(it) }
         // The name an earlier import gave it ("Pull-Up (assisted)" for "Pull-Up") also counts.
         val normalized = ExerciseNameNormalizer.normalize(name)
         val core = coreWithoutAssistance(name)
-        activeExercises.firstOrNull { exercise ->
-            exercise.isCustom && (
-                ExerciseNameNormalizer.normalize(exercise.name).key == normalized.key ||
-                    (core.isNotEmpty() && namesAssistance(exercise.name) && coreWithoutAssistance(exercise.name) == core)
-                )
-        }?.let { return certain(it) }
+        // Custom exercises first: they are the user's own choice, e.g. from before the built-in ones.
+        candidates.filter { canBeAssisted(it.exercise) }.sortedBy { !it.exercise.isCustom }.firstOrNull { candidate ->
+            candidate.name.key == normalized.key ||
+                (core.isNotEmpty() && namesAssistance(candidate.rawName) && coreWithoutAssistance(candidate.rawName) == core)
+        }?.let { return certain(it.exercise) }
         return ExerciseMatch(assistedNewExercise(name), ExerciseMatchConfidence.NONE)
     }
+
+    /**
+     * Whether sets with support fit [exercise]. Not a custom exercise with equipment: its sets hold
+     * a moved load, and a negative weight among them would read as a drop.
+     */
+    private fun canBeAssisted(exercise: BackupExercise): Boolean =
+        SetLoad.isAssisted(exercise.category) || (exercise.isCustom && SetLoad.isRelativeToBody(exercise.category))
 
     /** False when [sourceEquipment] names equipment and [exercise] stands for other equipment. */
     private fun fitsEquipment(exercise: BackupExercise, sourceEquipment: Set<ImportEquipment>): Boolean {
@@ -185,14 +192,16 @@ class ExerciseMatcher(
                 .mapNotNull(::selectableMuscle)
                 .filter { it != primary }
                 .distinct(),
-            // Support only exists for bodyweight exercises, and the sets are stored with 0 kg,
-            // which only reads right as bodyweight (+0 kg), whatever the similar exercise is.
-            category = BODYWEIGHT_CATEGORY,
+            category = SetLoad.CATEGORY_ASSISTED,
         )
     }
 
-    private fun bestCandidate(normalized: NormalizedExerciseName): Pair<Candidate, Double>? =
+    private fun bestCandidate(
+        normalized: NormalizedExerciseName,
+        withAssisted: Boolean = false,
+    ): Pair<Candidate, Double>? =
         candidates
+            .filter { withAssisted || !SetLoad.isAssisted(it.exercise.category) }
             .filter { compatibleEquipment(normalized.equipment, it.equipment) }
             .map { it to ExerciseNameNormalizer.similarity(normalized, it.name) }
             .maxWithOrNull(compareBy<Pair<Candidate, Double>> { it.second }.thenBy { -it.first.exercise.id })
@@ -215,13 +224,14 @@ class ExerciseMatcher(
 
     /**
      * Category of a new (unassisted) exercise, first hint wins:
-     * 1. equipment the name or the source's equipment line names (Kurzhantel, Barbell, Kabel,
+     * 1. support when the name says so ("Assisted Pull-Up");
+     * 2. equipment the name or the source's equipment line names (Kurzhantel, Barbell, Kabel,
      *    Machine, Smith, Bodyweight, …), also inside a compound word ("Crunchmaschine");
-     * 2. a bodyweight exercise by keyword (Klimmzug, Dips, Push-Up, Nordic Curl, …);
-     * 3. EIGENGEWICHT when no imported set of the exercise has a weight above 0 kg ([hasLoad]);
-     * 4. the category of a similar exercise;
-     * 5. else LANGHANTEL, the editors' default for a new exercise.
-     * Assisted exercises are always EIGENGEWICHT ([assistedNewExercise]).
+     * 3. a bodyweight exercise by keyword (Klimmzug, Dips, Push-Up, Nordic Curl, …);
+     * 4. EIGENGEWICHT when no imported set of the exercise has a weight above 0 kg ([hasLoad]);
+     * 5. the category of a similar exercise;
+     * 6. else LANGHANTEL, the editors' default for a new exercise.
+     * Exercises with assisted sets are always ASSISTIERT ([assistedNewExercise]).
      */
     private fun guessCategory(
         name: String,
@@ -229,6 +239,7 @@ class ExerciseMatcher(
         similar: BackupExercise?,
         hasLoad: Boolean,
     ): String {
+        if (namesAssistance(name)) return SetLoad.CATEGORY_ASSISTED
         normalized.equipment.firstOrNull()?.let { return ImportEquipment.categoryOf(it) }
         for (word in ExerciseNameNormalizer.words(name)) {
             compoundEquipment.firstOrNull { word.contains(it.first) }?.let { return ImportEquipment.categoryOf(it.second) }
@@ -244,6 +255,7 @@ class ExerciseMatcher(
 
     private data class Candidate(
         val exercise: BackupExercise,
+        val rawName: String,
         val name: NormalizedExerciseName,
         val equipment: Set<ImportEquipment>,
     )

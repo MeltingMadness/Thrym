@@ -160,7 +160,7 @@ struct IOSWorkoutCompletionScreen: View {
     /// Liquid Glass: "Geschafft.", three lenses, the record board on tinted glass,
     /// the logged sets and "Fertig" as the bright main action.
     private var glassBody: some View {
-        let volume = sets.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
+        let volume = sets.reduce(0) { $0 + $1.volumeKg }
         let volumeText = ilVolumeText(volume.rounded(), unitSystem: unitSystem)
         let trained = rows.filter { row in row.sets.contains { $0.reps > 0 } }
         return ScrollView {
@@ -291,7 +291,7 @@ struct IOSWorkoutCompletionScreen: View {
                     metric(String(localized: "Dauer"), String(localized: "\(session.durationSeconds / 60) min"))
                     metric(String(localized: "Sätze"), "\(sets.count)")
                 }
-                metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.reduce(0) { $0 + $1.weightKg * Double($1.reps) }, unitSystem: unitSystem))
+                metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.reduce(0) { $0 + $1.volumeKg }, unitSystem: unitSystem))
                 factsBlock
                 recordsCard
                 ForEach(rows.filter { !$0.sets.isEmpty }) { row in
@@ -354,6 +354,9 @@ private struct IOSWorkoutPlanChangesSheet: View {
     @State private var choice = 0
     @State private var busy = false
     @State private var error: String?
+    private func weightText(_ kilograms: Double) -> String {
+        iosPlainLoadText(kilograms) { iosWorkoutDisplayWeight(kilograms: $0, unitSystem: unitSystem) }
+    }
     private let titles = [String(localized: "Nur dieses Training"), String(localized: "Satzwerte übernehmen"), String(localized: "Plan im Editor anpassen")]
     private let subtitles = [String(localized: "Plan unverändert lassen"), String(localized: "Nur ausgeführte Sätze aktualisieren · individuelle Vorgaben, manuelle Progression"), String(localized: "Übungen und Vorgaben selbst bearbeiten")]
     var body: some View {
@@ -375,11 +378,11 @@ private struct IOSWorkoutPlanChangesSheet: View {
                                         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                                             GridRow {
                                                 Text("Plan")
-                                                Text("\(iosWorkoutDisplayWeight(kilograms: slots[index].weightKg, unitSystem: unitSystem)) × \(slots[index].reps)")
+                                                Text("\(weightText(slots[index].weightKg)) × \(slots[index].reps)")
                                             }
                                             GridRow {
                                                 Text("Heute").thrymAccentText()
-                                                Text("\(iosWorkoutDisplayWeight(kilograms: set.weightKg, unitSystem: unitSystem)) × \(set.reps)").thrymAccentText()
+                                                Text("\(weightText(set.weightKg)) × \(set.reps)").thrymAccentText()
                                             }
                                         }
                                         .monospacedDigit()

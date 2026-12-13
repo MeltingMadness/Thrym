@@ -33,6 +33,7 @@ import com.thrym.core.designsystem.R
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.SetLoad
 import com.thrym.app.presentation.common.LoadPartsInput
 import com.thrym.app.presentation.common.LoadPartsInputFields
 import com.thrym.app.presentation.common.LoadPartsTotal
@@ -71,6 +72,8 @@ internal sealed interface HistorySetInputResult {
  * [set] is the edited set: fields still showing their prefill keep its exact kg, and a set
  * without distribution whose fields stay as prefilled keeps only its total (no parts), the
  * same rules as on iOS.
+ *
+ * With [assistance] the typed number is the support, stored as a negative weight ([SetLoad]).
  */
 internal fun parseHistorySetInput(
     weightText: String,
@@ -81,6 +84,7 @@ internal fun parseHistorySetInput(
     currentRpe: Double?,
     loadPartsInput: LoadPartsInput? = null,
     set: WorkoutSet? = null,
+    assistance: Boolean = false,
     locale: Locale = Locale.getDefault()
 ): HistorySetInputResult {
     val prefill = set?.let { LoadDistribution.partsOrMid(it.weightKg, it.loadParts) }
@@ -102,7 +106,7 @@ internal fun parseHistorySetInput(
         entered != null -> set?.weightKg ?: entered.totalKg
         else -> WeightFormatting.parseInputNumber(weightText)
             ?.takeIf { it.isFinite() && it >= 0.0 }
-            ?.let { WeightFormatting.convertToKg(it, unitSystem) }
+            ?.let { SetLoad.signedWeightKg(WeightFormatting.convertToKg(it, unitSystem), assistance) }
             ?: return HistorySetInputResult.InvalidWeight
     }
     val reps = repsText.trim().toIntOrNull()?.takeIf { it >= 0 }
@@ -133,6 +137,8 @@ internal fun HistorySetEditDialog(
     set: WorkoutSet,
     /** Bodyweight exercise: the weight field holds the added load. */
     addedLoad: Boolean = false,
+    /** The weight field asks for the support, see [SetLoad.entersAssistance]. */
+    assistance: Boolean = false,
     /**
      * Three load fields instead of the weight field: the exercise has the switch on, or the set
      * has a stored distribution (it stays editable after the switch was turned off).
@@ -149,7 +155,7 @@ internal fun HistorySetEditDialog(
     onDismiss: () -> Unit
 ) {
     var weightText by remember(set.id) {
-        mutableStateOf(WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(set.weightKg, unitSystem)))
+        mutableStateOf(WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(SetLoad.enteredKg(set.weightKg), unitSystem)))
     }
     val locale = currentLocale()
     var loadPartsInput by remember(set.id) {
@@ -220,7 +226,11 @@ internal fun HistorySetEditDialog(
                         label = {
                             Text(
                                 stringResource(
-                                    if (addedLoad) R.string.weight_added_load_field_label else R.string.workout_detail_weight_label,
+                                    when {
+                                        assistance -> R.string.weight_assistance_field_label
+                                        addedLoad -> R.string.weight_added_load_field_label
+                                        else -> R.string.workout_detail_weight_label
+                                    },
                                     WeightFormatting.unitLabel(unitSystem)
                                 )
                             )
@@ -306,6 +316,7 @@ internal fun HistorySetEditDialog(
                             currentRpe = set.rpe,
                             loadPartsInput = loadPartsInput.takeIf { loadDistribution },
                             set = set,
+                            assistance = assistance,
                             locale = locale
                         )
                     ) {

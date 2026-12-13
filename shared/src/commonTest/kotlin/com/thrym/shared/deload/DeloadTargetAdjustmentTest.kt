@@ -49,6 +49,17 @@ class DeloadTargetAdjustmentTest {
     }
 
     @Test
+    fun reducedIntensityAddsFifteenPercentOfSupport() {
+        fun adjusted(weightKg: Double, mode: DeloadMode) =
+            DeloadTargetAdjustment.adjust(sets = 4, reps = 6, weightKg = weightKg, mode = mode)
+
+        assertEquals(-23.0, adjusted(-20.0, DeloadMode.REDUCE_INTENSITY_BY_15_PERCENT).weightKg, 1e-9)
+        assertEquals(0.0, adjusted(0.0, DeloadMode.REDUCE_INTENSITY_BY_15_PERCENT).weightKg)
+        // Half the volume leaves the support alone.
+        assertEquals(BackupProgressionTarget(2, 6, -20.0), adjusted(-20.0, DeloadMode.HALVE_SET_VOLUME))
+    }
+
+    @Test
     fun applyingDeloadDoesNotMutateThePersistedOriginTarget() {
         val original = BackupWorkoutPlanTarget(
             id = 7L,

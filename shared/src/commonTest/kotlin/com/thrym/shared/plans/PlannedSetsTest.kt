@@ -5,7 +5,13 @@ class PlannedSetsTest {
         assertFalse(PlannedSets.valid(listOf(PlannedSet(weightKg = Double.NaN))))
         assertFalse(PlannedSets.valid(listOf(PlannedSet(reps = 0))))
         assertFalse(PlannedSets.valid(listOf(PlannedSet(kind = "WARMUP"))))
+        assertFalse(PlannedSets.valid(listOf(PlannedSet(weightKg = -1_000.5))))
         assertTrue(PlannedSets.valid(emptyList()))
+    }
+    @Test fun supportIsAValidTargetAndSurvivesTheCodec() {
+        val targets = listOf(PlannedSet(reps = 8, weightKg = -20.0), PlannedSet("BACKOFF", 10, -25.0))
+        assertTrue(PlannedSets.valid(targets))
+        assertEquals(targets, PlannedSets.decode(PlannedSets.encode(targets)))
     }
     @Test fun warmupsAndExtrasCannotFillWorkingSlots() {
         val targets = List(3) { PlannedSet(reps = 10, weightKg = 60.0) }

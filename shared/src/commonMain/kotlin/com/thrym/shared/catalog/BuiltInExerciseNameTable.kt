@@ -115,6 +115,15 @@ object BuiltInExerciseNameTable {
         entry("Wadenheben an der Beinpresse", "Leg Press Calf Raise"),
         entry("Antirotations-Kabelzug (einarmig)", "Single-Arm Anti-Rotation Cable Pull"),
         entry("Pallof Press", "Pallof Press"),
+        entry("Klimmzug (assistiert)", "Pull-Up (Assisted)", "Assisted Pull-Up"),
+        entry("Klimmzug (Untergriff, assistiert)", "Chin-Up (Assisted)", "Assisted Chin-Up"),
+        entry("Dips (Brust, assistiert)", "Chest Dip (Assisted)", "Assisted Chest Dip"),
+        entry("Dips (Trizeps, assistiert)", "Triceps Dip (Assisted)", "Assisted Triceps Dip"),
+        entry("Klimmzug (negativ)", "Pull-Up (Negative)", "Negative Pull-Up"),
+        entry("Klimmzug (Untergriff, negativ)", "Chin-Up (Negative)", "Negative Chin-Up"),
+        entry("Dips (Brust, negativ)", "Chest Dip (Negative)", "Negative Chest Dip"),
+        entry("Dips (Trizeps, negativ)", "Triceps Dip (Negative)", "Negative Triceps Dip"),
+        entry("Liegestütze (negativ)", "Push-Up (Negative)", "Negative Push-Up"),
     )
 
     private val byCanonicalName: Map<String, BuiltInExerciseName> = entries.associateBy { it.canonicalName }

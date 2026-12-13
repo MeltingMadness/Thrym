@@ -1190,4 +1190,32 @@ class WorkoutRepositoryImplTest {
             return block()
         }
     }
+
+    @Test
+    fun `assistierte Saetze ergeben die geringste Unterstuetzung als Rekord und kein Volumen`() = runTest {
+        fun assistedSet(id: Long, weightKg: Double) = WorkoutSetEntity(
+            id = id,
+            sessionId = 2L,
+            exerciseId = 1L,
+            setNumber = id.toInt(),
+            reps = 8,
+            weightKg = weightKg,
+            setType = "NORMAL",
+            completedAt = id * 1_000L
+        )
+        coEvery { setDao.getSetsForExerciseList(1L) } returns listOf(assistedSet(1L, -25.0), assistedSet(2L, -20.0))
+        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+
+        repository.addSet(
+            WorkoutSet(sessionId = 2L, exerciseId = 1L, setNumber = 2, reps = 8, weightKg = -20.0, setType = SetType.NORMAL)
+        )
+
+        coVerify(exactly = 1) { setDao.insert(match { it.weightKg == -20.0 }) }
+        coVerify(exactly = 1) {
+            personalRecordDao.insert(match { it.type == RecordType.MAX_WEIGHT.name && it.value == -20.0 })
+        }
+        coVerify(exactly = 0) {
+            personalRecordDao.insert(match { it.type == RecordType.MAX_VOLUME.name || it.type == RecordType.MAX_E1RM.name })
+        }
+    }
 }

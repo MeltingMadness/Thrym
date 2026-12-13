@@ -57,7 +57,7 @@
     <string name="foreign_import_row_target">→ %1$s</string>
     <string name="foreign_import_badge_check">请检查</string>
     <string name="foreign_import_badge_new">新</string>
-    <string name="foreign_import_badge_assisted">辅助：以 0 kg 保存，辅助重量写入训练备注。</string>
+    <string name="foreign_import_badge_assisted">辅助：辅助重量从体重中扣除。</string>
     <string name="foreign_import_action_change">更改对应</string>
     <string name="foreign_import_action_choose">选择动作</string>
     <string name="foreign_import_action_new">创建为自定义动作</string>
@@ -68,7 +68,6 @@
     <string name="foreign_import_name_taken">已存在同名动作，可能已归档或为内置动作。请换个名称，或通过“选择动作”选中该动作。</string>
     <string name="foreign_import_done">导入完成。训练：%1$d，组：%2$d，新动作：%3$d。</string>
     <string name="foreign_import_note_source">从 %1$s 导入</string>
-    <string name="foreign_import_note_assistance">辅助</string>
     <string name="foreign_import_assisted_suffix">辅助</string>
     <string name="foreign_import_plans_section">计划</string>
     <string name="foreign_import_plans_hint">已选中最新的计划。选择更多计划即可一并导入。</string>

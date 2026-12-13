@@ -96,7 +96,6 @@ import androidx.compose.ui.unit.sp
 import org.koin.androidx.compose.koinViewModel
 import com.thrym.shared.importing.ForeignImportTexts
 import com.thrym.shared.importing.ForeignPlanImportTexts
-import java.text.DecimalFormatSymbols
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -223,9 +222,7 @@ fun SettingsScreen(
                 val appName = foreignImportState.review?.format?.appName.orEmpty()
                 foreignImportViewModel.confirm(
                     ForeignImportTexts(
-                        sourceNote = context.getString(SettingsR.string.foreign_import_note_source, appName),
-                        assistanceLabel = context.getString(SettingsR.string.foreign_import_note_assistance),
-                        decimalSeparator = DecimalFormatSymbols.getInstance(locale).decimalSeparator.toString()
+                        sourceNote = context.getString(SettingsR.string.foreign_import_note_source, appName)
                     )
                 )
             }

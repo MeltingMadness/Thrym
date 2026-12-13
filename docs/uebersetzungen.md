@@ -58,6 +58,8 @@ Französisch und Portugiesisch zählen 0 zu `one` („0 série“), Spanisch nic
 | Übung | exercise | exercice | ejercicio | exercício | упражнение | 动作 | 種目 |
 | Arbeitssatz | work set | série de travail | serie efectiva | série válida | рабочий подход | 正式组 | 本セット |
 | Aufwärmsatz | warm-up set | série d’échauffement | serie de calentamiento | série de aquecimento | разминочный подход | 热身组 | ウォームアップセット |
+| Unterstützung (assistierte Übung) | assistance | assistance | asistencia | assistência | поддержка | 辅助 | アシスト |
+| negativ (nur Abwärtsbewegung) | negative | négatif | negativo | negativo | негативный | 离心 | ネガティブ |
 | Deload | deload | décharge | descarga | deload | разгрузка | 减量 | ディロード |
 | Backoff | back-off | back-off | back-off | back-off | облегчённый подход, снижение | 回退 | バックオフ |
 | Bis zum Versagen | to failure | jusqu’à l’échec | al fallo | até a falha | до отказа | 力竭 | 限界まで |

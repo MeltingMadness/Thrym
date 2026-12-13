@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 
 enum IOSWorkoutSetType: String, CaseIterable, Identifiable {
     case normal = "NORMAL"
@@ -84,17 +85,84 @@ func iosWorkoutDisplayWeight(
 }
 
 extension ILExercise {
-    /// Bodyweight exercises store the added load as the set weight: 0 kg is a plain
-    /// bodyweight set, 10 kg is bodyweight plus 10 kg. Same rule as Android's `tracksAddedLoad`.
-    var tracksAddedLoad: Bool {
-        category.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "EIGENGEWICHT"
+    /// Bodyweight and assisted exercises store the difference to the body as the set weight:
+    /// 0 kg is a plain bodyweight set, 10 kg is bodyweight plus 10 kg, -20 kg is 20 kg of
+    /// support. Same rule as Android's `tracksAddedLoad`, see the shared `SetLoad`.
+    var tracksAddedLoad: Bool { SetLoad.shared.isRelativeToBody(category: category) }
+
+    /// Done with the support of a band or a machine (category `ASSISTIERT`).
+    var isAssisted: Bool { SetLoad.shared.isAssisted(category: category) }
+
+    /// Switch "Lastverteilung"; support has no distribution.
+    var usesLoadDistribution: Bool { loadDistribution && !isAssisted }
+}
+
+extension ILWorkoutSet {
+    /// Weight × reps; a set with support adds 0 kg (`SetLoad.volumeKg`).
+    var volumeKg: Double { SetLoad.shared.volumeKg(weightKg: weightKg, reps: Int32(clamping: max(0, reps))) }
+}
+
+/// A weight field that holds either a load or, in an assisted exercise, the support. The user
+/// never types a sign: the field shows `SetLoad.enteredKg`, and `assistance` is decided once from
+/// the category and the prefilled weight, so it does not change while typing.
+struct IOSWeightEntry: Equatable {
+    let assistance: Bool
+
+    init(assistance: Bool) {
+        self.assistance = assistance
+    }
+
+    init(category: String, prefilledKg: Double) {
+        assistance = SetLoad.shared.entersAssistance(category: category, weightKg: prefilledKg)
+    }
+
+    /// Text of the field for a stored weight, in the user's unit and without a sign.
+    static func text(kilograms: Double, unitSystem: String) -> String {
+        IOSNumber.format(IOSWeight.display(kg: SetLoad.shared.enteredKg(weightKg: kilograms), unit: unitSystem))
+    }
+
+    /// The weight to store for the number in the field; nil when it is negative or out of range.
+    func kilograms(entered: Double?, unitSystem: String) -> Double? {
+        guard let entered, entered.isFinite, entered >= 0 else { return nil }
+        // "-0" would pass as 0 and keep its sign.
+        let load = entered == 0 ? 0 : IOSWeight.kilograms(value: entered, unit: unitSystem)
+        let signed = SetLoad.shared.signedWeightKg(enteredKg: load, assistance: assistance)
+        return SetLoad.shared.isValidWeightKg(weightKg: signed) ? signed : nil
+    }
+
+    /// Long label: "Unterstützung", "Zusatzgewicht" or "Gewicht".
+    func label(addedLoad: Bool) -> String {
+        if assistance { return String(localized: "Unterstützung") }
+        return addedLoad ? String(localized: "Zusatzgewicht") : String(localized: "Gewicht")
+    }
+
+    /// Short label with the unit: "Unterstützung (kg)", "Zusatz (kg)" or "Gewicht (kg)".
+    func shortLabel(addedLoad: Bool, unitSystem: String) -> String {
+        let unit = IOSWeight.label(unitSystem)
+        if assistance { return String(localized: "Unterstützung (\(unit))") }
+        return addedLoad ? String(localized: "Zusatz (\(unit))") : String(localized: "Gewicht (\(unit))")
     }
 }
 
-/// Load of a set or target: "82,5 kg"; 0 kg reads as bodyweight. With `addedLoad` (a
-/// bodyweight exercise) any other weight reads "Körpergewicht + 10 kg", like on Android.
+/// A weight where the plain number is enough, e.g. a target or a statistics value, written by
+/// `format`; support reads "Körpergewicht − 20 kg".
+func iosPlainLoadText(_ kilograms: Double, format: (Double) -> String) -> String {
+    kilograms < 0 ? String(localized: "Körpergewicht − \(format(-kilograms))") : format(kilograms)
+}
+
+/// Like `iosPlainLoadText` for tight places: "−20 kg" with a real minus sign (U+2212).
+func iosCompactLoadText(_ kilograms: Double, format: (Double) -> String) -> String {
+    kilograms < 0 ? "\u{2212}\(format(-kilograms))" : format(kilograms)
+}
+
+/// Load of a set or target: "82,5 kg"; 0 kg reads as bodyweight and support as
+/// "Körpergewicht − 20 kg". With `addedLoad` (a bodyweight exercise) any other weight reads
+/// "Körpergewicht + 10 kg", like on Android.
 func iosSetLoadText(weightKg: Double, unitSystem: String, addedLoad: Bool = false) -> String {
     if weightKg == 0 { return String(localized: "Körpergewicht") }
+    if weightKg < 0 {
+        return iosPlainLoadText(weightKg) { iosWorkoutDisplayWeight(kilograms: $0, unitSystem: unitSystem) }
+    }
     let weight = iosWorkoutDisplayWeight(kilograms: weightKg, unitSystem: unitSystem)
     return addedLoad ? String(localized: "Körpergewicht + \(weight)") : weight
 }

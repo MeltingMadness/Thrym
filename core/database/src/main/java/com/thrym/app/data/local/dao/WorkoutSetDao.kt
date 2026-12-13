@@ -211,7 +211,8 @@ interface WorkoutSetDao {
     @Query("SELECT COUNT(*) FROM workout_sets WHERE sessionId = :sessionId")
     suspend fun getSetCountForSession(sessionId: Long): Int
 
-    @Query("SELECT SUM(weightKg * reps) FROM workout_sets WHERE sessionId = :sessionId AND setType != 'WARMUP'")
+    /** Assistance (a negative weight) adds no volume, see `SetLoad.volumeKg`. */
+    @Query("SELECT SUM(MAX(weightKg, 0) * reps) FROM workout_sets WHERE sessionId = :sessionId AND setType != 'WARMUP'")
     suspend fun getTotalVolumeForSession(sessionId: Long): Double?
 
     @Query("SELECT MAX(weightKg) FROM workout_sets WHERE exerciseId = :exerciseId AND setType != 'WARMUP'")

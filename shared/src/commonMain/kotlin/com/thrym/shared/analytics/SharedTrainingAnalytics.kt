@@ -10,6 +10,7 @@ import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.model.MuscleGroupOrder
+import com.thrym.shared.workout.SetLoad
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -325,13 +326,13 @@ object SharedTrainingAnalytics {
                     .groupBy { it.sessionId }
                     .mapNotNull { (sessionId, sessionSets) ->
                         val validSets = sessionSets.filter {
-                            it.reps > 0 && it.weightKg.isFinite() && it.weightKg >= 0.0
+                            it.reps > 0 && SetLoad.isValidWeightKg(it.weightKg)
                         }
                         if (validSets.isEmpty()) return@mapNotNull null
                         val latest = validSets.maxWithOrNull(compareBy<BackupWorkoutSet> { it.completedAt }.thenBy { it.id })
                             ?: return@mapNotNull null
                         val volume = validSets.fold(0.0) { total, set ->
-                            val setVolume = set.weightKg * set.reps.toDouble()
+                            val setVolume = SetLoad.volumeKg(set.weightKg, set.reps)
                             val next = total + setVolume
                             if (setVolume.isFinite() && next.isFinite()) next else total
                         }
@@ -369,7 +370,7 @@ object SharedTrainingAnalytics {
                 }
                 val recentSets = exerciseSets
                     .asSequence()
-                    .filter { it.reps > 0 && it.weightKg.isFinite() && it.weightKg >= 0.0 }
+                    .filter { it.reps > 0 && SetLoad.isValidWeightKg(it.weightKg) }
                     .sortedWith(compareByDescending<BackupWorkoutSet> { it.completedAt }.thenByDescending { it.id })
                     .take(50)
                     .map { set ->
@@ -382,7 +383,7 @@ object SharedTrainingAnalytics {
                             weightKg = set.weightKg,
                             reps = set.reps,
                             e1rmKg = calculateE1rm(set.weightKg, set.reps),
-                            volumeKg = set.weightKg * set.reps.toDouble(),
+                            volumeKg = SetLoad.volumeKg(set.weightKg, set.reps),
                         )
                     }
                     .toList()
@@ -637,13 +638,13 @@ object SharedTrainingAnalytics {
      *
      * The single rule for every kg volume: the eight-week trend and the rolling volume
      * ([SharedRollingVolume]) both go through it, so the two cards can never drift apart.
-     * Warmups and unknown set types, sets without reps and non-finite or negative weights do
-     * not count. A bodyweight set without extra load counts with 0 kg.
+     * Warmups and unknown set types, sets without reps and invalid weights do not count.
+     * A bodyweight set without extra load or with support counts with 0 kg.
      */
     internal fun workSetTonnage(set: BackupWorkoutSet): Double? {
         if (!isCountedSet(set)) return null
-        if (set.reps <= 0 || !set.weightKg.isFinite() || set.weightKg < 0.0) return null
-        val tonnage = set.weightKg * set.reps.toDouble()
+        if (set.reps <= 0 || !SetLoad.isValidWeightKg(set.weightKg)) return null
+        val tonnage = SetLoad.volumeKg(set.weightKg, set.reps)
         return tonnage.takeIf { it.isFinite() }
     }
 
@@ -673,7 +674,12 @@ object SharedTrainingAnalytics {
         date.plus(weeks * 7, DateTimeUnit.DAY)
 
     private fun calculateE1rm(weightKg: Double, reps: Int): Double =
-        if (reps <= 1) weightKg else weightKg * (1.0 + reps / 30.0)
+        when {
+            // Support is no load; a one-rep max of it would be meaningless.
+            weightKg <= 0.0 -> 0.0
+            reps <= 1 -> weightKg
+            else -> weightKg * (1.0 + reps / 30.0)
+        }
 
     private fun relativeChangePercent(first: Double, latest: Double): Double =
         if (first > 0.0) (latest - first) / first * 100.0 else 0.0

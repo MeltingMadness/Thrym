@@ -42,6 +42,8 @@ struct IOSWorkoutSetEditor: View {
     /// `loadInput` as prefilled: a field left as it was keeps the exact kg of `initialLoadParts`.
     @State private var initialLoadInput = IOSLoadPartsInput()
     private let initialLoadParts: ILLoadParts
+    /// Whether `weightText` is a load or the support; fixed by the prefilled weight.
+    private let weightEntry: IOSWeightEntry
     @State private var intensityText: String
     @State private var setType: IOSWorkoutSetType
     @State private var intention: ILSetIntention
@@ -58,12 +60,9 @@ struct IOSWorkoutSetEditor: View {
 
         let existing = context.existingSet
         let initialWeight = existing?.weightKg ?? context.suggestedWeightKg ?? context.row.defaultWeightKg
-        let inputWeight = iosWorkoutWeightInInputUnit(
-            kilograms: initialWeight,
-            unitSystem: "METRIC"
-        )
+        weightEntry = IOSWeightEntry(category: context.row.exercise.category, prefilledKg: initialWeight)
         _repsText = State(initialValue: existing.map { String($0.reps) } ?? String(max(1, context.row.targetReps)))
-        _weightText = State(initialValue: IOSNumber.format(inputWeight))
+        _weightText = State(initialValue: IOSWeightEntry.text(kilograms: initialWeight, unitSystem: "METRIC"))
         _intensityText = State(initialValue: existing.flatMap {
             iosWorkoutFormatIntensity(storedRPE: $0.rpe, intensitySystem: "RPE")
         } ?? "")
@@ -87,9 +86,10 @@ struct IOSWorkoutSetEditor: View {
     private var isEditing: Bool { context.existingSet != nil }
 
     /// Three weights instead of one: the exercise's switch is on, or the edited set already
-    /// stores a distribution (it stays editable after the switch was turned off).
+    /// stores a distribution (it stays editable after the switch was turned off). Never for support.
     private var usesLoadDistribution: Bool {
-        context.row.usesLoadDistribution || context.existingSet?.loadParts != nil
+        guard !weightEntry.assistance else { return false }
+        return context.row.exercise.usesLoadDistribution || context.existingSet?.loadParts != nil
     }
 
     /// A coach weight that the prefilled distribution does not add up to; shown as a hint.
@@ -99,9 +99,9 @@ struct IOSWorkoutSetEditor: View {
         return suggested
     }
 
-    /// Bodyweight exercises enter the added load, not the body weight.
+    /// Bodyweight exercises enter the added load or the support, not the body weight.
     private var weightLabel: String {
-        context.row.exercise.tracksAddedLoad ? String(localized: "Zusatzgewicht") : String(localized: "Gewicht")
+        weightEntry.label(addedLoad: context.row.exercise.tracksAddedLoad)
     }
 
     var body: some View {
@@ -152,8 +152,9 @@ struct IOSWorkoutSetEditor: View {
                             }
                         }
 
-                        // No plate calculator for a load spread over several lever arms.
+                        // No plate calculator for support or a load spread over several lever arms.
                         if settings.state.plateCalculatorEnabled,
+                           !weightEntry.assistance,
                            !usesLoadDistribution,
                            let enteredWeight = iosWorkoutParseDecimal(weightText),
                            enteredWeight.isFinite,
@@ -231,10 +232,10 @@ struct IOSWorkoutSetEditor: View {
         let loadParts = usesLoadDistribution
             ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: initialLoadInput, original: initialLoadParts)
             : nil
-        let parsedWeight = usesLoadDistribution
-            ? loadParts.map { iosWorkoutWeightInInputUnit(kilograms: $0.totalKg, unitSystem: unitSystem) }
-            : iosWorkoutParseDecimal(weightText)
-        guard let enteredWeight = parsedWeight, enteredWeight.isFinite, enteredWeight >= 0 else {
+        let weightKg = usesLoadDistribution
+            ? loadParts?.totalKg
+            : weightEntry.kilograms(entered: iosWorkoutParseDecimal(weightText), unitSystem: unitSystem)
+        guard let weightKg, weightKg.isFinite else {
             errorMessage = String(localized: "Bitte gib ein gültiges Gewicht ein.")
             return
         }
@@ -265,7 +266,7 @@ struct IOSWorkoutSetEditor: View {
             exerciseId: context.row.exercise.id,
             setNumber: existing?.setNumber ?? context.row.nextSetNumber,
             reps: reps,
-            weightKg: loadParts?.totalKg ?? iosWorkoutInputWeightToKg(enteredWeight, unitSystem: unitSystem),
+            weightKg: weightKg,
             setType: existing?.setType ?? setType.rawValue,
             completedAt: existing?.completedAt ?? Int64(Date().timeIntervalSince1970 * 1_000),
             rpe: parsedIntensity,

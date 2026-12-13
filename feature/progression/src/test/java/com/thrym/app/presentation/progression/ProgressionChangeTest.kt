@@ -15,6 +15,12 @@ class ProgressionChangeTest {
         assertEquals(ProgressionChangeKind.WEIGHT, down.kind)
         assertEquals(ProgressionChangeDirection.DOWN, down.direction)
     }
+    @Test fun firstSupportTargetStartsFromTheSupportUsed() {
+        val unset = ProgressionTarget(3, 8, 0.0)
+        val change = progressionChange(unset, unset.copy(weightKg = -17.5), actualWeightKg = -20.0)
+        assertEquals(ProgressionChangeDirection.UP, change.direction)
+        assertEquals(-20.0, change.fromWeightKg, 0.0)
+    }
     @Test fun repsAndSets() {
         val reps = progressionChange(source, source.copy(reps = 9))
         assertEquals(ProgressionChangeKind.REPS, reps.kind)

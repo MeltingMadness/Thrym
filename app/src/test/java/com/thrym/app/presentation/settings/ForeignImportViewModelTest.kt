@@ -52,7 +52,7 @@ class ForeignImportViewModelTest {
     private lateinit var preferences: AppPreferencesRepository
     private lateinit var progression: ProgressionRepository
     private lateinit var viewModel: ForeignImportViewModel
-    private val texts = ForeignImportTexts("Imported from Liftin", "Assistance")
+    private val texts = ForeignImportTexts("Imported from Liftin")
 
     /** Synthetic Liftin export: one exact match, one suggestion, one new and one assisted exercise. */
     private val liftinCsv = """
@@ -158,10 +158,14 @@ class ForeignImportViewModelTest {
         assertEquals("RUECKEN", curl.primaryMuscleGroup)
         assertEquals("KURZHANTEL", curl.category)
         assertTrue(saved.workoutSets.any { it.exerciseId == latzugEng && it.weightKg == 55.0 })
+        // The assisted sets go to the assisted built-in, the 14 kg support as a negative weight.
+        val assisted = saved.workoutSets.single { it.weightKg < 0.0 }
+        assertEquals(-14.0, assisted.weightKg, 0.0)
+        assertEquals("Klimmzug (assistiert)", saved.exercises.single { it.id == assisted.exerciseId }.name)
         coVerify(exactly = 1) { preferences.writeCelebratedXp(null) }
         coVerify(exactly = 1) { progression.generateMissingOutcomes() }
         coVerify(exactly = 1) { progression.reconcileOutstandingSuggestions() }
-        assertEquals(listOf(Triple(2, 6, 2)), imported)
+        assertEquals(listOf(Triple(2, 6, 1)), imported)
         assertNull(viewModel.uiState.value.review)
     }
 

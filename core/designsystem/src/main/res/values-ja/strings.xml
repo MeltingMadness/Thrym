@@ -122,8 +122,11 @@
     <string name="workout_value_source_last_workout">前回のトレーニングの重量 · 編集可</string>
     <string name="weight_bodyweight">自重</string>
     <string name="weight_bodyweight_plus_load">自重 + %1$s</string>
+    <string name="weight_bodyweight_minus_load">自重 −\u00A0%1$s</string>
     <string name="weight_added_load">追加重量</string>
     <string name="weight_added_load_field_label">追加（%1$s）</string>
+    <string name="weight_assistance">アシスト量</string>
+    <string name="weight_assistance_field_label">アシスト（%1$s）</string>
     <string name="workout_edit_set_action">セットを編集</string>
     <string name="workout_set_details_show">RPE / RIR · セットの種類 · 意図 · プレート</string>
     <string name="workout_set_details_hide">詳細を隠す</string>

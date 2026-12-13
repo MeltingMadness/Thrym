@@ -124,8 +124,11 @@
     <string name="workout_value_source_last_workout">Carga do seu último treino · editável</string>
     <string name="weight_bodyweight">Peso corporal</string>
     <string name="weight_bodyweight_plus_load">Peso corporal + %1$s</string>
+    <string name="weight_bodyweight_minus_load">Peso corporal −\u00A0%1$s</string>
     <string name="weight_added_load">Carga extra</string>
     <string name="weight_added_load_field_label">Extra (%1$s)</string>
+    <string name="weight_assistance">Assistência</string>
+    <string name="weight_assistance_field_label">Assistência (%1$s)</string>
     <string name="workout_edit_set_action">Editar série</string>
     <string name="workout_set_details_show">RPE / RIR · tipo de série · intenção · anilhas</string>
     <string name="workout_set_details_hide">Ocultar detalhes</string>

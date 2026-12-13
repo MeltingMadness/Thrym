@@ -1,5 +1,6 @@
 package com.thrym.shared.plans
 
+import com.thrym.shared.workout.SetLoad
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -33,6 +34,6 @@ object PlannedSets {
 
     fun valid(sets: List<PlannedSet>): Boolean = sets.size <= 100 && sets.all {
         it.kind in setOf("NORMAL", "WARMUP", "BACKOFF") && it.reps in 1..1000 &&
-            it.weightKg.isFinite() && it.weightKg >= 0.0
+            SetLoad.isValidWeightKg(it.weightKg)
     } && (sets.isEmpty() || sets.any { it.kind != "WARMUP" })
 }

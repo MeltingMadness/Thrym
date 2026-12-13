@@ -3,6 +3,7 @@ package com.thrym.app.domain.util
 import com.thrym.app.domain.error.IntensityRangeException
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.workout.SetLoad
 
 /**
  * Numeric boundaries shared by workout input and persistence paths.
@@ -19,8 +20,15 @@ object WorkoutNumericValidation {
 
     fun isValidReps(reps: Int): Boolean = reps > 0
 
-    fun isValidWeightKg(weightKg: Double): Boolean =
-        weightKg.isFinite() && weightKg >= 0.0
+    /** Whether a weight may be stored. Negative means assistance, see [SetLoad]. */
+    fun isValidWeightKg(weightKg: Double): Boolean = SetLoad.isValidWeightKg(weightKg)
+
+    /**
+     * Whether a weight from user input may be saved. [allowsAssistance]: the exercise counts from
+     * the body weight or the edited set already had assistance; otherwise negative is rejected.
+     */
+    fun isValidInputWeightKg(weightKg: Double, allowsAssistance: Boolean): Boolean =
+        isValidWeightKg(weightKg) && (weightKg >= 0.0 || allowsAssistance)
 
     fun isValidRpe(rpe: Double?): Boolean =
         rpe == null || (rpe.isFinite() && rpe in MIN_RPE..MAX_RPE)
@@ -62,7 +70,7 @@ object WorkoutNumericValidation {
     fun requireValidWorkoutSet(set: WorkoutSet) {
         require(set.setNumber > 0) { "Set number must be greater than 0" }
         require(isValidReps(set.reps)) { "Reps must be greater than 0" }
-        require(isValidWeightKg(set.weightKg)) { "Weight must be finite and not negative" }
+        require(isValidWeightKg(set.weightKg)) { "Weight must be finite and not below the assistance limit" }
         require(isValidRpe(set.rpe)) { "RPE must be between $MIN_RPE and $MAX_RPE" }
         require(
             com.thrym.shared.workout.LoadDistribution.isConsistent(

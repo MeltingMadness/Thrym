@@ -135,19 +135,23 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
     var targetSets: String
     var targetReps: String
     var targetWeight: String
+    /// Whether `targetWeight` is a load or the support; fixed by the stored target.
+    var weightEntry: IOSWeightEntry
     var supersetGroupID: Int?
     var progression: IOSProgressionDraft
     /// Own rest time for all work sets; `nil` uses the global setting.
     var restSeconds: Int?
 
-    init(record: ILPlanExercise, unitSystem: String) {
+    /// `category` is the stored category of the exercise; an assisted one asks for the support.
+    init(record: ILPlanExercise, category: String = "", unitSystem: String) {
         id = UUID()
         persistedID = record.id
         exerciseID = record.exerciseId
         setTargets = record.setTargets
         targetSets = String(record.targetSets)
         targetReps = String(record.targetReps)
-        targetWeight = IOSNumber.format(IOSWeight.display(kg: record.targetWeightKg, unit: unitSystem))
+        targetWeight = IOSWeightEntry.text(kilograms: record.targetWeightKg, unitSystem: unitSystem)
+        weightEntry = IOSWeightEntry(category: category, prefilledKg: record.targetWeightKg)
         supersetGroupID = record.supersetGroupId
         progression = IOSProgressionDraft(record: record.progression, unitSystem: unitSystem)
         restSeconds = record.restSeconds
@@ -159,13 +163,19 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         targetWeight.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : IOSNumber.parse(targetWeight)
     }
 
-    init(exerciseID: Int64, unitSystem: String) {
+    /// The target weight to store, support as a negative weight; nil for invalid input.
+    func targetWeightKg(unitSystem: String) -> Double? {
+        weightEntry.kilograms(entered: targetWeightValue, unitSystem: unitSystem)
+    }
+
+    init(exerciseID: Int64, category: String = "", unitSystem: String) {
         id = UUID()
         persistedID = 0
         self.exerciseID = exerciseID
         targetSets = "3"
         targetReps = "10"
         targetWeight = "0"
+        weightEntry = IOSWeightEntry(category: category, prefilledKg: 0)
         supersetGroupID = nil
         progression = IOSProgressionDraft(unitSystem: unitSystem)
         restSeconds = nil

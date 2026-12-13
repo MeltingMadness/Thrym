@@ -17456,6 +17456,58 @@
         }
       }
     },
+    "Assistiert": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assisted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assisté"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスト"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistido"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С поддержкой"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助"
+          }
+        }
+      }
+    },
     "Auch 1,5-kg-Schritte sind möglich, etwa 4 → 5,5 → 7 kg.": {
       "localizations": {
         "de": {
@@ -39369,6 +39421,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "体重 + %@"
+          }
+        }
+      }
+    },
+    "Körpergewicht − %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht − %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bodyweight − %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso corporal − %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poids du corps − %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自重 − %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso corporal − %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собственный вес − %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "体重 − %@"
           }
         }
       }
@@ -62042,54 +62146,54 @@
         }
       }
     },
-    "Unterstützt: wird mit 0 kg gespeichert, die Unterstützung steht in der Trainingsnotiz.": {
+    "Unterstützt: Die Unterstützung wird vom Körpergewicht abgezogen.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unterstützt: wird mit 0 kg gespeichert, die Unterstützung steht in der Trainingsnotiz."
+            "value": "Unterstützt: Die Unterstützung wird vom Körpergewicht abgezogen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assisted: saved with 0 kg, the assistance goes into the workout note."
+            "value": "Assisted: the assistance is subtracted from your body weight."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asistido: se guarda con 0 kg y la asistencia va a la nota del entrenamiento."
+            "value": "Asistido: la asistencia se resta del peso corporal."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assisté : enregistré avec 0 kg, l'assistance est notée dans la note de la séance."
+            "value": "Assisté : l’assistance est soustraite du poids du corps."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アシスト：0 kg で保存し、アシスト量はトレーニングのメモに記録します。"
+            "value": "アシスト：アシスト量は体重から差し引かれます。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assistido: salvo com 0 kg, a assistência vai para a nota do treino."
+            "value": "Assistido: a assistência é subtraída do peso corporal."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "С поддержкой: сохраняется с 0 кг, поддержка записывается в заметку тренировки."
+            "value": "С поддержкой: поддержка вычитается из собственного веса."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "辅助：以 0 kg 保存，辅助重量写入训练备注。"
+            "value": "辅助：辅助重量从体重中扣除。"
           }
         }
       }
@@ -62123,7 +62227,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アシスト"
+            "value": "アシスト量"
           }
         },
         "pt": {
@@ -62141,7 +62245,215 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "辅助"
+            "value": "辅助重量"
+          }
+        }
+      }
+    },
+    "Unterstützung (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstützung (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistencia (%@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスト（%@）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistência (%@)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержка (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助（%@）"
+          }
+        }
+      }
+    },
+    "Unterstützung in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstützung in %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistencia en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance en %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスト量（%@）"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistência em %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержка в %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助重量（%@）"
+          }
+        }
+      }
+    },
+    "Unterstützung um %@ %@ erhöhen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstützung um %@ %@ erhöhen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Increase assistance by %@ %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aumentar la asistencia %@ %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Augmenter l'assistance de %@ %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスト量を %@ %@ 増やす"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aumentar a assistência em %@ %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увеличить поддержку на %@ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助重量增加 %@ %@"
+          }
+        }
+      }
+    },
+    "Unterstützung um %@ %@ verringern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstützung um %@ %@ verringern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decrease assistance by %@ %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir la asistencia %@ %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire l'assistance de %@ %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスト量を %@ %@ 減らす"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diminuir a assistência em %@ %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уменьшить поддержку на %@ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助重量减少 %@ %@"
           }
         }
       }

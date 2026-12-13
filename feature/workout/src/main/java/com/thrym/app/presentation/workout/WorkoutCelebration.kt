@@ -85,6 +85,7 @@ import com.thrym.shared.recognition.CompletionFacts
 import com.thrym.shared.recognition.CompletionHighlight
 import com.thrym.shared.recognition.CompletionHighlightKind
 import com.thrym.shared.recognition.CompletionHighlightSelection
+import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.delay
 
 private enum class CelebrationStep { DONE, XP, LEVEL, HIGHLIGHTS }
@@ -222,7 +223,7 @@ private fun DoneStep(session: WorkoutSession, rows: List<ExerciseWithSets>, fact
         }
         CelebrationMetric(
             stringResource(R.string.workout_summary_volume),
-            WeightFormatting.formatVolume(sets.sumOf { it.weightKg * it.reps }, unitSystem),
+            WeightFormatting.formatVolume(sets.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }, unitSystem),
             Modifier.fillMaxWidth()
         )
     }

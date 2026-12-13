@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.workout
 
+import com.thrym.app.presentation.common.plainLoadText
 import com.thrym.app.presentation.common.setLoadContentDescription
 import com.thrym.app.presentation.common.setLoadTextWithDistribution
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +39,7 @@ import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.workout.RecordSetInput
 import com.thrym.shared.workout.SessionRecords
+import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import org.koin.compose.koinInject
@@ -232,7 +234,7 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
                 )
                 SummaryMetric(stringResource(R.string.workout_summary_sets), sets.size.toString(), Modifier.weight(1f))
             }
-            SummaryMetric(stringResource(R.string.workout_summary_volume), WeightFormatting.formatVolume(sets.sumOf { it.weightKg * it.reps }, unitSystem), Modifier.fillMaxWidth())
+            SummaryMetric(stringResource(R.string.workout_summary_volume), WeightFormatting.formatVolume(sets.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }, unitSystem), Modifier.fillMaxWidth())
             facts?.let { CompletionFactsBlock(it) }
             recordSummary?.let { CompletionRecordsCard(it, rows, unitSystem, marks) }
             rows.filter { it.sets.any { set -> set.reps > 0 } }.forEach { row ->
@@ -281,8 +283,8 @@ private fun WorkoutPlanChangesSheet(sessionId: Long, rows: List<ExerciseWithSets
                         if (today != null && (today.reps != slots[index].reps || today.weightKg != slots[index].weightKg)) {
                             Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
                                 Text(stringResource(R.string.workout_plan_changes_set_title, row.exercise.localizedName(), index + 1), style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(R.string.workout_plan_changes_plan_line, formatTargetWeight(slots[index].weightKg, unitSystem), slots[index].reps))
-                                Text(stringResource(R.string.workout_plan_changes_today_line, formatTargetWeight(today.weightKg, unitSystem), today.reps), color = MaterialTheme.accentText)
+                                Text(stringResource(R.string.workout_plan_changes_plan_line, plainLoadText(slots[index].weightKg, unitSystem), slots[index].reps))
+                                Text(stringResource(R.string.workout_plan_changes_today_line, plainLoadText(today.weightKg, unitSystem), today.reps), color = MaterialTheme.accentText)
                             } }
                         }
                     }

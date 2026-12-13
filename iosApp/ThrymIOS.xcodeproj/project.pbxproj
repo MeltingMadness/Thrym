@@ -28,6 +28,7 @@
 		1E98B5EB02E810D3F8872C1A /* ThrymWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07907CA61BDC73ACF7A1DF89 /* ThrymWidgetsBundle.swift */; };
 		1F120A02314D575967715A74 /* WorkoutExerciseOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 123493420739B2A0EE2C6689 /* WorkoutExerciseOrderTests.swift */; };
 		1F7F4DD9381A11CB545125E6 /* WorkoutRecordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62750B74336F1AAA48D132A0 /* WorkoutRecordsTests.swift */; };
+		254C2C5B8474A7E483FE1072 /* AssistedLoadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22038BAAD150DAC3631D5C67 /* AssistedLoadTests.swift */; };
 		2624AAFD27C8342A5EDEBB38 /* IOSRollingVolumeCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8711026ED0493C4B8652075A /* IOSRollingVolumeCard.swift */; };
 		2653B19DD7F25F5A9B675436 /* RollingVolume.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6CD2D2779D6F081917F091B /* RollingVolume.swift */; };
 		2732DB878A34ED8E29A19355 /* IOSProgressionReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404F7BB55717CDA68382429B /* IOSProgressionReviewScreen.swift */; };
@@ -80,6 +81,7 @@
 		746A98C55667640D4AF4E007 /* IndividualSetTargetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4962E29F512124C8B5C10963 /* IndividualSetTargetsTests.swift */; };
 		83EFD6FCDC75BAB5C3B7CA58 /* IOSWorkoutSuperset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 776FF4C0E45990C16F2728D2 /* IOSWorkoutSuperset.swift */; };
 		8436ECBCD7C2E0A7E34D37A9 /* IOSHistoryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B21EECD6390D3A31BBA78E9 /* IOSHistoryScreen.swift */; };
+		84A727C49BCBF6CDBEB2A179 /* ThrymSwipeDeleteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0865EDB9681CEF4C86F7CC4F /* ThrymSwipeDeleteButton.swift */; };
 		84AAFA20CF75D4386C505FCB /* ThrymLiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89590DC86A5380D96E31FBB3 /* ThrymLiquidGlass.swift */; };
 		86942CD0F80DBD697364BF0A /* IOSWorkoutRecordMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD52C1B25B9E20DCCB71DD27 /* IOSWorkoutRecordMarker.swift */; };
 		8C79BC323D0EC1F76130807E /* Geist-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5520C40CCE8B86DFAAFF21F1 /* Geist-SemiBold.ttf */; };
@@ -156,6 +158,7 @@
 		07907CA61BDC73ACF7A1DF89 /* ThrymWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymWidgetsBundle.swift; sourceTree = "<group>"; };
 		07FDBD88DA2914E215D9D54D /* IOSWeeklyVolumeTrendCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWeeklyVolumeTrendCard.swift; sourceTree = "<group>"; };
 		08346D3592622BE21A3EB412 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		0865EDB9681CEF4C86F7CC4F /* ThrymSwipeDeleteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymSwipeDeleteButton.swift; sourceTree = "<group>"; };
 		08B61A56EC5B76B344A0B6AB /* IOSWorkoutFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutFormatting.swift; sourceTree = "<group>"; };
 		0ABA7C6DB97959D825730545 /* IOSDashboardDeloadCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSDashboardDeloadCard.swift; sourceTree = "<group>"; };
 		0AD65B83BB36D7689497F892 /* Readiness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Readiness.swift; sourceTree = "<group>"; };
@@ -168,6 +171,7 @@
 		175CDFFC00E37243DD0A1389 /* Shared.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Shared.framework; path = "../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/Shared.framework"; sourceTree = SOURCE_ROOT; };
 		18566A034E4D999DC5889B2D /* ProgressionDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressionDraftTests.swift; sourceTree = "<group>"; };
 		1BA98C683E5E4AF013C34F55 /* IOSSettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSSettingsViewModel.swift; sourceTree = "<group>"; };
+		22038BAAD150DAC3631D5C67 /* AssistedLoadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistedLoadTests.swift; sourceTree = "<group>"; };
 		22EB9C83245895F54F157452 /* Geist-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Geist-Regular.ttf; sourceTree = "<group>"; };
 		2359EA6854A042AFE4135A8C /* ThrymCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymCard.swift; sourceTree = "<group>"; };
 		2444C51358968741EE5B9ACC /* MuscleGroupsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleGroupsTests.swift; sourceTree = "<group>"; };
@@ -409,6 +413,7 @@
 			89590DC86A5380D96E31FBB3 /* ThrymLiquidGlass.swift */,
 			543F401A78D5C96A1EF9C75C /* ThrymMetricRing.swift */,
 			4C0C2DFD69E501F76BC3A76B /* ThrymModeSwitcher.swift */,
+			0865EDB9681CEF4C86F7CC4F /* ThrymSwipeDeleteButton.swift */,
 			8EE26BB69E200C0434567A41 /* ThrymTheme.swift */,
 			0128D750AEA5D9C781C284DA /* ThrymWeeklyMuscleVolume.swift */,
 		);
@@ -538,6 +543,7 @@
 		EEFE21A1443933CA4DE017DA /* ThrymIOSTests */ = {
 			isa = PBXGroup;
 		children = (
+			22038BAAD150DAC3631D5C67 /* AssistedLoadTests.swift */,
 			7838DB869BCC15E07679638E /* BackupBridgeTests.swift */,
 			2D5315BA288ECA3E76867E77 /* BinaryFileDocumentTests.swift */,
 			7895A2550F6ED77BA59949FE /* BodyweightLoadTests.swift */,
@@ -761,6 +767,7 @@
 				84AAFA20CF75D4386C505FCB /* ThrymLiquidGlass.swift in Sources */, 
 				C80BB50656822CDF39C46418 /* ThrymMetricRing.swift in Sources */, 
 				44C8A35BC479F7B71232C3E3 /* ThrymModeSwitcher.swift in Sources */, 
+				84A727C49BCBF6CDBEB2A179 /* ThrymSwipeDeleteButton.swift in Sources */, 
 				2D11D82A07934287F0C6D91D /* ThrymTheme.swift in Sources */, 
 				626FB6DF1330A4D64555E2C3 /* ThrymWeeklyMuscleVolume.swift in Sources */, 
 				563D4900414C76F11063DC2C /* IOSGamification.swift in Sources */, 
@@ -830,6 +837,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				254C2C5B8474A7E483FE1072 /* AssistedLoadTests.swift in Sources */, 
 				9060EB2531467B89CBFEF653 /* BackupBridgeTests.swift in Sources */, 
 				D883EE647FD2F508F84819DA /* BinaryFileDocumentTests.swift in Sources */, 
 				5E2AC9B49488759F6D6D13C3 /* BodyweightLoadTests.swift in Sources */, 

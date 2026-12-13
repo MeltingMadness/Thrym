@@ -185,7 +185,7 @@ struct IOSWorkoutCelebration: View {
     }
 
     private var doneStep: some View {
-        let volume = sets.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
+        let volume = sets.reduce(0) { $0 + $1.volumeKg }
         let subtitle = [
             session.name.isEmpty ? nil : session.name,
             facts.map { String(localized: "Training \(Int($0.trainingNumber))") }

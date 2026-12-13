@@ -294,9 +294,7 @@ private struct IOSPlanListRow: View {
         }
         .buttonStyle(.plain)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive, action: onDelete) {
-                Label("Löschen", systemImage: "trash")
-            }
+            ThrymSwipeDeleteButton(action: onDelete)
         }
     }
 }
@@ -341,9 +339,7 @@ private struct IOSMetaPlanListRow: View {
         }
         .buttonStyle(.plain)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive, action: onDelete) {
-                Label("Löschen", systemImage: "trash")
-            }
+            ThrymSwipeDeleteButton(action: onDelete)
         }
     }
 }

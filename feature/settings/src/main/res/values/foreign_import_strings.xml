@@ -73,7 +73,7 @@
     <string name="foreign_import_row_target">→ %1$s</string>
     <string name="foreign_import_badge_check">Please check</string>
     <string name="foreign_import_badge_new">New</string>
-    <string name="foreign_import_badge_assisted">Assisted: saved with 0 kg, the assistance goes into the workout note.</string>
+    <string name="foreign_import_badge_assisted">Assisted: the assistance is subtracted from your body weight.</string>
     <!-- Accessibility label of the tap on an exercise row of the review; the tap opens the actions below. -->
     <string name="foreign_import_action_change">Change assignment</string>
     <string name="foreign_import_action_choose">Choose exercise</string>
@@ -87,7 +87,6 @@
 
     <!-- Written into the note of every imported workout. -->
     <string name="foreign_import_note_source">Imported from %1$s</string>
-    <string name="foreign_import_note_assistance">Assistance</string>
     <!-- Added to the name of a new exercise for the assisted variant, e.g. "Pull-Up (assisted)". -->
     <string name="foreign_import_assisted_suffix">assisted</string>
 

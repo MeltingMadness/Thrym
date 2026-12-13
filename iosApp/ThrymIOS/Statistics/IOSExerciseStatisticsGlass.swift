@@ -51,10 +51,17 @@ struct IOSExerciseGlassHero: View {
             }
 
             if points.count >= 2, let first = points.first, let last = points.last {
+                // Support is negative: the area stays below the curve instead of hanging from 0.
+                let supportFloor = points.map(\.value).min().flatMap { $0 < 0 ? $0 : nil }
                 Chart {
                     ForEach(points, id: \.date) { point in
-                        AreaMark(x: .value("Datum", point.date), y: .value(metric.title, point.value))
-                            .foregroundStyle(ink.opacity(0.10))
+                        if let floor = supportFloor {
+                            AreaMark(x: .value("Datum", point.date), yStart: .value(metric.title, floor), yEnd: .value(metric.title, point.value))
+                                .foregroundStyle(ink.opacity(0.10))
+                        } else {
+                            AreaMark(x: .value("Datum", point.date), y: .value(metric.title, point.value))
+                                .foregroundStyle(ink.opacity(0.10))
+                        }
                         LineMark(x: .value("Datum", point.date), y: .value(metric.title, point.value))
                             .foregroundStyle(ink)
                             .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
@@ -114,7 +121,8 @@ struct IOSExerciseGlassHero: View {
         switch metric {
         case .reps: return String(localized: "\(Int(value)) Wdh.")
         case .volume: return ilVolumeText(value.rounded(), unitSystem: unitSystem)
-        case .e1rm, .weight: return ilWeightText(value, unitSystem: unitSystem)
+        case .weight: return ilLoadText(value, unitSystem: unitSystem, compact: true)
+        case .e1rm: return ilWeightText(value, unitSystem: unitSystem)
         }
     }
 
@@ -132,7 +140,7 @@ struct IOSExerciseGlassHero: View {
         case .volume: absolute = ilVolumeText(delta.rounded(), unitSystem: unitSystem, signed: true)
         case .e1rm, .weight: absolute = ilWeightText(delta, unitSystem: unitSystem, signed: true)
         }
-        guard first > 0 else { return absolute }
+        guard first > 0, last >= 0 else { return absolute }
         let percent = Int((delta / first * 100).rounded())
         return "\(absolute) · \(ilPercentChangeText(Double(percent), fractionDigits: 0...0))"
     }
@@ -155,11 +163,16 @@ struct IOSExerciseGlassRecordTiles: View {
     let records: [ILPersonalRecord]
     let unitSystem: String
 
+    /// The tile is narrow, so support reads "−20 kg"; 0 kg is the first set without support.
+    private func maxWeightText(_ kilograms: Double) -> String {
+        kilograms == 0 ? String(localized: "Körpergewicht") : ilLoadText(kilograms, unitSystem: unitSystem, compact: true)
+    }
+
     var body: some View {
         let best = Dictionary(grouping: records, by: { $0.type.uppercased() }).mapValues { $0.map(\.value).max() ?? 0 }
         let tiles: [(String, String)] = [
             (String(localized: "BESTES 1RM"), best["MAX_E1RM"].map { ilWeightText($0, unitSystem: unitSystem) } ?? "–"),
-            (String(localized: "MAX. GEWICHT"), best["MAX_WEIGHT"].map { ilWeightText($0, unitSystem: unitSystem) } ?? "–"),
+            (String(localized: "MAX. GEWICHT"), best["MAX_WEIGHT"].map(maxWeightText) ?? "–"),
             (String(localized: "MAX. WDH"), best["MAX_REPS"].map { "\(Int($0))" } ?? "–"),
             (String(localized: "MAX. VOLUMEN"), best["MAX_VOLUME"].map { ilVolumeText($0.rounded(), unitSystem: unitSystem) } ?? "–")
         ]

@@ -729,7 +729,7 @@ class ActiveWorkoutViewModel(
             try {
                 mutationMutex.withLock {
                     if (!sessionIsMutable()) return@withLock
-                    requireValidSetInput(reps, weightKg, loadParts)
+                    requireValidSetInput(reps, weightKg, loadParts, allowsAssistance = allowsAssistance(exerciseId, weightKg))
                     require(key !is WorkoutExerciseKey.AdHoc || key.exerciseId == exerciseId) {
                         "Ad-hoc exercise key does not match exercise"
                     }
@@ -892,11 +892,15 @@ class ActiveWorkoutViewModel(
         return WorkoutNumericValidation.storedRpe(rawVal, intensitySystem)
     }
 
-    private fun requireValidSetInput(reps: Int, weightKg: Double, loadParts: LoadParts? = null) {
+    /** Only an exercise that counts from the body weight takes assistance, a negative weight. */
+    private suspend fun allowsAssistance(exerciseId: Long, weightKg: Double): Boolean =
+        weightKg < 0.0 && exerciseRepository.getExerciseById(exerciseId)?.tracksAddedLoad == true
+
+    private fun requireValidSetInput(reps: Int, weightKg: Double, loadParts: LoadParts?, allowsAssistance: Boolean) {
         if (!WorkoutNumericValidation.isValidReps(reps)) {
             throw UserMessageException(strings.get(UxR.string.workout_reps_invalid))
         }
-        if (!WorkoutNumericValidation.isValidWeightKg(weightKg) || loadParts?.isValid == false) {
+        if (!WorkoutNumericValidation.isValidInputWeightKg(weightKg, allowsAssistance) || loadParts?.isValid == false) {
             throw UserMessageException(strings.get(UxR.string.workout_weight_invalid))
         }
     }
@@ -1066,10 +1070,14 @@ class ActiveWorkoutViewModel(
                     // Failed validation must leave the edit row open so the user's values can be
                     // corrected in place. The retry descriptor below also keeps the submitted
                     // values available when the repository is temporarily unavailable.
-                    requireValidSetInput(reps, weightKg, loadParts)
-
                     val sets = workoutRepository.getSetsForSessionList(sessionId)
                     val set = sets.find { it.id == setId } ?: return@withLock
+                    requireValidSetInput(
+                        reps,
+                        weightKg,
+                        loadParts,
+                        allowsAssistance = set.weightKg < 0.0 || allowsAssistance(set.exerciseId, weightKg)
+                    )
 
                     val prefs = appPreferencesRepository.preferences.first()
                     // When intensity tracking is OFF, the intensity UI is hidden and the

@@ -48,6 +48,7 @@ import com.thrym.shared.analytics.TrainingRollingVolume
 import com.thrym.shared.readiness.ReadinessAssessment
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.model.MuscleGroup as SharedMuscleGroup
+import com.thrym.shared.workout.SetLoad
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.catchAndLog
@@ -921,7 +922,7 @@ class DashboardViewModel(
                                 completedAt.isBefore(weekEndExclusive.atStartOfDay()) &&
                                 !completedAt.isAfter(nowDateTime)
                         }
-                        .sumOf { it.weightKg * it.reps }
+                        .sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }
                     weekStart to volume
                 }
 

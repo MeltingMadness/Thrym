@@ -79,7 +79,7 @@
     <string name="foreign_import_row_target">→ %1$s</string>
     <string name="foreign_import_badge_check">À vérifier</string>
     <string name="foreign_import_badge_new">Nouveau</string>
-    <string name="foreign_import_badge_assisted">Assisté : enregistré avec 0 kg, l\'assistance est notée dans la note de la séance.</string>
+    <string name="foreign_import_badge_assisted">Assisté : l’assistance est soustraite du poids du corps.</string>
     <string name="foreign_import_action_change">Changer l\'association</string>
     <string name="foreign_import_action_choose">Choisir un exercice</string>
     <string name="foreign_import_action_new">Créer comme exercice personnalisé</string>
@@ -90,7 +90,6 @@
     <string name="foreign_import_name_taken">Un exercice portant ce nom existe déjà, peut-être archivé ou intégré. Choisis un autre nom, ou sélectionne l\'exercice avec « Choisir un exercice ».</string>
     <string name="foreign_import_done">Import terminé. Séances : %1$d, séries : %2$d, nouveaux exercices : %3$d.</string>
     <string name="foreign_import_note_source">Importé depuis %1$s</string>
-    <string name="foreign_import_note_assistance">Assistance</string>
     <string name="foreign_import_assisted_suffix">assisté</string>
     <string name="foreign_import_plans_section">Plans</string>
     <string name="foreign_import_plans_hint">Le plan le plus récent est sélectionné. Sélectionne d\'autres plans pour les importer aussi.</string>

@@ -110,6 +110,15 @@ object ExerciseSeedData {
         // Existing installations get them through BuiltInCatalogUpgrades in :shared.
         ex("Antirotations-Kabelzug (einarmig)", "CORE", "RUECKEN", "KABEL"),
         ex("Pallof Press", "CORE", "", "KABEL"),
+        ex("Klimmzug (assistiert)", "RUECKEN", "BIZEPS", "ASSISTIERT"),
+        ex("Klimmzug (Untergriff, assistiert)", "RUECKEN", "BIZEPS", "ASSISTIERT"),
+        ex("Dips (Brust, assistiert)", "BRUST", "TRIZEPS,SCHULTERN", "ASSISTIERT"),
+        ex("Dips (Trizeps, assistiert)", "TRIZEPS", "BRUST,SCHULTERN", "ASSISTIERT"),
+        ex("Klimmzug (negativ)", "RUECKEN", "BIZEPS", "EIGENGEWICHT"),
+        ex("Klimmzug (Untergriff, negativ)", "RUECKEN", "BIZEPS", "EIGENGEWICHT"),
+        ex("Dips (Brust, negativ)", "BRUST", "TRIZEPS,SCHULTERN", "EIGENGEWICHT"),
+        ex("Dips (Trizeps, negativ)", "TRIZEPS", "BRUST,SCHULTERN", "EIGENGEWICHT"),
+        ex("Liegestütze (negativ)", "BRUST", "TRIZEPS,SCHULTERN,CORE", "EIGENGEWICHT"),
     )
 
     private fun ex(
