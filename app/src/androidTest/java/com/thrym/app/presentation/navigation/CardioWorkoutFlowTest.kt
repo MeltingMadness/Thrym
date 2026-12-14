@@ -226,6 +226,7 @@ class CardioWorkoutFlowTest {
 
         ui.onNode(input("cardio_time")).performTextReplacement("20")
         ui.onNode(input("cardio_distance")).performTextReplacement("3")
+        Espresso.closeSoftKeyboard()
         ui.onNode(field("cardio_log")).performScrollTo().performClick()
         waitOrDump { storedSets(sessionId).size == 1 }
         val first = CardioBlock(durationSeconds = 1200, distanceMeters = 3000.0)
@@ -281,6 +282,7 @@ class CardioWorkoutFlowTest {
         val spoken = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, strings.spokenCardioTime(45))
         ui.onNode(input("cardio_work") and hasText("0:45") and spoken).assertExists()
 
+        Espresso.closeSoftKeyboard()
         ui.onNode(field("cardio_log")).performScrollTo().performClick()
         waitOrDump { storedSets(sessionId).size == 1 }
         assertEquals(CardioBlock(distanceMeters = 2000.0, rounds = 6, workSeconds = 45, restSeconds = 15), storedSets(sessionId).single().cardio)
