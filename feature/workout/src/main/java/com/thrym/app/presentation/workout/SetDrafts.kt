@@ -77,6 +77,7 @@ internal fun ExerciseWithSets.planSlotDraft(
     unitSystem: UnitSystem,
     assumedSets: List<LoadSample> = emptyList()
 ): SetDraft {
+    replaced?.let { return replacementSlotDraft(slot, it, unitSystem, assumedSets) }
     val lastWorkSet = loggedSets.lastOrNull { it.setType.isCountedWorkSet }
     val hasSetTargets = planTarget?.setTargets.orEmpty().isNotEmpty()
     val category = exercise.category.name
@@ -102,6 +103,45 @@ internal fun ExerciseWithSets.planSlotDraft(
         loadPrefill = loadPrefill(prefill.weightKg, entry.assistance, assumedSets),
         weightSource = prefill.source,
         goal = slot.goal()
+    )
+}
+
+/**
+ * The next set of B in a replaced slot. The weights of the plan belong to A, so B starts from its
+ * own last set, else from its previous workout; when the workout does not count for B (no
+ * previous session then) weight and reps stay empty until B's first set.
+ */
+private fun ExerciseWithSets.replacementSlotDraft(
+    slot: PlannedSet,
+    replaced: ReplacedSlotUi,
+    unitSystem: UnitSystem,
+    assumedSets: List<LoadSample>
+): SetDraft {
+    val lastWorkSet = loggedSets.lastOrNull { it.setType.isCountedWorkSet }
+    val category = exercise.category.name
+    val previousKg = previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg)?.let { SetLoad.prefillKg(category, it) }
+    val prefill = when {
+        lastWorkSet != null -> PlanSlotWeightPrefill(lastWorkSet.weightKg, PlanSlotWeightSource.LAST_SET)
+        previousKg != null -> PlanSlotWeightPrefill(previousKg, PlanSlotWeightSource.LAST_WORKOUT)
+        else -> null
+    }
+    val entry = weightEntry(
+        category = category,
+        prefillKg = prefill?.weightKg,
+        hintKg = previousSession?.lastWorkSetWeightKg?.let { SetLoad.prefillKg(category, it) },
+        unitSystem = unitSystem
+    )
+    return SetDraft(
+        entry = entry,
+        prefillKg = prefill?.weightKg?.let { SetLoad.usableKg(category, it) },
+        reps = when {
+            !replaced.countsForHistory && loggedSets.isEmpty() -> ""
+            planTarget?.setTargets.orEmpty().isNotEmpty() -> slot.reps.toString()
+            else -> (lastWorkSet?.reps ?: slot.reps).toString()
+        },
+        repsPlaceholder = slot.reps.toString(),
+        loadPrefill = loadPrefill(prefill?.weightKg ?: 0.0, entry.assistance, assumedSets),
+        weightSource = prefill?.source
     )
 }
 

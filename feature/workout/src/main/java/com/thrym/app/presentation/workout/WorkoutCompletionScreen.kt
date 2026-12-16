@@ -69,7 +69,7 @@ private val ExerciseWithSets.takesPerformedValues: Boolean
  * set and never is. Ad-hoc rows and sets beyond the plan change nothing.
  */
 internal fun List<ExerciseWithSets>.allPlannedSetsDone(): Boolean =
-    sumOf { it.planTarget?.loggingSlots()?.size ?: 0 } > 0 && sumOf { it.openSlotCount() } == 0
+    sumOf { it.plannedSlotCount() } > 0 && sumOf { it.openSlotCount() } == 0
 
 internal fun finishWorkoutIsPrimary(remaining: Int, confirmed: Int): Boolean =
     remaining == 0 && confirmed > 0

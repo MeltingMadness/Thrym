@@ -111,8 +111,8 @@ internal fun List<ExerciseRenderGroup>.expansionForAddedFocus(
 
 /**
  * Rows of the active workout in the default order: planned snapshots by `(orderIndex, id)`, then
- * ad-hoc exercises in insertion order. Built from the eagerly held plan targets, so a move never
- * works on a stale list.
+ * ad-hoc exercises in insertion order. An exercise that replaces a slot right now has no row of
+ * its own. Built from the eagerly held plan targets, so a move never works on a stale list.
  */
 internal fun sessionOrderRows(
     targets: List<WorkoutPlanTarget>,
@@ -127,7 +127,8 @@ internal fun sessionOrderRows(
                 planned = true
             )
         }
-    val adHoc = addedExercises.distinctBy { it.id }.map { exercise ->
+    val replacementIds = targets.mapNotNullTo(HashSet()) { it.replacementExerciseId }
+    val adHoc = addedExercises.distinctBy { it.id }.filterNot { it.id in replacementIds }.map { exercise ->
         SessionOrderRow(
             key = WorkoutExerciseKey.AdHoc(exercise.id).stableListKey(),
             supersetGroupId = null,
