@@ -418,6 +418,9 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
     var loadBottomKg: Double?
     /// Schema 18: what a cardio set measured. Such a set is `NORMAL` with 0 reps and 0 kg.
     var cardio: ILCardioBlock?
+    /// Schema 19: the set does not count toward its exercise's history (a replacement logged with
+    /// "Nein, getrennt halten"). Only the store sets it; it stays out of the JSON while false.
+    var excludedFromExerciseHistory: Bool
 
     init(
         id: Int64 = 0,
@@ -434,7 +437,8 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         loadTopKg: Double? = nil,
         loadMidKg: Double? = nil,
         loadBottomKg: Double? = nil,
-        cardio: ILCardioBlock? = nil
+        cardio: ILCardioBlock? = nil,
+        excludedFromExerciseHistory: Bool = false
     ) {
         self.id = id
         self.sessionId = sessionId
@@ -451,11 +455,12 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         self.loadMidKg = loadMidKg
         self.loadBottomKg = loadBottomKg
         self.cardio = cardio
+        self.excludedFromExerciseHistory = excludedFromExerciseHistory
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, sessionId, exerciseId, setNumber, reps, weightKg, setType, completedAt, rpe, planTargetSnapshotId, isWarmup
-        case loadTopKg, loadMidKg, loadBottomKg, cardio
+        case loadTopKg, loadMidKg, loadBottomKg, cardio, excludedFromExerciseHistory
     }
 
     init(from decoder: Decoder) throws {
@@ -475,6 +480,7 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         loadMidKg = try c.decodeIfPresent(Double.self, forKey: .loadMidKg)
         loadBottomKg = try c.decodeIfPresent(Double.self, forKey: .loadBottomKg)
         cardio = try c.decodeIfPresent(ILCardioBlock.self, forKey: .cardio)
+        excludedFromExerciseHistory = try c.decodeIfPresent(Bool.self, forKey: .excludedFromExerciseHistory) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -495,6 +501,8 @@ struct ILWorkoutSet: Codable, Equatable, Identifiable {
         if let loadMidKg { try c.encode(loadMidKg, forKey: .loadMidKg) }
         if let loadBottomKg { try c.encode(loadBottomKg, forKey: .loadBottomKg) }
         try c.encodeIfPresent(cardio, forKey: .cardio)
+        // @EncodeDefault(NEVER): the default false stays out.
+        if excludedFromExerciseHistory { try c.encode(true, forKey: .excludedFromExerciseHistory) }
     }
 
     var completedDate: Date { ilDate(fromEpochMillis: completedAt) }
@@ -626,6 +634,9 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
     /// Rest after every work set in seconds; `nil` uses the global setting (schema 16+).
     /// `plan.save` decodes strictly, so this field must travel with every save.
     var restSeconds: Int?
+    /// Schema 19: exercises the workout offers as chips instead of this one, in order. `plan.save`
+    /// stores what it gets, so every save has to carry them.
+    var alternativeExerciseIds: [Int64]
 
     init(
         id: Int64 = 0,
@@ -638,7 +649,8 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         targetWeightKg: Double = 0,
         setTargets: [ILPlannedSet] = [],
         progression: ILProgressionConfig = ILProgressionConfig(),
-        restSeconds: Int? = nil
+        restSeconds: Int? = nil,
+        alternativeExerciseIds: [Int64] = []
     ) {
         self.id = id
         self.planId = planId
@@ -651,10 +663,11 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         self.setTargets = setTargets
         self.progression = progression
         self.restSeconds = restSeconds
+        self.alternativeExerciseIds = alternativeExerciseIds
     }
 
     private enum CodingKeys: String, CodingKey {
-        case setTargets, restSeconds
+        case setTargets, restSeconds, alternativeExerciseIds
         case id, planId, exerciseId, orderIndex, supersetGroupId, targetSets, targetReps, targetWeightKg, progression
     }
 
@@ -671,6 +684,7 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         targetWeightKg = try c.decode(Double.self, forKey: .targetWeightKg)
         progression = try c.decodeOrDefault(ILProgressionConfig.self, forKey: .progression, default: ILProgressionConfig())
         restSeconds = try c.decodeIfPresent(Int.self, forKey: .restSeconds)
+        alternativeExerciseIds = try c.decodeIfPresent([Int64].self, forKey: .alternativeExerciseIds) ?? []
     }
 
     func encode(to encoder: Encoder) throws {
@@ -686,6 +700,7 @@ struct ILPlanExercise: Codable, Equatable, Identifiable {
         try c.encode(targetWeightKg, forKey: .targetWeightKg)
         try c.encode(progression, forKey: .progression)
         try c.encodeIfPresent(restSeconds, forKey: .restSeconds)
+        if !alternativeExerciseIds.isEmpty { try c.encode(alternativeExerciseIds, forKey: .alternativeExerciseIds) }
     }
 }
 
@@ -819,6 +834,13 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
     var progression: ILProgressionConfig
     /// Plan rest time frozen at workout start; `nil` uses the global setting.
     var restSeconds: Int?
+    /// Schema 19: the exercise logged at this slot instead of `exerciseId`, nil while it is not
+    /// replaced. Its sets are free sets (`planTargetSnapshotId == nil`) of that exercise.
+    var replacementExerciseId: Int64?
+    /// Schema 19: whether the replacement's sets count toward its history; set with the replacement.
+    var replacementCountsForHistory: Bool?
+    /// Schema 19: the plan exercise's alternatives, frozen at workout start.
+    var alternativeExerciseIds: [Int64]
 
     init(
         id: Int64 = 0,
@@ -830,7 +852,10 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         target: ILProgressionTarget = ILProgressionTarget(),
         setTargets: [ILPlannedSet] = [],
         progression: ILProgressionConfig = ILProgressionConfig(),
-        restSeconds: Int? = nil
+        restSeconds: Int? = nil,
+        replacementExerciseId: Int64? = nil,
+        replacementCountsForHistory: Bool? = nil,
+        alternativeExerciseIds: [Int64] = []
     ) {
         self.id = id
         self.sessionId = sessionId
@@ -842,10 +867,13 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         self.setTargets = setTargets
         self.progression = progression
         self.restSeconds = restSeconds
+        self.replacementExerciseId = replacementExerciseId
+        self.replacementCountsForHistory = replacementCountsForHistory
+        self.alternativeExerciseIds = alternativeExerciseIds
     }
 
     private enum CodingKeys: String, CodingKey {
-        case setTargets, restSeconds
+        case setTargets, restSeconds, replacementExerciseId, replacementCountsForHistory, alternativeExerciseIds
         case id, sessionId, planId, exerciseId, orderIndex, supersetGroupId, target, progression
     }
 
@@ -861,6 +889,9 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         target = try c.decode(ILProgressionTarget.self, forKey: .target)
         progression = try c.decode(ILProgressionConfig.self, forKey: .progression)
         restSeconds = try c.decodeIfPresent(Int.self, forKey: .restSeconds)
+        replacementExerciseId = try c.decodeIfPresent(Int64.self, forKey: .replacementExerciseId)
+        replacementCountsForHistory = try c.decodeIfPresent(Bool.self, forKey: .replacementCountsForHistory)
+        alternativeExerciseIds = try c.decodeIfPresent([Int64].self, forKey: .alternativeExerciseIds) ?? []
     }
 
     func encode(to encoder: Encoder) throws {
@@ -875,6 +906,9 @@ struct ILWorkoutPlanTarget: Codable, Equatable, Identifiable {
         try c.encode(target, forKey: .target)
         try c.encode(progression, forKey: .progression)
         try c.encodeIfPresent(restSeconds, forKey: .restSeconds)
+        try c.encodeIfPresent(replacementExerciseId, forKey: .replacementExerciseId)
+        try c.encodeIfPresent(replacementCountsForHistory, forKey: .replacementCountsForHistory)
+        if !alternativeExerciseIds.isEmpty { try c.encode(alternativeExerciseIds, forKey: .alternativeExerciseIds) }
     }
 }
 
