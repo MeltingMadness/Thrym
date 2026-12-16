@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Schema 19: Übung im Training ersetzen und Alternativen im Plan. */
@@ -188,6 +189,44 @@ class ExerciseSwapBackupTest {
                 ),
             )
         }
+    }
+
+    @Test
+    fun excludedSetsCountNeitherForExerciseHistoryNorForRecords() {
+        val excluded = swapped().workoutSets.single { it.id == 2L }
+        assertFalse(excluded.countsForExerciseHistory())
+        assertFalse(excluded.countsForPersonalRecords())
+        assertTrue(excluded.copy(excludedFromExerciseHistory = false).countsForPersonalRecords())
+
+        val rebuilt = PersonalRecordRebuilder.rebuild(swapped(), setOf(SQUAT, BENCH)).personalRecords
+        assertTrue(rebuilt.none { it.exerciseId == BENCH })
+        assertEquals(100.0, rebuilt.single { it.exerciseId == SQUAT && it.type == "MAX_WEIGHT" }.value)
+
+        val counted = swapped().let { p -> p.copy(workoutSets = p.workoutSets.map { it.copy(excludedFromExerciseHistory = false) }) }
+        assertEquals(
+            80.0,
+            PersonalRecordRebuilder.rebuild(counted, setOf(BENCH)).personalRecords
+                .single { it.exerciseId == BENCH && it.type == "MAX_WEIGHT" }.value,
+        )
+    }
+
+    @Test
+    fun onlyExcludedSetsLeaveNoRecord() {
+        val onlyExcluded = swapped().let { p -> p.copy(workoutSets = p.workoutSets.filter { it.id == 2L }) }
+
+        assertTrue(PersonalRecordRebuilder.rebuild(onlyExcluded, setOf(BENCH)).personalRecords.none { it.exerciseId == BENCH })
+    }
+
+    @Test
+    fun legacyRepairLooksOnlyAtCountedSets() {
+        val single = benchSet().copy(reps = 1, weightKg = 100.0)
+        val legacy = BackupPersonalRecord(7L, BENCH, "MAX_E1RM", 100.0 * (1 + 1 / 30.0), 1_000L)
+        val p = swapped().copy(workoutSets = listOf(single), personalRecords = listOf(legacy))
+
+        assertSame(p, p.repairLegacySingleRepE1rm())
+        // The same set counted would be repaired to the weight of the single.
+        val counted = p.copy(workoutSets = listOf(single.copy(excludedFromExerciseHistory = false)))
+        assertEquals(100.0, counted.repairLegacySingleRepE1rm().personalRecords.single().value)
     }
 
     private fun errors(payload: BackupPayloadV1) =
