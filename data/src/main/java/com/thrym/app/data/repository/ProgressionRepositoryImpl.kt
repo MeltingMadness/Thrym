@@ -353,6 +353,9 @@ class ProgressionRepositoryImpl(
             }
             var insertedCount = 0
             targets.forEach { target ->
+                // A replaced slot was not trained as planned: no outcome, the chain of the planned
+                // exercise goes on with its next workout.
+                if (target.replacementExerciseId != null) return@forEach
                 val sourceTarget = mapper.toDomain(target)
                 // The training max schemes change no plan target, so they get no suggestion here.
                 if (sourceTarget.config.hasNoTargetSuggestion) return@forEach

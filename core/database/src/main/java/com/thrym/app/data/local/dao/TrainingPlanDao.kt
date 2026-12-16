@@ -40,6 +40,9 @@ interface TrainingPlanDao {
             throw PlanApplyException(PlanApplyException.Reason.NO_PLAN, "Session $sessionId has no plan targets")
         }
         val updates = targets.mapNotNull { target ->
+            // A replaced slot was not trained as planned; skipped before the comparison with the
+            // plan, so it never fails as missing or changed.
+            if (target.replacementExerciseId != null) return@mapNotNull null
             val recorded = sets.filter { it.planTargetSnapshotId == target.id }
             val targetSets = com.thrym.shared.plans.PlannedSets.decode(target.setTargetsJson)
             // Before the comparison: the week and the weights of the workout always differ from the plan.

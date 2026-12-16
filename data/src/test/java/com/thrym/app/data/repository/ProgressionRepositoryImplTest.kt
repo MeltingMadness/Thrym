@@ -122,6 +122,7 @@ class ProgressionRepositoryImplTest {
                 val session = sessions[target.sessionId]
                 val end = session?.endTime
                 target.planId == planId && target.exerciseId == exerciseId && target.orderIndex == orderIndex &&
+                    target.replacementExerciseId == null &&
                     end != null && session.isDeload != true &&
                     (end > sourceEnd || (end == sourceEnd && session.id > sourceId)) &&
                     setsBySession[target.sessionId].orEmpty().any { set ->
@@ -234,6 +235,22 @@ class ProgressionRepositoryImplTest {
         assertEquals(listOf(41L, 42L), suggestions.map { it.sourceTargetSnapshotId })
         assertEquals(listOf(1L), contexts[0].setsForTarget.map { it.id })
         assertEquals(listOf(2L), contexts[1].setsForTarget.map { it.id })
+    }
+
+    @Test
+    fun `replaced snapshot is skipped by generation and stores no outcome`() = runTest {
+        targetsBySession[9] = listOf(
+            target(id = 41).copy(replacementExerciseId = 8, replacementCountsForHistory = true),
+            target(id = 42, orderIndex = 1)
+        )
+        setsBySession[9] = listOf(set(id = 1, snapshotId = 41), set(id = 2, snapshotId = 42))
+
+        val result = repository.generateOutcomesForSession(9)
+
+        assertEquals(listOf(42L), suggestions.map { it.sourceTargetSnapshotId })
+        assertEquals(1, contexts.size)
+        assertEquals(1, previousTargetBounds.size)
+        assertEquals(1, result.insertedCount)
     }
 
     @Test

@@ -12,6 +12,7 @@ import com.thrym.app.data.repository.WorkoutRepositoryImpl
 import com.thrym.app.domain.model.FailurePolicy
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.ProgressionConfig
+import com.thrym.app.domain.model.ProgressionSuggestionStatus
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeightStep
@@ -20,6 +21,7 @@ import com.thrym.app.domain.progression.ProgressionEngine
 import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.workout.ReplacementDecision
 import com.thrym.shared.workout.ReplacementDecisionInput
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -143,6 +145,44 @@ class ExerciseSwapRepositoryTest {
         assertTrue(database.personalRecordDao().getRecordsForExercisesList(listOf(dumbbell)).isEmpty())
     }
 
+    // Progression
+
+    @Test
+    fun replacedSlotIsSkippedAndTheChainOfAContinues() = runBlocking {
+        val plan = plans.savePlan(linearPlan())
+
+        val s1 = workouts.startWorkout("Bench", plan)
+        logPlanned(s1, count = 3)
+        workouts.finishWorkout(s1)
+        progression.generateOutcomesForSession(s1)
+        val pending = database.progressionDao().getAllSuggestions().single()
+        assertEquals(ProgressionSuggestionStatus.PENDING.name, pending.status)
+        delay(2)
+
+        val s2 = workouts.startWorkout("Bench", plan)
+        logPlanned(s2, count = 1)
+        workouts.replaceExercise(s2, slot(s2).id, dumbbell, true)
+        workouts.addSet(freeSet(s2, dumbbell, setNumber = 1))
+        workouts.addSet(freeSet(s2, dumbbell, setNumber = 2))
+        workouts.finishWorkout(s2)
+        assertEquals(0, progression.generateOutcomesForSession(s2).insertedCount)
+        assertTrue(database.progressionDao().getCompletedSessionIdsWithMissingOutcomes().isEmpty())
+        // The replaced slot is no newer work of A: the suggestion of s1 stays open.
+        assertEquals(ProgressionSuggestionStatus.PENDING.name, database.progressionDao().getSuggestionsByIds(setOf(pending.id)).single().status)
+        delay(2)
+
+        val s3 = workouts.startWorkout("Bench", plan)
+        logPlanned(s3, count = 3)
+        workouts.finishWorkout(s3)
+        progression.generateOutcomesForSession(s3)
+
+        val s3End = database.workoutSessionDao().getSessionById(s3)!!.endTime!!
+        assertEquals(
+            listOf(s1),
+            database.progressionDao().getPreviousTargets(plan, bench, 0, s3End, s3).map { it.sessionId }
+        )
+    }
+
     // Helpers
 
     private suspend fun exercise(name: String, category: String = "LANGHANTEL"): Long =
@@ -167,6 +207,19 @@ class ExerciseSwapRepositoryTest {
     )
 
     private suspend fun slot(session: Long) = database.progressionDao().getTargetsForSession(session).single()
+
+    /** [count] sets of 8 @ 100 kg on the slot of A. */
+    private suspend fun logPlanned(session: Long, count: Int) {
+        val target = slot(session)
+        repeat(count) { index ->
+            workouts.addSet(
+                WorkoutSet(
+                    sessionId = session, exerciseId = bench, setNumber = index + 1, reps = 8, weightKg = 100.0,
+                    completedAt = LocalDateTime.now(), planTargetSnapshotId = target.id
+                )
+            )
+        }
+    }
 
     private fun freeSet(session: Long, exerciseId: Long, setNumber: Int, weightKg: Double = 30.0) = WorkoutSet(
         sessionId = session, exerciseId = exerciseId, setNumber = setNumber, reps = 8, weightKg = weightKg,
