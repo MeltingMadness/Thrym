@@ -384,6 +384,44 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(IOSWorkoutExercisePicker.afterCreating(b, singleSelection: false, selected: multi.selected).selected, [b.id])
     }
 
+    // MARK: - Swap in the workout
+
+    func testHistoryQuestionOnlyForCountedHistoryWithoutFreeSets() {
+        let current = ILWorkoutSession(id: 3, startTime: 3_000, planId: 9)
+        let earlier = ILWorkoutSession(id: 1, startTime: 1_000, endTime: 1_500)
+        let counted = set(1, of: b, session: 1, number: 1)
+        var excluded = counted
+        excluded.excludedFromExerciseHistory = true
+
+        XCTAssertTrue(IOSWorkoutReplacement.asksHistoryQuestion(
+            exercise: b, session: current, data: ILTrainingData(workoutSessions: [earlier, current], workoutSets: [counted])
+        ))
+        XCTAssertFalse(IOSWorkoutReplacement.asksHistoryQuestion(
+            exercise: b, session: current,
+            data: ILTrainingData(workoutSessions: [earlier, current], workoutSets: [counted, set(2, of: b, session: 3, number: 1)])
+        ))
+        XCTAssertFalse(IOSWorkoutReplacement.asksHistoryQuestion(
+            exercise: b, session: current, data: ILTrainingData(workoutSessions: [earlier, current], workoutSets: [excluded])
+        ))
+    }
+
+    func testDraftsOfARowAreRemoved() {
+        let drafts = IOSWorkoutEntryDrafts()
+        let row = targetRow(a, target: ILProgressionTarget(sets: 3, reps: 8, weightKg: 100))
+        let draft = IOSWorkoutEntryDraft(prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: "METRIC"), intensityScale: "RPE")
+        drafts["1-target-7-2-METRIC-false-false"] = draft
+        drafts["1-target-8-1-METRIC-false-false"] = draft
+        drafts["1-target-70-1-METRIC-false-false"] = draft
+        drafts.cardio["1-target-7-cardio-METRIC"] = IOSCardioEntry(prefill: IOSCardioPrefill())
+
+        drafts.remove(rowID: "target-7", sessionID: 1)
+
+        XCTAssertNil(drafts["1-target-7-2-METRIC-false-false"])
+        XCTAssertNil(drafts.cardio["1-target-7-cardio-METRIC"])
+        XCTAssertEqual(drafts["1-target-8-1-METRIC-false-false"], draft)
+        XCTAssertEqual(drafts["1-target-70-1-METRIC-false-false"], draft)
+    }
+
     // MARK: - Helpers
 
     private func set(

@@ -20,6 +20,9 @@ struct IOSWorkoutSimpleCard: View {
     var canMoveDown = false
     var onMoveUp: (() -> Void)?
     var onMoveDown: (() -> Void)?
+    /// "Übung ersetzen" in the menu; nil hides it.
+    var onReplace: (() -> Void)?
+    var onSelectChip: ((IOSWorkoutAlternativeChip) -> Void)?
 
     @Environment(\.thrymTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -35,12 +38,17 @@ struct IOSWorkoutSimpleCard: View {
                     Text(row.exercise.displayName)
                         .font(.geist(.title3, weight: .bold))
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityLabel(row.spokenTitle)
                     if let part = row.partText {
                         Text(part).font(.geist(.caption, weight: .semibold)).thrymSecondaryText()
                     }
+                    IOSWorkoutReplacementLines(row: row)
                 }
                 Spacer(minLength: 8)
                 menu
+            }
+            if let onSelectChip {
+                IOSWorkoutAlternativeChips(chips: row.alternativeChips, onSelect: onSelectChip)
             }
             if row.hasProgramTargets {
                 IOSWorkoutProgramTargetView(row: row, unitSystem: unitSystem)
@@ -94,6 +102,9 @@ struct IOSWorkoutSimpleCard: View {
                 .disabled(row.tableRows.contains { $0.isActive && $0.type == .normal })
             Button("Aufwärmsatz", systemImage: "flame") { onAddSet(.warmup) }
             Button("Dropsatz", systemImage: "arrow.down.right") { onAddSet(.dropSet) }
+            if let onReplace {
+                Button("Übung ersetzen", systemImage: "arrow.triangle.2.circlepath", action: onReplace)
+            }
             if let onMoveUp, let onMoveDown {
                 Divider()
                 Button("Nach oben", systemImage: "chevron.up", action: onMoveUp).disabled(!canMoveUp)
@@ -250,6 +261,7 @@ struct IOSWorkoutCollapsedBlock: View {
         let palette = theme.palette(for: colorScheme)
         let progress = IOSWorkoutBlockProgress(rows: rows)
         let name = rows.map(\.listTitle).joined(separator: " + ")
+        let spokenName = rows.map(\.spokenTitle).joined(separator: " + ")
         Button(action: onOpen) {
             HStack(spacing: 10) {
                 Text(name)
@@ -278,7 +290,7 @@ struct IOSWorkoutCollapsedBlock: View {
             ember: palette.surface,
             edge: palette.separator
         ))
-        .accessibilityLabel(name)
+        .accessibilityLabel(spokenName)
         .accessibilityValue("\(progress.spokenText), \(String(localized: "Geschlossen"))")
         // A scroll to a member's card or set entry finds the line until the block is open.
         .background {

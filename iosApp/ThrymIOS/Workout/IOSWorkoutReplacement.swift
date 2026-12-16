@@ -52,6 +52,19 @@ enum IOSWorkoutReplacement {
         return "adhoc-\(set.exerciseId)"
     }
 
+    /// Whether picking `exercise` from the list asks "Verlauf übernehmen?": only when it was
+    /// trained before and has no free set in this workout yet (`ExerciseSwapRules`). A chip never
+    /// asks.
+    static func asksHistoryQuestion(exercise: ILExercise, session: ILWorkoutSession, data: ILTrainingData) -> Bool {
+        ExerciseSwapRules.shared.asksHistoryQuestion(
+            viaAlternativeChip: false,
+            existingFreeSetsInSession: data.sets(for: session).contains {
+                $0.exerciseId == exercise.id && $0.planTargetSnapshotId == nil
+            },
+            hasCountedHistory: data.hasCountedHistory(exerciseID: exercise.id, excludingSessionID: session.id)
+        )
+    }
+
     /// The chips under a plan slot: while it is replaced the planned exercise first ("Zurück zu
     /// A"), then the plan exercise's alternatives that can replace it now. Left out are archived
     /// exercises, another kind (cardio or strength), the planned and the current exercise and
@@ -89,5 +102,66 @@ struct IOSWorkoutAlternativeChip: Identifiable, Equatable {
 
     var accessibilityLabel: String {
         isOriginal ? title : String(localized: "Zu \(exercise.displayName) wechseln")
+    }
+}
+
+/// The plan slot whose exercise is being replaced from the list.
+struct IOSWorkoutReplacementPickerRequest: Identifiable {
+    let targetID: Int64
+    var id: Int64 { targetID }
+}
+
+/// A picked replacement waiting for the answer to "Verlauf übernehmen?".
+struct IOSWorkoutPendingReplacement: Equatable {
+    let targetID: Int64
+    let exercise: ILExercise
+}
+
+/// Under the name of a replaced slot: "statt A", whether it counts toward the history, and what
+/// was logged with the planned exercise before. VoiceOver hears "B, ersetzt A" on the name.
+struct IOSWorkoutReplacementLines: View {
+    let row: IOSWorkoutExerciseRow
+
+    var body: some View {
+        if let replaced = row.replacedExercise {
+            let workSets = row.priorSets.filter { resolvedIOSWorkoutSetType($0) != .warmup }.count
+            VStack(alignment: .leading, spacing: 2) {
+                Text("statt \(replaced.displayName)")
+                    .font(.geist(.caption, weight: .semibold))
+                    .thrymSecondaryText()
+                    .accessibilityHidden(true)
+                if !row.countsForHistory {
+                    Text("Zählt nicht zum Verlauf von \(row.exercise.displayName)")
+                        .font(.geist(.caption))
+                        .thrymSecondaryText()
+                }
+                if workSets > 0 {
+                    Text("Vorher: \(replaced.displayName) · \(workSets) Sätze")
+                        .font(.geist(.caption))
+                        .thrymSecondaryText()
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// The chips of a plan slot, wrapped to the next line where they do not fit.
+struct IOSWorkoutAlternativeChips: View {
+    let chips: [IOSWorkoutAlternativeChip]
+    let onSelect: (IOSWorkoutAlternativeChip) -> Void
+
+    @Environment(IOSTrainingStore.self) private var store
+
+    var body: some View {
+        if !chips.isEmpty {
+            IOSButtonRow(spacing: 8) {
+                ForEach(chips) { chip in
+                    ThrymFilterChip(title: chip.title, isSelected: false) { onSelect(chip) }
+                        .accessibilityLabel(chip.accessibilityLabel)
+                }
+            }
+            .disabled(store.isBusy)
+        }
     }
 }

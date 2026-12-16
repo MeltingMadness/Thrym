@@ -47,7 +47,8 @@ extension IOSWorkoutExerciseRow {
     /// Start of the next block: from the plan, else from last time. The distance stays empty.
     var cardioPrefill: IOSCardioPrefill {
         let index = Int32(clamping: sets.count)
-        let planned = CardioPlan.shared.blockAt(setTargets: (target?.setTargets ?? []).shared, index: index)
+        // A replacement goes on with the blocks still open at its slot.
+        let planned = CardioPlan.shared.blockAt(setTargets: (replacementSlots ?? target?.setTargets ?? []).shared, index: index)
         let prefill = CardioInput.shared.prefill(
             planned: planned,
             last: CardioInput.shared.lastFor(
@@ -102,6 +103,9 @@ struct IOSWorkoutCardioCard: View {
     var canMoveDown = false
     var onMoveUp: (() -> Void)?
     var onMoveDown: (() -> Void)?
+    /// "Übung ersetzen" in the menu; nil hides it.
+    var onReplace: (() -> Void)?
+    var onSelectChip: ((IOSWorkoutAlternativeChip) -> Void)?
 
     @Environment(\.thrymTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -116,6 +120,9 @@ struct IOSWorkoutCardioCard: View {
         let palette = theme.palette(for: colorScheme)
         VStack(alignment: .leading, spacing: 12) {
             header
+            if let onSelectChip {
+                IOSWorkoutAlternativeChips(chips: row.alternativeChips, onSelect: onSelectChip)
+            }
             if row.target != nil { targetLine }
             lastTimeLine
             if !row.sets.isEmpty { loggedBlocks }
@@ -169,6 +176,8 @@ struct IOSWorkoutCardioCard: View {
             Text(row.exercise.displayName)
                 .font(isSimple ? .geist(.title3, weight: .bold) : .geist(.headline, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(row.spokenTitle)
+            IOSWorkoutReplacementLines(row: row)
             if !isSimple {
                 HStack(spacing: 8) {
                     Text(row.exercise.categoryDisplayName).fixedSize()
@@ -203,6 +212,9 @@ struct IOSWorkoutCardioCard: View {
         Menu {
             // While a block is open, that block is the further one.
             Button("Weiterer Block", systemImage: "plus", action: onAddBlock).disabled(isOpen)
+            if let onReplace {
+                Button("Übung ersetzen", systemImage: "arrow.triangle.2.circlepath", action: onReplace)
+            }
             if isSimple, let onMoveUp, let onMoveDown {
                 Divider()
                 Button("Nach oben", systemImage: "chevron.up", action: onMoveUp).disabled(!canMoveUp)
@@ -219,7 +231,10 @@ struct IOSWorkoutCardioCard: View {
 
     /// "Ziel 8 × 1:00 / 1:00" and "0/1". During a deload nothing changes here, which the line says.
     private var targetLine: some View {
-        let target = format.target(blockCount: row.target?.target.sets ?? 1, setTargets: row.target?.setTargets ?? [])
+        // A replacement shows the blocks still open at its slot.
+        let target = row.isReplacement
+            ? format.target(blockCount: row.loggingSlots.count, setTargets: row.replacementSlots ?? [])
+            : format.target(blockCount: row.target?.target.sets ?? 1, setTargets: row.target?.setTargets ?? [])
         let planned = row.loggingSlots.count
         let done = planned - (row.remainingPlannedSets ?? 0)
         return VStack(alignment: .leading, spacing: 4) {

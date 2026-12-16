@@ -260,6 +260,10 @@ struct IOSWorkoutScreen: View {
     @State private var entryDrafts = IOSWorkoutEntryDrafts()
     /// Record markers of the logged sets by set id (`IOSWorkoutRecords.setBadges`).
     @State private var setBadges: [Int64: SessionSetBadge] = [:]
+    /// "Übung ersetzen": the list for one slot, then possibly "Verlauf übernehmen?".
+    @State private var replacementPicker: IOSWorkoutReplacementPickerRequest?
+    @State private var pendingReplacement: IOSWorkoutPendingReplacement?
+    @State private var historyQuestion: IOSWorkoutPendingReplacement?
 
     private var data: ILTrainingData? { store.data }
 
@@ -314,6 +318,24 @@ struct IOSWorkoutScreen: View {
             }
             .sheet(isPresented: $showingNotes) {
                 notesSheet
+            }
+            .sheet(item: $replacementPicker, onDismiss: askPendingReplacement) { request in
+                replacementPickerSheet(request)
+            }
+            .alert(
+                Text("Verlauf von \(historyQuestion?.exercise.displayName ?? "") übernehmen?"),
+                isPresented: Binding(get: { historyQuestion != nil }, set: { if !$0 { historyQuestion = nil } }),
+                presenting: historyQuestion
+            ) { pending in
+                Button("Ja, Werte übernehmen") {
+                    replace(targetID: pending.targetID, exerciseID: pending.exercise.id, countsForHistory: true)
+                }
+                Button("Nein, getrennt halten") {
+                    replace(targetID: pending.targetID, exerciseID: pending.exercise.id, countsForHistory: false)
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { pending in
+                Text("Du hast \(pending.exercise.displayName) schon trainiert. Soll dieses Training zu seinem Verlauf zählen?")
             }
             .alert(item: errorAlertBinding) { alert in
                 Alert(
@@ -398,6 +420,33 @@ struct IOSWorkoutScreen: View {
             onSelect: { addAdHocExercises([$0]) },
             onSelectAll: addAdHocExercises
         )
+    }
+
+    /// The exercises that can replace the slot: same kind, not the planned one and none that
+    /// replaces a slot of this workout already. The plan's alternatives come first.
+    @ViewBuilder
+    private func replacementPickerSheet(_ request: IOSWorkoutReplacementPickerRequest) -> some View {
+        if let session = activeSession, let data,
+           let target = data.workoutPlanTargets.first(where: { $0.id == request.targetID }),
+           let original = data.exercises.first(where: { $0.id == target.exerciseId }) {
+            let blocked = data.replacementIDs(of: session.id)
+            let byID = Dictionary(uniqueKeysWithValues: data.exercises.map { ($0.id, $0) })
+            IOSWorkoutExercisePicker(
+                exercises: data.visibleExercises
+                    .filter { $0.isCardio == original.isCardio && $0.id != original.id && !blocked.contains($0.id) }
+                    .sortedByDisplayName(),
+                excludedIDs: [],
+                recentIDs: recentExerciseIDs,
+                allowCreateCustom: true,
+                singleSelection: true,
+                pinnedIDs: IOSWorkoutReplacement.alternativeChips(
+                    target: target, original: original, exercisesByID: byID,
+                    blocked: blocked, sessionActive: true
+                ).filter { !$0.isOriginal }.map(\.exercise.id),
+                allowsCardioCreation: original.isCardio,
+                onSelect: { pickReplacement($0, targetID: request.targetID) }
+            )
+        }
     }
 
     @ViewBuilder
@@ -905,7 +954,9 @@ struct IOSWorkoutScreen: View {
                             canMoveUp: canMoveUp,
                             canMoveDown: canMoveDown,
                             onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
-                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil,
+                            onReplace: replaceAction(for: row),
+                            onSelectChip: chipAction(for: row)
                         )
                     } else if usesSimpleLogging {
                         IOSWorkoutSimpleCard(
@@ -923,7 +974,9 @@ struct IOSWorkoutScreen: View {
                             canMoveUp: canMoveUp,
                             canMoveDown: canMoveDown,
                             onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
-                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil,
+                            onReplace: replaceAction(for: row),
+                            onSelectChip: chipAction(for: row)
                         )
                     } else {
                         IOSWorkoutExerciseCard(
@@ -948,7 +1001,9 @@ struct IOSWorkoutScreen: View {
                             canMoveUp: canMoveUp,
                             canMoveDown: canMoveDown,
                             onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
-                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil,
+                            onReplace: replaceAction(for: row),
+                            onSelectChip: chipAction(for: row)
                         )
                     }
                 }
@@ -957,6 +1012,82 @@ struct IOSWorkoutScreen: View {
                     tint: IOSWorkoutSupersetTint.color(for: group.supersetGroupID, index: index)
                 ))
                 .id(IOSWorkoutCardScrollRequest.cardID(row.id))
+            }
+        }
+    }
+
+    /// "Übung ersetzen" for a plan slot of the running plan workout; nil for everything else.
+    private func replaceAction(for row: IOSWorkoutExerciseRow) -> (() -> Void)? {
+        guard let targetID = row.target?.id, let session = activeSession, session.planId != nil, session.endTime == nil else { return nil }
+        return {
+            guard !store.isBusy else { return }
+            replacementPicker = IOSWorkoutReplacementPickerRequest(targetID: targetID)
+        }
+    }
+
+    /// A chip swaps at once and never asks: back to the planned exercise, or to the alternative
+    /// with its history.
+    private func chipAction(for row: IOSWorkoutExerciseRow) -> ((IOSWorkoutAlternativeChip) -> Void)? {
+        guard let targetID = row.target?.id, !row.alternativeChips.isEmpty else { return nil }
+        return { chip in
+            replace(targetID: targetID, exerciseID: chip.isOriginal ? nil : chip.exercise.id, countsForHistory: chip.isOriginal ? nil : true)
+        }
+    }
+
+    /// Picked from the list: asks "Verlauf übernehmen?" once the list closed, if needed.
+    private func pickReplacement(_ exercise: ILExercise, targetID: Int64) {
+        guard let session = activeSession, let data,
+              let target = data.workoutPlanTargets.first(where: { $0.id == targetID }),
+              let original = data.exercises.first(where: { $0.id == target.exerciseId }) else { return }
+        // A new exercise from "Eigene Übung anlegen" may be of the other kind.
+        guard exercise.isCardio == original.isCardio, exercise.id != original.id else {
+            localErrorMessage = String(localized: "Die Übung konnte nicht ersetzt werden.")
+            return
+        }
+        if IOSWorkoutReplacement.asksHistoryQuestion(exercise: exercise, session: session, data: data) {
+            pendingReplacement = IOSWorkoutPendingReplacement(targetID: targetID, exercise: exercise)
+        } else {
+            replace(targetID: targetID, exerciseID: exercise.id, countsForHistory: true)
+        }
+    }
+
+    private func askPendingReplacement() {
+        historyQuestion = pendingReplacement
+        pendingReplacement = nil
+    }
+
+    /// Swaps the exercise of slot `targetID`; nil goes back to the planned one. An added card of
+    /// the new exercise moves into the slot. The slot's rest timer stays.
+    private func replace(targetID: Int64, exerciseID: Int64?, countsForHistory: Bool?) {
+        guard let session = activeSession, !store.isBusy else { return }
+        Task {
+            let success = await store.replaceExercise(
+                sessionID: session.id, targetID: targetID, exerciseID: exerciseID, countsForHistory: countsForHistory
+            )
+            guard success else {
+                localErrorMessage = store.errorMessage ?? String(localized: "Die Übung konnte nicht ersetzt werden.")
+                return
+            }
+            store.errorMessage = nil
+            if let exerciseID {
+                let addedKey = "adhoc-\(exerciseID)"
+                if adHocExerciseIDs.contains(exerciseID) {
+                    adHocExerciseIDs.removeAll { $0 == exerciseID }
+                    saveAdHocExercises(for: session.id)
+                }
+                if var order = exerciseOrder, order.contains(addedKey) {
+                    order.removeAll { $0 == addedKey }
+                    exerciseOrder = order
+                    IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+                }
+                dismissRestTimer(rowKey: addedKey)
+            }
+            let rowID = "target-\(targetID)"
+            entryDrafts.remove(rowID: rowID, sessionID: session.id)
+            if usesSimpleLogging { markOpen(rowID: rowID) }
+            if let data = store.data,
+               let row = exerciseRows(session: session, data: data).first(where: { $0.id == rowID }) {
+                announce([row.spokenTitle])
             }
         }
     }
@@ -1604,7 +1735,12 @@ struct IOSWorkoutScreen: View {
         isRestoringSet = true
         Task {
             defer { isRestoringSet = false }
-            let success = await store.saveSet(restored, intention: intention)
+            // A free set brings its history flag back; the store sets every other one itself.
+            let success = await store.saveSet(
+                restored,
+                intention: intention,
+                restoredExcludedFromExerciseHistory: restored.planTargetSnapshotId == nil ? restored.excludedFromExerciseHistory : nil
+            )
             guard undoToken == token else { return }
             if success {
                 deletedSet = nil

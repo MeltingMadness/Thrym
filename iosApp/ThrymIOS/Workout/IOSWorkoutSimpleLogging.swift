@@ -203,6 +203,13 @@ final class IOSWorkoutEntryDrafts {
         cardio = [:]
     }
 
+    /// Forgets what was typed for one card, e.g. when its slot changes the exercise.
+    func remove(rowID: String, sessionID: Int64) {
+        let prefix = "\(sessionID)-\(rowID)-"
+        drafts = drafts.filter { !$0.key.hasPrefix(prefix) }
+        cardio = cardio.filter { !$0.key.hasPrefix(prefix) }
+    }
+
     /// Identity of an active line: another set, or a field that changes its meaning, is a new one.
     nonisolated static func entryID(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String) -> String {
         "\(sessionID)-\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)"

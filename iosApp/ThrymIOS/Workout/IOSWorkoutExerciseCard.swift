@@ -21,6 +21,9 @@ struct IOSWorkoutExerciseCard: View {
     var canMoveDown = false
     var onMoveUp: (() -> Void)?
     var onMoveDown: (() -> Void)?
+    /// "Übung ersetzen" in the menu; nil hides it (free exercises, finished workouts).
+    var onReplace: (() -> Void)?
+    var onSelectChip: ((IOSWorkoutAlternativeChip) -> Void)?
 
     @Environment(\.thrymTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -39,6 +42,7 @@ struct IOSWorkoutExerciseCard: View {
                     HStack(spacing: 8) {
                         Text(row.exercise.displayName)
                             .font(.geist(.headline, weight: .semibold))
+                            .accessibilityLabel(row.spokenTitle)
                         if !showsOriginBadge {
                             EmptyView()
                         } else if row.target != nil {
@@ -60,6 +64,7 @@ struct IOSWorkoutExerciseCard: View {
                     if let part = row.partText {
                         Text(part).font(.geist(.caption, weight: .semibold)).thrymSecondaryText()
                     }
+                    IOSWorkoutReplacementLines(row: row)
                     HStack(spacing: 6) {
                         Text("\(row.exercise.primaryMuscleGroupDisplayName) · \(row.exercise.categoryDisplayName)")
                             .font(.geist(.caption))
@@ -82,11 +87,18 @@ struct IOSWorkoutExerciseCard: View {
                 }
                 Menu {
                     Button("Satz hinzufügen", systemImage: "plus") { onAddSet() }
+                    if let onReplace {
+                        Button("Übung ersetzen", systemImage: "arrow.triangle.2.circlepath", action: onReplace)
+                    }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .font(.title3)
                 }
                 .accessibilityLabel("Aktionen für \(row.exercise.displayName)")
+            }
+
+            if let onSelectChip {
+                IOSWorkoutAlternativeChips(chips: row.alternativeChips, onSelect: onSelectChip)
             }
 
             if row.hasProgramTargets, let displayTarget = row.displayTarget {
