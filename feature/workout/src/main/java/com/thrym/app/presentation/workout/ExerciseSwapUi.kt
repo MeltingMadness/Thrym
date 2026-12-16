@@ -92,7 +92,7 @@ internal fun ReplacedSlotNotes(row: ExerciseWithSets) {
     val replaced = row.replaced ?: return
     if (!replaced.countsForHistory) {
         Text(
-            text = stringResource(R.string.exercise_history_excluded),
+            text = stringResource(R.string.exercise_history_excluded, row.exercise.localizedName()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

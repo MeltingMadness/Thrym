@@ -34,6 +34,7 @@ import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
@@ -159,6 +160,35 @@ class ExerciseSwapFlowTest {
         val created = runBlocking { exercises().getExerciseById(target.replacementExerciseId!!) }!!
         assertEquals(NEW_NAME, created.name)
         assertEquals(ExerciseCategory.LANGHANTEL, created.category)
+    }
+
+    @Test fun replaceWithTrainedExerciseKeptSeparateShowsNotCountedNote() {
+        val (planId, _, bId) = createPlan()
+        // B has a finished workout, so the swap asks the history question.
+        runBlocking {
+            val earlier = workouts().startWorkout("Vorher")
+            workouts().addSet(WorkoutSet(sessionId = earlier, exerciseId = bId, setNumber = 1, reps = 8, weightKg = 20.0))
+            workouts().finishWorkout(earlier)
+        }
+        val sessionId = startAndShow(planId)
+
+        openSwapPicker()
+        val pickerItem = hasText(B_NAME) and hasAnyAncestor(isDialog())
+        waitOrDump { count(pickerItem) > 0 }
+        // A trained B also stands among the recent exercises: either entry picks it.
+        ui.onAllNodes(pickerItem).onFirst().performClick()
+
+        waitOrDump { count(hasText(text(WorkoutR.string.workout_swap_history_title, B_NAME))) > 0 }
+        awaitAndClick(hasText(text(WorkoutR.string.workout_swap_history_no)))
+
+        waitOrDump { count(isDialog()) == 0 && count(hasText(text(WorkoutR.string.workout_swap_instead_of, A_NAME))) > 0 }
+        waitOrDump { count(hasText(text(R.string.exercise_history_excluded, B_NAME))) > 0 }
+        waitOrDump {
+            runBlocking {
+                val target = progression().observeTargetsForSession(sessionId).first().single()
+                target.replacementExerciseId == bId && target.replacementCountsForHistory == false
+            }
+        }
     }
 
     private fun workouts() = GlobalContext.get().get<WorkoutRepository>()
