@@ -346,7 +346,9 @@ struct IOSWorkoutScreen: View {
             }
             .sheet(isPresented: $showingFinishConfirmation) {
                 if let session = activeSession, let data {
-                    IOSWorkoutFinishSheet(rows: exerciseLayout(session: session, data: data).rows, busy: isFinishing || store.isBusy, error: localErrorMessage,
+                    IOSWorkoutFinishSheet(rows: exerciseLayout(session: session, data: data).rows,
+                        replacements: IOSWorkoutReplacement.finishChoices(session: session, data: data),
+                        busy: isFinishing || store.isBusy, error: localErrorMessage,
                         onContinue: { showingFinishConfirmation = false }, onFinish: finishWorkout)
                         .interactiveDismissDisabled(isFinishing)
                 }
@@ -1752,7 +1754,7 @@ struct IOSWorkoutScreen: View {
         }
     }
 
-    private func finishWorkout() {
+    private func finishWorkout(decisions: [ReplacementDecisionInput]) {
         guard let session = activeSession, !isFinishing, !store.isBusy else { return }
         isFinishing = true
         // The order on screen, also without a move: the completion screen no longer knows the
@@ -1760,7 +1762,7 @@ struct IOSWorkoutScreen: View {
         let order = data.map { exerciseLayout(session: session, data: $0).rows.map(\.id) } ?? exerciseOrder
         Task {
             defer { isFinishing = false }
-            let success = await store.finishWorkout(sessionID: session.id)
+            let success = await store.finishWorkout(sessionID: session.id, decisions: decisions)
             if success {
                 completedSessionID = Int(session.id)
                 // The completion screen lists the exercises in this order. The store

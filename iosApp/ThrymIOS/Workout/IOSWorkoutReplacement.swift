@@ -105,6 +105,63 @@ struct IOSWorkoutAlternativeChip: Identifiable, Equatable {
     }
 }
 
+/// A replaced slot in the finish sheet: what happens to its plan row. The first option is
+/// preselected.
+struct IOSWorkoutReplacementChoice: Identifiable, Equatable {
+    let targetID: Int64
+    /// "B statt A"
+    let title: String
+    let originalName: String
+    let replacementName: String
+    let options: [ReplacementDecision]
+
+    var id: Int64 { targetID }
+
+    func text(of option: ReplacementDecision) -> String {
+        switch option {
+        case .rememberAsAlternative: String(localized: "Als Alternative merken")
+        case .replaceInPlan: String(localized: "\(originalName) durch \(replacementName) ersetzen")
+        default: String(localized: "Nicht ändern")
+        }
+    }
+}
+
+extension IOSWorkoutReplacement {
+    /// The replaced slots of `session` to decide on when finishing, in plan order, by the plan as
+    /// it is now: a slot whose plan row (same place, same planned exercise) is gone has nothing to
+    /// decide. "Ersetzen" is not offered for a slot or plan row with a training max or percentages.
+    static func finishChoices(session: ILWorkoutSession, data: ILTrainingData) -> [IOSWorkoutReplacementChoice] {
+        let byID = Dictionary(data.exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return data.workoutPlanTargets
+            .filter { $0.sessionId == session.id && $0.replacementExerciseId != nil }
+            .sorted { ($0.orderIndex, $0.id) < ($1.orderIndex, $1.id) }
+            .compactMap { target in
+                guard let replacementID = target.replacementExerciseId,
+                      let replacement = byID[replacementID],
+                      let original = byID[target.exerciseId],
+                      let planRow = data.planExercises.first(where: {
+                          $0.planId == target.planId && $0.orderIndex == target.orderIndex && $0.exerciseId == target.exerciseId
+                      })
+                else { return nil }
+                let trainingMax = ExerciseSwapRules.shared.isTrainingMaxOrPercentSlot(
+                    scheme: target.progression.scheme, setTargets: target.setTargets.shared
+                ) || ExerciseSwapRules.shared.isTrainingMaxOrPercentSlot(
+                    scheme: planRow.progression.scheme, setTargets: planRow.setTargets.shared
+                )
+                return IOSWorkoutReplacementChoice(
+                    targetID: target.id,
+                    title: String(localized: "\(replacement.displayName) statt \(original.displayName)"),
+                    originalName: original.displayName,
+                    replacementName: replacement.displayName,
+                    options: ExerciseSwapRules.shared.decisionOptions(
+                        alreadyAlternativeInPlan: planRow.alternativeExerciseIds.contains(replacementID),
+                        isTrainingMaxOrPercentSlot: trainingMax
+                    )
+                )
+            }
+    }
+}
+
 /// The plan slot whose exercise is being replaced from the list.
 struct IOSWorkoutReplacementPickerRequest: Identifiable {
     let targetID: Int64

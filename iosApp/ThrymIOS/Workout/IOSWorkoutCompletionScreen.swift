@@ -3,13 +3,29 @@ import SwiftUI
 
 struct IOSWorkoutFinishSheet: View {
     let rows: [IOSWorkoutExerciseRow]
+    /// Replaced slots: what happens to their plan rows ("Ersetzte Übungen").
+    var replacements: [IOSWorkoutReplacementChoice] = []
     let busy: Bool
     let error: String?
     let onContinue: () -> Void
-    let onFinish: () -> Void
+    let onFinish: ([ReplacementDecisionInput]) -> Void
+    @State private var choices: [Int64: ReplacementDecision] = [:]
     private var remaining: Int { rows.compactMap(\.remainingPlannedSets).reduce(0, +) }
     private var planned: Int { rows.reduce(0) { $0 + $1.loggingSlots.count } }
+    private var decisions: [ReplacementDecisionInput] {
+        replacements.compactMap { choice in
+            (choices[choice.targetID] ?? choice.options.first).map { ReplacementDecisionInput(targetId: choice.targetID, decision: $0) }
+        }
+    }
     var body: some View {
+        if replacements.isEmpty {
+            content
+        } else {
+            ScrollView { content }
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
             // With open planned sets the sheet warns and keeps training in front. With
             // everything logged, finishing is the natural next step and leads.
@@ -25,9 +41,10 @@ struct IOSWorkoutFinishSheet: View {
                     }
                 }.frame(maxHeight: 170)
             }
+            if !replacements.isEmpty { replacementSection }
             if let error { Text(error).font(.geist(.footnote)).foregroundStyle(.red) }
             let continueButton = Button(action: onContinue) { Text("Weitertrainieren").frame(maxWidth: .infinity).padding(.vertical, 7) }
-            let finishButton = Button(action: onFinish) { Text(busy ? String(localized: "Speichert …") : remaining > 0 ? String(localized: "Trotzdem beenden") : String(localized: "Training beenden")).frame(maxWidth: .infinity).padding(.vertical, 7) }
+            let finishButton = Button { onFinish(decisions) } label: { Text(busy ? String(localized: "Speichert …") : remaining > 0 ? String(localized: "Trotzdem beenden") : String(localized: "Training beenden")).frame(maxWidth: .infinity).padding(.vertical, 7) }
             if remaining > 0 {
                 continueButton.buttonStyle(.borderedProminent).thrymButtonText().disabled(busy)
                 finishButton.buttonStyle(.bordered).disabled(busy)
@@ -36,7 +53,37 @@ struct IOSWorkoutFinishSheet: View {
                 continueButton.buttonStyle(.bordered).disabled(busy)
             }
             Text("Nur absolvierte Sätze zählen zum Ergebnis.").font(.geist(.caption)).thrymSecondaryText()
-        }.padding(24).presentationDetents(remaining > 0 ? [.medium, .large] : [.height(300), .medium]).presentationDragIndicator(.visible)
+        }.padding(24).presentationDetents(remaining > 0 || !replacements.isEmpty ? [.medium, .large] : [.height(300), .medium]).presentationDragIndicator(.visible)
+    }
+
+    /// One choice per replaced slot, in the style of the plan changes after the workout.
+    private var replacementSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Ersetzte Übungen").font(.geist(.headline)).accessibilityAddTraits(.isHeader)
+            ForEach(replacements) { replacement in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(replacement.title).font(.geist(.subheadline, weight: .semibold))
+                    ForEach(replacement.options, id: \.name) { option in
+                        let isChosen = (choices[replacement.targetID] ?? replacement.options.first) == option
+                        Button { choices[replacement.targetID] = option } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: isChosen ? "largecircle.fill.circle" : "circle").font(.title3)
+                                Text(replacement.text(of: option)).font(.geist(.subheadline)).foregroundStyle(.primary)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .background(isChosen ? Color.accentColor.opacity(0.12) : Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay { RoundedRectangle(cornerRadius: 12).stroke(isChosen ? Color.accentColor : .secondary.opacity(0.3)) }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(busy)
+                        .accessibilityValue(isChosen ? String(localized: "Ausgewählt") : String(localized: "Nicht ausgewählt"))
+                    }
+                }
+            }
+        }
     }
 }
 

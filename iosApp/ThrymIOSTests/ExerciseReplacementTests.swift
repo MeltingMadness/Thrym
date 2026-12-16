@@ -422,6 +422,52 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(drafts["1-target-70-1-METRIC-false-false"], draft)
     }
 
+    // MARK: - Finish
+
+    func testFinishChoicesFollowThePlanAtFinish() {
+        let session = ILWorkoutSession(id: 1, startTime: 1_000, planId: 9)
+        var slot = planTarget(exercise: a)
+        slot.replacementExerciseId = b.id
+        func data(planRows: [ILPlanExercise], slot: ILWorkoutPlanTarget) -> ILTrainingData {
+            ILTrainingData(exercises: [a, b, c], workoutSessions: [session], planExercises: planRows, workoutPlanTargets: [slot])
+        }
+
+        let choices = IOSWorkoutReplacement.finishChoices(
+            session: session, data: data(planRows: [ILPlanExercise(id: 1, planId: 9, exerciseId: a.id, orderIndex: 0)], slot: slot)
+        )
+        XCTAssertEqual(choices.count, 1)
+        XCTAssertEqual(choices.first?.targetID, 7)
+        XCTAssertEqual(choices.first?.options, [.rememberAsAlternative, .replaceInPlan, .keepPlan])
+        XCTAssertEqual(choices.first?.title, String(localized: "\(b.displayName) statt \(a.displayName)"))
+
+        let known = IOSWorkoutReplacement.finishChoices(
+            session: session,
+            data: data(planRows: [ILPlanExercise(id: 1, planId: 9, exerciseId: a.id, orderIndex: 0, alternativeExerciseIds: [b.id])], slot: slot)
+        )
+        XCTAssertEqual(known.first?.options, [.keepPlan, .replaceInPlan])
+
+        var percentSlot = slot
+        var percent = ILPlannedSet(reps: 5, weightKg: 80)
+        percent.percent = 80
+        percentSlot.setTargets = [percent]
+        let program = IOSWorkoutReplacement.finishChoices(
+            session: session, data: data(planRows: [ILPlanExercise(id: 1, planId: 9, exerciseId: a.id, orderIndex: 0)], slot: percentSlot)
+        )
+        XCTAssertEqual(program.first?.options, [.rememberAsAlternative, .keepPlan])
+
+        XCTAssertEqual(IOSWorkoutReplacement.finishChoices(
+            session: session, data: data(planRows: [ILPlanExercise(id: 1, planId: 9, exerciseId: 5, orderIndex: 0)], slot: slot)
+        ), [])
+        XCTAssertEqual(IOSWorkoutReplacement.finishChoices(session: session, data: data(planRows: [], slot: slot)), [])
+    }
+
+    func testPlanChangesLeaveOutReplacedRows() {
+        let plain = targetRow(a, target: ILProgressionTarget(sets: 3, reps: 8, weightKg: 100))
+        let replaced = replacementRow(slots: [ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: nil)
+
+        XCTAssertEqual([plain, replaced].filter(\.takesPerformedValues).map(\.exercise.id), [a.id])
+    }
+
     // MARK: - Helpers
 
     private func set(
