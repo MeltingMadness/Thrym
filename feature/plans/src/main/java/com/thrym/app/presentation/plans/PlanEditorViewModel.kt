@@ -135,6 +135,22 @@ data class PlanExerciseUi(
             (planExercise.setTargets.isEmpty() || (exercise.hasExternalLoad && planExercise.setTargets.any { it.percent != null }))
 }
 
+/** Whether [candidate] can be added as an alternative of this row. There is no upper limit. */
+fun PlanExerciseUi.offersAsAlternative(candidate: Exercise): Boolean =
+    !candidate.isArchived &&
+        candidate.id != planExercise.exerciseId &&
+        candidate.category.isCardio == exercise.category.isCardio &&
+        candidate.id !in planExercise.alternativeExerciseIds
+
+/** One alternative of a plan row; [exercise] is null for an id the database no longer knows. */
+data class PlanAlternativeUi(val exerciseId: Long, val exercise: Exercise?) {
+    val isArchived: Boolean get() = exercise?.isArchived == true
+}
+
+/** The alternatives of [row] in their stored order. */
+fun PlanEditorUiState.alternativesOf(row: PlanExerciseUi): List<PlanAlternativeUi> =
+    row.planExercise.alternativeExerciseIds.map { PlanAlternativeUi(it, alternativeExercises[it]) }
+
 /** What the editor holds for the target of one cardio exercise until the plan is saved. */
 data class CardioTargetUi(
     val hasTarget: Boolean,
@@ -162,6 +178,8 @@ data class PlanEditorUiState(
     val isLoading: Boolean = false,
     val isSaved: Boolean = false,
     val showExercisePicker: Boolean = false,
+    /** The row whose alternatives the picker is open for. */
+    val alternativePickerFor: Int? = null,
     val notFound: Boolean = false,
     val error: String? = null,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
@@ -171,6 +189,8 @@ data class PlanEditorUiState(
     val targetInputErrors: Map<Int, Set<PlanExerciseNumericField>> = emptyMap(),
     /** The exercises that percentages of other exercises refer to, for their names. */
     val referenceExercises: Map<Long, Exercise> = emptyMap(),
+    /** Names and archived state of the alternatives of all rows. */
+    val alternativeExercises: Map<Long, Exercise> = emptyMap(),
     /** Global rest setting, shown for exercises that use "Default". */
     val globalRest: GlobalRestUi = GlobalRestUi()
 )
@@ -290,11 +310,16 @@ class PlanEditorViewModel(
                     val references = exerciseRepository.getExercisesByIds(
                         plan.exercises.flatMap { PlannedSets.referencedExerciseIds(it.setTargets) }.distinct()
                     )
+                    // Archived exercises come along: they stay visible until removed.
+                    val alternatives = exerciseRepository.getExercisesByIds(
+                        plan.exercises.flatMap { it.alternativeExerciseIds }.distinct()
+                    )
                     val isInMetaPlan = planId in MetaPlanMembership.memberPlanIds(
                         metaPlanRepository.getAllMetaPlans().first().toMetaPlanMembers(setOf(planId))
                     )
                     _uiState.value = _uiState.value.copy(
                         referenceExercises = references.associateBy { it.id },
+                        alternativeExercises = alternatives.associateBy { it.id },
                         planName = plan.name,
                         category = plan.category,
                         isInMetaPlan = isInMetaPlan,
@@ -368,6 +393,37 @@ class PlanEditorViewModel(
             exercise = exercise,
             unitSystem = _uiState.value.unitSystem
         ))
+    }
+
+    fun showAlternativePicker(index: Int) {
+        val current = _uiState.value
+        if (current.isSaving || current.isSaved || index !in current.exercises.indices) return
+        _uiState.value = current.copy(alternativePickerFor = index)
+    }
+
+    fun dismissAlternativePicker() {
+        _uiState.value = _uiState.value.copy(alternativePickerFor = null)
+    }
+
+    /** Appends the usable [exercises] in picking order; the picker closes in any case. */
+    fun addAlternatives(index: Int, exercises: List<Exercise>) {
+        if (_uiState.value.isSaving || _uiState.value.isSaved) return
+        _uiState.value = _uiState.value.copy(alternativePickerFor = null)
+        val row = _uiState.value.exercises.getOrNull(index) ?: return
+        val added = exercises.distinctBy { it.id }.filter(row::offersAsAlternative)
+        if (added.isEmpty()) return
+        _uiState.value = _uiState.value.copy(
+            alternativeExercises = _uiState.value.alternativeExercises + added.associateBy { it.id }
+        )
+        updateExercise(index) { it.copy(alternativeExerciseIds = it.alternativeExerciseIds + added.map { e -> e.id }) }
+    }
+
+    fun removeAlternative(index: Int, exerciseId: Long) {
+        val current = _uiState.value
+        if (current.isSaving || current.isSaved) return
+        val row = current.exercises.getOrNull(index) ?: return
+        if (exerciseId !in row.planExercise.alternativeExerciseIds) return
+        updateExercise(index) { it.copy(alternativeExerciseIds = it.alternativeExerciseIds - exerciseId) }
     }
 
     fun removeExercise(index: Int) {

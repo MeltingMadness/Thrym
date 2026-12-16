@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_alternatives_title">Alternatives</string>
+    <string name="plan_alternatives_add_cd">Ajouter une alternative</string>
+    <string name="plan_alternative_archived">Archivé</string>
+    <string name="plan_alternative_remove_cd">Retirer l’alternative %s</string>
+</resources>

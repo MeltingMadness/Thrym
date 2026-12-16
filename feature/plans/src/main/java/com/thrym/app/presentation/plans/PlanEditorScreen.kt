@@ -242,7 +242,10 @@ fun PlanEditorScreen(
                     globalRest = state.globalRest,
                     onRestChange = { viewModel.updateRestSeconds(index, it) },
                     onCardioHasTargetChange = { viewModel.setCardioHasTarget(index, it) },
-                    onCardioDraftChange = { viewModel.updateCardioDraft(index, it) }
+                    onCardioDraftChange = { viewModel.updateCardioDraft(index, it) },
+                    alternatives = state.alternativesOf(item),
+                    onAddAlternative = { viewModel.showAlternativePicker(index) },
+                    onRemoveAlternative = { viewModel.removeAlternative(index, it) }
                 )
             }
 
@@ -258,6 +261,21 @@ fun PlanEditorScreen(
                 allowCreateCustomExercise = true,
                 onCreationError = viewModel::onPickerError
             )
+        }
+
+        state.alternativePickerFor?.let { index ->
+            state.exercises.getOrNull(index)?.let { row ->
+                // Multi-selection: all picked exercises arrive in one update.
+                ExercisePickerSheet(
+                    onDismiss = viewModel::dismissAlternativePicker,
+                    onExerciseSelected = { viewModel.addAlternatives(index, listOf(it)) },
+                    allowCreateCustomExercise = true,
+                    onCreationError = viewModel::onPickerError,
+                    isOffered = row::offersAsAlternative,
+                    offersCardio = row.exercise.category.isCardio,
+                    onExercisesSelected = { viewModel.addAlternatives(index, it) }
+                )
+            }
         }
 
         state.progressionEditor?.let { draft ->
@@ -319,7 +337,10 @@ private fun PlanExerciseCard(
     globalRest: GlobalRestUi,
     onRestChange: (Int?) -> Unit,
     onCardioHasTargetChange: (Boolean) -> Unit,
-    onCardioDraftChange: (CardioDraft) -> Unit
+    onCardioDraftChange: (CardioDraft) -> Unit,
+    alternatives: List<PlanAlternativeUi>,
+    onAddAlternative: () -> Unit,
+    onRemoveAlternative: (Long) -> Unit
 ) {
     val dims = thrymDimens
     var showSetTargets by remember { mutableStateOf(false) }
@@ -534,6 +555,8 @@ private fun PlanExerciseCard(
                     Text(progressionSummary(item.planExercise.progressionConfig))
                 }
             }
+
+            PlanAlternativesSection(index, alternatives, onAddAlternative, onRemoveAlternative)
         }
     }
 }

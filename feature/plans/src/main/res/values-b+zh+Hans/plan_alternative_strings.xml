@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_alternatives_title">替代动作</string>
+    <string name="plan_alternatives_add_cd">添加替代动作</string>
+    <string name="plan_alternative_archived">已归档</string>
+    <string name="plan_alternative_remove_cd">移除替代动作 %s</string>
+</resources>
