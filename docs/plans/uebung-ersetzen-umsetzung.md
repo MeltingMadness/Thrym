@@ -305,7 +305,7 @@ object ExerciseSwapRules {
 
 ---
 
-### Aufgabe 1: Backup-Schema 19 und reine Tausch-Regeln in :shared
+### Task 1: Backup-Schema 19 und reine Tausch-Regeln in :shared
 
 **Dateien:**
 - Create: `shared/src/commonMain/kotlin/com/thrym/shared/workout/ExerciseSwap.kt`
@@ -710,7 +710,7 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 
 ---
 
-### Aufgabe 2: Store und iOS-Brücke: Tauschen, Satz-Kennzeichen, Beenden mit Entscheidungen
+### Task 2: Store und iOS-Brücke: Tauschen, Satz-Kennzeichen, Beenden mit Entscheidungen
 
 Kein VERTRAGSPROBLEM. Zwei Hinweise zum Vertrag, ohne dass eine Signatur geändert werden muss:
 - `updateCompletedSet` gibt es nur im Android-Repository. Im Store gibt es dafür nur `updateSet`.
@@ -1019,7 +1019,7 @@ Testnamen sind englisches camelCase wie in den Nachbardateien des Pakets.
 
 ---
 
-### Aufgabe 3: Historie, Rekorde, Progression und Trainingsmaximum in :shared
+### Task 3: Historie, Rekorde, Progression und Trainingsmaximum in :shared
 
 Diese Aufgabe sorgt dafür, dass jeder Leser in `:shared`, der etwas über eine einzelne Übung aussagt, Sätze mit `excludedFromExerciseHistory = true` weglässt. Ersetzte Plätze (`replacementExerciseId != null`) überspringt er, als gäbe es sie nicht. Leser, die über das Training als Ganzes sprechen (Volumen, Muskelbelastung, RPE, Versagensquote, Trainings-XP, Cardio-Minuten pro Woche), bleiben unverändert. Ein Test hält das jeweils fest.
 
@@ -1376,7 +1376,7 @@ Vor jedem Gradle-Aufruf:
 
 ---
 
-### Aufgabe 4: Android Room 19, Migration, Mapper und Backup
+### Task 4: Android Room 19, Migration, Mapper und Backup
 
 **Dateien:**
 - Create:
@@ -1606,7 +1606,7 @@ Instrumentation-Tests brauchen einen laufenden Emulator oder ein Gerät. Fehlt b
 
 ---
 
-### Aufgabe 5: Android Repository: Tauschen, Kennzeichen, Beenden, Progression überspringen
+### Task 5: Android Repository: Tauschen, Kennzeichen, Beenden, Progression überspringen
 
 **Dateien:**
 - Modify:
@@ -2036,7 +2036,7 @@ Instrumentation-Tests brauchen einen laufenden Emulator oder ein Gerät, sonst l
 
 ---
 
-### Aufgabe 6: Android-Historienabfragen und Rekorde filtern
+### Task 6: Android-Historienabfragen und Rekorde filtern
 
 **Dateien:**
 - Create:
@@ -2413,7 +2413,7 @@ Der Plan bezieht sich auf: `/Users/maert/Code/Active/IronLog/.claude/worktrees/r
 
 VERTRAGSPROBLEM: (1) `ExerciseSwapRules.isTrainingMaxOrPercentSlot(target: BackupWorkoutPlanTarget)` ist aus `feature/workout` nicht erreichbar. Dort gibt es nur das Domain-`WorkoutPlanTarget`, und den Mapper Domain→Backup hat nur `:data`. Minimale Korrektur: In `:shared` eine Überladung `fun isTrainingMaxOrPercentSlot(scheme: String, setTargets: List<PlannedSet>): Boolean` ergänzen, an die die Backup-Variante delegiert. Android ruft sie mit `target.config.scheme.name, target.setTargets` auf. (2) Die Regel „B nimmt Einträge ab Index (Anzahl A-Arbeitssätze)“ widerspricht dem Design („Aufwärmsätze zählen wie heute nicht“), sobald ein Plan Aufwärm- oder Backoff-Slots hat (z. B. `[W, N, N, N]`). Präzisierung ohne Namensänderung: Offen sind die Slots, die `PlannedSets.matchedIndices(slots, A's geloggte NORMAL/FAILURE-Arten)` nicht belegt. Ohne Aufwärm- und Backoff-Slots ergibt das genau „ab Index n“. iOS muss dieselbe Regel nutzen (Aufgabe „iOS: Training ersetzen“).
 
-### Aufgabe 7: Android Training: Ersetzen, Frage, Chips, Beenden-Sheet
+### Task 7: Android Training: Ersetzen, Frage, Chips, Beenden-Sheet
 
 **Dateien:**
 - Create:
@@ -2889,7 +2889,7 @@ Gradle-Präfix für alle Befehle:
 
 ---
 
-### Aufgabe 8: Android Plan-Editor: Alternativen
+### Task 8: Android Plan-Editor: Alternativen
 
 **Dateien:**
 - Create: `feature/plans/src/main/java/com/thrym/app/presentation/plans/PlanAlternatives.kt` (Composable für den Bereich „Alternativen“)
@@ -3215,7 +3215,7 @@ VERTRAGSPROBLEM: Für `hasCountedHistory` steht im Vertrag nur die Android-Signa
 HINWEIS: iOS hat kein XCUITest-Target (`iosApp/project.yml` kennt nur ThrymIOS, ThrymWidgets und ThrymIOSTests). Ein neues UI-Test-Target würde Generator und CI umbauen. Der verlangte „UI-Test für den Tausch“ läuft deshalb als gehosteter Flow-Test über den echten Store und die Zeilenbildung (Muster `CardioWorkoutTests`). Texte prüft er über den String-Katalog.
 HINWEIS: Das Design widerspricht sich bei der Auswahl. Unter „Auswahl“ schließt es Zusatzübungen aus, unter „Wieder zurück zu B“ heißt es „Gesperrt … nur Übungen, die gerade an einem anderen Platz Ersatz sind“. Diese Aufgabe folgt der spezielleren Regel: Eine Zusatzübung darf einen Platz übernehmen, und ihre Sätze wandern mit. Das deckt sich mit der Prüfung im Store laut Vertrag.
 
-### Aufgabe 9: iOS Training: Ersetzen, Frage, Chips, Beenden-Sheet
+### Task 9: iOS Training: Ersetzen, Frage, Chips, Beenden-Sheet
 
 **Dateien:**
 - Create: `iosApp/ThrymIOS/Workout/IOSWorkoutReplacement.swift`, `iosApp/ThrymIOSTests/ExerciseReplacementTests.swift`
@@ -3553,7 +3553,7 @@ HINWEIS: Das Design widerspricht sich bei der Auswahl. Unter „Auswahl“ schli
 
 ---
 
-### Aufgabe 10: iOS Plan-Editor: Alternativen
+### Task 10: iOS Plan-Editor: Alternativen
 
 **Dateien:**
 - Create: `iosApp/ThrymIOS/Plans/IOSPlanAlternatives.swift` (reine Regeln und Chip-Ansicht)
@@ -3715,7 +3715,7 @@ HINWEIS: Das Design widerspricht sich bei der Auswahl. Unter „Auswahl“ schli
 
 ---
 
-### Aufgabe 11: Doku, Sichtprüfung, Update mit echten Daten, PR
+### Task 11: Doku, Sichtprüfung, Update mit echten Daten, PR
 
 **Dateien:**
 - Create: `docs/features/uebung-ersetzen.md` (Verhalten aus der Spec als aktueller Stand, ohne „Entscheidung Claude“-Marker; Abweichung: iOS-Ablauf als gehosteter Flow-Test statt XCUITest)
