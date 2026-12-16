@@ -36,6 +36,8 @@ import com.thrym.shared.store.SharedStatePersistence
 import com.thrym.shared.store.SharedStateStore
 import com.thrym.shared.trainingmax.TrainingMaxTargets
 import com.thrym.shared.trainingmax.TrainingPrograms
+import com.thrym.shared.workout.ReplacementDecision
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -480,11 +482,25 @@ class IosTrainingFeature {
                 command.requiredLong("sessionId"),
             )
 
+            // Without "exerciseId" the slot goes back to its planned exercise.
+            "workout.replaceExercise" -> activeStore.replaceExercise(
+                sessionId = command.requiredLong("sessionId"),
+                targetId = command.requiredLong("targetId"),
+                replacementExerciseId = command.optionalLong("exerciseId"),
+                countsForHistory = command.optionalBool("countsForHistory"),
+            )
+
             "workout.finish" -> {
                 val sessionId = command.requiredLong("sessionId")
-                activeStore.finishWorkout(sessionId)
+                // Parsed before anything is written, so a broken decision leaves the workout running.
+                val decisions = command.optionalReplacementDecisions("replacementDecisions")
+                activeStore.finishWorkout(sessionId, decisions)
                 val lifecycle = ProgressionLifecycle(activeStore)
                 lifecycle.generateForFinishedSession(sessionId)
+                // A plan row with a new exercise outdates the open suggestions for the old one.
+                if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
+                    lifecycle.reconcileOutstandingSuggestions()
+                }
                 // The settings live in the iOS settings, so the app passes them with the command.
                 if (command.optionalBool("autoApplyProgression") == true) {
                     lifecycle.autoApplySafeIncreases(sessionId)
@@ -505,6 +521,7 @@ class IosTrainingFeature {
             "set.add" -> activeStore.addSet(
                 set = command.requiredObject("set").decode<BackupWorkoutSet>(),
                 intention = command.optionalIntention("intention") ?: SetIntention.UNKNOWN,
+                restoredExcludedFromExerciseHistory = command.optionalBool("restoredExcludedFromExerciseHistory"),
             )
 
             "set.update" -> activeStore.updateSet(
@@ -667,6 +684,27 @@ class IosTrainingFeature {
         if (element is JsonNull) return null
         return element.jsonPrimitive.booleanOrNull
             ?: throw IllegalArgumentException("Field '$key' is not a boolean")
+    }
+
+    /**
+     * Parses the finish decisions `[{targetId, decision}]`; missing or null means none. Strict like
+     * [requiredIntention]: an unknown decision or a second one for the same target is refused.
+     */
+    private fun JsonObject.optionalReplacementDecisions(key: String): List<ReplacementDecisionInput> {
+        val element = get(key) ?: return emptyList()
+        if (element is JsonNull) return emptyList()
+        val entries = element as? JsonArray ?: throw IllegalArgumentException("Field '$key' is not an array")
+        val decisions = entries.map { entry ->
+            val decision = entry.jsonObject
+            val raw = decision.requiredString("decision")
+            ReplacementDecisionInput(
+                targetId = decision.requiredLong("targetId"),
+                decision = ReplacementDecision.entries.firstOrNull { it.name == raw }
+                    ?: throw IllegalArgumentException("Unknown replacement decision: $raw"),
+            )
+        }
+        require(decisions.map { it.targetId }.toSet().size == decisions.size) { "Duplicate replacement decision target" }
+        return decisions
     }
 
     /** Parses an explicit ISO-8601 calendar day; an invalid or missing date is refused. */
