@@ -383,6 +383,103 @@ class ProgressionLifecycleTest {
         }
     }
 
+    @Test
+    fun replacedTargetGetsNoOutcomeAndTheNextOneChainsToTheOneBefore() = runTest {
+        val store = replacedSessionStore()
+        val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 12_000L })
+
+        assertEquals(2, lifecycle.generateMissingOutcomes())
+
+        val rows = store.snapshot().progressionSuggestions.associateBy { it.sourceTargetSnapshotId }
+        assertEquals(setOf(30L, 32L), rows.keys)
+        assertEquals("REPEAT_TARGET", rows.getValue(30L).reasonCode)
+        // The second failure in a row: the replaced slot 31 does not break the chain.
+        assertEquals("STALL_BACKOFF", rows.getValue(32L).reasonCode)
+        assertEquals("PENDING", rows.getValue(32L).status)
+        assertEquals(90.0, rows.getValue(32L).suggestedTarget?.weightKg)
+        assertEquals(0, lifecycle.generateMissingOutcomes())
+    }
+
+    @Test
+    fun nextWorkoutOfAAfterAReplacedOneStillProgresses() = runTest {
+        val store = replacedSessionStore()
+        val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 12_000L })
+
+        assertEquals(1, lifecycle.generateForFinishedSession(20L).insertedCount)
+        assertEquals(0, lifecycle.generateForFinishedSession(21L).insertedCount)
+        assertEquals(1, lifecycle.generateForFinishedSession(22L).insertedCount)
+    }
+
+    @Test
+    fun aReplacedSlotDoesNotMakeAnOlderSuggestionStale() = runTest {
+        val store = replacedSessionStore(firstReps = 8, withNextSession = false)
+        val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 12_000L })
+
+        lifecycle.generateMissingOutcomes()
+
+        assertEquals(
+            "PENDING",
+            store.snapshot().progressionSuggestions.single { it.sourceTargetSnapshotId == 30L }.status,
+        )
+    }
+
+    /**
+     * Session 20 trains A (exercise 1) at target 30. In session 21 the slot (target 31) is replaced
+     * by exercise 2 after one set of A, and exercise 2 is kept apart from its history. Session 22
+     * trains A again at target 32.
+     */
+    private fun replacedSessionStore(firstReps: Int = 7, withNextSession: Boolean = true): SharedStateStore {
+        val store = newStore(
+            additionalExercises = listOf(
+                BackupExercise(2L, "Kurzhantelbankdruecken", "BRUST", "TRIZEPS", "KURZHANTEL", false),
+            ),
+        )
+        val config = linearConfig()
+        val target = BackupProgressionTarget(3, 8, 100.0)
+        return runBlockingStoreTransaction(store) { state ->
+            state.copy(
+                workoutSessions = listOfNotNull(
+                    BackupWorkoutSession(20L, 1_000L, 2_000L, 1L, "Push", "", planId = 10L),
+                    BackupWorkoutSession(21L, 3_000L, 4_000L, 1L, "Push", "", planId = 10L),
+                    BackupWorkoutSession(22L, 5_000L, 6_000L, 1L, "Push", "", planId = 10L)
+                        .takeIf { withNextSession },
+                ),
+                workoutSets = listOf(
+                    workoutSet(40L, 1, firstReps, 100.0, 30L),
+                    workoutSet(41L, 2, firstReps, 100.0, 30L),
+                    workoutSet(42L, 3, firstReps, 100.0, 30L),
+                    workoutSet(50L, 1, 8, 100.0, 31L, sessionId = 21L),
+                    workoutSet(60L, 1, 8, 40.0, null, sessionId = 21L, exerciseId = 2L, excluded = true),
+                    workoutSet(61L, 2, 8, 40.0, null, sessionId = 21L, exerciseId = 2L, excluded = true),
+                    workoutSet(62L, 3, 8, 40.0, null, sessionId = 21L, exerciseId = 2L, excluded = true),
+                ) + if (withNextSession) {
+                    listOf(
+                        workoutSet(70L, 1, 7, 100.0, 32L, sessionId = 22L),
+                        workoutSet(71L, 2, 7, 100.0, 32L, sessionId = 22L),
+                        workoutSet(72L, 3, 7, 100.0, 32L, sessionId = 22L),
+                    )
+                } else {
+                    emptyList()
+                },
+                trainingPlans = listOf(
+                    com.thrym.shared.backup.BackupTrainingPlan(10L, "Push", 1_000L),
+                ),
+                planExercises = listOf(
+                    BackupPlanExercise(100L, 10L, 1L, 0, targetSets = 3, targetReps = 8, targetWeightKg = 100.0, progression = config),
+                ),
+                workoutPlanTargets = listOfNotNull(
+                    BackupWorkoutPlanTarget(30L, 20L, 10L, 1L, 0, target = target, progression = config),
+                    BackupWorkoutPlanTarget(
+                        31L, 21L, 10L, 1L, 0, target = target, progression = config,
+                        replacementExerciseId = 2L, replacementCountsForHistory = false,
+                    ),
+                    BackupWorkoutPlanTarget(32L, 22L, 10L, 1L, 0, target = target, progression = config)
+                        .takeIf { withNextSession },
+                ),
+            )
+        }
+    }
+
     private fun twoIndependentPendingStore(): SharedStateStore {
         val store = newStore(
             additionalExercises = listOf(
@@ -457,9 +554,10 @@ class ProgressionLifecycleTest {
         setNumber: Int,
         reps: Int,
         weightKg: Double,
-        targetId: Long,
+        targetId: Long?,
         sessionId: Long = 20L,
         exerciseId: Long = 1L,
+        excluded: Boolean = false,
     ) = BackupWorkoutSet(
         id = id,
         sessionId = sessionId,
@@ -470,6 +568,7 @@ class ProgressionLifecycleTest {
         setType = NORMAL_SET_TYPE,
         completedAt = 1_000L + id,
         planTargetSnapshotId = targetId,
+        excludedFromExerciseHistory = excluded,
     )
 
     private fun linearConfig() = BackupProgressionConfig(
