@@ -46,7 +46,10 @@ import com.thrym.shared.progression.ProgressionAutoApply
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.ExerciseSwapRules
 import com.thrym.shared.workout.RecordSetInput
+import com.thrym.shared.workout.ReplacementDecision
+import com.thrym.shared.workout.ReplacementDecisionInput
 import com.thrym.shared.workout.SessionExerciseOrder
 import com.thrym.shared.workout.SessionOrderMove
 import com.thrym.shared.workout.SessionRecords
@@ -101,6 +104,7 @@ class ActiveWorkoutViewModel(
 
     private val showExercisePicker = MutableStateFlow(false)
     private val showFinishDialog = MutableStateFlow(false)
+    private val swapState = MutableStateFlow(ExerciseSwapUiState())
     private val addedExercises = MutableStateFlow<List<Exercise>>(emptyList())
     private val _error = MutableStateFlow<WorkoutErrorUi?>(null)
     private val restTimers = WorkoutRestTimerStore(sessionId, workoutRepository, appPreferencesRepository)
@@ -488,13 +492,15 @@ class ActiveWorkoutViewModel(
         showExercisePicker,
         showFinishDialog,
         restTimers.timers,
-        _error
-    ) { pickerVisible, finishDialogVisible, restTimers, error ->
+        _error,
+        swapState
+    ) { pickerVisible, finishDialogVisible, restTimers, error, swap ->
         ActiveWorkoutChromeState(
             showExercisePicker = pickerVisible,
             showFinishDialog = finishDialogVisible,
             restTimers = restTimers,
-            error = error
+            error = error,
+            swap = swap
         )
     }
 
@@ -556,7 +562,8 @@ class ActiveWorkoutViewModel(
             setIntentions = intentionSnapshot.bySetId,
             setIntentionsLoaded = intentionSnapshot.loaded,
             setIntentionsFailed = intentionSnapshot.failed,
-            finishState = operation.finishState
+            finishState = operation.finishState,
+            swap = chrome.swap
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ActiveWorkoutUiState())
 
@@ -821,6 +828,81 @@ class ActiveWorkoutViewModel(
 
     fun showFinishDialog() {
         showFinishDialog.value = true
+    }
+
+    /** Opens the picker for an exercise that does the plan slot [key] in this workout. */
+    fun openReplacePicker(key: WorkoutExerciseKey.Planned) {
+        swapState.update { it.copy(pickerFor = key) }
+    }
+
+    fun dismissReplacePicker() {
+        swapState.update { it.copy(pickerFor = null) }
+    }
+
+    /**
+     * [exercise] was picked for the slot [key]. When it was trained before and has no free sets in
+     * this workout yet, the history question comes first; otherwise it takes the slot and counts.
+     * A failed history read asks rather than counting silently.
+     */
+    fun pickReplacement(key: WorkoutExerciseKey.Planned, exercise: Exercise) {
+        swapState.update { it.copy(pickerFor = null) }
+        viewModelScope.launch {
+            val freeSets = sessionSets.value.any { it.exerciseId == exercise.id && it.planTargetSnapshotId == null }
+            val counted = try {
+                workoutRepository.hasCountedHistory(exercise.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.w("ActiveWorkoutVM", "Verlauf der Ersatzuebung nicht lesbar: ${e.message}", e)
+                true
+            }
+            if (ExerciseSwapRules.asksHistoryQuestion(viaAlternativeChip = false, existingFreeSetsInSession = freeSets, hasCountedHistory = counted)) {
+                swapState.update { it.copy(historyQuestion = HistoryQuestionUi(key, exercise)) }
+            } else {
+                replaceExercise(key, exercise.id, countsForHistory = true)
+            }
+        }
+    }
+
+    /** The answer to "use the history?": the picked exercise takes the slot with it. */
+    fun answerHistoryQuestion(countsForHistory: Boolean) {
+        val question = swapState.value.historyQuestion ?: return
+        swapState.update { it.copy(historyQuestion = null) }
+        viewModelScope.launch { replaceExercise(question.key, question.exercise.id, countsForHistory) }
+    }
+
+    /** The question was dismissed: nothing is swapped. */
+    fun dismissHistoryQuestion() {
+        swapState.update { it.copy(historyQuestion = null) }
+    }
+
+    /**
+     * A chip under the slot [key]: an alternative takes the slot without the question and counts,
+     * [exerciseId] null goes back to the planned exercise.
+     */
+    fun swapToChip(key: WorkoutExerciseKey.Planned, exerciseId: Long?) {
+        viewModelScope.launch { replaceExercise(key, exerciseId, countsForHistory = exerciseId?.let { true }) }
+    }
+
+    /**
+     * Stores the swap and focuses the slot under the name of the exercise now doing it, so the
+     * screen reader hears it. Rest timer and expansion stay with the slot's key.
+     */
+    private suspend fun replaceExercise(key: WorkoutExerciseKey.Planned, exerciseId: Long?, countsForHistory: Boolean?) {
+        val shownName = try {
+            mutationMutex.withLock {
+                if (!sessionIsMutable()) return
+                workoutRepository.replaceExercise(sessionId, key.snapshotId, exerciseId, countsForHistory)
+                val shownId = exerciseId ?: planTargets.value.orEmpty().find { it.id == key.snapshotId }?.exerciseId
+                shownId?.let { exerciseRepository.getExerciseById(it) }?.let(strings::exerciseName)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            setError(message = strings.get(UxR.string.workout_swap_failed, e.toUserDetail(strings)))
+            return
+        }
+        shownName?.let { _events.emit(WorkoutEvent.ExerciseFocus(key, it, added = false)) }
     }
 
     fun dismissFinishDialog() {
@@ -1323,7 +1405,11 @@ class ActiveWorkoutViewModel(
     fun updateCardio(setId: Long, block: CardioBlock, rpe: String = "") =
         updateSet(setId = setId, reps = 0, weightKg = 0.0, intensity = rpe, cardio = block)
 
-    fun finishWorkout() {
+    /**
+     * Finishes the workout. [decisions] say what happens to the plan for each replaced slot; the
+     * repository applies them in the same transaction and skips those that no longer fit.
+     */
+    fun finishWorkout(decisions: List<ReplacementDecisionInput> = emptyList()) {
         viewModelScope.launch {
             var generateAfterFinish = false
             mutationMutex.withLock {
@@ -1367,7 +1453,10 @@ class ActiveWorkoutViewModel(
                                 // A discarded session has no summary that could show the order.
                                 exerciseOrder.clear()
                             } else {
-                                workoutRepository.finishWorkout(sessionId)
+                                workoutRepository.finishWorkout(sessionId, decisions)
+                                if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
+                                    reconcileAfterPlanChange()
+                                }
                                 showFinishDialog.value = false
                                 operationState.update {
                                     it.copy(finishState = WorkoutFinishState.Generating)
@@ -1382,7 +1471,8 @@ class ActiveWorkoutViewModel(
                     setError(
                         message = strings.get(UxR.string.workout_finish_failed, e.toUserDetail(strings)),
                         retry = WorkoutRetryDescriptor.FinishWorkout(
-                            discardEmptySession = discardEmptySession
+                            discardEmptySession = discardEmptySession,
+                            decisions = decisions
                         )
                     )
                     operationState.update { it.copy(finishState = WorkoutFinishState.Idle) }
@@ -1391,6 +1481,20 @@ class ActiveWorkoutViewModel(
             if (generateAfterFinish) {
                 generateProgression(sessionId)
             }
+        }
+    }
+
+    /**
+     * A slot of the plan got another exercise: open suggestions for the old one no longer fit it.
+     * A failure leaves them for the next reconciliation and never fails the finish.
+     */
+    private suspend fun reconcileAfterPlanChange() {
+        try {
+            progressionRepository.reconcileOutstandingSuggestions()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.w("ActiveWorkoutVM", "Offene Vorschlaege nach Planaenderung nicht abgeglichen: ${e.message}", e)
         }
     }
 
@@ -1554,7 +1658,7 @@ class ActiveWorkoutViewModel(
                 cardio = retry.cardio
             )
             is WorkoutRetryDescriptor.DeleteSet -> deleteSet(retry.setId)
-            is WorkoutRetryDescriptor.FinishWorkout -> finishWorkout()
+            is WorkoutRetryDescriptor.FinishWorkout -> finishWorkout(retry.decisions)
         }
     }
 

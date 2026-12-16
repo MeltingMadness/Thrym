@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_swap_action">Заменить упражнение</string>
+    <string name="workout_swap_instead_of">вместо %s</string>
+    <string name="workout_swap_back_to">Вернуться к %s</string>
+    <string name="workout_swap_history_title">Использовать историю %s?</string>
+    <string name="workout_swap_history_message">Ты уже выполнял %s. Засчитать эту тренировку в его историю?</string>
+    <string name="workout_swap_history_yes">Да, использовать мои значения</string>
+    <string name="workout_swap_history_no">Нет, держать отдельно</string>
+    <plurals name="workout_swap_prior_sets">
+        <item quantity="one">Ранее: %1$s · %2$d подход</item>
+        <item quantity="few">Ранее: %1$s · %2$d подхода</item>
+        <item quantity="many">Ранее: %1$s · %2$d подходов</item>
+        <item quantity="other">Ранее: %1$s · %2$d подхода</item>
+    </plurals>
+    <string name="workout_swap_finish_section">Заменённые упражнения</string>
+    <string name="workout_swap_finish_row">%1$s вместо %2$s</string>
+    <string name="workout_swap_decision_remember">Запомнить как альтернативу</string>
+    <string name="workout_swap_decision_replace">Заменить %2$s на %1$s</string>
+    <string name="workout_swap_decision_keep">Не менять</string>
+    <string name="workout_swap_replaces_cd">%1$s, заменяет %2$s</string>
+    <string name="workout_swap_switch_to_cd">Перейти к %s</string>
+    <string name="workout_swap_picker_alternatives">Альтернативы</string>
+    <string name="workout_swap_failed">Не удалось заменить упражнение: %s</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_swap_action">Substituir exercício</string>
+    <string name="workout_swap_instead_of">em vez de %s</string>
+    <string name="workout_swap_back_to">Voltar para %s</string>
+    <string name="workout_swap_history_title">Usar o histórico de %s?</string>
+    <string name="workout_swap_history_message">Você já treinou %s. Este treino deve contar para o histórico dele?</string>
+    <string name="workout_swap_history_yes">Sim, usar meus valores</string>
+    <string name="workout_swap_history_no">Não, manter separado</string>
+    <plurals name="workout_swap_prior_sets">
+        <item quantity="one">Antes: %1$s · %2$d série</item>
+        <item quantity="many">Antes: %1$s · %2$d séries</item>
+        <item quantity="other">Antes: %1$s · %2$d séries</item>
+    </plurals>
+    <string name="workout_swap_finish_section">Exercícios substituídos</string>
+    <string name="workout_swap_finish_row">%1$s em vez de %2$s</string>
+    <string name="workout_swap_decision_remember">Salvar como alternativa</string>
+    <string name="workout_swap_decision_replace">Substituir %2$s por %1$s</string>
+    <string name="workout_swap_decision_keep">Não alterar</string>
+    <string name="workout_swap_replaces_cd">%1$s, substitui %2$s</string>
+    <string name="workout_swap_switch_to_cd">Mudar para %s</string>
+    <string name="workout_swap_picker_alternatives">Alternativas</string>
+    <string name="workout_swap_failed">Não foi possível substituir o exercício: %s</string>
+</resources>
