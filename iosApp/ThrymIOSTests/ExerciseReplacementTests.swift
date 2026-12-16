@@ -371,6 +371,19 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(IOSWorkoutReplacement.alternativeChips(target: slot, original: a, exercisesByID: byID, blocked: [], sessionActive: false), [])
     }
 
+    // MARK: - Exercise picker
+
+    func testCreatedExerciseIsPickedInSingleSelection() {
+        let single = IOSWorkoutExercisePicker.afterCreating(b, singleSelection: true, selected: [])
+        XCTAssertEqual(single.pick?.id, b.id)
+        XCTAssertEqual(single.selected, [])
+
+        let multi = IOSWorkoutExercisePicker.afterCreating(b, singleSelection: false, selected: [])
+        XCTAssertNil(multi.pick)
+        XCTAssertEqual(multi.selected, [b.id])
+        XCTAssertEqual(IOSWorkoutExercisePicker.afterCreating(b, singleSelection: false, selected: multi.selected).selected, [b.id])
+    }
+
     // MARK: - Helpers
 
     private func set(

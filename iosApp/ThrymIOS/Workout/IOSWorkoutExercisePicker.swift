@@ -11,6 +11,11 @@ struct IOSWorkoutExercisePicker: View {
     /// A tap picks one exercise and closes the picker (e.g. to assign one exercise) instead of
     /// collecting a selection for the add button.
     var singleSelection = false
+    /// Exercises listed on top as "Alternativen" while nothing is filtered, e.g. the plan
+    /// exercise's alternatives when replacing it.
+    var pinnedIDs: [Int64] = []
+    /// Whether "Eigene Übung anlegen" offers the category "Cardio".
+    var allowsCardioCreation = true
     let onSelect: (ILExercise) -> Void
     /// The add button hands over all chosen exercises at once, in the order they were ticked;
     /// without it each one goes to `onSelect`.
@@ -22,6 +27,8 @@ struct IOSWorkoutExercisePicker: View {
     @State private var creator: IOSExerciseEditorPresentation?
     /// Exercises created from here; kept until the caller's list has them.
     @State private var created: [ILExercise] = []
+    /// In single selection the exercise just created; picked once the editor sheet is closed.
+    @State private var pendingCreatedPick: ILExercise?
     private var allExercises: [ILExercise] {
         let known = Set(exercises.map(\.id))
         let added = created.filter { !known.contains($0.id) }
@@ -38,9 +45,27 @@ struct IOSWorkoutExercisePicker: View {
             (query.isEmpty || $0.nameMatches(query) || $0.categoryDisplayName.localizedCaseInsensitiveContains(query))
         }
     }
+    private var isUnfiltered: Bool {
+        group == nil && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    private var pinned: [ILExercise] {
+        guard isUnfiltered else { return [] }
+        return pinnedIDs.compactMap { id in allExercises.first { $0.id == id } }
+    }
     private var recent: [ILExercise] {
-        guard group == nil, searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
+        guard isUnfiltered else { return [] }
         return recentIDs.compactMap { id in allExercises.first { $0.id == id } }
+    }
+
+    /// What creating `exercise` does: in single selection it is the pick, otherwise it is ticked
+    /// (once) and the add button adds it with the others.
+    static func afterCreating(
+        _ exercise: ILExercise,
+        singleSelection: Bool,
+        selected: [Int64]
+    ) -> (selected: [Int64], pick: ILExercise?) {
+        if singleSelection { return (selected, exercise) }
+        return (selected.contains(exercise.id) ? selected : selected + [exercise.id], nil)
     }
     var body: some View {
         NavigationStack {
@@ -67,13 +92,16 @@ struct IOSWorkoutExercisePicker: View {
                                 .thrymListRows()
                         }
                     }
+                    if !pinned.isEmpty {
+                        Section("Alternativen") { ForEach(pinned) { row($0) } }
+                    }
                     if !recent.isEmpty {
                         Section("Zuletzt trainiert") { ForEach(recent) { row($0) } }
                     }
                     if filtered.isEmpty, !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         noResults
                     } else {
-                        Section(recent.isEmpty ? "" : String(localized: "Alle Übungen")) { ForEach(filtered) { row($0) } }
+                        Section(recent.isEmpty && pinned.isEmpty ? "" : String(localized: "Alle Übungen")) { ForEach(filtered) { row($0) } }
                     }
                 }.listStyle(.insetGrouped)
             }
@@ -96,14 +124,27 @@ struct IOSWorkoutExercisePicker: View {
                 }
             }
         }
-        .sheet(item: $creator) { presentation in
+        .sheet(item: $creator, onDismiss: {
+            // Handed over only after the editor sheet closed, so the caller can present again.
+            guard let pick = pendingCreatedPick else { return }
+            pendingCreatedPick = nil
+            onSelect(pick)
+            dismiss()
+        }) { presentation in
             NavigationStack {
-                IOSExerciseEditorScreen(exercise: nil, initialName: presentation.initialName) { exercise in
-                    // Only ticked, not added: the picker is a multi-selection and the button
-                    // below still adds everything chosen in one go.
-                    created.append(exercise)
-                    if !selected.contains(exercise.id) { selected.append(exercise.id) }
-                }
+                IOSExerciseEditorScreen(
+                    exercise: nil,
+                    initialName: presentation.initialName,
+                    onCreated: { exercise in
+                        // In a multi-selection only ticked, not added: the button below still adds
+                        // everything chosen in one go.
+                        created.append(exercise)
+                        let result = Self.afterCreating(exercise, singleSelection: singleSelection, selected: selected)
+                        selected = result.selected
+                        pendingCreatedPick = result.pick
+                    },
+                    allowsCardio: allowsCardioCreation
+                )
             }
         }
     }
