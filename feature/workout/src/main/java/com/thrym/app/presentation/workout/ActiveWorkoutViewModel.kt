@@ -889,18 +889,26 @@ class ActiveWorkoutViewModel(
      * screen reader hears it. Rest timer and expansion stay with the slot's key.
      */
     private suspend fun replaceExercise(key: WorkoutExerciseKey.Planned, exerciseId: Long?, countsForHistory: Boolean?) {
-        val shownName = try {
+        try {
             mutationMutex.withLock {
                 if (!sessionIsMutable()) return
                 workoutRepository.replaceExercise(sessionId, key.snapshotId, exerciseId, countsForHistory)
-                val shownId = exerciseId ?: planTargets.value.orEmpty().find { it.id == key.snapshotId }?.exerciseId
-                shownId?.let { exerciseRepository.getExerciseById(it) }?.let(strings::exerciseName)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             setError(message = strings.get(UxR.string.workout_swap_failed, e.toUserDetail(strings)))
             return
+        }
+        // The swap is stored; without the name there is only no announcement.
+        val shownId = exerciseId ?: planTargets.value.orEmpty().find { it.id == key.snapshotId }?.exerciseId
+        val shownName = try {
+            shownId?.let { exerciseRepository.getExerciseById(it) }?.let(strings::exerciseName)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.w("ActiveWorkoutVM", "Name der getauschten Uebung nicht lesbar: ${e.message}", e)
+            null
         }
         shownName?.let { _events.emit(WorkoutEvent.ExerciseFocus(key, it, added = false)) }
     }
