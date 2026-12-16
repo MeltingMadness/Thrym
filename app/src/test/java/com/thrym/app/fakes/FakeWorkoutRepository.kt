@@ -182,10 +182,11 @@ class FakeWorkoutRepository : WorkoutRepository {
         replacementExerciseId: Long?,
         countsForHistory: Boolean?
     ) {
+        // Recorded first, like finishWorkout, so a test sees the failed attempt too.
+        replaceExerciseCalls += ReplaceCall(sessionId, targetId, replacementExerciseId, countsForHistory)
         if (failReplaceExercise) {
             throw IllegalStateException("Injected replaceExercise failure")
         }
-        replaceExerciseCalls += ReplaceCall(sessionId, targetId, replacementExerciseId, countsForHistory)
     }
 
     override suspend fun hasCountedHistory(exerciseId: Long): Boolean = exerciseId in countedHistoryExerciseIds

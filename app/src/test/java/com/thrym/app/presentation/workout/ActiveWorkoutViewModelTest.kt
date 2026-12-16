@@ -3270,6 +3270,182 @@ class ActiveWorkoutViewModelTest {
         assertEquals(8.0, workoutRepo.getSetsForSessionList(sessionId).single().rpe ?: 0.0, 0.0)
     }
 
+    // --- Uebung ersetzen ---
+
+    private val swapA get() = testExercise.copy(id = 7L)
+    private var swapExercisesAdded = false
+    private val swapB = Exercise(id = 8L, name = "Kurzhantel-Bankdruecken", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.KURZHANTEL)
+
+    /** Slot 41 of A (id 7), replaced by B (id 8) unless [replacement] is null. */
+    private fun swapTargets(
+        replacement: Long? = 8L,
+        counts: Boolean? = replacement?.let { true },
+        sets: Int = 3,
+        restSeconds: Int? = null,
+        alternatives: List<Long> = emptyList()
+    ) = listOf(
+        snapshotTarget(id = 41L, exerciseId = 7L, orderIndex = 0, sets = sets).copy(
+            restSeconds = restSeconds,
+            replacementExerciseId = replacement,
+            replacementCountsForHistory = counts,
+            alternativeExerciseIds = alternatives
+        )
+    )
+
+    /** A view model of plan 3 with [targets] as the session's snapshots, collecting its state. */
+    private fun TestScope.swapViewModel(targets: List<WorkoutPlanTarget>): ActiveWorkoutViewModel {
+        if (!swapExercisesAdded) {
+            exerciseRepo.addExercise(swapA)
+            exerciseRepo.addExercise(swapB)
+            swapExercisesAdded = true
+        }
+        progressionTargets.value = targets
+        val viewModel = createSnapshotViewModel(progressionRepo)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun freeSet(id: Long, exerciseId: Long, setNumber: Int = 1, excluded: Boolean = false) =
+        snapshotSet(id = id, exerciseId = exerciseId, snapshotId = null, setNumber = setNumber)
+            .copy(excludedFromExerciseHistory = excluded)
+
+    /** A finished workout without a plan in which B did 40 kg x 8. */
+    private fun bTrainedOutsideThePlan() {
+        workoutRepo.addSession(
+            WorkoutSession(
+                id = 50L,
+                startTime = LocalDateTime.now().minusDays(3),
+                endTime = LocalDateTime.now().minusDays(3).plusHours(1)
+            )
+        )
+        workoutRepo.addSetDirectly(
+            WorkoutSet(id = 500L, sessionId = 50L, exerciseId = 8L, setNumber = 1, reps = 8, weightKg = 40.0)
+        )
+    }
+
+    @Test
+    fun `ersetzter Platz zeigt B mit Vorher-Saetzen von A und B nicht als Zusatzzeile`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L))
+
+        val vm = swapViewModel(swapTargets())
+
+        val rows = vm.uiState.value.exercisesWithSets
+        assertEquals(listOf(WorkoutExerciseKey.Planned(41L)), rows.map { it.key })
+        val row = rows.single()
+        assertEquals(8L, row.exercise.id)
+        assertEquals(listOf(2L), row.sets.map { it.id })
+        assertEquals(7L, row.replaced!!.original.id)
+        assertEquals(listOf(1L), row.replaced!!.priorSets.map { it.id })
+        assertEquals(ProgressionTarget(2, 8, 0.0), row.planTarget!!.target)
+        // A's set fills one of the three planned slots, B's one of the two left.
+        assertEquals(1, row.replaced!!.priorSlotCount)
+        assertNull(vm.uiState.value.lastAddedExerciseKey)
+    }
+
+    @Test
+    fun `nach einem Neustart steht B mit Kennzeichen und Saetzen am Platz von A`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L, excluded = true))
+        val targets = swapTargets(counts = false)
+        swapViewModel(targets)
+
+        // A fresh view model with an empty SavedStateHandle, as after process death.
+        val restored = swapViewModel(targets)
+
+        val row = restored.uiState.value.exercisesWithSets.single()
+        assertEquals(WorkoutExerciseKey.Planned(41L), row.key)
+        assertEquals(8L, row.exercise.id)
+        assertEquals(7L, row.replaced!!.original.id)
+        assertFalse(row.replaced!!.countsForHistory)
+        assertEquals(listOf(1L), row.replaced!!.priorSets.map { it.id })
+        assertEquals(listOf(true), row.sets.map { it.excludedFromExerciseHistory })
+    }
+
+    @Test
+    fun `Vorbelegung fuer B faellt auf globalen Verlauf zurueck`() = runTest {
+        bTrainedOutsideThePlan()
+
+        val vm = swapViewModel(swapTargets())
+
+        assertEquals(40.0, vm.uiState.value.exercisesWithSets.single().previousSession!!.lastWorkSetWeightKg!!, 0.0)
+    }
+
+    @Test
+    fun `zaehlt nicht laesst die Vorbelegung fuer B leer`() = runTest {
+        bTrainedOutsideThePlan()
+
+        val vm = swapViewModel(swapTargets(counts = false))
+
+        assertNull(vm.uiState.value.exercisesWithSets.single().previousSession)
+    }
+
+    @Test
+    fun `Alternativen erscheinen als Chips`() = runTest {
+        exerciseRepo.addExercise(testExercise.copy(id = 9L, name = "Archiviert", isArchived = true))
+
+        val vm = swapViewModel(swapTargets(replacement = null, alternatives = listOf(8L, 9L)))
+
+        assertEquals(listOf(8L), vm.uiState.value.exercisesWithSets.single().swapChips.map { it.exercise.id })
+    }
+
+    @Test
+    fun `Satzmarken gelten fuer die Saetze von A vor dem Tausch`() = runTest {
+        statsRepo.addExerciseSet(exerciseSet(id = 90L, sessionId = 99L, reps = 6, weightKg = 80.0, exerciseId = 7L))
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+
+        val vm = swapViewModel(swapTargets())
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.setBadges.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(1L in vm.setBadges.value)
+    }
+
+    @Test
+    fun `logSet auf ersetztem Platz speichert B ohne Snapshot und nummeriert ab 1`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L, setNumber = 1))
+        val vm = swapViewModel(swapTargets())
+
+        vm.logSet(key = WorkoutExerciseKey.Planned(41L), exerciseId = 8L, reps = 8, weightKg = 20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val added = workoutRepo.getSetsForSessionList(sessionId).single { it.planTargetSnapshotId != 41L }
+        assertEquals(8L, added.exerciseId)
+        assertNull(added.planTargetSnapshotId)
+        assertEquals(1, added.setNumber)
+    }
+
+    @Test
+    fun `Pausentimer eines ersetzten Platzes bleibt am Platzschluessel`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+        val vm = swapViewModel(swapTargets(sets = 3, restSeconds = 90))
+        val key = WorkoutExerciseKey.Planned(41L)
+
+        vm.logSet(key = key, exerciseId = 8L, reps = 8, weightKg = 20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(90, vm.uiState.value.restTimers.getValue(key).durationSeconds)
+
+        vm.logSet(key = key, exerciseId = 8L, reps = 8, weightKg = 20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(key in vm.uiState.value.restTimers)
+    }
+
+    @Test
+    fun `undoDeleteSet stellt ueber restoreSet mit Kennzeichen wieder her`() = runTest {
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L, excluded = true))
+        val vm = swapViewModel(swapTargets(counts = false))
+        val addSetCalls = workoutRepo.addSetCallCount
+
+        vm.deleteSet(2L)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.undoDeleteSet()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(workoutRepo.restoredSets.single().excludedFromExerciseHistory)
+        assertEquals(addSetCalls, workoutRepo.addSetCallCount)
+    }
+
     private fun createSnapshotViewModel(
         progressionRepository: com.thrym.app.domain.repository.ProgressionRepository,
         planId: Long = 3L

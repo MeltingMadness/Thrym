@@ -185,27 +185,34 @@ class ActiveWorkoutViewModel(
         val orderedTargets = targets.orEmpty().sortedWith(
             compareBy(WorkoutPlanTarget::orderIndex, WorkoutPlanTarget::id)
         )
-        val adHocExercises = added.distinctBy { it.id }
+        // An exercise replacing a slot shows there and not as an added exercise of its own.
+        val activeReplacementIds = orderedTargets.mapNotNullTo(LinkedHashSet()) { it.replacementExerciseId }
+        val countedReplacementIds = orderedTargets
+            .filter { it.replacementCountsForHistory == true }
+            .mapNotNull { it.replacementExerciseId }
+        val adHocExercises = added.distinctBy { it.id }.filterNot { it.id in activeReplacementIds }
         val exerciseIds = (
-            orderedTargets.map { it.exerciseId } + adHocExercises.map { it.id }
+            orderedTargets.map { it.exerciseId } + adHocExercises.map { it.id } + countedReplacementIds
         ).distinct()
         val referenceIds = orderedTargets.flatMap { target -> target.setTargets.mapNotNull { it.percentOfExerciseId } }
-        val exercisesById = exerciseRepository.getExercisesByIds((exerciseIds + referenceIds).distinct()).associateBy { it.id }
-        val previousSessionsByExercise = try {
-            workoutRepository.getPreviousSessionDataForExercises(
-                currentSessionId = sessionId,
-                exerciseIds = exerciseIds,
-                scope = previousSessionScope(
-                    planId = planId,
-                    // A plan can also start in its program without being opened from the meta plan.
-                    metaPlanId = metaPlanId.takeIf { it > 0L }
-                        ?: workoutRepository.getSessionById(sessionId)?.metaPlanId ?: 0L,
-                    shareAcrossContexts = shareAcrossContexts
-                )
-            )
-        } catch (e: Exception) {
-            AppLogger.w("ActiveWorkoutVM", "Vorherige Sessiondaten konnten nicht geladen werden: ${e.message}", e)
-            emptyMap()
+        val swapIds = activeReplacementIds + orderedTargets.flatMap { it.alternativeExerciseIds }
+        val exercisesById = exerciseRepository.getExercisesByIds((exerciseIds + referenceIds + swapIds).distinct())
+            .associateBy { it.id }
+        val scope = previousSessionScope(
+            planId = planId,
+            // A plan can also start in its program without being opened from the meta plan.
+            metaPlanId = metaPlanId.takeIf { it > 0L }
+                ?: workoutRepository.getSessionById(sessionId)?.metaPlanId ?: 0L,
+            shareAcrossContexts = shareAcrossContexts
+        )
+        val scopedPreviousSessions = previousSessionData(exerciseIds, scope)
+        // A replacement from another plan has nothing in this plan's scope, so its own history
+        // anywhere fills in; otherwise "use my numbers" would mostly stay empty.
+        val missingReplacementIds = countedReplacementIds.filter { it !in scopedPreviousSessions }
+        val previousSessionsByExercise = if (missingReplacementIds.isEmpty() || scope == PreviousSessionScope.Global) {
+            scopedPreviousSessions
+        } else {
+            previousSessionData(missingReplacementIds, PreviousSessionScope.Global) + scopedPreviousSessions
         }
 
         val previousSessions = orderedTargets.associate { target ->
@@ -213,6 +220,17 @@ class ActiveWorkoutViewModel(
         }
         val parts = cardParts(orderedTargets)
         val plannedRows = orderedTargets.mapNotNull { target ->
+            val replacementId = target.replacementExerciseId
+            if (replacementId != null) {
+                return@mapNotNull replacedSlotRow(
+                    target = target,
+                    replacementId = replacementId,
+                    sets = sets,
+                    exercisesById = exercisesById,
+                    previous = previousSessionsByExercise[replacementId],
+                    blockedIds = activeReplacementIds - replacementId
+                )
+            }
             val exercise = exercisesById[target.exerciseId] ?: return@mapNotNull null
             val previousSession = previousSessions[target.id]
             ExerciseWithSets(
@@ -236,7 +254,8 @@ class ActiveWorkoutViewModel(
                             previousSets = it.sets
                         )
                     )
-                }
+                },
+                swapChips = swapChips(target, exercisesById, activeReplacementIds)
             )
         }
         val adHocRows = adHocExercises.mapNotNull { exercise ->
@@ -260,6 +279,63 @@ class ActiveWorkoutViewModel(
         }
         plannedRows + adHocRows
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private suspend fun previousSessionData(
+        exerciseIds: List<Long>,
+        scope: PreviousSessionScope
+    ): Map<Long, PreviousExerciseSession> = try {
+        workoutRepository.getPreviousSessionDataForExercises(
+            currentSessionId = sessionId,
+            exerciseIds = exerciseIds,
+            scope = scope
+        )
+    } catch (e: Exception) {
+        AppLogger.w("ActiveWorkoutVM", "Vorherige Sessiondaten konnten nicht geladen werden: ${e.message}", e)
+        emptyMap()
+    }
+
+    /**
+     * The slot [target] done with [replacementId] (B): B's free sets of this session, the target A
+     * left open, and A's sets before the swap. B's previous workout only when this workout counts
+     * for it. Null while one of the two exercises is not loaded.
+     */
+    private fun replacedSlotRow(
+        target: WorkoutPlanTarget,
+        replacementId: Long,
+        sets: List<WorkoutSet>,
+        exercisesById: Map<Long, Exercise>,
+        previous: PreviousExerciseSession?,
+        blockedIds: Set<Long>
+    ): ExerciseWithSets? {
+        val original = exercisesById[target.exerciseId] ?: return null
+        val replacement = exercisesById[replacementId] ?: return null
+        val priorSets = sets.filter { it.planTargetSnapshotId == target.id }.sortedBy { it.setNumber }
+        val derived = replacementTarget(target, priorSets)
+        val countsForHistory = target.replacementCountsForHistory != false
+        return ExerciseWithSets(
+            key = WorkoutExerciseKey.Planned(target.id),
+            exercise = replacement,
+            sets = sets.filter { it.planTargetSnapshotId == null && it.exerciseId == replacementId }
+                .sortedBy { it.setNumber },
+            planTarget = derived,
+            originalPlanTarget = target,
+            previousSession = previous?.takeIf { countsForHistory }?.let {
+                PreviousExerciseSessionUi(
+                    sessionId = it.sessionId,
+                    sessionStart = it.sessionStart,
+                    sets = it.sets,
+                    lastWorkSetWeightKg = it.lastWorkSetWeightKg
+                )
+            },
+            replaced = ReplacedSlotUi(
+                original = original,
+                countsForHistory = countsForHistory,
+                priorSets = priorSets,
+                priorSlotCount = target.loggingSlots().size - derived.loggingSlots().size
+            ),
+            swapChips = swapChips(target, exercisesById, blockedIds)
+        )
+    }
 
     /**
      * [exercisesWithSets] in the display order of this session. Waits for the stored order, so
@@ -327,16 +403,19 @@ class ActiveWorkoutViewModel(
         markerHistory,
         appPreferencesRepository.preferences.map { it.unitSystem }.distinctUntilChanged()
     ) { rows, history, unitSystem ->
-        val byExercise = rows.groupBy { it.exercise.id }
+        // A replaced slot holds the sets of two exercises: A's before the swap and B's.
+        val byExercise = rows.flatMap { row ->
+            listOfNotNull(row.exercise to row.sets, row.replaced?.let { it.original to it.priorSets })
+        }.groupBy { (exercise, _) -> exercise.id }
         val missing = byExercise.filter { (id, group) ->
-            id !in history && group.any { row -> row.sets.any { it.reps > 0 } }
+            id !in history && group.any { (_, sets) -> sets.any { it.reps > 0 } }
         }.keys.filter { markerHistoryRequested.add(it) }
         if (missing.isNotEmpty()) loadMarkerHistory(missing)
         byExercise.flatMap { (exerciseId, group) ->
             val earlier = history[exerciseId] ?: return@flatMap emptyList()
-            val exercise = group.first().exercise
+            val exercise = group.first().first
             // A set outside the exercise's history never earns a mark.
-            val current = group.flatMap { it.sets }.distinctBy { it.id }
+            val current = group.flatMap { (_, sets) -> sets }.distinctBy { it.id }
                 .filterNot { it.excludedFromExerciseHistory }
                 .map { it.toRecordInput(sessionFinished = false) }
             SessionSetBadges.forExercise(
@@ -457,11 +536,14 @@ class ActiveWorkoutViewModel(
         operationState
     ) { phase, exerciseState, recommendations, chrome, operation ->
         val (groups, intentionSnapshot, added) = exerciseState
+        val rows = groups.flatMap { it.exercises }
+        val replacementIds = rows.activeReplacementIds()
         ActiveWorkoutUiState(
             sessionPhase = phase,
-            exercisesWithSets = groups.flatMap { it.exercises },
+            exercisesWithSets = rows,
             exerciseGroups = groups,
-            lastAddedExerciseKey = added.lastOrNull()?.let { WorkoutExerciseKey.AdHoc(it.id).stableListKey() },
+            lastAddedExerciseKey = added.lastOrNull { it.id !in replacementIds }
+                ?.let { WorkoutExerciseKey.AdHoc(it.id).stableListKey() },
             nextSetRecommendations = recommendations,
             showExercisePicker = chrome.showExercisePicker,
             showFinishDialog = chrome.showFinishDialog,
@@ -779,16 +861,26 @@ class ActiveWorkoutViewModel(
                     require(key !is WorkoutExerciseKey.AdHoc || key.exerciseId == exerciseId) {
                         "Ad-hoc exercise key does not match exercise"
                     }
-                    val persistedSets = workoutRepository.getSetsForSessionList(sessionId)
-                        .filter { existing ->
-                            when (key) {
-                                is WorkoutExerciseKey.Planned ->
-                                    existing.planTargetSnapshotId == key.snapshotId
-                                is WorkoutExerciseKey.AdHoc ->
-                                    existing.exerciseId == key.exerciseId &&
-                                        existing.planTargetSnapshotId == null
-                            }
+                    val plannedTarget = (key as? WorkoutExerciseKey.Planned)?.let { planned ->
+                        planTargets.value.orEmpty().find { it.id == planned.snapshotId }
+                    }
+                    // On a replaced slot B logs free sets of its own, numbered from 1.
+                    val replacedSlot = plannedTarget?.takeIf { it.replacementExerciseId != null }
+                    val replacementId = replacedSlot?.replacementExerciseId
+                    require(replacementId == null || replacementId == exerciseId) {
+                        "Exercise does not replace this plan slot"
+                    }
+                    val sessionSetsNow = workoutRepository.getSetsForSessionList(sessionId)
+                    val persistedSets = sessionSetsNow.filter { existing ->
+                        when {
+                            replacementId != null ->
+                                existing.exerciseId == replacementId && existing.planTargetSnapshotId == null
+                            key is WorkoutExerciseKey.Planned ->
+                                existing.planTargetSnapshotId == key.snapshotId
+                            else ->
+                                existing.exerciseId == exerciseId && existing.planTargetSnapshotId == null
                         }
+                    }
                     val setNumber = (persistedSets.maxOfOrNull { it.setNumber } ?: 0) + 1
                     val prefs = appPreferencesRepository.preferences.first()
                     val parsedRpe = computeIntensity(
@@ -810,7 +902,8 @@ class ActiveWorkoutViewModel(
                             ZoneId.systemDefault()
                         ),
                         rpe = parsedRpe,
-                        planTargetSnapshotId = (key as? WorkoutExerciseKey.Planned)?.snapshotId,
+                        planTargetSnapshotId = (key as? WorkoutExerciseKey.Planned)?.snapshotId
+                            ?.takeIf { replacementId == null },
                         cardio = cardio
                     ).withLoadParts(loadParts)
                     // The repository owns record recalculation and does it inside the same
@@ -829,17 +922,28 @@ class ActiveWorkoutViewModel(
                     // A zero duration selects the elapsed-time display. Count only NORMAL sets
                     // against the deload-adjusted target for this exact planned row. A rest time
                     // stored in the plan always counts down, also with the global switch off;
-                    // every superset member keeps its own value.
-                    val plannedTarget = (key as? WorkoutExerciseKey.Planned)?.let { planned ->
-                        planTargets.value.orEmpty().find { it.id == planned.snapshotId }
+                    // every superset member keeps its own value. B fills what A left open, like
+                    // an added exercise without a deload.
+                    val exerciseComplete = if (replacedSlot != null) {
+                        isPlannedExerciseComplete(
+                            planTarget = replacementTarget(
+                                replacedSlot,
+                                sessionSetsNow.filter { it.planTargetSnapshotId == replacedSlot.id }
+                            ),
+                            deloadMode = null,
+                            previousSets = persistedSets,
+                            newSetType = setType,
+                            unitSystem = prefs.unitSystem
+                        )
+                    } else {
+                        isPlannedExerciseComplete(
+                            planTarget = plannedTarget,
+                            deloadMode = prefs.deloadMode,
+                            previousSets = persistedSets,
+                            newSetType = setType,
+                            unitSystem = prefs.unitSystem
+                        )
                     }
-                    val exerciseComplete = isPlannedExerciseComplete(
-                        planTarget = plannedTarget,
-                        deloadMode = prefs.deloadMode,
-                        previousSets = persistedSets,
-                        newSetType = setType,
-                        unitSystem = prefs.unitSystem
-                    )
                     restTimers.replace { currentTimers ->
                         // After a cardio block no rest starts by itself.
                         if (setType == SetType.WARMUP || cardio != null || exerciseComplete) {
@@ -942,7 +1046,9 @@ class ActiveWorkoutViewModel(
         if (configured != IntensitySystem.OFF || key !is WorkoutExerciseKey.Planned) {
             return configured
         }
+        // B in a replaced slot has no coach, so no RPE target turns the scale on.
         val target = planTargets.value.orEmpty().find { it.id == key.snapshotId }
+            ?.takeIf { it.replacementExerciseId == null }
         return effectiveRowIntensitySystem(configured, target)
     }
 
@@ -1109,7 +1215,8 @@ class ActiveWorkoutViewModel(
                 lastDeletedSet = null
                 if (!sessionIsMutable()) return@withLock
                 try {
-                    workoutRepository.addSet(set.copy(id = 0), intention)
+                    // Brings back whether the set counted for the exercise's history.
+                    workoutRepository.restoreSet(set.copy(id = 0), intention)
                 } catch (e: Exception) {
                     setError(message = strings.get(UxR.string.workout_set_restore_failed, e.toUserDetail(strings)))
                 }
