@@ -6,6 +6,7 @@ import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupProgressionConfig
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.backup.countsForExerciseHistory
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.readiness.DailyCheckInInput
 import com.thrym.shared.readiness.DeloadState
@@ -126,13 +127,18 @@ object SharedReadinessProjection {
         val setsBySession = eligibleSets
             .groupBy { it.sessionId }
             .mapValues { (_, sets) -> sets.groupBy { it.exerciseId } }
+        // A set that does not count toward its exercise's history is muscle load, but no trend unit.
+        val trendSetsBySession = eligibleSets
+            .filter { it.countsForExerciseHistory() }
+            .groupBy { it.sessionId }
+            .mapValues { (_, sets) -> sets.groupBy { it.exerciseId } }
 
         val planExerciseByPlanAndExercise = payload.planExercises.associateBy { it.planId to it.exerciseId }
         val targetsBySessionAndExercise = payload.workoutPlanTargets.groupBy { it.sessionId to it.exerciseId }
 
         val sessions = buildSessionRows(
             completedSessions = completedSessions,
-            setsBySession = setsBySession,
+            setsBySession = trendSetsBySession,
             exerciseById = exerciseById,
             planExerciseByPlanAndExercise = planExerciseByPlanAndExercise,
             targetsBySessionAndExercise = targetsBySessionAndExercise,
@@ -274,7 +280,10 @@ object SharedReadinessProjection {
 
                 for ((slot, slotSets) in bySlot.entries.sortedBy { it.key }) {
                     val bound = slot != NO_TARGET_SLOT
-                    val target = if (bound) targetsById[slot] else onlyTarget
+                    // A replaced slot is left out as if it did not exist: the sets of the original
+                    // exercise before the swap are no unit, and it is never the target of free sets.
+                    if (bound && targetsById[slot]?.replacementExerciseId != null) continue
+                    val target = if (bound) targetsById[slot] else onlyTarget?.takeIf { it.replacementExerciseId == null }
                     // Percentages change load and reps every week, so there is nothing to compare.
                     if (target != null && TrainingPrograms.usesPercent(target.setTargets)) continue
                     val slotIndex = target?.orderIndex ?: planExercise?.orderIndex ?: 0
