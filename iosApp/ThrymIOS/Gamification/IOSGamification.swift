@@ -39,7 +39,8 @@ enum IOSGamification {
                 weekStart: IOSRecognition.weekStart(settings.weekStart),
                 goalHistory: WeeklyGoalRules.shared.decode(text: settings.weeklyGoalHistory),
                 unitSystem: IOSRecognition.unitSystem(settings.unitSystem),
-                cardioSessionIds: Set(data.workoutSets.filter { $0.cardio != nil }.map { KotlinLong(longLong: $0.sessionId) })
+                cardioSessionIds: Set(data.workoutSets.filter { $0.cardio != nil }.map { KotlinLong(longLong: $0.sessionId) }),
+                historyExcludedSets: []
             )
         )
     }
