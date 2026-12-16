@@ -96,6 +96,96 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(swap["countsForHistory"] as? Bool, false)
     }
 
+    // MARK: - History rules
+
+    private let a = ILExercise(id: 1, name: "Bankdrücken (Langhantel)", category: "LANGHANTEL")
+    private let b = ILExercise(id: 3, name: "Schrägbankdrücken (Langhantel)", category: "LANGHANTEL")
+    private let c = ILExercise(id: 2, name: "Bankdrücken (Kurzhantel)", category: "KURZHANTEL")
+
+    func testPreviousSetsSkipSessionsWithOnlyExcludedSets() {
+        var excluded = ILWorkoutSet(id: 2, sessionId: 2, exerciseId: 3, setNumber: 1, reps: 8, weightKg: 70, completedAt: 2_100)
+        excluded.excludedFromExerciseHistory = true
+        let current = ILWorkoutSession(id: 3, startTime: 3_000, planId: 9)
+        let data = ILTrainingData(
+            workoutSessions: [
+                ILWorkoutSession(id: 1, startTime: 1_000, endTime: 1_500, planId: 9),
+                ILWorkoutSession(id: 2, startTime: 2_000, endTime: 2_500, planId: 9),
+                current
+            ],
+            workoutSets: [
+                ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1, reps: 8, weightKg: 80, completedAt: 1_100),
+                excluded
+            ]
+        )
+
+        let previous = IOSWorkoutScreen.previousExerciseSets(exerciseID: 3, currentSession: current, data: data, sharesHistory: false)
+
+        XCTAssertEqual(previous.map(\.weightKg), [80])
+    }
+
+    func testPreviousSetsFallBackToAllHistoryOnlyWhenAsked() {
+        let current = ILWorkoutSession(id: 3, startTime: 3_000, planId: 9)
+        let data = ILTrainingData(
+            workoutSessions: [ILWorkoutSession(id: 1, startTime: 1_000, endTime: 1_500), current],
+            workoutSets: [ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1, reps: 8, weightKg: 60, completedAt: 1_100)]
+        )
+
+        XCTAssertEqual(IOSWorkoutScreen.previousExerciseSets(exerciseID: 3, currentSession: current, data: data, sharesHistory: false), [])
+        XCTAssertEqual(
+            IOSWorkoutScreen.previousExerciseSets(
+                exerciseID: 3, currentSession: current, data: data, sharesHistory: false, fallbackToGlobal: true
+            ).map(\.weightKg),
+            [60]
+        )
+    }
+
+    func testHasCountedHistory() {
+        var excluded = ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1, reps: 8, weightKg: 70, completedAt: 1_100)
+        excluded.excludedFromExerciseHistory = true
+        let sessions = [ILWorkoutSession(id: 1, startTime: 1_000, endTime: 1_500), ILWorkoutSession(id: 3, startTime: 3_000, planId: 9)]
+
+        XCTAssertFalse(ILTrainingData(workoutSessions: sessions, workoutSets: [excluded]).hasCountedHistory(exerciseID: 3, excludingSessionID: 3))
+        XCTAssertTrue(ILTrainingData(
+            workoutSessions: sessions,
+            workoutSets: [excluded, ILWorkoutSet(id: 2, sessionId: 1, exerciseId: 3, setNumber: 2, reps: 0, setType: "WARMUP", completedAt: 1_200)]
+        ).hasCountedHistory(exerciseID: 3, excludingSessionID: 3))
+        XCTAssertFalse(ILTrainingData(
+            workoutSessions: sessions,
+            workoutSets: [ILWorkoutSet(id: 3, sessionId: 3, exerciseId: 3, setNumber: 1, reps: 8, weightKg: 80, completedAt: 3_100)]
+        ).hasCountedHistory(exerciseID: 3, excludingSessionID: 3))
+    }
+
+    func testHistoryHintOnlyForExcludedSets() {
+        var set = ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1)
+        XCTAssertNil([set].historyExclusionHint(exerciseName: "B"))
+        set.excludedFromExerciseHistory = true
+        XCTAssertEqual([set].historyExclusionHint(exerciseName: "B"), String(localized: "Zählt nicht zum Verlauf von \("B")"))
+    }
+
+    /// The store's cardio records carry the flag; the statistics list only offers exercises with a
+    /// counted block (the figures filter themselves in `CardioFigures`).
+    func testCountedCardioRecordsLeaveOutExcludedBlocks() async throws {
+        let store = try await emptyStore()
+        var data = try XCTUnwrap(store.data)
+        let jogging = try id("Joggen", in: data)
+        let rowing = try id("Rudergerät", in: data)
+        func block(_ id: Int64, _ exercise: Int64, excluded: Bool) -> ILWorkoutSet {
+            ILWorkoutSet(
+                id: id, sessionId: 1, exerciseId: exercise, setNumber: Int(id), setType: "NORMAL", completedAt: 1_100 + id,
+                cardio: ILCardioBlock(durationSeconds: 1_800), excludedFromExerciseHistory: excluded
+            )
+        }
+        data.workoutSessions = [ILWorkoutSession(id: 1, startTime: 1_000, endTime: 5_000)]
+        data.workoutSets = [block(1, jogging, excluded: false), block(2, jogging, excluded: true), block(3, rowing, excluded: true)]
+        let imported = await store.command("backup.import", fields: ["json": String(decoding: try JSONEncoder().encode(data), as: UTF8.self)])
+        XCTAssertTrue(imported, store.errorMessage ?? "backup.import failed")
+
+        let records = store.cardioSets()
+
+        XCTAssertEqual(records.map(\.countsForExerciseHistory), [true, false, false])
+        XCTAssertEqual(IOSStatisticsScreen.countedCardioExerciseIDs(records), [jogging])
+    }
+
     // MARK: - Helpers
 
     private func json<T: Encodable>(_ value: T) throws -> String {

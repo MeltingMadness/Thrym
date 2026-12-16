@@ -1158,13 +1158,16 @@ struct IOSWorkoutScreen: View {
     }
 
     /// All sets of the exercise in the most recent matching session that contains it. `position`
-    /// limits them to the card at the same place of the plan.
+    /// limits them to the card at the same place of the plan. Sets kept out of the exercise's
+    /// history never count. `fallbackToGlobal` looks at every finished workout when the matching
+    /// ones have none: a replacement in a plan workout was mostly trained elsewhere.
     static func previousExerciseSets(
         exerciseID: Int64,
         currentSession: ILWorkoutSession,
         data: ILTrainingData,
         sharesHistory: Bool,
-        position: Int? = nil
+        position: Int? = nil,
+        fallbackToGlobal: Bool = false
     ) -> [ILWorkoutSet] {
         let candidates = data.workoutSessions
             .filter { session in
@@ -1189,13 +1192,21 @@ struct IOSWorkoutScreen: View {
 
         for session in candidates {
             let exerciseSets = data.sets(for: session)
-                .filter { $0.exerciseId == exerciseID }
+                .filter { $0.exerciseId == exerciseID && !$0.excludedFromExerciseHistory }
                 .filter { set in position == nil || data.planPosition(of: set) == position }
             // Android selects the most recent completed session that contains the
             // exercise. A warmup-only session therefore intentionally suppresses
             // an older work-set hint instead of leaking across sessions.
             guard !exerciseSets.isEmpty else { continue }
             return exerciseSets
+        }
+        guard fallbackToGlobal else { return [] }
+        let everywhere = data.workoutSessions
+            .filter { $0.id != currentSession.id && $0.endTime != nil }
+            .sorted { $0.startTime == $1.startTime ? $0.id > $1.id : $0.startTime > $1.startTime }
+        for session in everywhere {
+            let exerciseSets = data.sets(for: session).filter { $0.exerciseId == exerciseID && !$0.excludedFromExerciseHistory }
+            if !exerciseSets.isEmpty { return exerciseSets }
         }
         return []
     }

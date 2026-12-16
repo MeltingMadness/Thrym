@@ -824,6 +824,9 @@ private struct IOSHistoryExerciseSection: View {
 
     var body: some View {
         ThrymCard(title: exercise?.displayName ?? String(localized: "Übung \(sets.first?.exerciseId ?? 0)"), subtitle: exercise?.categoryDisplayName) {
+            if let hint = sets.historyExclusionHint(exerciseName: exercise?.displayName ?? String(localized: "Übung \(sets.first?.exerciseId ?? 0)")) {
+                Text(hint).font(.geist(.caption)).thrymSecondaryText()
+            }
             if !records.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
                     Label("Persönliche Bestleistungen", systemImage: "rosette")

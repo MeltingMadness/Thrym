@@ -69,10 +69,20 @@ struct IOSWorkoutRecordNotice: Equatable, Identifiable {
 enum IOSWorkoutRecords {
     /// Every set of the given exercises in all sessions. A legacy `isWarmup` set resolves to
     /// `WARMUP`; a set counts for the volume best only once its session has ended.
+    /// Sets kept out of their exercise's history (`excludedFromExerciseHistory`) are left out.
     static func recordInputs(exerciseIDs: Set<Int64>, data: ILTrainingData) -> [RecordSetInput] {
+        inputs(of: data.workoutSets.filter { exerciseIDs.contains($0.exerciseId) && !$0.excludedFromExerciseHistory }, data: data)
+    }
+
+    /// The sets kept out of their exercise's history, for the XP rules: they still make a workout
+    /// a trained one.
+    static func historyExcludedInputs(data: ILTrainingData) -> [RecordSetInput] {
+        inputs(of: data.workoutSets.filter(\.excludedFromExerciseHistory), data: data)
+    }
+
+    private static func inputs(of sets: [ILWorkoutSet], data: ILTrainingData) -> [RecordSetInput] {
         let finished = Set(data.workoutSessions.filter { $0.endTime != nil }.map(\.id))
-        return data.workoutSets
-            .filter { exerciseIDs.contains($0.exerciseId) }
+        return sets
             .map { set in
                 RecordSetInput(
                     id: set.id,

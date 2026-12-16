@@ -40,7 +40,8 @@ enum IOSGamification {
                 goalHistory: WeeklyGoalRules.shared.decode(text: settings.weeklyGoalHistory),
                 unitSystem: IOSRecognition.unitSystem(settings.unitSystem),
                 cardioSessionIds: Set(data.workoutSets.filter { $0.cardio != nil }.map { KotlinLong(longLong: $0.sessionId) }),
-                historyExcludedSets: []
+                // Kept out of [sets]: they earn the workout its training XP, never a record or mark.
+                historyExcludedSets: IOSWorkoutRecords.historyExcludedInputs(data: data).filter(\.sessionFinished)
             )
         )
     }

@@ -37,6 +37,17 @@ final class WorkoutRecordsTests: XCTestCase {
         XCTAssertEqual(inputs[2].completedAtEpochMillis, 210)
     }
 
+    func testInputsLeaveOutSetsExcludedFromHistory() {
+        var excluded = ILWorkoutSet(id: 2, sessionId: 1, exerciseId: 1, reps: 8, weightKg: 90, completedAt: 20)
+        excluded.excludedFromExerciseHistory = true
+        let data = ILTrainingData(
+            workoutSessions: [ILWorkoutSession(id: 1, startTime: 0, endTime: 100)],
+            workoutSets: [ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 1, reps: 5, weightKg: 80, completedAt: 10), excluded]
+        )
+
+        XCTAssertEqual(IOSWorkoutRecords.recordInputs(exerciseID: 1, data: data).map(\.id), [1])
+    }
+
     func testSummaryFollowsTheRowsWithTheirNamesAndSets() throws {
         let data = trainingData(current: [
             ILWorkoutSet(id: 11, sessionId: 2, exerciseId: 1, setNumber: 1, reps: 5, weightKg: 85, completedAt: 210),
