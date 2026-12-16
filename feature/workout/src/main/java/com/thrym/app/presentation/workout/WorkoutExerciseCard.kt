@@ -280,11 +280,12 @@ internal fun ExerciseCard(
                         color = MaterialTheme.semanticText.success
                     )
                 }
-                // Notes and chips belong to the open card; a closed one keeps only "instead of A".
-                if (expanded) {
-                    ReplacedSlotNotes(exerciseWithSets)
-                    swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
-                }
+                // Under target and scheme, open or closed like on iOS: one tap swaps also from a closed card.
+                ReplacedSlotNotes(exerciseWithSets)
+                swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
+            } else {
+                // B's sets left behind after "back to A" keep saying that they do not count.
+                ReplacedSlotNotes(exerciseWithSets)
             }
 
             if (expanded) {

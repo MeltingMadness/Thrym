@@ -3,6 +3,7 @@ package com.thrym.app.presentation.workout
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionTarget
+import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSet
@@ -98,6 +99,21 @@ internal fun List<ExerciseWithSets>.swapPickerOffer(key: WorkoutExerciseKey.Plan
 /** Planned sets of the slot, including those A filled before the swap. */
 internal fun ExerciseWithSets.plannedSlotCount(): Int =
     (planTarget?.loggingSlots()?.size ?: 0) + (replaced?.priorSlotCount ?: 0)
+
+/**
+ * A's sets before the swap for "Before: A · N sets": logged sets except warm-ups, as on iOS. With
+ * none the line is left out.
+ */
+internal fun ExerciseWithSets.priorWorkSetCount(): Int =
+    replaced?.priorSets.orEmpty().count { it.isLogged && it.setType != SetType.WARMUP }
+
+/**
+ * Whether the card says "Doesn't count toward the history of B": on a slot replaced by B when the
+ * user kept the workout apart, and on an added exercise whose sets are kept out, which is what B's
+ * sets become after "back to A" or a swap on to C.
+ */
+internal fun ExerciseWithSets.showsHistoryExclusionNote(): Boolean =
+    replaced?.let { !it.countsForHistory } ?: sets.any { it.excludedFromExerciseHistory }
 
 /** Every set of this row in the workout: A's sets before the swap, then the row's own. */
 internal val ExerciseWithSets.sessionSets: List<WorkoutSet>

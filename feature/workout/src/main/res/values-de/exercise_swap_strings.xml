@@ -4,7 +4,7 @@
     <string name="workout_swap_instead_of">statt %s</string>
     <string name="workout_swap_back_to">Zurück zu %s</string>
     <string name="workout_swap_history_title">Verlauf von %s übernehmen?</string>
-    <string name="workout_swap_history_message">Du hast %s schon trainiert. Soll dieses Training zu seinem Verlauf zählen?</string>
+    <string name="workout_swap_history_message">Du hast %s schon trainiert. Soll dieses Training zum Verlauf dieser Übung zählen?</string>
     <string name="workout_swap_history_yes">Ja, Werte übernehmen</string>
     <string name="workout_swap_history_no">Nein, getrennt halten</string>
     <plurals name="workout_swap_prior_sets">
@@ -16,6 +16,7 @@
     <string name="workout_swap_decision_remember">Als Alternative merken</string>
     <string name="workout_swap_decision_replace">%2$s durch %1$s ersetzen</string>
     <string name="workout_swap_decision_keep">Nicht ändern</string>
+    <string name="workout_swap_decision_cd">%1$s: %2$s</string>
     <string name="workout_swap_replaces_cd">%1$s, ersetzt %2$s</string>
     <string name="workout_swap_switch_to_cd">Zu %s wechseln</string>
     <string name="workout_swap_picker_alternatives">Alternativen</string>

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
@@ -131,9 +132,12 @@ class ExerciseSwapFlowTest {
         }
         assertEquals(aId, runBlocking { plans().getPlanById(planId)!!.exercises.single().exerciseId })
 
-        // Next start of the plan: B is a chip under A and swaps without the question.
+        // Next start of the plan: B is a chip under A and swaps without the question, also from
+        // the closed card.
         val second = runBlocking { workouts().startWorkout("Tausch", planId) }
         ui.runOnIdle { route.longValue = second }
+        awaitAndClick(hasClickLabel(text(R.string.workout_exercise_collapse_cd, A_NAME)))
+        waitOrDump { count(hasClickLabel(text(R.string.workout_exercise_expand_cd, A_NAME))) > 0 }
         awaitAndClick(hasContentDescription(text(WorkoutR.string.workout_swap_switch_to_cd, B_NAME)))
         waitOrDump { count(hasText(text(WorkoutR.string.workout_swap_instead_of, A_NAME))) > 0 }
         assertEquals(0, count(hasText(text(WorkoutR.string.workout_swap_history_title, B_NAME))))
@@ -189,7 +193,22 @@ class ExerciseSwapFlowTest {
                 target.replacementExerciseId == bId && target.replacementCountsForHistory == false
             }
         }
+
+        // B logs a set and the slot goes back to A: B's set stays as an added exercise and still
+        // says that it does not count.
+        runBlocking { workouts().addSet(WorkoutSet(sessionId = sessionId, exerciseId = bId, setNumber = 1, reps = 8, weightKg = 20.0)) }
+        waitOrDump { runBlocking { workouts().getSetsForSessionList(sessionId).singleOrNull()?.excludedFromExerciseHistory == true } }
+        awaitAndClick(hasText(text(WorkoutR.string.workout_swap_back_to, A_NAME)))
+        waitOrDump {
+            runBlocking { progression().observeTargetsForSession(sessionId).first().single().replacementExerciseId == null }
+        }
+        waitOrDump { count(hasText(text(WorkoutR.string.workout_swap_instead_of, A_NAME))) == 0 }
+        waitOrDump { count(hasText(text(R.string.exercise_history_excluded, B_NAME))) > 0 }
     }
+
+    /** A node whose click action carries [label], e.g. "collapse" on the head of an exercise card. */
+    private fun hasClickLabel(label: String) =
+        SemanticsMatcher("click label $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
 
     private fun workouts() = GlobalContext.get().get<WorkoutRepository>()
     private fun plans() = GlobalContext.get().get<TrainingPlanRepository>()

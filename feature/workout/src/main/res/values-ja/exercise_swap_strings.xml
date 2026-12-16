@@ -15,6 +15,7 @@
     <string name="workout_swap_decision_remember">代替種目として保存</string>
     <string name="workout_swap_decision_replace">%2$s を %1$s に置き換える</string>
     <string name="workout_swap_decision_keep">プランを変更しない</string>
+    <string name="workout_swap_decision_cd">%1$s：%2$s</string>
     <string name="workout_swap_replaces_cd">%1$s、%2$s の代わり</string>
     <string name="workout_swap_switch_to_cd">%s に切り替える</string>
     <string name="workout_swap_picker_alternatives">代替種目</string>

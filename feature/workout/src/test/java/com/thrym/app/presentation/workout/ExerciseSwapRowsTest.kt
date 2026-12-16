@@ -75,7 +75,8 @@ class ExerciseSwapRowsTest {
         setType: SetType = SetType.NORMAL,
         reps: Int = 8,
         weightKg: Double = 100.0,
-        cardio: CardioBlock? = null
+        cardio: CardioBlock? = null,
+        excluded: Boolean = false
     ) = WorkoutSet(
         id = id,
         sessionId = 1,
@@ -86,7 +87,8 @@ class ExerciseSwapRowsTest {
         setType = setType,
         completedAt = LocalDateTime.of(2026, 12, 1, 18, 0).plusMinutes(id),
         planTargetSnapshotId = snapshotId,
-        cardio = cardio
+        cardio = cardio,
+        excludedFromExerciseHistory = excluded
     )
 
     /** The row of a slot whose exercise [original] was replaced by [replacement]. */
@@ -393,6 +395,32 @@ class ExerciseSwapRowsTest {
         assertEquals(PlanSlotWeightSource.LAST_SET, afterSet.weightSource)
         assertEquals(42.5, afterSet.prefillKg!!, 0.0)
         assertEquals("7", afterSet.reps)
+    }
+
+    @Test
+    fun `Vorher-Zeile zaehlt nur die Arbeitssaetze von A`() {
+        val warmupOnly = replacedRow(slot(sets = 3), a, b, priorSets = listOf(set(1, 7, 41, SetType.WARMUP)))
+        assertEquals(0, warmupOnly.priorWorkSetCount())
+
+        val mixed = replacedRow(
+            slot(sets = 3), a, b,
+            priorSets = listOf(set(1, 7, 41, SetType.WARMUP), set(2, 7, 41), set(3, 7, 41, SetType.DROP_SET))
+        )
+        assertEquals(2, mixed.priorWorkSetCount())
+
+        assertEquals(0, ExerciseWithSets(WorkoutExerciseKey.AdHoc(13), e13, listOf(set(4, 13, null))).priorWorkSetCount())
+    }
+
+    @Test
+    fun `Hinweis zaehlt nicht zum Verlauf auf ersetztem Platz und auf freier Zeile mit gekennzeichneten Saetzen`() {
+        assertTrue(replacedRow(slot(replacement = 8, counts = false), a, b, countsForHistory = false).showsHistoryExclusionNote())
+        assertFalse(replacedRow(slot(replacement = 8), a, b).showsHistoryExclusionNote())
+
+        // After "back to A" or a swap on to C, B's sets stand as an added exercise and keep their flag.
+        val leftSlot = ExerciseWithSets(WorkoutExerciseKey.AdHoc(8), b, listOf(set(5, 8, null, excluded = true)))
+        assertTrue(leftSlot.showsHistoryExclusionNote())
+        assertFalse(ExerciseWithSets(WorkoutExerciseKey.AdHoc(8), b, listOf(set(5, 8, null))).showsHistoryExclusionNote())
+        assertFalse(ExerciseWithSets(WorkoutExerciseKey.AdHoc(8), b, emptyList()).showsHistoryExclusionNote())
     }
 
     @Test

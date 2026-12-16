@@ -164,10 +164,9 @@ internal fun CardioExerciseCard(
                 )
             }
             CardioTargetLines(exerciseWithSets, unitSystem, isPlannedOpen, expanded = simple || expanded, input.deloadActive)
-            if (simple || expanded) {
-                ReplacedSlotNotes(exerciseWithSets)
-                swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
-            }
+            // Open or closed, like on iOS: one tap swaps also from a closed card.
+            ReplacedSlotNotes(exerciseWithSets)
+            swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
             if (!simple && !expanded) return@Column
 
             LastCardioLine(exerciseWithSets, unitSystem)

@@ -4,7 +4,7 @@
     <string name="workout_swap_instead_of">вместо %s</string>
     <string name="workout_swap_back_to">Вернуться к %s</string>
     <string name="workout_swap_history_title">Использовать историю %s?</string>
-    <string name="workout_swap_history_message">Ты уже выполнял %s. Засчитать эту тренировку в его историю?</string>
+    <string name="workout_swap_history_message">Упражнение «%s» уже есть в твоей истории. Засчитать эту тренировку в историю упражнения?</string>
     <string name="workout_swap_history_yes">Да, использовать мои значения</string>
     <string name="workout_swap_history_no">Нет, держать отдельно</string>
     <plurals name="workout_swap_prior_sets">
@@ -18,6 +18,7 @@
     <string name="workout_swap_decision_remember">Запомнить как альтернативу</string>
     <string name="workout_swap_decision_replace">Заменить %2$s на %1$s</string>
     <string name="workout_swap_decision_keep">Не менять</string>
+    <string name="workout_swap_decision_cd">%1$s: %2$s</string>
     <string name="workout_swap_replaces_cd">%1$s, заменяет %2$s</string>
     <string name="workout_swap_switch_to_cd">Перейти к %s</string>
     <string name="workout_swap_picker_alternatives">Альтернативы</string>

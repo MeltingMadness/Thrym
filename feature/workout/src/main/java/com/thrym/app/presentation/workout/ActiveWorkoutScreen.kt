@@ -619,8 +619,9 @@ fun ActiveWorkoutScreen(
                 activeSession?.let { session ->
                     val loggedSetCount = state.exercisesWithSets.loggedSetCount()
                     val loggedVolumeKg = state.exercisesWithSets.loggedVolumeKg()
-                    val hasOnlyCardio = state.exercisesWithSets.isNotEmpty() &&
-                        state.exercisesWithSets.all { it.exercise.category.isCardio }
+                    // A replaced slot counts A and B, like the summary.
+                    val summaryRows = state.exercisesWithSets.forSummary()
+                    val hasOnlyCardio = summaryRows.isNotEmpty() && summaryRows.all { it.exercise.category.isCardio }
                     // Time and distance take the place of "0 kg" while only cardio was logged, and
                     // nothing as long as a workout of cardio only has no block yet.
                     val loggedFigures = if (simpleView || (hasOnlyCardio && loggedSetCount == 0)) {

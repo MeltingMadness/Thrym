@@ -115,11 +115,10 @@ internal fun WorkoutFinishSheet(
     val selectedDecision = { choice: ReplacedSlotChoice ->
         selection[choice.targetId]?.let { name -> choice.options.firstOrNull { it.name == name } } ?: choice.options.first()
     }
-    // With replaced slots the choices must be on screen before the workout can be finished.
+    // With replaced slots the choices must be on screen before the workout can be finished: until
+    // the plan is read the sheet shows a progress indicator in their place and cannot finish.
     val planPending = hasReplacedSlots && planLoad == FinishPlanLoad.Loading
     val finish = { onFinish(choices.map { ReplacementDecisionInput(it.targetId, selectedDecision(it)) }) }
-    // The sheet keeps the height it opens with, so it waits for the choices instead of growing under the screen edge.
-    if (planPending) return
     ModalBottomSheet(onDismissRequest = { if (!busy) onContinue() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(when {
@@ -143,6 +142,9 @@ internal fun WorkoutFinishSheet(
                             }
                         }
                     }
+                }
+                if (planPending) {
+                    CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
                 }
                 ReplacedExercisesSection(
                     choices = choices,

@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -84,20 +85,21 @@ internal fun ReplacedInsteadOfLine(original: String, modifier: Modifier = Modifi
 }
 
 /**
- * Notes of a replaced slot: that B does not count toward its history (when the user said so),
- * and how many sets A had before the swap.
+ * Notes of a card: that its exercise does not count toward its history (a replaced slot the user
+ * kept apart, or B's sets left behind as an added exercise), and how many work sets A had before
+ * the swap.
  */
 @Composable
 internal fun ReplacedSlotNotes(row: ExerciseWithSets) {
-    val replaced = row.replaced ?: return
-    if (!replaced.countsForHistory) {
+    if (row.showsHistoryExclusionNote()) {
         Text(
             text = stringResource(R.string.exercise_history_excluded, row.exercise.localizedName()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    val priorCount = replaced.priorSets.count { it.isLogged }
+    val replaced = row.replaced ?: return
+    val priorCount = row.priorWorkSetCount()
     if (priorCount > 0) {
         Text(
             text = pluralStringResource(
@@ -186,14 +188,27 @@ internal fun ReplacedExercisesSection(
         choices.forEach { choice ->
             val replacement = choice.replacement.localizedName()
             val original = choice.original.localizedName()
-            Text(
-                text = stringResource(WorkoutR.string.workout_swap_finish_row, replacement, original),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
+            val rowTitle = stringResource(WorkoutR.string.workout_swap_finish_row, replacement, original)
+            // One group per slot: the row heads its options, and each option names its row, so with
+            // two replaced slots "Save as alternative" says which one it belongs to.
+            Column(
+                Modifier.selectableGroup().semantics { isTraversalGroup = true },
+                verticalArrangement = Arrangement.spacedBy(dims.spacingXs)
+            ) {
+                Text(
+                    text = rowTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
+                )
                 choice.options.forEach { option ->
                     val isSelected = selected(choice) == option
+                    val optionText = when (option) {
+                        ReplacementDecision.REMEMBER_AS_ALTERNATIVE -> stringResource(WorkoutR.string.workout_swap_decision_remember)
+                        ReplacementDecision.REPLACE_IN_PLAN -> stringResource(WorkoutR.string.workout_swap_decision_replace, replacement, original)
+                        ReplacementDecision.KEEP_PLAN -> stringResource(WorkoutR.string.workout_swap_decision_keep)
+                    }
+                    val spoken = stringResource(WorkoutR.string.workout_swap_decision_cd, rowTitle, optionText)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -203,7 +218,8 @@ internal fun ReplacedExercisesSection(
                                 enabled = enabled,
                                 role = Role.RadioButton,
                                 onClick = { onSelect(choice, option) }
-                            ),
+                            )
+                            .semantics { contentDescription = spoken },
                         shape = MaterialTheme.shapes.medium,
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
                         border = BorderStroke(
@@ -213,14 +229,7 @@ internal fun ReplacedExercisesSection(
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = isSelected, onClick = null, enabled = enabled)
-                            Text(
-                                text = when (option) {
-                                    ReplacementDecision.REMEMBER_AS_ALTERNATIVE -> stringResource(WorkoutR.string.workout_swap_decision_remember)
-                                    ReplacementDecision.REPLACE_IN_PLAN -> stringResource(WorkoutR.string.workout_swap_decision_replace, replacement, original)
-                                    ReplacementDecision.KEEP_PLAN -> stringResource(WorkoutR.string.workout_swap_decision_keep)
-                                },
-                                modifier = Modifier.padding(start = 12.dp)
-                            )
+                            Text(text = optionText, modifier = Modifier.padding(start = 12.dp))
                         }
                     }
                 }

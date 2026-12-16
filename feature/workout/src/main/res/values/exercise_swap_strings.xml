@@ -23,6 +23,8 @@
     <!-- Finish sheet option: %1$s is the replacement, %2$s the planned exercise. -->
     <string name="workout_swap_decision_replace">Replace %2$s with %1$s</string>
     <string name="workout_swap_decision_keep">Keep plan</string>
+    <!-- Spoken option of the finish sheet: %1$s is the row ("B instead of A"), %2$s the option. -->
+    <string name="workout_swap_decision_cd">%1$s: %2$s</string>
     <!-- Spoken name of a replaced slot: %1$s is the replacement, %2$s the planned exercise. -->
     <string name="workout_swap_replaces_cd">%1$s, replaces %2$s</string>
     <string name="workout_swap_switch_to_cd">Switch to %s</string>

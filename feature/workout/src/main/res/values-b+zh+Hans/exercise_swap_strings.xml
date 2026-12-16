@@ -15,6 +15,7 @@
     <string name="workout_swap_decision_remember">保存为替代动作</string>
     <string name="workout_swap_decision_replace">用 %1$s 替换 %2$s</string>
     <string name="workout_swap_decision_keep">不更改</string>
+    <string name="workout_swap_decision_cd">%1$s：%2$s</string>
     <string name="workout_swap_replaces_cd">%1$s，替换 %2$s</string>
     <string name="workout_swap_switch_to_cd">切换到 %s</string>
     <string name="workout_swap_picker_alternatives">替代动作</string>
