@@ -10,6 +10,7 @@ import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.workout.ExerciseSwapRules
 import com.thrym.shared.workout.ReplacementDecision
+import com.thrym.shared.workout.SetLoad
 
 /*
  * Rules of a plan slot whose exercise A was replaced by B in the running workout. B takes the
@@ -101,6 +102,18 @@ internal fun ExerciseWithSets.plannedSlotCount(): Int =
 /** Every set of this row in the workout: A's sets before the swap, then the row's own. */
 internal val ExerciseWithSets.sessionSets: List<WorkoutSet>
     get() = replaced?.priorSets.orEmpty() + sets
+
+/** Logged sets of the workout for its head, A's before a swap included. */
+internal fun List<ExerciseWithSets>.loggedSetCount(): Int = sumOf { row -> row.sessionSets.count { it.isLogged } }
+
+/** Volume of the workout for its head, A's sets before a swap included. */
+internal fun List<ExerciseWithSets>.loggedVolumeKg(): Double = sumOf { row ->
+    row.sessionSets.filter { it.reps > 0 }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }
+}
+
+/** Sets by exercise for the cardio figures of the head: A's before a swap stay with A. */
+internal fun List<ExerciseWithSets>.cardioLogged(): List<Pair<Exercise, List<WorkoutSet>>> =
+    forSummary().map { it.exercise to it.sets }
 
 /**
  * The rows of the summary: a replaced slot shows A with its sets before the swap as a row of its

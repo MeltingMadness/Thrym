@@ -13,6 +13,7 @@ import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeightStep
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.presentation.cardio.cardioSummary
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.ReplacementDecision
@@ -278,6 +279,38 @@ class ExerciseSwapRowsTest {
         assertEquals(prior + bSets, row.sessionSets)
 
         assertEquals(listOf(replacedRow(slot(sets = 3), a, b)), listOf(replacedRow(slot(sets = 3), a, b)).forSummary())
+    }
+
+    @Test
+    fun `Kopfzeile zaehlt die Saetze von A vor dem Tausch mit`() {
+        val prior = listOf(set(1, 7, 41, reps = 5, weightKg = 100.0))
+        val swapped = replacedRow(slot(sets = 3), a, b, priorSets = prior)
+
+        assertEquals(1, listOf(swapped).loggedSetCount())
+        assertEquals(500.0, listOf(swapped).loggedVolumeKg(), 0.0)
+
+        val withB = replacedRow(slot(sets = 3), a, b, priorSets = prior, sets = listOf(set(2, 8, null, reps = 10, weightKg = 20.0)))
+        val adHoc = ExerciseWithSets(WorkoutExerciseKey.AdHoc(13), e13, listOf(set(3, 13, null, reps = 4, weightKg = 10.0)))
+
+        assertEquals(3, listOf(withB, adHoc).loggedSetCount())
+        assertEquals(740.0, listOf(withB, adHoc).loggedVolumeKg(), 0.0)
+    }
+
+    @Test
+    fun `Kopfzeile nimmt Cardio von A vor dem Tausch mit`() {
+        val runA = Exercise(id = 20, name = "Laufen", primaryMuscleGroup = MuscleGroup.BEINE, category = ExerciseCategory.CARDIO)
+        val prior = listOf(set(1, 20, 41, reps = 0, weightKg = 0.0, cardio = CardioBlock(durationSeconds = 600)))
+        val row = ExerciseWithSets(
+            key = WorkoutExerciseKey.Planned(41),
+            exercise = x,
+            sets = listOf(set(2, 11, null, reps = 0, weightKg = 0.0, cardio = CardioBlock(durationSeconds = 300))),
+            replaced = ReplacedSlotUi(original = runA, countsForHistory = true, priorSets = prior, priorSlotCount = 1)
+        )
+
+        val summary = cardioSummary(listOf(row).cardioLogged(), UnitSystem.METRIC)!!
+
+        assertTrue(summary.isOnlyCardio)
+        assertEquals(900, summary.total.seconds)
     }
 
     @Test

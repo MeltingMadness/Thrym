@@ -111,7 +111,6 @@ import com.thrym.app.presentation.common.rememberUiStrings
 import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.thrymMotion
 import com.thrym.shared.workout.SessionOrderMove
-import com.thrym.shared.workout.SetLoad
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import com.thrym.app.presentation.workout.lockscreen.ReportWorkoutScreenVisibility
@@ -618,8 +617,8 @@ fun ActiveWorkoutScreen(
                 }
                 val railScope = rememberCoroutineScope()
                 activeSession?.let { session ->
-                    val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.isLogged } }
-                    val loggedVolumeKg = state.exercisesWithSets.sumOf { row -> row.sets.filter { it.reps > 0 }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) } }
+                    val loggedSetCount = state.exercisesWithSets.loggedSetCount()
+                    val loggedVolumeKg = state.exercisesWithSets.loggedVolumeKg()
                     val hasOnlyCardio = state.exercisesWithSets.isNotEmpty() &&
                         state.exercisesWithSets.all { it.exercise.category.isCardio }
                     // Time and distance take the place of "0 kg" while only cardio was logged, and
@@ -627,7 +626,7 @@ fun ActiveWorkoutScreen(
                     val loggedFigures = if (simpleView || (hasOnlyCardio && loggedSetCount == 0)) {
                         null
                     } else {
-                        cardioSummary(state.exercisesWithSets.map { it.exercise to it.sets }, preferences.unitSystem)
+                        cardioSummary(state.exercisesWithSets.cardioLogged(), preferences.unitSystem)
                             ?.takeIf { it.isOnlyCardio }
                             ?.let(uiStrings::cardioLine)
                             ?: WeightFormatting.formatVolume(loggedVolumeKg, preferences.unitSystem).let { volume ->
@@ -988,7 +987,7 @@ fun ActiveWorkoutScreen(
                     val pinnedStart = pinnedRow.timer.startTime
                     val plannedSetCount = state.exercisesWithSets.sumOf { it.plannedSlotCount() }
                     val openPlannedSetCount = state.exercisesWithSets.sumOf { it.openSlotCount() }
-                    val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.isLogged } }
+                    val loggedSetCount = state.exercisesWithSets.loggedSetCount()
                     val context = LocalContext.current
                     val resources = LocalResources.current
                     GlassPauseScreen(
