@@ -7,11 +7,17 @@ import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.NORMAL_SET_TYPE
+import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.workout.ReplacementDecision.KEEP_PLAN
+import com.thrym.shared.workout.ReplacementDecision.REMEMBER_AS_ALTERNATIVE
+import com.thrym.shared.workout.ReplacementDecision.REPLACE_IN_PLAN
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -292,6 +298,217 @@ class ExerciseSwapStoreTest {
 
         assertEquals(listOf(B, OLD), store.target(session, 0).alternativeExerciseIds)
     }
+
+    @Test
+    fun finishWithRememberAppendsAlternativeOnce() = runTest {
+        listOf(listOf(C) to listOf(C, B), listOf(B) to listOf(B)).forEach { (before, after) ->
+            val store = store()
+            val session = store.startPlan(store.planWith(row(A, alternatives = before)))
+            val target = store.target(session, 0)
+            store.replaceExercise(session, target.id, B, true)
+
+            store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REMEMBER_AS_ALTERNATIVE)))
+
+            assertEquals(after, store.snapshot().planExercises.single().alternativeExerciseIds)
+            assertNotNull(store.session(session).endTime)
+        }
+    }
+
+    @Test
+    fun finishWithReplaceInPlanSwapsMainExercise() = runTest {
+        // Individual set targets exist only without a target progression (MANUAL), so the
+        // progression rule is checked on a second, LINEAR row without them.
+        val store = store()
+        val withSetTargets = row(A, alternatives = listOf(B, C))
+            .copy(progression = BackupProgressionConfig(), setTargets = List(3) { PlannedSet(reps = 8, weightKg = 60.0) })
+        val session = store.startPlan(store.planWith(withSetTargets, row(C)))
+        val before = store.snapshot().planExercises.sortedBy { it.orderIndex }
+        val first = store.target(session, 0)
+        val second = store.target(session, 1)
+        store.replaceExercise(session, first.id, B, true)
+        store.replaceExercise(session, second.id, D, true)
+
+        store.finishWorkout(
+            session,
+            listOf(ReplacementDecisionInput(first.id, REPLACE_IN_PLAN), ReplacementDecisionInput(second.id, REPLACE_IN_PLAN)),
+        )
+
+        val (row, linearRow) = store.snapshot().planExercises.sortedBy { it.orderIndex }
+        assertEquals(B, row.exerciseId)
+        assertEquals(before[0].id, row.id)
+        assertEquals(before[0].orderIndex, row.orderIndex)
+        assertEquals(0.0, row.targetWeightKg)
+        assertEquals(listOf(0.0, 0.0, 0.0), row.setTargets.map { it.weightKg })
+        assertEquals(listOf(8, 8, 8), row.setTargets.map { it.reps })
+        assertEquals(before[0].progression, row.progression)
+        assertEquals(90, row.restSeconds)
+        assertEquals(1, row.supersetGroupId)
+        assertEquals(listOf(A, C), row.alternativeExerciseIds)
+
+        assertEquals(before[1].copy(exerciseId = D, targetWeightKg = 0.0, alternativeExerciseIds = listOf(C)), linearRow)
+        assertEquals(linear, linearRow.progression)
+    }
+
+    @Test
+    fun finishWithKeepPlanChangesNothing() = runTest {
+        val store = store()
+        val session = store.startPlan(store.planWith(row(A, alternatives = listOf(C))))
+        val target = store.target(session, 0)
+        store.replaceExercise(session, target.id, B, true)
+        val before = store.snapshot().planExercises
+
+        store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, KEEP_PLAN)))
+
+        assertEquals(before, store.snapshot().planExercises)
+        assertNotNull(store.session(session).endTime)
+    }
+
+    @Test
+    fun finishSkipsDecisionsSilentlyWhenNotApplicable() = runTest {
+        // (a) The plan changed during the workout: slot 0 is C now.
+        run {
+            val store = store()
+            val plan = store.planWith()
+            val session = store.startPlan(plan)
+            val target = store.target(session, 0)
+            store.replaceExercise(session, target.id, B, true)
+            store.saveTrainingPlan(BackupTrainingPlan(plan, "Push", 0L), listOf(row(C)))
+            val changed = store.snapshot().planExercises
+
+            store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REMEMBER_AS_ALTERNATIVE)))
+
+            assertEquals(changed, store.snapshot().planExercises)
+            assertNotNull(store.session(session).endTime)
+        }
+        // (b) The plan was deleted during the workout.
+        run {
+            val store = store()
+            val plan = store.planWith()
+            val session = store.startPlan(plan)
+            val target = store.target(session, 0)
+            store.replaceExercise(session, target.id, B, true)
+            store.deleteTrainingPlan(plan)
+
+            store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REPLACE_IN_PLAN)))
+
+            assertNotNull(store.session(session).endTime)
+            assertTrue(store.snapshot().planExercises.isEmpty())
+        }
+        // (c) A slot that is not replaced and a target that does not exist.
+        run {
+            val store = store()
+            val session = store.startPlan(store.planWith(row(A), row(C)))
+            store.replaceExercise(session, store.target(session, 0).id, B, true)
+            val before = store.snapshot().planExercises
+
+            store.finishWorkout(
+                session,
+                listOf(
+                    ReplacementDecisionInput(store.target(session, 1).id, REPLACE_IN_PLAN),
+                    ReplacementDecisionInput(999L, REMEMBER_AS_ALTERNATIVE),
+                ),
+            )
+
+            assertEquals(before, store.snapshot().planExercises)
+        }
+        // (d) A percentage slot keeps its exercise.
+        run {
+            val store = store()
+            store.setTrainingMaxes(mapOf(A to 100.0))
+            val percentRow = row(A).copy(
+                progression = BackupProgressionConfig(),
+                setTargets = List(3) { PlannedSet(reps = 5, percent = 75.0) },
+            )
+            val session = store.startPlan(store.planWith(percentRow))
+            val target = store.target(session, 0)
+            store.replaceExercise(session, target.id, B, true)
+            val before = store.snapshot().planExercises
+
+            store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REPLACE_IN_PLAN)))
+
+            assertEquals(before, store.snapshot().planExercises)
+            assertNotNull(store.session(session).endTime)
+        }
+    }
+
+    @Test
+    fun finishIsIdempotentAndIgnoresDecisionsOnRetry() = runTest {
+        val store = store()
+        val session = store.startPlan(store.planWith())
+        val target = store.target(session, 0)
+        store.replaceExercise(session, target.id, B, true)
+        store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, KEEP_PLAN)))
+        val finished = store.snapshot()
+
+        store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REMEMBER_AS_ALTERNATIVE)))
+
+        assertEquals(finished.planExercises, store.snapshot().planExercises)
+        assertEquals(finished.workoutSessions, store.snapshot().workoutSessions)
+    }
+
+    @Test
+    fun applyPerformedSetTargetsSkipsReplacedTarget() = runTest {
+        listOf(REPLACE_IN_PLAN, KEEP_PLAN).forEach { decision ->
+            val store = store()
+            val session = store.startPlan(store.planWith())
+            val target = store.target(session, 0)
+            val before = store.snapshot().planExercises.single()
+            store.addSet(slotSet(session, target).copy(reps = 10, weightKg = 70.0))
+            store.replaceExercise(session, target.id, B, true)
+            store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, decision)))
+            val finished = store.snapshot().planExercises
+
+            store.applyPerformedSetTargets(session)
+
+            assertEquals(finished, store.snapshot().planExercises, "$decision")
+            val row = finished.single()
+            if (decision == REPLACE_IN_PLAN) {
+                assertEquals(B, row.exerciseId)
+                assertEquals(0.0, row.targetWeightKg)
+            } else {
+                assertEquals(before, row)
+            }
+        }
+    }
+
+    @Test
+    fun cancelWorkoutRemovesReplacementWithTheSession() = runTest {
+        val store = store()
+        val plan = store.planWith()
+        val session = store.startPlan(plan)
+        store.replaceExercise(session, store.target(session, 0).id, B, false)
+        store.addSet(freeSet(session, B))
+
+        store.cancelWorkout(session)
+
+        assertTrue(store.snapshot().workoutPlanTargets.none { it.sessionId == session })
+        assertTrue(store.snapshot().workoutSets.none { it.sessionId == session })
+        val next = store.startPlan(plan)
+        assertFalse(store.flagOf(store.addSet(freeSet(next, B))))
+    }
+
+    @Test
+    fun deletingThePlanKeepsHistoryExclusionOfSets() = runTest {
+        val store = store()
+        val plan = store.planWith()
+        val session = store.startPlan(plan)
+        val target = store.target(session, 0)
+        val slotSetId = store.addSet(slotSet(session, target))
+        store.replaceExercise(session, target.id, B, false)
+        val freeSetId = store.addSet(freeSet(session, B))
+        store.finishWorkout(session)
+
+        store.deleteTrainingPlan(plan)
+
+        val sets = store.snapshot().workoutSets.associateBy { it.id }
+        assertTrue(sets.getValue(freeSetId).excludedFromExerciseHistory)
+        assertNull(sets.getValue(freeSetId).planTargetSnapshotId)
+        assertFalse(sets.getValue(slotSetId).excludedFromExerciseHistory)
+        assertNull(sets.getValue(slotSetId).planTargetSnapshotId)
+        assertTrue(store.snapshot().workoutPlanTargets.isEmpty())
+    }
+
+    private fun SharedStateStore.session(id: Long) = snapshot().workoutSessions.single { it.id == id }
 
     private fun SharedStateStore.flagOf(setId: Long): Boolean =
         snapshot().workoutSets.single { it.id == setId }.excludedFromExerciseHistory
