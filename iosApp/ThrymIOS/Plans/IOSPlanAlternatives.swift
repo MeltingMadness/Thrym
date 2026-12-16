@@ -50,3 +50,81 @@ enum IOSPlanAlternatives {
         }
     }
 }
+
+/// "Alternativen" of a plan exercise row: a chip with ✕ per alternative and a button to add more.
+/// Long lists wrap to the next line.
+struct IOSPlanAlternativesSection: View {
+    let chips: [IOSPlanAlternativeChip]
+    let onAdd: () -> Void
+    let onRemove: (Int64) -> Void
+
+    @Environment(\.thrymAppearance) private var appearance
+    @Environment(\.thrymTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Alternativen")
+                .font(.geist(.subheadline))
+            IOSButtonRow(spacing: 8) {
+                ForEach(chips) { chip($0) }
+                Button(action: onAdd) {
+                    // Not a Label: in a form row it reports a size the wrapping layout cannot use.
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus")
+                        Text("Alternative hinzufügen")
+                    }
+                    .font(.geist(.caption))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                // Borderless, so a tap in the form row does not also trigger the other buttons.
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("plan-add-alternative")
+            }
+        }
+    }
+
+    /// Looks like an unselected `ThrymFilterChip`: a slim capsule, the tap areas full height.
+    private func chip(_ chip: IOSPlanAlternativeChip) -> some View {
+        let palette = theme.palette(for: colorScheme)
+        return HStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Text(chip.name)
+                    .font(.geist(.subheadline, weight: .semibold))
+                    .lineLimit(1)
+                    .accessibilityValue(chip.isArchived ? Text("Archiviert") : Text(""))
+                if chip.isArchived {
+                    Text("Archiviert")
+                        .font(.geist(.caption2))
+                        .accessibilityHidden(true)
+                }
+            }
+            // An archived alternative stays in the plan but is greyed out.
+            .foregroundStyle(chip.isArchived ? palette.textSecondary : palette.textPrimary)
+            .opacity(chip.isArchived ? 0.6 : 1)
+            .padding(.leading, 14)
+
+            Button { onRemove(chip.id) } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .thrymSecondaryText()
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Alternative \(chip.name) entfernen"))
+            .accessibilityIdentifier("plan-alternative-remove-\(chip.id)")
+        }
+        .background {
+            Group {
+                if appearance == .liquidGlass {
+                    Capsule().fill(.clear).liquidGlass(.standard, in: Capsule())
+                } else {
+                    Capsule().fill(palette.surfaceMuted).overlay { Capsule().strokeBorder(palette.separator) }
+                }
+            }
+            // The capsule is as slim as a filter chip, the buttons keep 44 pt.
+            .padding(.vertical, 4)
+        }
+    }
+}
