@@ -512,4 +512,5 @@
     <string name="plan_editor_progression_success_hint">すべての本セットが目標に届く必要があります。ディロードは除外され、重量や目標が変わると確認をやり直します。</string>
     <string name="workout_summary_duration_minutes">%1$d 分</string>
     <string name="workout_summary_duration_under_minute">&lt; 1 分</string>
+    <string name="exercise_history_excluded">%sの履歴には含まれません</string>
 </resources>

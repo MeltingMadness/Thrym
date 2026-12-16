@@ -516,4 +516,5 @@
     <string name="plan_editor_progression_success_hint">Todas as séries válidas precisam atingir a meta. Deloads são ignorados; outra carga ou meta começa uma nova confirmação.</string>
     <string name="workout_summary_duration_minutes">%1$d min</string>
     <string name="workout_summary_duration_under_minute">&lt; 1 min</string>
+    <string name="exercise_history_excluded">Não conta para o histórico de %s</string>
 </resources>

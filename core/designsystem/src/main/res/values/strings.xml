@@ -571,4 +571,5 @@
     <string name="plan_editor_progression_success_threshold">Successful sessions before increase</string>
     <string name="plan_editor_progression_error_success_threshold">Choose 1 to 6 comparable successes in a row.</string>
     <string name="plan_editor_progression_success_hint">All work sets must hit the target. Deloads are skipped; a different load or target starts a new confirmation.</string>
+    <string name="exercise_history_excluded">Doesn\'t count toward %s history</string>
 </resources>

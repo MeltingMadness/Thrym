@@ -172,6 +172,40 @@ class WorkoutHistoryAndDetailViewModelTest {
     }
 
     @Test
+    fun `workout detail trennt Saetze ohne Verlauf ab und zeigt dort keinen Rekord`() = runTest {
+        val now = LocalDateTime.now()
+        exerciseRepo.addExercise(
+            Exercise(id = 1L, name = "Bankdruecken", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.LANGHANTEL)
+        )
+        workoutRepo.addSession(
+            WorkoutSession(id = 7L, startTime = now.minusDays(1), endTime = now, durationSeconds = 3600),
+            isActive = false
+        )
+        workoutRepo.addSetDirectly(
+            WorkoutSet(id = 101L, sessionId = 7L, exerciseId = 1L, setNumber = 1, reps = 8, weightKg = 80.0, completedAt = now.minusDays(1))
+        )
+        workoutRepo.addSetDirectly(
+            WorkoutSet(
+                id = 102L, sessionId = 7L, exerciseId = 1L, setNumber = 1, reps = 8, weightKg = 60.0,
+                completedAt = now.minusDays(1).plusMinutes(5), excludedFromExerciseHistory = true
+            )
+        )
+        statisticsRepo.addRecord(
+            PersonalRecord(id = 1, exerciseId = 1L, type = RecordType.MAX_WEIGHT, value = 100.0, achievedAt = now.minusDays(10))
+        )
+
+        val vm = detailViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val ex = vm.uiState.value.exercises
+        assertEquals(listOf(false, true), ex.map { it.excludedFromExerciseHistory })
+        assertEquals(listOf(listOf(101L), listOf(102L)), ex.map { d -> d.sets.map { it.id } })
+        assertTrue(ex[0].records.isNotEmpty())
+        assertTrue(ex[1].records.isEmpty())
+        assertEquals(1120.0, vm.uiState.value.totalVolume, 0.0)
+    }
+
+    @Test
     fun `workout detail nutzt records nicht ueber globales Limit abgeschnitten`() = runTest {
         val now = LocalDateTime.now()
 

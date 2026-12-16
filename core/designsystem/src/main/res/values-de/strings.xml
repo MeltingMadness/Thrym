@@ -545,4 +545,5 @@
     <string name="plan_editor_progression_success_hint">Alle Arbeitssätze müssen das Ziel erreichen. Deloads werden übersprungen; andere Lasten oder Ziele beginnen eine neue Bestätigung.</string>
     <string name="workout_summary_duration_minutes">%1$d min</string>
     <string name="workout_summary_duration_under_minute">&lt; 1 min</string>
+    <string name="exercise_history_excluded">Zählt nicht zum Verlauf von %s</string>
 </resources>

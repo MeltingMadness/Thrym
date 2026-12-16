@@ -352,6 +352,14 @@ fun WorkoutDetailScreen(
                                 }
                             }
 
+                            if (exerciseDetail.excludedFromExerciseHistory) {
+                                Text(
+                                    text = stringResource(R.string.exercise_history_excluded, exerciseDetail.exercise.localizedName()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
                             Spacer(modifier = Modifier.height(dims.spacingXs))
 
                             visibleHistorySets(exerciseDetail.sets).forEach { set ->

@@ -518,4 +518,5 @@
     <string name="plan_editor_progression_success_hint">Все рабочие подходы должны достичь цели. Разгрузки пропускаются; другой вес или другая цель начинают подтверждение заново.</string>
     <string name="workout_summary_duration_minutes">%1$d мин</string>
     <string name="workout_summary_duration_under_minute">&lt; 1 мин</string>
+    <string name="exercise_history_excluded">Не учитывается в истории «%s»</string>
 </resources>

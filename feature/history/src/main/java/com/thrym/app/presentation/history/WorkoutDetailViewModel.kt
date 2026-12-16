@@ -36,7 +36,9 @@ import kotlinx.coroutines.launch
 data class ExerciseDetail(
     val exercise: Exercise,
     val sets: List<WorkoutSet>,
-    val records: List<PersonalRecord> = emptyList()
+    val records: List<PersonalRecord> = emptyList(),
+    /** The sets do not count toward the exercise's history: their own card, without records. */
+    val excludedFromExerciseHistory: Boolean = false
 )
 
 data class WorkoutDetailUiState(
@@ -209,14 +211,16 @@ class WorkoutDetailViewModel(
             val sets = workoutRepository.getSetsForSessionList(sessionId)
             val volume = workoutRepository.getTotalVolumeForSession(sessionId)
 
-            val grouped = sets.groupBy { it.exerciseId }
-            val exerciseIds = grouped.keys.toList()
+            // Sets outside the exercise's history get a card of their own, in the order of their first set.
+            val grouped = sets.groupBy { it.exerciseId to it.excludedFromExerciseHistory }
+            val exerciseIds = sets.map { it.exerciseId }.distinct()
             val exercisesById = exerciseRepository.getExercisesByIds(exerciseIds).associateBy { it.id }
             val recordsByExercise = statisticsRepository
                 .getRecordsForExercisesList(exerciseIds)
                 .groupBy { it.exerciseId }
 
-            val exercises = grouped.map { (exerciseId, exerciseSets) ->
+            val exercises = grouped.map { (key, exerciseSets) ->
+                val (exerciseId, excluded) = key
                 ExerciseDetail(
                     exercise = exercisesById[exerciseId] ?: Exercise(
                         id = exerciseId,
@@ -225,7 +229,8 @@ class WorkoutDetailViewModel(
                         category = com.thrym.app.domain.model.ExerciseCategory.LANGHANTEL
                     ),
                     sets = exerciseSets.sortedBy { it.setNumber },
-                    records = recordsByExercise[exerciseId].orEmpty()
+                    records = if (excluded) emptyList() else recordsByExercise[exerciseId].orEmpty(),
+                    excludedFromExerciseHistory = excluded
                 )
             }
 
