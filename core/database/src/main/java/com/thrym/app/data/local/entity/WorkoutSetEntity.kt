@@ -1,5 +1,6 @@
 package com.thrym.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -56,7 +57,10 @@ data class WorkoutSetEntity(
     val distanceMeters: Double? = null,
     val intervalRounds: Int? = null,
     val intervalWorkSeconds: Int? = null,
-    val intervalRestSeconds: Int? = null
+    val intervalRestSeconds: Int? = null,
+    /** Set does not count toward its exercise's history (Room 19), see [WorkoutSet.excludedFromExerciseHistory]. */
+    @ColumnInfo(defaultValue = "0")
+    val excludedFromExerciseHistory: Boolean = false
 ) {
     val cardio: CardioBlock?
         get() = CardioBlock.ofOrNull(
@@ -88,7 +92,8 @@ data class WorkoutSetEntity(
         loadTopKg = loadTopKg,
         loadMidKg = loadMidKg,
         loadBottomKg = loadBottomKg,
-        cardio = cardio
+        cardio = cardio,
+        excludedFromExerciseHistory = excludedFromExerciseHistory
     )
 
     companion object {
@@ -105,7 +110,8 @@ data class WorkoutSetEntity(
             planTargetSnapshotId = set.planTargetSnapshotId,
             loadTopKg = set.loadTopKg,
             loadMidKg = set.loadMidKg,
-            loadBottomKg = set.loadBottomKg
+            loadBottomKg = set.loadBottomKg,
+            excludedFromExerciseHistory = set.excludedFromExerciseHistory
         ).withCardio(set.cardio)
     }
 }

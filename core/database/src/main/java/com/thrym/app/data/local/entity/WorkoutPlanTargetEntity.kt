@@ -48,5 +48,12 @@ data class WorkoutPlanTargetEntity(
     @Embedded(prefix = "target") val target: ProgressionTargetColumns,
     @Embedded(prefix = "progression") val progression: ProgressionConfigColumns,
     /** Plan rest time frozen at workout start; `null` uses the global setting (DB v16+). */
-    val restSeconds: Int? = null
+    val restSeconds: Int? = null,
+    /** Exercise that replaced this slot in the running workout (DB v19+); no foreign key. */
+    val replacementExerciseId: Long? = null,
+    /** Whether the replacement's sets count toward its history; set together with [replacementExerciseId]. */
+    val replacementCountsForHistory: Boolean? = null,
+    /** Alternatives of the plan exercise frozen at workout start, as a JSON list (DB v19+). */
+    @androidx.room.ColumnInfo(defaultValue = "'[]'")
+    val alternativeExerciseIdsJson: String = "[]"
 )

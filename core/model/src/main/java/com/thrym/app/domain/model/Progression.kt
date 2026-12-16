@@ -121,7 +121,13 @@ data class WorkoutPlanTarget(
     val config: ProgressionConfig,
     val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList(),
     /** Plan rest time frozen at workout start; `null` uses the global setting. */
-    val restSeconds: Int? = null
+    val restSeconds: Int? = null,
+    /** Exercise that took this slot's place in the running workout; `null` while [exerciseId] trains here. */
+    val replacementExerciseId: Long? = null,
+    /** Whether the sets of [replacementExerciseId] count toward its history; set together with it. */
+    val replacementCountsForHistory: Boolean? = null,
+    /** Alternatives of the plan exercise, frozen at workout start. */
+    val alternativeExerciseIds: List<Long> = emptyList()
 )
 
 enum class ProgressionOutcomeType { PROPOSE_CHANGE, KEEP_TARGET, INSUFFICIENT_DATA, NOT_APPLICABLE }

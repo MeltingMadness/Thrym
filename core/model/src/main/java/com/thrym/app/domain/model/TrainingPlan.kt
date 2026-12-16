@@ -23,5 +23,10 @@ data class PlanExercise(
      * Rest time in seconds after each work set of this exercise. `null` uses the global
      * setting; see [com.thrym.shared.plans.PlanRestTime].
      */
-    val restSeconds: Int? = null
+    val restSeconds: Int? = null,
+    /**
+     * Alternative exercises offered as chips in the workout, in display order. Same kind as
+     * [exerciseId], without duplicates and without the exercise itself.
+     */
+    val alternativeExerciseIds: List<Long> = emptyList()
 )

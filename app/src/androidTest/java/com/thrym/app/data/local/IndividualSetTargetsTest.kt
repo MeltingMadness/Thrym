@@ -52,7 +52,8 @@ class IndividualSetTargetsTest {
                 ThrymDatabase.migration14To15ForTests(),
                 ThrymDatabase.migration15To16ForTests(),
                 ThrymDatabase.migration16To17ForTests(),
-                ThrymDatabase.migration17To18ForTests()
+                ThrymDatabase.migration17To18ForTests(),
+                ThrymDatabase.migration18To19ForTests()
             )
             .build()
         try {
@@ -61,7 +62,9 @@ class IndividualSetTargetsTest {
             assertEquals(60.0, plan.targetWeightKg, 0.0)
             assertEquals("[]", plan.setTargetsJson)
             assertEquals("[]", db.progressionDao().getTargetsForSession(1).single().setTargetsJson)
-            assertEquals(18, db.openHelper.writableDatabase.version)
+            assertEquals("[]", plan.alternativeExerciseIdsJson)
+            assertEquals("[]", db.progressionDao().getTargetsForSession(1).single().alternativeExerciseIdsJson)
+            assertEquals(19, db.openHelper.writableDatabase.version)
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
