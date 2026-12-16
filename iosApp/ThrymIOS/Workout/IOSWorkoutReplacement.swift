@@ -175,25 +175,27 @@ struct IOSWorkoutPendingReplacement: Equatable {
 }
 
 /// Under the name of a replaced slot: "statt A", whether it counts toward the history, and what
-/// was logged with the planned exercise before. VoiceOver hears "B, ersetzt A" on the name.
+/// was logged with the planned exercise before. VoiceOver hears "B, ersetzt A" on the name. An
+/// added exercise whose sets are kept out (B after "Zurück zu A") keeps the history note.
 struct IOSWorkoutReplacementLines: View {
     let row: IOSWorkoutExerciseRow
 
     var body: some View {
-        if let replaced = row.replacedExercise {
-            let workSets = row.priorSets.filter { resolvedIOSWorkoutSetType($0) != .warmup }.count
+        if row.isReplacement || row.showsHistoryExclusionNote {
             VStack(alignment: .leading, spacing: 2) {
-                Text("statt \(replaced.displayName)")
-                    .font(.geist(.caption, weight: .semibold))
-                    .thrymSecondaryText()
-                    .accessibilityHidden(true)
-                if !row.countsForHistory {
+                if let replaced = row.replacedExercise {
+                    Text("statt \(replaced.displayName)")
+                        .font(.geist(.caption, weight: .semibold))
+                        .thrymSecondaryText()
+                        .accessibilityHidden(true)
+                }
+                if row.showsHistoryExclusionNote {
                     Text("Zählt nicht zum Verlauf von \(row.exercise.displayName)")
                         .font(.geist(.caption))
                         .thrymSecondaryText()
                 }
-                if workSets > 0 {
-                    Text("Vorher: \(replaced.displayName) · \(workSets) Sätze")
+                if let replaced = row.replacedExercise, row.priorWorkSetCount > 0 {
+                    Text("Vorher: \(replaced.displayName) · \(row.priorWorkSetCount) Sätze")
                         .font(.geist(.caption))
                         .thrymSecondaryText()
                 }

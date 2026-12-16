@@ -273,6 +273,76 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(separate.remainingPlannedSets, 1)
     }
 
+    /// Simple view, A had individual set targets: the lines after the active one carry B's own
+    /// prefill and the slot's reps, never A's plan weights (Android's `replacementSlotDraft`).
+    func testUpcomingLinesOfAReplacementUseItsOwnPrefill() {
+        let row = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 6), ILPlannedSet(reps: 4)],
+            countsForHistory: true, previousWorkWeightKg: 40,
+            setTargets: [ILPlannedSet(reps: 8, weightKg: 100), ILPlannedSet(reps: 6, weightKg: 110), ILPlannedSet(reps: 4, weightKg: 120)]
+        )
+
+        XCTAssertEqual(row.tableRows.map(\.state), [.active, .upcoming(weightKg: 40, reps: 6), .upcoming(weightKg: 40, reps: 4)])
+        XCTAssertEqual(row.prefilledReps, 8)
+        XCTAssertEqual(row.defaultWeightKg, 40)
+
+        let separate = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 6)], countsForHistory: false, previousWorkWeightKg: nil,
+            setTargets: [ILPlannedSet(reps: 8, weightKg: 100), ILPlannedSet(reps: 6, weightKg: 110)]
+        )
+        XCTAssertEqual(separate.tableRows.map(\.state), [.active, .upcoming(weightKg: 0, reps: 0)])
+    }
+
+    /// "Nein, getrennt halten": once B has a set, the reps follow the plan slot like on Android:
+    /// with individual set targets the next slot's, otherwise B's last work set, else the slot's.
+    func testRepsOfAReplacementKeptApartFollowTheSlotsOnceBHasASet() {
+        let warmup = ILWorkoutSet(id: 5, sessionId: 1, exerciseId: b.id, setNumber: 1, reps: 12, weightKg: 20, setType: "WARMUP", completedAt: 1)
+        let onlyWarmup = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: false, previousWorkWeightKg: nil, sets: [warmup]
+        )
+        XCTAssertEqual(onlyWarmup.prefilledReps, 8)
+
+        let first = ILWorkoutSet(id: 6, sessionId: 1, exerciseId: b.id, setNumber: 1, reps: 7, weightKg: 85, setType: "NORMAL", completedAt: 2)
+        let individual = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 5), ILPlannedSet(reps: 3)], countsForHistory: false, previousWorkWeightKg: nil,
+            setTargets: [ILPlannedSet(reps: 8, weightKg: 100), ILPlannedSet(reps: 5, weightKg: 110), ILPlannedSet(reps: 3, weightKg: 120)],
+            sets: [first]
+        )
+        XCTAssertEqual(individual.prefilledReps, 5)
+        XCTAssertEqual(individual.tableRows.map(\.state).suffix(2), [.active, .upcoming(weightKg: 85, reps: 3)])
+
+        let plain = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: false, previousWorkWeightKg: nil, sets: [first]
+        )
+        XCTAssertEqual(plain.prefilledReps, 7)
+    }
+
+    /// A's plan settings stay with A: an RPE/RIR slot does not ask B for the effort, and the
+    /// entry does not say that the values come from A's set targets.
+    func testReplacementTakesNoPlanSettingsOfA() {
+        var rpe = planTarget(exercise: a, setTargets: [ILPlannedSet(reps: 8, weightKg: 100), ILPlannedSet(reps: 8, weightKg: 100)])
+        rpe.progression.scheme = "RPE_RIR"
+        let planned = IOSWorkoutExerciseRow(
+            id: "target-7", exercise: a, target: rpe, displayTarget: rpe.target, sets: [],
+            previousWorkWeightKg: nil, nextSetRecommendation: nil
+        )
+        XCTAssertTrue(planned.showsTableIntensity)
+        XCTAssertEqual(planned.entrySourceCaption, String(localized: "Satzvorgabe aus dem Plan · editierbar"))
+
+        let row = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: nil,
+            setTargets: rpe.setTargets, scheme: "RPE_RIR"
+        )
+        XCTAssertEqual(row.target?.progression.scheme, "RPE_RIR")
+        XCTAssertFalse(row.showsTableIntensity)
+        XCTAssertEqual(row.entrySourceCaption, String(localized: "Werte aus dem Plan · editierbar"))
+
+        let withHistory = replacementRow(
+            slots: [ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: 40, setTargets: [ILPlannedSet(reps: 8, weightKg: 100)]
+        )
+        XCTAssertEqual(withHistory.entrySourceCaption, String(localized: "Gewicht aus dem letzten Training · editierbar"))
+    }
+
     func testSpokenTitleNamesTheReplacedExercise() {
         let row = replacementRow(slots: [ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: nil)
         XCTAssertEqual(row.spokenTitle, String(localized: "\(b.displayName), ersetzt \(a.displayName)"))
@@ -386,6 +456,76 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(onlyB.forSummary, onlyB)
     }
 
+    /// A deload does not shorten B: like an added exercise it gets the planned open sets, as on
+    /// Android (`replacementTarget` works on the raw snapshot).
+    func testDeloadLeavesTheSlotsOfAReplacementAsPlanned() {
+        var slot = planTarget(exercise: a, target: ILProgressionTarget(sets: 4, reps: 8, weightKg: 100))
+        slot.replacementExerciseId = b.id
+        let session = ILWorkoutSession(id: 1, startTime: 1_000, planId: 9)
+        let rows = IOSWorkoutScreen.exerciseRows(
+            session: session,
+            data: ILTrainingData(exercises: [a, b], workoutSessions: [session], workoutSets: [set(1, of: a, number: 1, target: 7)], workoutPlanTargets: [slot]),
+            addedAdHocIDs: [], deloadMode: "HALVE_SET_VOLUME", sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+        )
+
+        XCTAssertEqual(rows[0].loggingSlots.count, 3)
+        XCTAssertEqual(rows[0].remainingPlannedSets, 3)
+        XCTAssertEqual(rows[0].priorSlotCount, 1)
+        XCTAssertEqual(rows.plannedSetCount, 4)
+        XCTAssertEqual(rows[0].displayTarget?.sets, 3)
+        XCTAssertEqual(rows[0].displayTarget?.reps, 8)
+    }
+
+    /// After "Zurück zu A" B's sets stay as an added exercise and keep saying that they do not
+    /// count; "Vorher: A" counts only A's work sets and is left out for warm-ups alone.
+    func testNotesOfAReplacementAndOfTheSetsItLeftBehind() {
+        var slot = planTarget(exercise: a)
+        let session = ILWorkoutSession(id: 1, startTime: 1_000, planId: 9)
+        var excluded = set(2, of: b, number: 1, weightKg: 70)
+        excluded.excludedFromExerciseHistory = true
+        func rows(_ slot: ILWorkoutPlanTarget, _ sets: [ILWorkoutSet]) -> [IOSWorkoutExerciseRow] {
+            IOSWorkoutScreen.exerciseRows(
+                session: session,
+                data: ILTrainingData(exercises: [a, b], workoutSessions: [session], workoutSets: sets, workoutPlanTargets: [slot]),
+                addedAdHocIDs: [], deloadMode: "NONE", sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+            )
+        }
+
+        let back = rows(slot, [excluded])
+        XCTAssertEqual(back.map(\.id), ["target-7", "adhoc-\(b.id)"])
+        XCTAssertFalse(back[0].showsHistoryExclusionNote)
+        XCTAssertTrue(back[1].showsHistoryExclusionNote)
+
+        slot.replacementExerciseId = b.id
+        slot.replacementCountsForHistory = false
+        let warmup = set(1, of: a, number: 1, type: "WARMUP", target: 7)
+        let swapped = rows(slot, [warmup, excluded])
+        XCTAssertTrue(swapped[0].showsHistoryExclusionNote)
+        XCTAssertEqual(swapped[0].priorWorkSetCount, 0)
+        XCTAssertEqual(rows(slot, [warmup, set(3, of: a, number: 2, target: 7), excluded])[0].priorWorkSetCount, 1)
+
+        slot.replacementCountsForHistory = true
+        XCTAssertFalse(rows(slot, [set(4, of: b, number: 1, weightKg: 70)])[0].showsHistoryExclusionNote)
+    }
+
+    /// Marks at the end of the workout look at A too, whose sets before the swap are logged, like
+    /// Android's completion screen, which gets the summary rows.
+    func testMarksOfTheCompletionCoverTheReplacedExercise() {
+        var slot = planTarget(exercise: a)
+        slot.replacementExerciseId = b.id
+        let session = ILWorkoutSession(id: 1, startTime: 1_000, endTime: 2_000, planId: 9)
+        let rows = IOSWorkoutScreen.exerciseRows(
+            session: session,
+            data: ILTrainingData(
+                exercises: [a, b], workoutSessions: [session],
+                workoutSets: [set(1, of: a, number: 1, target: 7), set(2, of: b, number: 1, weightKg: 70)], workoutPlanTargets: [slot]
+            ),
+            addedAdHocIDs: [], deloadMode: "NONE", sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+        )
+
+        XCTAssertEqual(IOSWorkoutCompletionScreen.markExercises(of: rows).map(\.id), [a.id, b.id])
+    }
+
     func testAdHocIDsLeaveOutCurrentReplacements() {
         let free = [
             ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1, completedAt: 10),
@@ -435,6 +575,27 @@ final class ExerciseReplacementTests: XCTestCase {
 
     // MARK: - Exercise picker
 
+    /// A new exercise from the picker of a slot starts as the slot's kind, like Android's
+    /// `newExerciseForm`: a cardio slot creates cardio, not a barbell exercise.
+    func testNewExerciseStartsAsTheKindOfTheSlot() {
+        let jogging = ILExercise(id: 117, name: "Joggen", primaryMuscleGroup: "GANZKOERPER", category: "CARDIO")
+        let withCardio = ["LANGHANTEL", "KURZHANTEL", "CARDIO"]
+        let start = IOSExerciseEditorScreen.startingKind(of: jogging, categories: withCardio, muscleGroups: ILMuscleGroups.selectable)
+        XCTAssertEqual(start.category, "CARDIO")
+
+        let bench = IOSExerciseEditorScreen.startingKind(of: c, categories: withCardio, muscleGroups: ILMuscleGroups.selectable)
+        XCTAssertEqual(bench.category, "KURZHANTEL")
+        XCTAssertEqual(bench.primaryMuscle, ILMuscleGroups.code(c.primaryMuscleGroup))
+
+        let none = IOSExerciseEditorScreen.startingKind(of: nil, categories: withCardio, muscleGroups: ILMuscleGroups.selectable)
+        XCTAssertEqual(none.category, "LANGHANTEL")
+        XCTAssertEqual(none.primaryMuscle, "BRUST")
+        XCTAssertEqual(
+            IOSExerciseEditorScreen.startingKind(of: jogging, categories: ["LANGHANTEL"], muscleGroups: ILMuscleGroups.selectable).category,
+            "LANGHANTEL"
+        )
+    }
+
     func testCreatedExerciseIsPickedInSingleSelection() {
         let single = IOSWorkoutExercisePicker.afterCreating(b, singleSelection: true, selected: [])
         XCTAssertEqual(single.pick?.id, b.id)
@@ -482,6 +643,40 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertNil(drafts.cardio["1-target-7-cardio-METRIC"])
         XCTAssertEqual(drafts["1-target-8-1-METRIC-false-false"], draft)
         XCTAssertEqual(drafts["1-target-70-1-METRIC-false-false"], draft)
+    }
+
+    /// A replacement picked while another write runs waits for it instead of being dropped.
+    func testReplaceWaitsForTheWriteInFlight() async throws {
+        let store = try await emptyStore()
+        let data = try XCTUnwrap(store.data)
+        let a = try id("Bankdrücken (Langhantel)", in: data)
+        let b = try id("Schrägbankdrücken (Langhantel)", in: data)
+        let saved = await store.savePlan(ILTrainingPlan(id: 0, name: "XCTest", createdAt: 1), exercises: [
+            ILPlanExercise(exerciseId: a, orderIndex: 0, targetSets: 3, targetReps: 8, targetWeightKg: 100)
+        ])
+        XCTAssertTrue(saved, store.errorMessage ?? "plan.save failed")
+        let plan = try XCTUnwrap(store.data?.trainingPlans.first)
+        let started = await store.startWorkout(name: plan.name, planId: plan.id)
+        XCTAssertTrue(started, store.errorMessage ?? "plan start failed")
+        let session = try XCTUnwrap(store.data?.activeSession)
+        let target = try XCTUnwrap(store.data?.workoutPlanTargets.first { $0.sessionId == session.id })
+
+        let write = Task { @MainActor in
+            await store.saveSet(ILWorkoutSet(
+                sessionId: session.id, exerciseId: a, setNumber: 1, reps: 8, weightKg: 100, setType: "NORMAL",
+                completedAt: Int64(Date().timeIntervalSince1970 * 1_000), planTargetSnapshotId: target.id
+            ))
+        }
+        var spins = 0
+        while !store.isBusy && spins < 1_000 { await Task.yield(); spins += 1 }
+        XCTAssertTrue(store.isBusy, "the set is still being written")
+
+        let replaced = await store.replaceExercise(sessionID: session.id, targetID: target.id, exerciseID: b, countsForHistory: true)
+
+        XCTAssertTrue(replaced, store.errorMessage ?? "workout.replaceExercise was dropped")
+        let logged = await write.value
+        XCTAssertTrue(logged)
+        XCTAssertEqual(store.data?.workoutPlanTargets.first { $0.id == target.id }?.replacementExerciseId, b)
     }
 
     // MARK: - Finish
@@ -688,10 +883,12 @@ final class ExerciseReplacementTests: XCTestCase {
     /// Slot 7 of A, logged with B.
     private func replacementRow(
         slots: [ILPlannedSet], countsForHistory: Bool, previousWorkWeightKg: Double?,
-        setTargets: [ILPlannedSet] = [], sets: [ILWorkoutSet] = []
+        setTargets: [ILPlannedSet] = [], sets: [ILWorkoutSet] = [], scheme: String = "MANUAL"
     ) -> IOSWorkoutExerciseRow {
+        var target = planTarget(exercise: a, setTargets: setTargets)
+        target.progression.scheme = scheme
         var row = IOSWorkoutExerciseRow(
-            id: "target-7", exercise: b, target: planTarget(exercise: a, setTargets: setTargets),
+            id: "target-7", exercise: b, target: target,
             displayTarget: ILProgressionTarget(sets: slots.filter { $0.kind != "WARMUP" }.count, reps: 8, weightKg: 0),
             sets: sets, previousWorkWeightKg: previousWorkWeightKg, nextSetRecommendation: nil
         )

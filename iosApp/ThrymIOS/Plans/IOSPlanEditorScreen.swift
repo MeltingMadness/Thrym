@@ -374,6 +374,7 @@ private struct IOSPlanExerciseRow: View {
                 excludedIDs: Set(row.alternativeExerciseIDs),
                 allowCreateCustom: true,
                 allowsCardioCreation: row.isCardio,
+                newExerciseTemplate: exercise,
                 onSelect: { row.addAlternatives([$0]) },
                 onSelectAll: { row.addAlternatives($0) }
             )

@@ -254,7 +254,7 @@ final class StringCatalogTests: XCTestCase {
             ("statt %@", "instead of %@", nil),
             ("Zurück zu %@", "Back to %@", nil),
             ("Verlauf von %@ übernehmen?", "Use your %@ history?", nil),
-            ("Du hast %@ schon trainiert. Soll dieses Training zu seinem Verlauf zählen?",
+            ("Du hast %@ schon trainiert. Soll dieses Training zum Verlauf dieser Übung zählen?",
              "You've trained %@ before. Should this workout count toward its history?", nil),
             ("Ja, Werte übernehmen", "Yes, use my numbers", nil),
             ("Nein, getrennt halten", "No, keep it separate", nil),

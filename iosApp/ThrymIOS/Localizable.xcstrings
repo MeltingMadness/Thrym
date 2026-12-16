@@ -22625,13 +22625,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "代替種目 %@ を削除"
+            "value": "代替種目「%@」を削除"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remover alternativa %@"
+            "value": "Remover a alternativa %@"
           }
         },
         "ru": {
@@ -38413,12 +38413,12 @@
         }
       }
     },
-    "Du hast %@ schon trainiert. Soll dieses Training zu seinem Verlauf zählen?": {
+    "Du hast %@ schon trainiert. Soll dieses Training zum Verlauf dieser Übung zählen?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast %@ schon trainiert. Soll dieses Training zu seinem Verlauf zählen?"
+            "value": "Du hast %@ schon trainiert. Soll dieses Training zum Verlauf dieser Übung zählen?"
           }
         },
         "en": {
@@ -38448,13 +38448,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Você já treinou %@. Este treino deve contar para o histórico dele?"
+            "value": "Você já treinou %@. Este treino deve contar para o histórico deste exercício?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ты уже выполнял %@. Засчитать эту тренировку в его историю?"
+            "value": "Упражнение «%@» уже есть в твоей истории. Засчитать эту тренировку в историю упражнения?"
           }
         },
         "zh-Hans": {

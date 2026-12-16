@@ -49,6 +49,54 @@ final class ExerciseSwapBridgeTests: XCTestCase {
         XCTAssertEqual(row["alternativeExerciseIds"] as? [Int64], [replacement])
     }
 
+    /// Undo restores a deleted set with its flag even where the swap's answer says otherwise:
+    /// with no other free set of the exercise the restored flag alone decides.
+    func testRestoredFlagAloneDecidesThroughTheBridge() async throws {
+        let store = try await emptyStore()
+        let (session, target, replacement) = try await startReplaceableWorkout(in: store)
+        let replaced = await store.command("workout.replaceExercise", fields: [
+            "sessionId": session, "targetId": target, "exerciseId": replacement, "countsForHistory": true,
+        ])
+        XCTAssertTrue(replaced, store.errorMessage ?? "workout.replaceExercise failed")
+
+        let restored = await store.command("set.add", fields: [
+            "set": try store.encoded(ILWorkoutSet(
+                sessionId: session, exerciseId: replacement, setNumber: 1, reps: 8, weightKg: 30,
+                setType: "NORMAL", completedAt: 1_000
+            )),
+            "restoredExcludedFromExerciseHistory": true,
+        ])
+
+        XCTAssertTrue(restored, store.errorMessage ?? "set.add failed")
+        let set = try XCTUnwrap(objects("workoutSets", in: try rawState()).first)
+        XCTAssertEqual(set["excludedFromExerciseHistory"] as? Bool, true)
+    }
+
+    /// "Zurück zu A", then undo of B's deleted set: B replaces nothing any more, and its restored
+    /// flag still comes through.
+    func testRestoredFlagSurvivesAfterBackToOriginal() async throws {
+        let store = try await emptyStore()
+        let (session, target, replacement) = try await startReplaceableWorkout(in: store)
+        let replaced = await store.command("workout.replaceExercise", fields: [
+            "sessionId": session, "targetId": target, "exerciseId": replacement, "countsForHistory": false,
+        ])
+        XCTAssertTrue(replaced, store.errorMessage ?? "workout.replaceExercise failed")
+        let back = await store.command("workout.replaceExercise", fields: ["sessionId": session, "targetId": target])
+        XCTAssertTrue(back, store.errorMessage ?? "workout.replaceExercise back failed")
+
+        let restored = await store.command("set.add", fields: [
+            "set": try store.encoded(ILWorkoutSet(
+                sessionId: session, exerciseId: replacement, setNumber: 1, reps: 8, weightKg: 30,
+                setType: "NORMAL", completedAt: 1_000
+            )),
+            "restoredExcludedFromExerciseHistory": true,
+        ])
+
+        XCTAssertTrue(restored, store.errorMessage ?? "set.add failed")
+        let set = try XCTUnwrap(objects("workoutSets", in: try rawState()).first)
+        XCTAssertEqual(set["excludedFromExerciseHistory"] as? Bool, true)
+    }
+
     func testBackToOriginalWithoutExerciseId() async throws {
         let store = try await emptyStore()
         let (session, target, replacement) = try await startReplaceableWorkout(in: store)

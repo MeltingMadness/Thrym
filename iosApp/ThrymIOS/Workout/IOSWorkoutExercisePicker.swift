@@ -16,6 +16,9 @@ struct IOSWorkoutExercisePicker: View {
     var pinnedIDs: [Int64] = []
     /// Whether "Eigene Übung anlegen" offers the category "Cardio".
     var allowsCardioCreation = true
+    /// A new exercise starts with this one's category and primary muscle group, e.g. the planned
+    /// exercise of a slot, so a cardio slot creates cardio.
+    var newExerciseTemplate: ILExercise?
     let onSelect: (ILExercise) -> Void
     /// The add button hands over all chosen exercises at once, in the order they were ticked;
     /// without it each one goes to `onSelect`.
@@ -143,7 +146,8 @@ struct IOSWorkoutExercisePicker: View {
                         selected = result.selected
                         pendingCreatedPick = result.pick
                     },
-                    allowsCardio: allowsCardioCreation
+                    allowsCardio: allowsCardioCreation,
+                    template: newExerciseTemplate
                 )
             }
         }

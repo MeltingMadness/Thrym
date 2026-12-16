@@ -17,6 +17,13 @@ struct IOSWorkoutFinishSheet: View {
             (choices[choice.targetID] ?? choice.options.first).map { ReplacementDecisionInput(targetId: choice.targetID, decision: $0) }
         }
     }
+    /// With replaced slots the sheet opens tall, so every option and both buttons are reachable
+    /// without dragging; the content scrolls if it is taller still.
+    private var detents: Set<PresentationDetent> {
+        if !replacements.isEmpty { return [.large] }
+        return remaining > 0 ? [.medium, .large] : [.height(300), .medium]
+    }
+
     var body: some View {
         if replacements.isEmpty {
             content
@@ -53,7 +60,7 @@ struct IOSWorkoutFinishSheet: View {
                 continueButton.buttonStyle(.bordered).disabled(busy)
             }
             Text("Nur absolvierte Sätze zählen zum Ergebnis.").font(.geist(.caption)).thrymSecondaryText()
-        }.padding(24).presentationDetents(remaining > 0 || !replacements.isEmpty ? [.medium, .large] : [.height(300), .medium]).presentationDragIndicator(.visible)
+        }.padding(24).presentationDetents(detents).presentationDragIndicator(.visible)
     }
 
     /// One choice per replaced slot, in the style of the plan changes after the workout.
@@ -61,8 +68,11 @@ struct IOSWorkoutFinishSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Ersetzte Übungen").font(.geist(.headline)).accessibilityAddTraits(.isHeader)
             ForEach(replacements) { replacement in
+                // One group per slot: the row heads its options, and each option names its row,
+                // so with two replaced slots "Als Alternative merken" says which one it is for.
                 VStack(alignment: .leading, spacing: 8) {
                     Text(replacement.title).font(.geist(.subheadline, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
                     ForEach(replacement.options, id: \.name) { option in
                         let isChosen = (choices[replacement.targetID] ?? replacement.options.first) == option
                         Button { choices[replacement.targetID] = option } label: {
@@ -79,9 +89,11 @@ struct IOSWorkoutFinishSheet: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(busy)
+                        .accessibilityLabel(Text("\(replacement.title): \(replacement.text(of: option))"))
                         .accessibilityValue(isChosen ? String(localized: "Ausgewählt") : String(localized: "Nicht ausgewählt"))
                     }
                 }
+                .accessibilityElement(children: .contain)
             }
         }
     }
@@ -186,7 +198,7 @@ struct IOSWorkoutCompletionScreen: View {
         recordSummary = summary
         marks = IOSRecognition.sessionMarks(
             sessionID: session.id,
-            exercises: rows.map(\.exercise),
+            exercises: Self.markExercises(of: rows),
             data: data,
             unitSystem: unitSystem
         )
@@ -203,6 +215,13 @@ struct IOSWorkoutCompletionScreen: View {
             feedback.prepare()
             feedback.notificationOccurred(.success)
         }
+    }
+
+    /// The exercises whose marks the workout shows: those of the summary, so A with its sets
+    /// before a swap counts too, like on Android. Each once, in summary order.
+    static func markExercises(of rows: [IOSWorkoutExerciseRow]) -> [ILExercise] {
+        var seen = Set<Int64>()
+        return rows.forSummary.map(\.exercise).filter { seen.insert($0.id).inserted }
     }
 
     @ViewBuilder

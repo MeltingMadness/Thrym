@@ -264,6 +264,16 @@ final class IOSTrainingStore {
         feature.cardioSets(exerciseId: 0, nowEpochMillis: Int64(Date().timeIntervalSince1970 * 1_000), timeZoneId: timeZoneId)
     }
 
+    /// Waits until no command runs, at most `timeout`; false if one still runs then.
+    func waitUntilIdle(timeout: Duration = .seconds(10)) async -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        while isBusy {
+            guard ContinuousClock.now < deadline else { return false }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return true
+    }
+
     /// Return success only after Kotlin has validated and durably persisted the mutation.
     @discardableResult
     func command(_ op: String, fields: [String: Any] = [:]) async -> Bool {
@@ -436,8 +446,14 @@ final class IOSTrainingStore {
 
     /// Logs the plan slot `targetID` with `exerciseID` instead of its planned exercise; nil goes
     /// back to the planned one. `countsForHistory` answers "Verlauf übernehmen?", nil means yes.
+    /// A swap picked while a set is still being saved waits for that write instead of being
+    /// dropped; false with `errorMessage` if the store stays busy.
     func replaceExercise(sessionID: Int64, targetID: Int64, exerciseID: Int64?, countsForHistory: Bool?) async -> Bool {
-        await command("workout.replaceExercise", fields: iosReplaceExerciseFields(
+        guard await waitUntilIdle() else {
+            errorMessage = String(localized: "Die Übung konnte nicht ersetzt werden.")
+            return false
+        }
+        return await command("workout.replaceExercise", fields: iosReplaceExerciseFields(
             sessionID: sessionID, targetID: targetID, exerciseID: exerciseID, countsForHistory: countsForHistory
         ))
     }

@@ -77,11 +77,12 @@ extension IOSWorkoutExerciseRow {
     }
 
     /// Prefills of the slots after the active one, by slot index. Individual set targets bring
-    /// their own values, otherwise it is the prefill of the active line. With the load
-    /// distribution the previous workout decides set by set, so the earlier open slots count as
-    /// logged with their prefill.
+    /// their own values, otherwise it is the prefill of the active line. A replacement keeps
+    /// its own prefill and takes only the slot's reps (`replacementReps`), as on Android. With
+    /// the load distribution the previous workout decides set by set, so the earlier open slots
+    /// count as logged with their prefill.
     private func upcomingPrefills(slots: [ILPlannedSet], matches: [Int?]) -> [Int: (Double, Int)] {
-        let individual = target?.setTargets.isEmpty == false
+        let individual = !isReplacement && target?.setTargets.isEmpty == false
         var assumed = sets
         var result: [Int: (Double, Int)] = [:]
         for index in slots.indices where matches[index] == nil {
@@ -89,7 +90,7 @@ extension IOSWorkoutExerciseRow {
             var weight = individual
                 ? SetLoad.shared.usableKg(category: exercise.category, weightKg: slot.weightKg)?.doubleValue ?? 0
                 : defaultWeightKg
-            let reps = individual ? slot.reps : targetReps
+            let reps = isReplacement ? replacementReps(for: slot) : individual ? slot.reps : targetReps
             if usesLoadDistribution, !usesPercent {
                 let parts = IOSLoadDistribution.prefill(currentSets: assumed, previousSets: previousSets, fallbackTotalKg: weight)
                 weight = parts.totalKg
@@ -112,7 +113,8 @@ extension IOSWorkoutExerciseRow {
 
     /// RPE/RIR is asked for only where the plan steers by it, and only for rated work sets.
     var showsTableIntensity: Bool {
-        IOSWorkoutSimpleEntry.steersByIntensity(target) && [.normal, .failure].contains(tableSetType)
+        // A replacement takes no plan settings of the planned exercise.
+        IOSWorkoutSimpleEntry.steersByIntensity(progressionTarget) && [.normal, .failure].contains(tableSetType)
     }
 }
 

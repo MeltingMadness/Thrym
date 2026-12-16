@@ -412,17 +412,7 @@ struct IOSWorkoutInlineSetEntry: View {
         _reps = State(initialValue: draft?.reps ?? (row.prefilledReps > 0 ? String(row.prefilledReps) : ""))
         _kind = State(initialValue: IOSWorkoutSetType(rawValue: row.nextPlannedSet?.kind ?? "NORMAL") ?? .normal)
     }
-    private var source: String {
-        // The three weights follow the previous workout first (see `defaultLoadParts`).
-        if row.usesLoadDistribution, !row.usesPercent, row.previousWorkSet != nil {
-            return String(localized: "Gewicht aus dem letzten Training · editierbar")
-        }
-        if row.target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
-        if row.sets.contains(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return String(localized: "Werte aus dem letzten Satz übernommen · editierbar") }
-        if row.target == nil, row.previousWorkWeightKg != nil, row.previousWorkReps != nil { return String(localized: "Werte aus dem letzten Training · editierbar") }
-        if (row.displayTarget?.weightKg ?? 0) == 0, !row.hasBodyweightTarget, row.previousWorkWeightKg != nil { return String(localized: "Gewicht aus dem letzten Training · editierbar") }
-        return row.target == nil ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
-    }
+    private var source: String { row.entrySourceCaption }
     var body: some View {
         Group {
             if let simpleNumber {
@@ -734,5 +724,21 @@ struct IOSWorkoutInlineSetEntry: View {
         } else {
             error = String(localized: "Satz konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten.")
         }
+    }
+}
+
+extension IOSWorkoutExerciseRow {
+    /// Where the values of the next set come from, under its entry. A replacement has no set
+    /// targets of its own: A's belong to A.
+    var entrySourceCaption: String {
+        // The three weights follow the previous workout first (see `defaultLoadParts`).
+        if usesLoadDistribution, !usesPercent, previousWorkSet != nil {
+            return String(localized: "Gewicht aus dem letzten Training · editierbar")
+        }
+        if !isReplacement, target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
+        if sets.contains(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return String(localized: "Werte aus dem letzten Satz übernommen · editierbar") }
+        if target == nil, previousWorkWeightKg != nil, previousWorkReps != nil { return String(localized: "Werte aus dem letzten Training · editierbar") }
+        if (displayTarget?.weightKg ?? 0) == 0, !hasBodyweightTarget, previousWorkWeightKg != nil { return String(localized: "Gewicht aus dem letzten Training · editierbar") }
+        return target == nil ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
     }
 }
