@@ -344,6 +344,40 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun `deleteSession baut Rekorde ohne Saetze auf, die nicht zum Uebungsverlauf zaehlen`() = runTest {
+        val sessionId = 5L
+        val exerciseId = 1L
+        coEvery { setDao.getExerciseIdsForSession(sessionId) } returns listOf(exerciseId)
+        coEvery { sessionDao.deleteSession(sessionId) } returns Unit
+        // The mock bypasses the SQL filter: the repository must drop the excluded set itself.
+        coEvery { setDao.getSetsForExerciseList(exerciseId) } returns listOf(
+            WorkoutSetEntity(
+                id = 1L, sessionId = 2L, exerciseId = exerciseId, setNumber = 1, reps = 5,
+                weightKg = 80.0, setType = "NORMAL", completedAt = 1_000L
+            ),
+            WorkoutSetEntity(
+                id = 2L, sessionId = 3L, exerciseId = exerciseId, setNumber = 1, reps = 5,
+                weightKg = 120.0, setType = "NORMAL", completedAt = 2_000L,
+                excludedFromExerciseHistory = true
+            )
+        )
+        coEvery { sessionDao.getSessionsByIds(any()) } returns listOf(completedSession(2L), completedSession(3L))
+        coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_WEIGHT.name) } returns
+            PersonalRecordEntity(id = 9L, exerciseId = exerciseId, type = RecordType.MAX_WEIGHT.name, value = 120.0, achievedAt = 500L)
+        coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_REPS.name) } returns null
+        coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_E1RM.name) } returns null
+        coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_VOLUME.name) } returns null
+
+        repository.deleteSession(sessionId)
+
+        coVerify(exactly = 1) {
+            personalRecordDao.insert(match { it.id == 9L && it.type == RecordType.MAX_WEIGHT.name && it.value == 80.0 })
+        }
+        coVerify(exactly = 0) { personalRecordDao.insert(match { it.value == 120.0 }) }
+        coVerify { personalRecordDao.insert(match { it.type == RecordType.MAX_VOLUME.name && it.value == 400.0 }) }
+    }
+
+    @Test
     fun `deleteSession removes personal record when no sets remain for exercise`() = runTest {
         val sessionId = 5L
         val exerciseId = 1L

@@ -451,9 +451,12 @@ class WorkoutRepositoryImpl(
      * from whatever work sets remain, updating or removing PR rows as needed.
      */
     private suspend fun recalculatePersonalRecords(exerciseId: Long) {
+        // The query already drops sets outside the exercise's history; checked again here because
+        // this is the only writer of personal_records.
         val allWorkSets = setDao.getSetsForExerciseList(exerciseId)
             .filter { set ->
-                set.setType != SetType.WARMUP.name &&
+                !set.excludedFromExerciseHistory &&
+                    set.setType != SetType.WARMUP.name &&
                     WorkoutNumericValidation.isValidReps(set.reps) &&
                     WorkoutNumericValidation.isValidWeightKg(set.weightKg)
             }
