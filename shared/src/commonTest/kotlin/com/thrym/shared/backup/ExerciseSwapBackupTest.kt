@@ -1,7 +1,9 @@
 package com.thrym.shared.backup
 
+import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.store.SharedStatePersistence
 import com.thrym.shared.store.SharedStateStore
+import com.thrym.shared.workout.CardioBlock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -109,6 +111,85 @@ class ExerciseSwapBackupTest {
         assertTrue("exercise alternatives" in error.message.orEmpty(), error.message)
     }
 
+    @Test
+    fun validatorAcceptsValidSwapData() {
+        assertEquals(emptyList(), errors(swapped()))
+        // After "back to A": B's excluded free sets stay without an active replacement.
+        assertEquals(
+            emptyList(),
+            errors(swapped().withTarget { it.copy(replacementExerciseId = null, replacementCountsForHistory = null) }),
+        )
+        // The same replacement in a second session is allowed.
+        val twoSessions = swapped().let { p ->
+            p.copy(
+                workoutSessions = p.workoutSessions + session(2L).copy(startTime = 3_000L, endTime = 4_000L),
+                workoutPlanTargets = p.workoutPlanTargets + target(
+                    id = 2L, sessionId = 2L, replacementExerciseId = BENCH, replacementCountsForHistory = true,
+                ),
+            )
+        }
+        assertEquals(emptyList(), errors(twoSessions))
+        // An archived alternative is allowed.
+        assertEquals(
+            emptyList(),
+            errors(swapped().copy(exercises = swapped().exercises.map { if (it.id == CURL) it.copy(isArchived = true) else it })),
+        )
+        // No upper limit: 30 alternatives.
+        val many = (10L..39L).toList()
+        val thirty = swapped().let { p ->
+            p.copy(
+                exercises = p.exercises + many.map { exercise(it, "Test $it") },
+                planExercises = p.planExercises.map { it.copy(alternativeExerciseIds = many) },
+                workoutPlanTargets = p.workoutPlanTargets.map { it.copy(alternativeExerciseIds = many) },
+            )
+        }
+        assertEquals(emptyList(), errors(thirty))
+    }
+
+    @Test
+    fun validatorRejectsBrokenSwapData() {
+        val swapped = swapped()
+        fun broken(text: String, change: (BackupPayloadV1) -> BackupPayloadV1) =
+            assertTrue(errors(change(swapped)).any { text in it }, "$text: ${errors(change(swapped))}")
+
+        broken("cannot be excluded from exercise history") { p ->
+            p.copy(workoutSets = p.workoutSets.map { if (it.id == 1L) it.copy(excludedFromExerciseHistory = true) else it })
+        }
+        broken("incomplete replacement") { it.withTarget { t -> t.copy(replacementCountsForHistory = null) } }
+        broken("incomplete replacement") { it.withTarget { t -> t.copy(replacementExerciseId = null) } }
+        broken("replaced by its own exercise") { it.withTarget { t -> t.copy(replacementExerciseId = SQUAT) } }
+        broken("missing replacement exercise 99") { it.withTarget { t -> t.copy(replacementExerciseId = 99L) } }
+        broken("replaced by exercise 3 of another kind") { it.withTarget { t -> t.copy(replacementExerciseId = ROW) } }
+        broken("duplicate workout plan target session/replacement") { p ->
+            p.copy(
+                workoutPlanTargets = p.workoutPlanTargets + p.workoutPlanTargets.single().copy(
+                    id = 2L, exerciseId = CURL, orderIndex = 1, alternativeExerciseIds = emptyList(),
+                    replacementCountsForHistory = true,
+                ),
+            )
+        }
+        // The same rules for plan exercises and workout targets.
+        listOf<(BackupPayloadV1, List<Long>) -> BackupPayloadV1>(
+            { p, ids -> p.copy(planExercises = p.planExercises.map { it.copy(alternativeExerciseIds = ids) }) },
+            { p, ids -> p.withTarget { it.copy(alternativeExerciseIds = ids) } },
+        ).forEach { withAlternatives ->
+            broken("twice as an alternative") { withAlternatives(it, listOf(BENCH, BENCH)) }
+            broken("its own exercise as an alternative") { withAlternatives(it, listOf(SQUAT)) }
+            broken("missing alternative exercise 99") { withAlternatives(it, listOf(99L)) }
+            broken("alternative exercise 3 of another kind") { withAlternatives(it, listOf(ROW)) }
+        }
+        // The other way round: a strength exercise is of another kind for a cardio exercise.
+        broken("alternative exercise 1 of another kind") { p ->
+            p.copy(
+                planExercises = p.planExercises + BackupPlanExercise(
+                    2L, 1L, ROW, 1, null, 1, 1, 0.0,
+                    setTargets = listOf(PlannedSet(reps = 1, cardio = CardioBlock(durationSeconds = 600))),
+                    alternativeExerciseIds = listOf(SQUAT),
+                ),
+            )
+        }
+    }
+
     private fun errors(payload: BackupPayloadV1) =
         BackupPayloadValidator.validate(payload, CURRENT_BACKUP_SCHEMA_VERSION).errors
 
@@ -177,6 +258,9 @@ class ExerciseSwapBackupTest {
             workoutSets = listOf(squatSet(), benchSet()),
         )
     }
+
+    private fun BackupPayloadV1.withTarget(change: (BackupWorkoutPlanTarget) -> BackupWorkoutPlanTarget) =
+        copy(workoutPlanTargets = workoutPlanTargets.map { if (it.id == 1L) change(it) else it })
 
     private class MemoryPersistence(var value: String? = null) : SharedStatePersistence {
         override fun read(): String? = value

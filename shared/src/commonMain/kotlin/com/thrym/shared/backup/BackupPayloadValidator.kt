@@ -308,6 +308,7 @@ object BackupPayloadValidator {
 
         validateReadinessData(errors, payload.readinessData, setsById.keys)
         validateTrainingMaxData(errors, payload, exerciseIds)
+        validateExerciseSwapData(errors, payload, exerciseIds)
 
         return BackupValidationResult(
             isValid = errors.isEmpty(),
@@ -377,6 +378,80 @@ object BackupPayloadValidator {
             }
             if ((plan.programWeekStartedAt ?: 0L) < 0L || (plan.programCycleStartedAt ?: 0L) < 0L) {
                 errors += "Meta training plan ${plan.id} has a negative program time"
+            }
+        }
+    }
+
+    /**
+     * Replacements, history exclusions and alternatives (schema 19). Deliberately left out: an upper
+     * limit of alternatives, archived exercises (the UI filters them) and the rule of one flag per
+     * exercise and workout, which the store and the repository enforce.
+     */
+    private fun validateExerciseSwapData(
+        errors: MutableList<String>,
+        payload: BackupPayloadV1,
+        exerciseIds: Set<Long>
+    ) {
+        val cardioIds = payload.exercises.filter { SetLoad.isCardio(it.category) }.map { it.id }.toSet()
+        fun sameKind(a: Long, b: Long) = (a in cardioIds) == (b in cardioIds)
+
+        payload.workoutSets.forEach { set ->
+            val snapshotId = set.planTargetSnapshotId
+            if (set.excludedFromExerciseHistory && snapshotId != null) {
+                errors += "Workout set ${set.id} is linked to target snapshot $snapshotId and cannot be excluded from exercise history"
+            }
+        }
+        payload.workoutPlanTargets.forEach { target ->
+            val label = "Workout plan target ${target.id}"
+            if ((target.replacementExerciseId == null) != (target.replacementCountsForHistory == null)) {
+                errors += "$label has an incomplete replacement"
+            }
+            target.replacementExerciseId?.let { replacement ->
+                when {
+                    replacement == target.exerciseId -> errors += "$label is replaced by its own exercise"
+                    replacement !in exerciseIds -> errors += "$label references missing replacement exercise $replacement"
+                    target.exerciseId in exerciseIds && !sameKind(replacement, target.exerciseId) ->
+                        errors += "$label is replaced by exercise $replacement of another kind"
+                }
+            }
+        }
+        checkDuplicateKeys(
+            errors,
+            payload.workoutPlanTargets.filter { it.replacementExerciseId != null },
+            { it.sessionId to it.replacementExerciseId },
+            "workout plan target session/replacement"
+        )
+        payload.planExercises.forEach { planExercise ->
+            checkAlternatives(
+                errors, planExercise.alternativeExerciseIds, planExercise.exerciseId, exerciseIds, ::sameKind,
+                "Plan exercise ${planExercise.id}"
+            )
+        }
+        payload.workoutPlanTargets.forEach { target ->
+            checkAlternatives(
+                errors, target.alternativeExerciseIds, target.exerciseId, exerciseIds, ::sameKind,
+                "Workout plan target ${target.id}"
+            )
+        }
+    }
+
+    private fun checkAlternatives(
+        errors: MutableList<String>,
+        ids: List<Long>,
+        ownExerciseId: Long,
+        exerciseIds: Set<Long>,
+        sameKind: (Long, Long) -> Boolean,
+        label: String
+    ) {
+        ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.forEach { id ->
+            errors += "$label lists exercise $id twice as an alternative"
+        }
+        ids.distinct().forEach { id ->
+            when {
+                id == ownExerciseId -> errors += "$label lists its own exercise as an alternative"
+                id !in exerciseIds -> errors += "$label lists missing alternative exercise $id"
+                ownExerciseId in exerciseIds && !sameKind(id, ownExerciseId) ->
+                    errors += "$label lists alternative exercise $id of another kind"
             }
         }
     }
