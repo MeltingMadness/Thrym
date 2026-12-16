@@ -1,5 +1,9 @@
 package com.thrym.shared.cardio
 
+import com.thrym.shared.backup.BackupExercise
+import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.BackupWorkoutSession
+import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.model.WeekStart
 import com.thrym.shared.plans.PlannedSet
@@ -7,6 +11,7 @@ import com.thrym.shared.workout.CardioBlock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class CardioFiguresTest {
@@ -16,8 +21,11 @@ class CardioFiguresTest {
 
     private fun run(seconds: Int?, meters: Double?) = CardioBlock(durationSeconds = seconds, distanceMeters = meters)
 
-    private fun record(id: Long, session: Long, day: Long, block: CardioBlock) =
-        CardioSetRecord(id, session, 1L, completedAt = day * 86_400_000L + id, epochDay = day, block = block)
+    private fun record(id: Long, session: Long, day: Long, block: CardioBlock, counts: Boolean = true) =
+        CardioSetRecord(
+            id, session, 1L, completedAt = day * 86_400_000L + id, epochDay = day, block = block,
+            countsForExerciseHistory = counts,
+        )
 
     private fun rate(block: CardioBlock, profile: CardioProfile, unit: UnitSystem = UnitSystem.METRIC) =
         CardioFigures.rate(block, profile, unit)
@@ -75,6 +83,45 @@ class CardioFiguresTest {
         assertEquals(1L, stats.longestDistance?.sessionId)
         assertEquals(2L, stats.bestPace?.sessionId)
         assertEquals(CardioExerciseStats(emptyList(), null, null, null), CardioFigures.exercise(emptyList(), CardioProfile.PACE))
+    }
+
+    @Test
+    fun exerciseStatisticsSkipBlocksThatDoNotCount() {
+        val r1 = record(1, 1, monday, run(1_800, 5_000.0))
+        val r2 = record(2, 2, monday + 1, run(3_600, 10_000.0), counts = false)
+
+        val stats = CardioFigures.exercise(listOf(r1, r2), CardioProfile.PACE)
+
+        assertEquals(listOf(1L), stats.sessions.map { it.sessionId })
+        assertEquals(1L, stats.longestTime?.sessionId)
+        assertEquals(1L, stats.longestDistance?.sessionId)
+        // The weekly minutes describe the workouts, so they keep the block.
+        assertEquals(5_400, CardioFigures.weeks(listOf(r1, r2), monday + 2, WeekStart.MONDAY, weekCount = 1).single().seconds)
+    }
+
+    @Test
+    fun recordedSetsCarryTheHistoryFlag() {
+        val now = monday * 86_400_000L + 7_200_000L
+        val p = BackupPayloadV1(
+            formatVersion = 1,
+            schemaVersion = 19,
+            appVersion = "test",
+            exportedAtEpochMillis = now,
+            exercises = listOf(BackupExercise(1L, "Laufen", "BEINE", "", "CARDIO", isCustom = false)),
+            workoutSessions = listOf(BackupWorkoutSession(1L, now - 3_600_000L, now, 3_600L, "Training", "")),
+            workoutSets = listOf(
+                BackupWorkoutSet(
+                    1L, 1L, 1L, 1, 0, 0.0, "NORMAL", now - 600_000L,
+                    cardio = run(600, null),
+                    excludedFromExerciseHistory = true,
+                ),
+            ),
+            trainingPlans = emptyList(),
+            planExercises = emptyList(),
+            personalRecords = emptyList(),
+        )
+
+        assertFalse(CardioFigures.recordedSets(p, now, "UTC").single().countsForExerciseHistory)
     }
 
     @Test

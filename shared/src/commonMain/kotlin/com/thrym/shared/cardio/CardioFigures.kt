@@ -1,6 +1,7 @@
 package com.thrym.shared.cardio
 
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.countsForExerciseHistory
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.model.WeekStart
 import com.thrym.shared.recognition.WeeklyGoalRules
@@ -19,7 +20,11 @@ data class CardioRate(val unit: CardioRateUnit, val secondsPerUnit: Int, val spe
 /** Sum over cardio blocks. [meters] is null if no block has a distance. */
 data class CardioTotal(val blockCount: Int, val seconds: Int, val meters: Double?)
 
-/** One recorded cardio block of a finished workout, [epochDay] in the user's time zone. */
+/**
+ * One recorded cardio block of a finished workout, [epochDay] in the user's time zone.
+ * [countsForExerciseHistory] false: the block shows in the workout and the weekly minutes, not on
+ * the exercise page.
+ */
 data class CardioSetRecord(
     val setId: Long,
     val sessionId: Long,
@@ -27,6 +32,7 @@ data class CardioSetRecord(
     val completedAt: Long,
     val epochDay: Long,
     val block: CardioBlock,
+    val countsForExerciseHistory: Boolean = true,
 )
 
 /** The blocks of one workout, oldest first. */
@@ -98,9 +104,13 @@ object CardioFigures {
         meters = blocks.mapNotNull { it.distanceMeters }.takeIf { it.isNotEmpty() }?.sum(),
     )
 
-    /** Statistics of one exercise over [sets], which hold only its blocks. A tie keeps the first one. */
+    /**
+     * Statistics of one exercise over [sets], which hold only its blocks. A tie keeps the first one.
+     * Blocks that do not count toward the exercise's history are left out.
+     */
     fun exercise(sets: List<CardioSetRecord>, profile: CardioProfile): CardioExerciseStats {
-        val ordered = sets.sortedWith(compareBy({ it.completedAt }, { it.setId }))
+        val ordered = sets.filter { it.countsForExerciseHistory }
+            .sortedWith(compareBy({ it.completedAt }, { it.setId }))
         fun best(value: (CardioBlock) -> Double?): CardioBest? {
             var bestValue = 0.0
             var best: CardioSetRecord? = null
@@ -170,6 +180,7 @@ object CardioFigures {
                 completedAt = set.completedAt,
                 epochDay = Instant.fromEpochMilliseconds(set.completedAt).toLocalDateTime(timeZone).date.toEpochDays(),
                 block = block,
+                countsForExerciseHistory = set.countsForExerciseHistory(),
             )
         }
     }
