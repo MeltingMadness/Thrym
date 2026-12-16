@@ -71,6 +71,7 @@ object BackupPayloadValidator {
             errors += "Schema ${payload.schemaVersion} backup contains load distributions"
         }
         if (payload.schemaVersion < TRAINING_MAX_BACKUP_SCHEMA_VERSION) checkNoSchema18Data(errors, payload)
+        if (payload.schemaVersion < EXERCISE_SWAP_BACKUP_SCHEMA_VERSION) checkNoSchema19Data(errors, payload)
         // Imports drop inconsistent distributions before they get here
         // (withConsistentLoadDistributions); a remaining one is a programming error.
         payload.workoutSets.forEach { set ->
@@ -334,6 +335,22 @@ object BackupPayloadValidator {
         }
         if (payload.workoutSets.any { it.cardio != null } || payload.exercises.any { SetLoad.isCardio(it.category) }) {
             reject("cardio")
+        }
+    }
+
+    /** History exclusions, exercise replacements and alternatives came with schema 19. */
+    private fun checkNoSchema19Data(errors: MutableList<String>, payload: BackupPayloadV1) {
+        fun reject(what: String) {
+            errors += "Schema ${payload.schemaVersion} backup contains $what"
+        }
+        if (payload.workoutSets.any { it.excludedFromExerciseHistory }) reject("exercise history exclusions")
+        if (payload.workoutPlanTargets.any { it.replacementExerciseId != null || it.replacementCountsForHistory != null }) {
+            reject("exercise replacements")
+        }
+        if (payload.planExercises.any { it.alternativeExerciseIds.isNotEmpty() } ||
+            payload.workoutPlanTargets.any { it.alternativeExerciseIds.isNotEmpty() }
+        ) {
+            reject("exercise alternatives")
         }
     }
 

@@ -49,6 +49,7 @@ import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.importing.ForeignImport
 import com.thrym.shared.importing.ForeignImportResult
 import com.thrym.shared.importing.ForeignPlanImportReview
@@ -126,7 +127,7 @@ class BackupRepositoryImplTest {
 
         val written = harness.documentIo.writtenBytes ?: throw AssertionError("no document written")
         val payload = json.decodeFromString(BackupPayloadV1.serializer(), written.decodeToString())
-        assertEquals(18, payload.schemaVersion)
+        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, payload.schemaVersion)
         assertEquals(8.5, payload.workoutSets.single().rpe)
         assertEquals(30L, payload.workoutSets.single().planTargetSnapshotId)
         assertEquals("notiz", payload.exercises.single().notes)
@@ -173,7 +174,7 @@ class BackupRepositoryImplTest {
         val newerJson = """
             {
               "formatVersion": 1,
-              "schemaVersion": 19,
+              "schemaVersion": ${CURRENT_BACKUP_SCHEMA_VERSION + 1},
               "appVersion": "2.0",
               "exportedAtEpochMillis": 1000,
               "exercises": [
@@ -208,8 +209,8 @@ class BackupRepositoryImplTest {
             runBlocking { harness.repository.previewImport(URI) }
         }
 
-        assertEquals(19, error.backupSchemaVersion)
-        assertEquals(18, error.appSchemaVersion)
+        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION + 1, error.backupSchemaVersion)
+        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, error.appSchemaVersion)
         assertTrue(error.message.orEmpty().contains("newer than this app", ignoreCase = true))
         assertTrue(harness.transactionRunner.events.isEmpty())
         coVerify(exactly = 0) { harness.exerciseDao.getAllExercisesList() }
