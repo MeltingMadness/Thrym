@@ -468,6 +468,129 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual([plain, replaced].filter(\.takesPerformedValues).map(\.exercise.id), [a.id])
     }
 
+    // MARK: - Flow through the real store (stands in for a UI test)
+
+    /// Replace, log, finish, remember and the chip at the next start, through the store and the
+    /// same functions the screen uses.
+    func testReplaceLogFinishRememberAndChipOnNextStart() async throws {
+        let store = try await emptyStore()
+        let catalog = try XCTUnwrap(store.data)
+        let a = try id("Bankdrücken (Langhantel)", in: catalog)
+        let b = try id("Schrägbankdrücken (Langhantel)", in: catalog)
+        let c = try id("Bankdrücken (Kurzhantel)", in: catalog)
+        let original = try XCTUnwrap(catalog.exercises.first { $0.id == a })
+        let replacement = try XCTUnwrap(catalog.exercises.first { $0.id == b })
+        func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1_000) }
+        func rows(_ session: ILWorkoutSession) throws -> [IOSWorkoutExerciseRow] {
+            IOSWorkoutScreen.exerciseRows(
+                session: session, data: try XCTUnwrap(store.data), addedAdHocIDs: [], deloadMode: "NONE",
+                sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+            )
+        }
+
+        // 1. A free workout with B 80 × 8.
+        let startedFree = await store.startWorkout(name: "XCTest frei")
+        XCTAssertTrue(startedFree, store.errorMessage ?? "workout.start failed")
+        let free = try XCTUnwrap(store.data?.activeSession)
+        let loggedFree = await store.saveSet(ILWorkoutSet(
+            sessionId: free.id, exerciseId: b, setNumber: 1, reps: 8, weightKg: 80, setType: "NORMAL", completedAt: now()
+        ))
+        XCTAssertTrue(loggedFree, store.errorMessage ?? "set.add failed")
+        let finishedFree = await store.finishWorkout(sessionID: free.id)
+        XCTAssertTrue(finishedFree, store.errorMessage ?? "workout.finish failed")
+
+        // 2. A plan: A 3 × 8 @ 100 with the alternative C.
+        let saved = await store.savePlan(ILTrainingPlan(id: 0, name: "XCTest", createdAt: 1), exercises: [
+            ILPlanExercise(exerciseId: a, orderIndex: 0, targetSets: 3, targetReps: 8, targetWeightKg: 100, alternativeExerciseIds: [c])
+        ])
+        XCTAssertTrue(saved, store.errorMessage ?? "plan.save failed")
+        let plan = try XCTUnwrap(store.data?.trainingPlans.first)
+
+        // 3. Start: the slot offers C.
+        let started = await store.startWorkout(name: plan.name, planId: plan.id)
+        XCTAssertTrue(started, store.errorMessage ?? "plan start failed")
+        let session = try XCTUnwrap(store.data?.activeSession)
+        let t = try XCTUnwrap(store.data?.workoutPlanTargets.first { $0.sessionId == session.id }?.id)
+        XCTAssertEqual(try rows(session).first { $0.id == "target-\(t)" }?.alternativeChips.map(\.exercise.id), [c])
+
+        // 4. A 100 × 8 at the slot.
+        let loggedA = await store.saveSet(ILWorkoutSet(
+            sessionId: session.id, exerciseId: a, setNumber: 1, reps: 8, weightKg: 100, setType: "NORMAL",
+            completedAt: now(), planTargetSnapshotId: t
+        ))
+        XCTAssertTrue(loggedA, store.errorMessage ?? "set.add A failed")
+
+        // 5. and 6. B from the list asks; "Nein, getrennt halten".
+        XCTAssertTrue(IOSWorkoutReplacement.asksHistoryQuestion(exercise: replacement, session: session, data: try XCTUnwrap(store.data)))
+        let replaced = await store.replaceExercise(sessionID: session.id, targetID: t, exerciseID: b, countsForHistory: false)
+        XCTAssertTrue(replaced, store.errorMessage ?? "workout.replaceExercise failed")
+
+        // 7. The slot now shows B with the two open sets, without last time's numbers.
+        var row = try XCTUnwrap(try rows(session).first { $0.id == "target-\(t)" })
+        XCTAssertEqual(row.exercise.id, b)
+        XCTAssertEqual(row.priorSets.count, 1)
+        XCTAssertEqual(row.remainingPlannedSets, 2)
+        XCTAssertEqual(row.defaultWeightKg, 0)
+        XCTAssertTrue(row.previousSets.isEmpty)
+        XCTAssertEqual(row.alternativeChips.map(\.isOriginal), [true, false])
+        XCTAssertEqual(row.alternativeChips.first?.title, String(localized: "Zurück zu \(original.displayName)"))
+        let english = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+        XCTAssertEqual(english.localizedString(forKey: "Zurück zu %@", value: "<missing>", table: nil), "Back to %@")
+
+        // 8. B 85 × 8 is a free set kept out of B's history, timed at the slot.
+        let loggedB = await store.saveSet(ILWorkoutSet(
+            sessionId: session.id, exerciseId: b, setNumber: row.nextSetNumber, reps: 8, weightKg: 85, setType: "NORMAL",
+            completedAt: now(), planTargetSnapshotId: row.targetID
+        ))
+        XCTAssertTrue(loggedB, store.errorMessage ?? "set.add B failed")
+        var data = try XCTUnwrap(store.data)
+        let setB = try XCTUnwrap(data.workoutSets.first { $0.sessionId == session.id && $0.exerciseId == b })
+        XCTAssertEqual(row.nextSetNumber, 1)
+        XCTAssertTrue(setB.excludedFromExerciseHistory)
+        XCTAssertNil(setB.planTargetSnapshotId)
+        XCTAssertEqual(IOSWorkoutReplacement.restTimerRowKey(for: setB, targets: data.workoutPlanTargets), "target-\(t)")
+        XCTAssertFalse(try rows(session).contains { $0.id == "adhoc-\(b)" })
+        XCTAssertFalse(IOSWorkoutRecords.recordInputs(exerciseID: b, data: data).contains { $0.id == setB.id })
+
+        // 9. Deleted and brought back by undo: the flag stays.
+        let deleted = await store.command("set.delete", fields: ["id": setB.id])
+        XCTAssertTrue(deleted, store.errorMessage ?? "set.delete failed")
+        var restored = setB
+        restored.id = 0
+        let undone = await store.saveSet(restored, restoredExcludedFromExerciseHistory: restored.excludedFromExerciseHistory)
+        XCTAssertTrue(undone, store.errorMessage ?? "restore failed")
+        data = try XCTUnwrap(store.data)
+        XCTAssertEqual(data.workoutSets.filter { $0.sessionId == session.id && $0.exerciseId == b }.map(\.excludedFromExerciseHistory), [true])
+        row = try XCTUnwrap(try rows(session).first { $0.id == "target-\(t)" })
+        XCTAssertEqual(row.remainingPlannedSets, 1)
+
+        // 10. and 11. Finish with "Als Alternative merken".
+        let choices = IOSWorkoutReplacement.finishChoices(session: session, data: data)
+        XCTAssertEqual(choices.map(\.targetID), [t])
+        XCTAssertEqual(choices.first?.options.first, .rememberAsAlternative)
+        let finished = await store.finishWorkout(
+            sessionID: session.id, decisions: [ReplacementDecisionInput(targetId: t, decision: .rememberAsAlternative)]
+        )
+        XCTAssertTrue(finished, store.errorMessage ?? "workout.finish failed")
+
+        // 12. The plan keeps A and has B as the second alternative.
+        XCTAssertEqual(store.data?.planExercises.first?.exerciseId, a)
+        XCTAssertEqual(store.data?.planExercises.first?.alternativeExerciseIds, [c, b])
+
+        // 13. The next start offers both; B's numbers come from the workout that counted.
+        let again = await store.startWorkout(name: plan.name, planId: plan.id)
+        XCTAssertTrue(again, store.errorMessage ?? "second plan start failed")
+        let next = try XCTUnwrap(store.data?.activeSession)
+        let nextRow = try XCTUnwrap(try rows(next).first { $0.target != nil })
+        XCTAssertEqual(nextRow.alternativeChips.map(\.exercise.id), [c, b])
+        XCTAssertEqual(
+            IOSWorkoutScreen.previousExerciseSets(
+                exerciseID: b, currentSession: next, data: try XCTUnwrap(store.data), sharesHistory: false, fallbackToGlobal: true
+            ).map(\.weightKg),
+            [80]
+        )
+    }
+
     // MARK: - Helpers
 
     private func set(
