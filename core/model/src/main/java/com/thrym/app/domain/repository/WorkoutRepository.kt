@@ -40,6 +40,34 @@ interface WorkoutRepository {
     suspend fun addSet(set: WorkoutSet, intention: SetIntention = SetIntention.UNKNOWN): Long
 
     /**
+     * Brings back a set removed by undo, like [addSet]. [WorkoutSet.excludedFromExerciseHistory]
+     * of [set] is its original flag; it applies unless other free sets of the exercise in the
+     * session already decide it, and a replaced slot follows it, so every exercise keeps one flag
+     * per workout. [addSet] instead derives the flag itself and ignores the caller's value.
+     */
+    suspend fun restoreSet(set: WorkoutSet, intention: SetIntention = SetIntention.UNKNOWN): Long
+
+    /**
+     * Replaces the exercise of the plan slot [targetId] in the running workout [sessionId] with
+     * [replacementExerciseId], or goes back to the planned exercise with `null`. The slot keeps
+     * its planned exercise; the replacement and whether its sets count toward its history are
+     * stored on the target, no set changes.
+     *
+     * [countsForHistory] is the answer to "use the history of X?", `null` when nobody was asked
+     * (counts). Free sets of the replacement already in this session decide instead.
+     *
+     * @throws IllegalStateException if the workout is not running or the slot is not its own
+     * @throws IllegalArgumentException for the planned exercise itself, an unknown or archived
+     * exercise, another kind (strength/cardio) or an exercise that already replaces another slot
+     */
+    suspend fun replaceExercise(
+        sessionId: Long,
+        targetId: Long,
+        replacementExerciseId: Long?,
+        countsForHistory: Boolean?
+    )
+
+    /**
      * Updates [set] and, in the same transaction, applies the tri-state [intention].
      *
      * `null` (the default) leaves any stored intention untouched, so a caller that only

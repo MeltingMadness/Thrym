@@ -41,7 +41,14 @@ class FakeWorkoutRepository : WorkoutRepository {
     /** The `week` of every start that created a workout. */
     val startedWeeks = mutableListOf<Int?>()
 
+    /** One entry per [replaceExercise] call, in order. */
+    val replaceExerciseCalls = mutableListOf<ReplaceCall>()
+
+    /** Every set passed to [restoreSet], with the flag it brought back. */
+    val restoredSets = mutableListOf<WorkoutSet>()
+
     var failAddSet = false
+    var failReplaceExercise = false
     var failUpdateSet = false
     var failDeleteSet = false
     var failFinishWorkout = false
@@ -49,6 +56,13 @@ class FakeWorkoutRepository : WorkoutRepository {
 
     private fun java.time.LocalDateTime.toEpochMillis(): Long =
         atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    data class ReplaceCall(
+        val sessionId: Long,
+        val targetId: Long,
+        val exerciseId: Long?,
+        val countsForHistory: Boolean?
+    )
 
     data class WorkoutSessionData(
         val session: WorkoutSession,
@@ -140,6 +154,30 @@ class FakeWorkoutRepository : WorkoutRepository {
             setIntentions.value = setIntentions.value + (id to intention)
         }
         return id
+    }
+
+    /** Stores like [addSet], keeping the flag the set brings back. */
+    override suspend fun restoreSet(set: WorkoutSet, intention: SetIntention): Long {
+        restoredSets += set
+        WorkoutNumericValidation.requireValidWorkoutSet(set)
+        val id = nextSetId++
+        sets.value = sets.value + set.copy(id = id)
+        if (intention != SetIntention.UNKNOWN) {
+            setIntentions.value = setIntentions.value + (id to intention)
+        }
+        return id
+    }
+
+    override suspend fun replaceExercise(
+        sessionId: Long,
+        targetId: Long,
+        replacementExerciseId: Long?,
+        countsForHistory: Boolean?
+    ) {
+        if (failReplaceExercise) {
+            throw IllegalStateException("Injected replaceExercise failure")
+        }
+        replaceExerciseCalls += ReplaceCall(sessionId, targetId, replacementExerciseId, countsForHistory)
     }
 
     override suspend fun updateSet(set: WorkoutSet, intention: SetIntention?) {

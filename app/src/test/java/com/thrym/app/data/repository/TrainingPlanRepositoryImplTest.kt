@@ -350,6 +350,13 @@ class TrainingPlanRepositoryImplTest {
 
         override suspend fun getCardioExerciseIds(): List<Long> = cardioExerciseIds
 
+        val existingExerciseIds = mutableSetOf<Long>()
+        val archivedExerciseIds = mutableSetOf<Long>()
+
+        override suspend fun getExistingExerciseIds(ids: List<Long>): List<Long> = ids.filter { it in existingExerciseIds }
+
+        override suspend fun getArchivedExerciseIds(ids: List<Long>): List<Long> = ids.filter { it in archivedExerciseIds }
+
         override suspend fun getExercisesForPlan(planId: Long): List<PlanExerciseEntity> =
             exercisesByPlan[planId]?.sortedBy { it.orderIndex } ?: emptyList()
 

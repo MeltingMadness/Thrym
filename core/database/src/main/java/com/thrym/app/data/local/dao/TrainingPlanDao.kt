@@ -135,6 +135,14 @@ interface TrainingPlanDao {
     @Query("SELECT id FROM exercises WHERE category = 'CARDIO'")
     suspend fun getCardioExerciseIds(): List<Long>
 
+    /** Those of [ids] that exist as exercises, archived ones included. */
+    @Query("SELECT id FROM exercises WHERE id IN (:ids)")
+    suspend fun getExistingExerciseIds(ids: List<Long>): List<Long>
+
+    /** Those of [ids] that are archived exercises. */
+    @Query("SELECT id FROM exercises WHERE id IN (:ids) AND isArchived = 1")
+    suspend fun getArchivedExerciseIds(ids: List<Long>): List<Long>
+
     /** Changes only the category, with the spelling other plans already use for it. */
     @Transaction
     suspend fun setPlanCategory(planId: Long, category: String?) {

@@ -27,6 +27,10 @@ interface ProgressionDao {
     @Update
     suspend fun updateSuggestion(suggestion: ProgressionSuggestionEntity)
 
+    /** Stores the replacement of a slot in a running workout. */
+    @Update
+    suspend fun updateTarget(target: WorkoutPlanTargetEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun replaceAllTargets(values: List<WorkoutPlanTargetEntity>)
 

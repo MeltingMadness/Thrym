@@ -1160,6 +1160,197 @@ class WorkoutRepositoryImplTest {
         }
     }
 
+    @Test
+    fun `replaceExercise speichert Ersatz und Antwort am Snapshot`() = runTest {
+        stubSwap()
+
+        repository.replaceExercise(2L, 41L, 8L, countsForHistory = false)
+        repository.replaceExercise(2L, 41L, 8L, countsForHistory = null)
+
+        coVerify(exactly = 1) {
+            progressionDao.updateTarget(match {
+                it.id == 41L && it.exerciseId == 7L && it.replacementExerciseId == 8L &&
+                    it.replacementCountsForHistory == false
+            })
+        }
+        coVerify(exactly = 1) {
+            progressionDao.updateTarget(match { it.replacementExerciseId == 8L && it.replacementCountsForHistory == true })
+        }
+    }
+
+    @Test
+    fun `replaceExercise zurueck zu A leert beide Ersatzfelder`() = runTest {
+        stubSwap(target = targetEntity(2L, 7L, replacementExerciseId = 8L, replacementCountsForHistory = false))
+
+        repository.replaceExercise(2L, 41L, null, null)
+
+        coVerify(exactly = 1) {
+            progressionDao.updateTarget(match {
+                it.id == 41L && it.replacementExerciseId == null && it.replacementCountsForHistory == null
+            })
+        }
+    }
+
+    @Test
+    fun `replaceExercise ohne Aenderung schreibt nichts`() = runTest {
+        // Back to A on a slot that was never replaced.
+        stubSwap()
+        repository.replaceExercise(2L, 41L, null, null)
+        // The same replacement again.
+        stubSwap(target = targetEntity(2L, 7L, replacementExerciseId = 8L, replacementCountsForHistory = false))
+        repository.replaceExercise(2L, 41L, 8L, true)
+
+        coVerify(exactly = 0) { progressionDao.updateTarget(any()) }
+    }
+
+    @Test
+    fun `replaceExercise nimmt bei freien Saetzen von B deren Gegenteil`() = runTest {
+        stubSwap(sets = listOf(freeSet(8L, excluded = true)))
+
+        repository.replaceExercise(2L, 41L, 8L, countsForHistory = true)
+
+        coVerify(exactly = 1) {
+            progressionDao.updateTarget(match { it.replacementExerciseId == 8L && it.replacementCountsForHistory == false })
+        }
+    }
+
+    @Test
+    fun `replaceExercise lehnt gleiche, archivierte, unbekannte Uebung, andere Art und doppelten Ersatz ab`() = runTest {
+        stubSwap()
+        expectIllegalArgument { repository.replaceExercise(2L, 41L, 7L, true) }
+
+        stubSwap()
+        coEvery { trainingPlanDao.getCardioExerciseIds() } returns listOf(8L)
+        expectIllegalArgument { repository.replaceExercise(2L, 41L, 8L, true) }
+
+        stubSwap()
+        coEvery { trainingPlanDao.getExistingExerciseIds(listOf(8L)) } returns emptyList()
+        expectIllegalArgument { repository.replaceExercise(2L, 41L, 8L, true) }
+
+        stubSwap()
+        coEvery { trainingPlanDao.getArchivedExerciseIds(listOf(8L)) } returns listOf(8L)
+        expectIllegalArgument { repository.replaceExercise(2L, 41L, 8L, true) }
+
+        stubSwap(
+            otherTargets = listOf(
+                targetEntity(2L, 9L, id = 42L, orderIndex = 1, replacementExerciseId = 8L, replacementCountsForHistory = true)
+            )
+        )
+        expectIllegalArgument { repository.replaceExercise(2L, 41L, 8L, true) }
+
+        coVerify(exactly = 0) { progressionDao.updateTarget(any()) }
+    }
+
+    @Test
+    fun `replaceExercise lehnt beendete Session und fremden Platz ab`() = runTest {
+        stubSwap()
+        coEvery { sessionDao.getSessionById(2L) } returns completedSession(2L)
+        expectIllegalState { repository.replaceExercise(2L, 41L, 8L, true) }
+
+        stubSwap(target = targetEntity(3L, 7L))
+        expectIllegalState { repository.replaceExercise(2L, 41L, 8L, true) }
+
+        coVerify(exactly = 0) { progressionDao.updateTarget(any()) }
+    }
+
+    @Test
+    fun `addSet kennzeichnet freien Satz des Ersatzes bei Nein`() = runTest {
+        stubSwap(target = targetEntity(2L, 7L, replacementExerciseId = 8L, replacementCountsForHistory = false))
+
+        repository.addSet(
+            WorkoutSet(sessionId = 2L, exerciseId = 8L, setNumber = 1, reps = 8, weightKg = 60.0, setType = SetType.NORMAL)
+        )
+
+        coVerify(exactly = 1) { setDao.insert(match { it.excludedFromExerciseHistory }) }
+        coVerify(exactly = 0) { progressionDao.updateTarget(any()) }
+    }
+
+    @Test
+    fun `addSet uebernimmt das Kennzeichen vorhandener freier Saetze`() = runTest {
+        stubSwap(sets = listOf(freeSet(8L, excluded = true)))
+
+        repository.addSet(
+            WorkoutSet(sessionId = 2L, exerciseId = 8L, setNumber = 2, reps = 8, weightKg = 60.0, setType = SetType.NORMAL)
+        )
+
+        coVerify(exactly = 1) { setDao.insert(match { it.excludedFromExerciseHistory }) }
+    }
+
+    @Test
+    fun `addSet ignoriert das Kennzeichen des Aufrufers`() = runTest {
+        stubSwap()
+
+        repository.addSet(
+            WorkoutSet(
+                sessionId = 2L, exerciseId = 9L, setNumber = 1, reps = 8, weightKg = 60.0,
+                setType = SetType.NORMAL, excludedFromExerciseHistory = true
+            )
+        )
+        repository.addSet(linkedSet().copy(excludedFromExerciseHistory = true))
+
+        coVerify(exactly = 2) { setDao.insert(match { !it.excludedFromExerciseHistory }) }
+        coVerify(exactly = 0) { setDao.insert(match { it.excludedFromExerciseHistory }) }
+    }
+
+    @Test
+    fun `restoreSet gibt das urspruengliche Kennzeichen mit`() = runTest {
+        val restored = WorkoutSet(
+            sessionId = 2L, exerciseId = 9L, setNumber = 1, reps = 8, weightKg = 60.0,
+            setType = SetType.NORMAL, excludedFromExerciseHistory = true
+        )
+        stubSwap()
+        repository.restoreSet(restored)
+        coVerify(exactly = 1) { setDao.insert(match { it.exerciseId == 9L && it.excludedFromExerciseHistory }) }
+
+        // Earlier free sets of the session win over the restored flag.
+        stubSwap(sets = listOf(freeSet(9L, excluded = false)))
+        repository.restoreSet(restored)
+        coVerify(exactly = 1) { setDao.insert(match { it.exerciseId == 9L && !it.excludedFromExerciseHistory }) }
+    }
+
+    @Test
+    fun `restoreSet richtet den ersetzten Platz am wiederhergestellten Kennzeichen aus`() = runTest {
+        // Undo after going back and forth: the restored "no" set brings its flag back, and the
+        // slot follows it, so the exercise keeps one flag in this workout.
+        stubSwap(target = targetEntity(2L, 7L, replacementExerciseId = 8L, replacementCountsForHistory = true))
+        repository.restoreSet(
+            WorkoutSet(
+                sessionId = 2L, exerciseId = 8L, setNumber = 1, reps = 8, weightKg = 60.0,
+                setType = SetType.NORMAL, excludedFromExerciseHistory = true
+            )
+        )
+        coVerify(exactly = 1) { setDao.insert(match { it.excludedFromExerciseHistory }) }
+        coVerify(exactly = 1) {
+            progressionDao.updateTarget(match { it.id == 41L && it.replacementExerciseId == 8L && it.replacementCountsForHistory == false })
+        }
+
+        // With other free sets of the exercise the slot already matches them: nothing changes.
+        stubSwap(
+            target = targetEntity(2L, 7L, replacementExerciseId = 8L, replacementCountsForHistory = true),
+            sets = listOf(freeSet(8L, excluded = false))
+        )
+        repository.restoreSet(
+            WorkoutSet(
+                sessionId = 2L, exerciseId = 8L, setNumber = 2, reps = 8, weightKg = 60.0,
+                setType = SetType.NORMAL, excludedFromExerciseHistory = true
+            )
+        )
+        coVerify(exactly = 1) { progressionDao.updateTarget(any()) }
+    }
+
+    @Test
+    fun `updateSet und updateCompletedSet behalten das gespeicherte Kennzeichen`() = runTest {
+        val stored = storedSet().copy(planTargetSnapshotId = null, excludedFromExerciseHistory = true)
+        coEvery { setDao.getSetById(stored.id) } returns stored
+
+        repository.updateSet(stored.toDomain().copy(reps = 9, excludedFromExerciseHistory = false))
+        coEvery { sessionDao.getSessionById(2L) } returns completedSession(2L)
+        repository.updateCompletedSet(stored.toDomain().copy(reps = 10, excludedFromExerciseHistory = false))
+
+        coVerify(exactly = 1) { setDao.update(match { it.reps == 9 && it.excludedFromExerciseHistory }) }
+        coVerify(exactly = 1) { setDao.update(match { it.reps == 10 && it.excludedFromExerciseHistory }) }
+    }
+
     private fun linkedSet() = WorkoutSet(
         id = 0L,
         sessionId = 2L,
@@ -1188,16 +1379,63 @@ class WorkoutRepositoryImplTest {
         planTargetSnapshotId = 41L
     )
 
-    private fun targetEntity(sessionId: Long, exerciseId: Long) = WorkoutPlanTargetEntity(
-        id = 41L,
+    private fun targetEntity(
+        sessionId: Long,
+        exerciseId: Long,
+        id: Long = 41L,
+        orderIndex: Int = 0,
+        replacementExerciseId: Long? = null,
+        replacementCountsForHistory: Boolean? = null
+    ) = WorkoutPlanTargetEntity(
+        id = id,
         sessionId = sessionId,
         planId = 3L,
         exerciseId = exerciseId,
-        orderIndex = 0,
+        orderIndex = orderIndex,
         supersetGroupId = null,
         target = ProgressionTargetColumns(sets = 3, reps = 8, weightKg = 100.0),
-        progression = ProgressionConfigColumns()
+        progression = ProgressionConfigColumns(),
+        replacementExerciseId = replacementExerciseId,
+        replacementCountsForHistory = replacementCountsForHistory
     )
+
+    /** A set of session 2 without a plan slot. */
+    private fun freeSet(exerciseId: Long, excluded: Boolean, id: Long = 90L) = WorkoutSetEntity(
+        id = id,
+        sessionId = 2L,
+        exerciseId = exerciseId,
+        setNumber = 1,
+        reps = 8,
+        weightKg = 60.0,
+        setType = "NORMAL",
+        completedAt = 1_000L,
+        planTargetSnapshotId = null,
+        excludedFromExerciseHistory = excluded
+    )
+
+    /** Session 2 with the slot 41 of exercise 7 and exercise 8 as a known strength exercise. */
+    private fun stubSwap(
+        target: WorkoutPlanTargetEntity = targetEntity(2L, 7L),
+        otherTargets: List<WorkoutPlanTargetEntity> = emptyList(),
+        sets: List<WorkoutSetEntity> = emptyList()
+    ) {
+        coEvery { sessionDao.getSessionById(2L) } returns activeSession(2L)
+        coEvery { progressionDao.getTargetById(target.id) } returns target
+        coEvery { progressionDao.getTargetsForSession(2L) } returns listOf(target) + otherTargets
+        coEvery { trainingPlanDao.getExistingExerciseIds(listOf(8L)) } returns listOf(8L)
+        coEvery { trainingPlanDao.getArchivedExerciseIds(listOf(8L)) } returns emptyList()
+        coEvery { trainingPlanDao.getCardioExerciseIds() } returns emptyList()
+        coEvery { setDao.getSetsForSessionList(2L) } returns sets
+    }
+
+    private suspend fun expectIllegalArgument(block: suspend () -> Unit) {
+        try {
+            block()
+            fail("Expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+            // Expected: nothing is written.
+        }
+    }
 
     private fun activeSession(id: Long) = WorkoutSessionEntity(id = id, startTime = 500L)
 
