@@ -32,6 +32,7 @@ import com.thrym.shared.readinessdata.ReadinessDataValidator
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.readinessdata.SetIntentionRecord
 import com.thrym.shared.trainingmax.TrainingPrograms
+import com.thrym.shared.workout.ExerciseSwapRules
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SessionRecords
@@ -132,11 +133,32 @@ private fun BackupPayloadV1.withoutTrainingPlans(planIds: Set<Long>): BackupPayl
     )
 }
 
-/** Plans, workouts and percentages of other exercises keep an exercise in use; training maxes alone do not. */
+/**
+ * Plans, workouts, percentages of other exercises, alternatives and replacements keep an exercise
+ * in use; training maxes alone do not.
+ */
 private fun BackupPayloadV1.usesExercise(exerciseId: Long): Boolean =
-    planExercises.any { it.exerciseId == exerciseId || exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) } ||
+    planExercises.any {
+        it.exerciseId == exerciseId ||
+            exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) ||
+            exerciseId in it.alternativeExerciseIds
+    } ||
         workoutSets.any { it.exerciseId == exerciseId } ||
-        workoutPlanTargets.any { it.exerciseId == exerciseId || exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) }
+        workoutPlanTargets.any {
+            it.exerciseId == exerciseId ||
+                exerciseId in PlannedSets.referencedExerciseIds(it.setTargets) ||
+                it.replacementExerciseId == exerciseId ||
+                exerciseId in it.alternativeExerciseIds
+        }
+
+/** The history flags of the free sets (without a plan target) of [exerciseId] in [sessionId]. */
+private fun BackupPayloadV1.freeSetFlags(sessionId: Long, exerciseId: Long): List<Boolean> =
+    workoutSets
+        .filter { it.sessionId == sessionId && it.planTargetSnapshotId == null && it.exerciseId == exerciseId }
+        .map { it.excludedFromExerciseHistory }
+
+private fun BackupPayloadV1.withTarget(target: BackupWorkoutPlanTarget): BackupPayloadV1 =
+    copy(workoutPlanTargets = workoutPlanTargets.map { if (it.id == target.id) target else it })
 
 /** A cardio exercise in a plan: no weight, no reps and nothing that could progress. */
 private fun BackupPlanExercise.asCardio(): BackupPlanExercise = copy(
@@ -940,6 +962,62 @@ class SharedStateStore(
                 workoutSessions = current.workoutSessions.map {
                     if (it.id == sessionId) it.copy(isDeload = true) else it
                 },
+            ),
+        )
+    }
+
+    /**
+     * Replaces the exercise of a plan slot in the running workout with [replacementExerciseId], or
+     * goes back to the planned exercise with `null`. The slot keeps its planned exercise; the
+     * replacement and whether its sets count toward its history are stored on the target.
+     *
+     * [countsForHistory] is the answer to "use the history of X?", `null` when nobody was asked
+     * (counts). Free sets of X already in this session decide instead, so every exercise has one
+     * flag per workout ([ExerciseSwapRules.countsForHistoryOnSwap]). No set changes, so the
+     * records stay.
+     */
+    suspend fun replaceExercise(
+        sessionId: Long,
+        targetId: Long,
+        replacementExerciseId: Long?,
+        countsForHistory: Boolean?,
+    ) = mutex.withLock {
+        val current = snapshot()
+        require(current.workoutSessions.any { it.id == sessionId && it.endTime == null }) {
+            "Workout session $sessionId is not active"
+        }
+        val target = current.workoutPlanTargets.firstOrNull { it.id == targetId && it.sessionId == sessionId }
+            ?: throw IllegalArgumentException("Plan target $targetId does not belong to session $sessionId")
+        if (replacementExerciseId == null) {
+            if (target.replacementExerciseId == null) return@withLock
+            persistAndPublish(
+                current.withTarget(target.copy(replacementExerciseId = null, replacementCountsForHistory = null)),
+            )
+            return@withLock
+        }
+        require(replacementExerciseId != target.exerciseId) {
+            "Exercise $replacementExerciseId is the planned exercise of target $targetId"
+        }
+        val replacement = current.exercises.firstOrNull { it.id == replacementExerciseId }
+            ?: throw IllegalArgumentException("Exercise $replacementExerciseId does not exist")
+        require(!replacement.isArchived) { "Exercise $replacementExerciseId is archived" }
+        val original = current.exercises.first { it.id == target.exerciseId }
+        require(SetLoad.isCardio(replacement.category) == SetLoad.isCardio(original.category)) {
+            "Exercise $replacementExerciseId has another kind than exercise ${target.exerciseId}"
+        }
+        require(
+            current.workoutPlanTargets.none {
+                it.sessionId == sessionId && it.id != targetId && it.replacementExerciseId == replacementExerciseId
+            },
+        ) { "Exercise $replacementExerciseId already replaces another exercise in session $sessionId" }
+        if (target.replacementExerciseId == replacementExerciseId) return@withLock
+        val counts = ExerciseSwapRules.countsForHistoryOnSwap(
+            current.freeSetFlags(sessionId, replacementExerciseId),
+            countsForHistory ?: true,
+        )
+        persistAndPublish(
+            current.withTarget(
+                target.copy(replacementExerciseId = replacementExerciseId, replacementCountsForHistory = counts),
             ),
         )
     }
