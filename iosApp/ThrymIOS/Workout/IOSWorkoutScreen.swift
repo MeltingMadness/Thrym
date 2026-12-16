@@ -41,10 +41,19 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     /// The slots still open when the exercise was replaced, without weights
     /// (`IOSWorkoutReplacement.openSlots`).
     var replacementSlots: [ILPlannedSet]? = nil
+    /// Plan slots A filled before the swap; they count toward the slot's planned sets.
+    var priorSlotCount = 0
     /// The plan exercise's alternatives, and the planned exercise while it is replaced.
     var alternativeChips: [IOSWorkoutAlternativeChip] = []
 
     var isReplacement: Bool { replacedExercise != nil }
+
+    /// Planned sets of the slot, including those A filled before the swap (Android's
+    /// `plannedSlotCount()`).
+    var plannedSlotCount: Int { loggingSlots.count + priorSlotCount }
+
+    /// Every set of this row in the workout: A's sets before the swap, then the row's own.
+    var sessionSets: [ILWorkoutSet] { priorSets + sets }
 
     /// The snapshot a new set links to; a replacement's sets are free sets.
     var targetID: Int64? { isReplacement ? nil : target?.id }
@@ -185,7 +194,21 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
 
 extension Array where Element == IOSWorkoutExerciseRow {
     /// Planned sets of the workout, after the deload mode is applied.
-    var plannedSetCount: Int { reduce(0) { $0 + $1.loggingSlots.count } }
+    var plannedSetCount: Int { reduce(0) { $0 + $1.plannedSlotCount } }
+
+    /// The rows of the summary: a replaced slot shows A with its sets before the swap as a row of
+    /// its own, followed by B. Without such sets only B is left. Same rule as Android's
+    /// `forSummary()`.
+    var forSummary: [IOSWorkoutExerciseRow] {
+        flatMap { row -> [IOSWorkoutExerciseRow] in
+            guard let original = row.replacedExercise, !row.priorSets.isEmpty else { return [row] }
+            let originalRow = IOSWorkoutExerciseRow(
+                id: "\(row.id)-original", exercise: original, target: nil, displayTarget: nil,
+                sets: row.priorSets, previousWorkWeightKg: nil, nextSetRecommendation: nil
+            )
+            return [originalRow, row]
+        }
+    }
 
     /// True once a workout with planned sets has none open; same rule as Android's
     /// `allPlannedSetsDone()`. A free workout never is. Ad-hoc rows, extra, drop and
@@ -765,9 +788,9 @@ struct IOSWorkoutScreen: View {
             // While the cover slides away after its timer ended, it keeps the last value.
             let timer = restTimers[presented.id] ?? presented.timer
             let row = rows.first { $0.id == timer.rowKey }
-            let planned = rows.reduce(0) { $0 + $1.loggingSlots.count }
+            let planned = rows.plannedSetCount
             let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
-            let logged = rows.reduce(0) { $0 + $1.sets.count }
+            let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
             IOSWorkoutGlassPauseScreen(
                 timer: timer,
                 exerciseName: row?.listTitle ?? String(localized: "Übung"),
@@ -849,14 +872,16 @@ struct IOSWorkoutScreen: View {
         let groups = layout.groups
         let currentIndex = layout.currentGroupIndex(addedFocusRowID: addedFocusRowID)
         let name = session.name.isEmpty ? String(localized: "Freies Training") : session.name
-        let planned = rows.reduce(0) { $0 + $1.loggingSlots.count }
+        let planned = rows.plannedSetCount
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
-        let logged = rows.reduce(0) { $0 + $1.sets.count }
+        let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
+        // A's sets before a swap count toward the workout like every other set.
         let volume = rows.reduce(0.0) { total, row in
-            total + row.sets.reduce(0.0) { $0 + $1.volumeKg }
+            total + row.sessionSets.reduce(0.0) { $0 + $1.volumeKg }
         }
+        let summaryRows = rows.forSummary
         let cardio = IOSCardioSummary(
-            sets: rows.flatMap(\.sets), exercises: rows.map(\.exercise), unitSystem: settings.state.unitSystem
+            sets: summaryRows.flatMap(\.sets), exercises: summaryRows.map(\.exercise), unitSystem: settings.state.unitSystem
         )
         // Cardio moves no weight: "0 kg" would say nothing.
         let isOnlyCardio = cardio?.isOnlyCardio ?? (!rows.isEmpty && rows.allSatisfy(\.isCardio))
@@ -1142,7 +1167,7 @@ struct IOSWorkoutScreen: View {
     private func simpleWorkoutHeader(session: ILWorkoutSession, rows: [IOSWorkoutExerciseRow]) -> some View {
         let planned = rows.plannedSetCount
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
-        let logged = rows.reduce(0) { $0 + $1.sets.count }
+        let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
         return HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.name.isEmpty ? String(localized: "Freies Training") : session.name)
@@ -1383,6 +1408,7 @@ struct IOSWorkoutScreen: View {
         row.priorSets = original.sets
         row.countsForHistory = counts
         row.replacementSlots = slots
+        row.priorSlotCount = max(0, original.loggingSlots.count - slots.count)
         row.alternativeChips = original.alternativeChips
         return row
     }

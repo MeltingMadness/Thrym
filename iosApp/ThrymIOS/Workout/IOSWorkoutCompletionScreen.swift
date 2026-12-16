@@ -11,7 +11,7 @@ struct IOSWorkoutFinishSheet: View {
     let onFinish: ([ReplacementDecisionInput]) -> Void
     @State private var choices: [Int64: ReplacementDecision] = [:]
     private var remaining: Int { rows.compactMap(\.remainingPlannedSets).reduce(0, +) }
-    private var planned: Int { rows.reduce(0) { $0 + $1.loggingSlots.count } }
+    private var planned: Int { rows.plannedSetCount }
     private var decisions: [ReplacementDecisionInput] {
         replacements.compactMap { choice in
             (choices[choice.targetID] ?? choice.options.first).map { ReplacementDecisionInput(targetId: choice.targetID, decision: $0) }
@@ -120,8 +120,10 @@ struct IOSWorkoutCompletionScreen: View {
     private var sets: [ILWorkoutSet] { store.data?.workoutSets.filter { $0.sessionId == session.id && $0.isLogged } ?? [] }
     private var remaining: Int { rows.compactMap(\.remainingPlannedSets).reduce(0, +) }
     private var cardio: IOSCardioSummary? {
-        IOSCardioSummary(sets: sets, exercises: rows.map(\.exercise), unitSystem: unitSystem)
+        IOSCardioSummary(sets: sets, exercises: summaryRows.map(\.exercise), unitSystem: unitSystem)
     }
+    /// A replaced slot shows A with its sets before the swap, then B (`forSummary`).
+    private var summaryRows: [IOSWorkoutExerciseRow] { rows.forSummary }
     private var showsCelebration: Bool { settings.state.gamificationEnabled && (xpCelebration != nil || !highlights.isEmpty) }
     private var celebrating: Bool { celebratedSessionID != Int(session.id) && (!loaded || showsCelebration) }
 
@@ -230,7 +232,7 @@ struct IOSWorkoutCompletionScreen: View {
     private var glassBody: some View {
         let volume = sets.reduce(0) { $0 + $1.volumeKg }
         let volumeText = ilVolumeText(volume.rounded(), unitSystem: unitSystem)
-        let trained = rows.filter { row in row.sets.contains(where: \.isLogged) }
+        let trained = summaryRows.filter { row in row.sets.contains(where: \.isLogged) }
         return ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 6) {
@@ -387,7 +389,7 @@ struct IOSWorkoutCompletionScreen: View {
                 factsBlock
                 recordsCard
                 trainingMaxCard
-                ForEach(rows.filter { !$0.sets.isEmpty }) { row in
+                ForEach(summaryRows.filter { !$0.sets.isEmpty }) { row in
                     VStack(alignment: .leading, spacing: 10) {
                         Text(row.listTitle).font(.geist(.headline))
                         ForEach(Array(row.sets.filter(\.isLogged).enumerated()), id: \.element.id) { index, set in

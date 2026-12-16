@@ -298,7 +298,7 @@ struct IOSWorkoutBlockProgress: Equatable {
         planned = rows.plannedSetCount
         logged = planned > 0
             ? planned - rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
-            : rows.reduce(0) { $0 + $1.sets.count }
+            : rows.reduce(0) { $0 + $1.sessionSets.count }
         isDone = !rows.isEmpty && rows.allSatisfy { $0.target != nil && $0.isComplete }
     }
 

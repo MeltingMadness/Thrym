@@ -324,6 +324,68 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(row.alternativeChips.map(\.exercise.id), [a.id, c.id])
     }
 
+    /// Plan 3 × 8: A logs one set, then B takes the slot. The progress stays 1/3 and reaches 3/3
+    /// with B's two sets, like Android's `plannedSlotCount()`.
+    func testPlannedSetsOfAReplacedSlotKeepWhatAFilled() throws {
+        var slot = planTarget(exercise: a)
+        slot.replacementExerciseId = b.id
+        let session = ILWorkoutSession(id: 1, startTime: 1_000, planId: 9)
+        func rows(_ sets: [ILWorkoutSet]) -> [IOSWorkoutExerciseRow] {
+            IOSWorkoutScreen.exerciseRows(
+                session: session,
+                data: ILTrainingData(exercises: [a, b], workoutSessions: [session], workoutSets: sets, workoutPlanTargets: [slot]),
+                addedAdHocIDs: [], deloadMode: "NONE", sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+            )
+        }
+        let prior = set(1, of: a, number: 1, target: 7)
+
+        let swapped = rows([prior])
+        XCTAssertEqual(swapped[0].priorSlotCount, 1)
+        XCTAssertEqual(swapped.plannedSetCount, 3)
+        let afterSwap = IOSWorkoutBlockProgress(rows: swapped)
+        XCTAssertEqual(afterSwap.planned, 3)
+        XCTAssertEqual(afterSwap.logged, 1)
+        XCTAssertFalse(swapped.allPlannedSetsDone)
+
+        let done = rows([prior, set(2, of: b, number: 1, weightKg: 70), set(3, of: b, number: 2, weightKg: 70)])
+        XCTAssertEqual(done.plannedSetCount, 3)
+        let finished = IOSWorkoutBlockProgress(rows: done)
+        XCTAssertEqual(finished.planned, 3)
+        XCTAssertEqual(finished.logged, 3)
+        XCTAssertTrue(done.allPlannedSetsDone)
+    }
+
+    /// The summary shows A with its sets before the swap as a row of its own, then B; without
+    /// such sets only B is left. Like Android's `forSummary()`.
+    func testSummaryRowsSplitAReplacedSlotIntoAAndB() throws {
+        var slot = planTarget(exercise: a)
+        slot.replacementExerciseId = b.id
+        let session = ILWorkoutSession(id: 1, startTime: 1_000, endTime: 2_000, planId: 9)
+        let prior = set(1, of: a, number: 1, target: 7)
+        let bSets = [set(2, of: b, number: 1, weightKg: 70), set(3, of: b, number: 2, weightKg: 70)]
+        let rows = IOSWorkoutScreen.exerciseRows(
+            session: session,
+            data: ILTrainingData(exercises: [a, b], workoutSessions: [session], workoutSets: [prior] + bSets, workoutPlanTargets: [slot]),
+            addedAdHocIDs: [], deloadMode: "NONE", sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+        )
+
+        let summary = rows.forSummary
+        XCTAssertEqual(summary.map(\.exercise.id), [a.id, b.id])
+        XCTAssertEqual(summary.map(\.sets.count), [1, 2])
+        XCTAssertEqual(Set(summary.map(\.id)).count, 2)
+        XCTAssertNil(summary[0].replacedExercise)
+        XCTAssertNil(summary[0].target)
+        XCTAssertEqual(summary[1], rows[0])
+        XCTAssertEqual(rows[0].sessionSets.map(\.id), [1, 2, 3])
+
+        let onlyB = IOSWorkoutScreen.exerciseRows(
+            session: session,
+            data: ILTrainingData(exercises: [a, b], workoutSessions: [session], workoutSets: bSets, workoutPlanTargets: [slot]),
+            addedAdHocIDs: [], deloadMode: "NONE", sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+        )
+        XCTAssertEqual(onlyB.forSummary, onlyB)
+    }
+
     func testAdHocIDsLeaveOutCurrentReplacements() {
         let free = [
             ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1, completedAt: 10),
