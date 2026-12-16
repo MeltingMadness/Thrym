@@ -94,4 +94,31 @@ class BackupWorkoutSetRoundTripTest {
             invalid.toWorkoutSetEntity()
         }
     }
+
+    @Test
+    fun `history exclusion survives export JSON import round trip and is omitted when false`() {
+        val excluded = WorkoutSetEntity(
+            id = 23L,
+            sessionId = 10L,
+            exerciseId = 2L,
+            setNumber = 1,
+            reps = 8,
+            weightKg = 60.0,
+            setType = SetType.NORMAL.name,
+            completedAt = 1_300L,
+            planTargetSnapshotId = null,
+            excludedFromExerciseHistory = true
+        )
+        val exported = excluded.toBackupWorkoutSet()
+        val encoded = json.encodeToString(BackupWorkoutSet.serializer(), exported)
+        assertTrue(exported.excludedFromExerciseHistory)
+        assertTrue(encoded.contains("\"excludedFromExerciseHistory\":true"))
+        assertTrue(json.decodeFromString(BackupWorkoutSet.serializer(), encoded).toWorkoutSetEntity().excludedFromExerciseHistory)
+
+        val counted = excluded.copy(excludedFromExerciseHistory = false)
+        val countedEncoded = json.encodeToString(BackupWorkoutSet.serializer(), counted.toBackupWorkoutSet())
+        // Omitted despite encodeDefaults = true: the field is @EncodeDefault(NEVER).
+        assertFalse(countedEncoded.contains("excludedFromExerciseHistory"))
+        assertFalse(json.decodeFromString(BackupWorkoutSet.serializer(), countedEncoded).toWorkoutSetEntity().excludedFromExerciseHistory)
+    }
 }

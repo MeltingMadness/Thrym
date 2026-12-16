@@ -52,6 +52,7 @@ import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
+import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.workout.CardioBlock
@@ -114,7 +115,7 @@ class BackupLifecycleRoundTripTest {
             assertTrue("export must contain skip", payload.metaPlanSkips.any { it.id == SKIP_ID })
             assertTrue("export must contain targets", payload.workoutPlanTargets.any { it.id == TARGET_ID })
             assertTrue("export must contain suggestions", payload.progressionSuggestions.any { it.id == SUGGESTION_ID })
-            assertEquals(18, payload.schemaVersion)
+            assertEquals(19, payload.schemaVersion)
             assertEquals(2, payload.planExercises.single { it.id == PLAN_EXERCISE_ID }.progression.successThreshold)
             assertEquals(150, payload.planExercises.single { it.id == PLAN_EXERCISE_ID }.restSeconds)
             assertEquals(150, payload.workoutPlanTargets.single().restSeconds)
@@ -139,12 +140,23 @@ class BackupLifecycleRoundTripTest {
             assertEquals(CARDIO_BLOCK, payload.workoutSets.single { it.id == CARDIO_SET_ID }.cardio)
             assertTrue(payload.workoutSets.filter { it.id != CARDIO_SET_ID }.all { it.cardio == null })
 
+            // Schema 19: Ersatz am Platz, Kennzeichen am freien Satz, Alternativen in Plan und Snapshot.
+            assertEquals(listOf(CUSTOM_DEADLIFT_ID), payload.planExercises.single { it.id == PLAN_EXERCISE_ID }.alternativeExerciseIds)
+            assertEquals(emptyList<Long>(), payload.planExercises.single { it.id == PERCENT_PLAN_EXERCISE_ID }.alternativeExerciseIds)
+            val swapped = payload.workoutPlanTargets.single()
+            assertEquals(CUSTOM_DEADLIFT_ID, swapped.replacementExerciseId)
+            assertEquals(false, swapped.replacementCountsForHistory)
+            assertEquals(listOf(CUSTOM_DEADLIFT_ID), swapped.alternativeExerciseIds)
+            assertTrue(payload.workoutSets.single { it.id == SWAP_SET_ID }.excludedFromExerciseHistory)
+            assertTrue(payload.workoutSets.filter { it.id != SWAP_SET_ID }.none { it.excludedFromExerciseHistory })
+            assertEquals(1, Regex("excludedFromExerciseHistory").findAll(exported.decodeToString()).count())
+
             // Mutate/empty the database so the imported document must prove itself.
             harness.mutateAwayFromSeededState()
 
             val preview = harness.repository.previewImport(MEMORY_URI)
             assertTrue("preview must validate", preview.isValid)
-            assertEquals(18, preview.schemaVersion)
+            assertEquals(19, preview.schemaVersion)
             assertEquals(sha256Hex(exported), preview.sha256)
             assertPreviewCounts(preview, payload)
 
@@ -324,7 +336,7 @@ class BackupLifecycleRoundTripTest {
 
     private fun openRawConnection(dbName: String): SupportSQLiteOpenHelper {
         // Current Room version; an older one makes SQLite refuse to open the file ("downgrade").
-        val callback = object : SupportSQLiteOpenHelper.Callback(18) {
+        val callback = object : SupportSQLiteOpenHelper.Callback(19) {
             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
 
             override fun onUpgrade(
@@ -494,7 +506,8 @@ class BackupLifecycleRoundTripTest {
                     targetReps = 6,
                     targetWeightKg = 120.0,
                     progression = progressionConfigColumns(),
-                    restSeconds = 150
+                    restSeconds = 150,
+                    alternativeExerciseIdsJson = AlternativeExerciseIds.encode(listOf(CUSTOM_DEADLIFT_ID))
                 )
             )
             trainingPlanDao.insertExercise(
@@ -524,7 +537,10 @@ class BackupLifecycleRoundTripTest {
                         supersetGroupId = 7,
                         target = ProgressionTargetColumns(sets = 3, reps = 6, weightKg = 120.0),
                         progression = progressionConfigColumns(),
-                        restSeconds = 150
+                        restSeconds = 150,
+                        replacementExerciseId = CUSTOM_DEADLIFT_ID,
+                        replacementCountsForHistory = false,
+                        alternativeExerciseIdsJson = AlternativeExerciseIds.encode(listOf(CUSTOM_DEADLIFT_ID))
                     )
                 )
             )
@@ -575,6 +591,14 @@ class BackupLifecycleRoundTripTest {
                     id = CARDIO_SET_ID, sessionId = SESSION_ID, exerciseId = CUSTOM_ROWING_ID,
                     setNumber = 1, reps = 0, weightKg = 0.0, setType = "NORMAL", completedAt = 3300L
                 ).withCardio(CARDIO_BLOCK)
+            )
+            // Free set of the replacement, kept out of its history (replacementCountsForHistory = false).
+            workoutSetDao.insert(
+                WorkoutSetEntity(
+                    id = SWAP_SET_ID, sessionId = SESSION_ID, exerciseId = CUSTOM_DEADLIFT_ID,
+                    setNumber = 1, reps = 5, weightKg = 100.0, setType = "NORMAL", completedAt = 3400L,
+                    excludedFromExerciseHistory = true
+                )
             )
             progressionDao.replaceAllSuggestions(
                 listOf(
@@ -746,6 +770,7 @@ class BackupLifecycleRoundTripTest {
         const val CUSTOM_ROWING_ID = 1003L
         const val PERCENT_PLAN_EXERCISE_ID = 5002L
         const val CARDIO_SET_ID = 7005L
+        const val SWAP_SET_ID = 7006L
         val CARDIO_BLOCK = CardioBlock(durationSeconds = 1_200, distanceMeters = 4_000.0, rounds = 8, workSeconds = 60, restSeconds = 0)
 
         /** Two weeks with one own and one borrowed percentage each. */
@@ -810,7 +835,8 @@ private fun WorkoutSetEntity.toBackup() = BackupWorkoutSet(
     loadTopKg = loadTopKg,
     loadMidKg = loadMidKg,
     loadBottomKg = loadBottomKg,
-    cardio = cardio
+    cardio = cardio,
+    excludedFromExerciseHistory = excludedFromExerciseHistory
 )
 
 private fun TrainingPlanEntity.toBackup() = BackupTrainingPlan(
@@ -831,7 +857,8 @@ private fun PlanExerciseEntity.toBackup() = BackupPlanExercise(
     targetWeightKg = targetWeightKg,
     progression = progression.toBackup(),
     setTargets = PlannedSets.decode(setTargetsJson),
-    restSeconds = restSeconds
+    restSeconds = restSeconds,
+    alternativeExerciseIds = AlternativeExerciseIds.decode(alternativeExerciseIdsJson)
 )
 
 private fun ProgressionConfigColumns.toBackup() = BackupProgressionConfig(
@@ -865,7 +892,10 @@ private fun WorkoutPlanTargetEntity.toBackup() = BackupWorkoutPlanTarget(
     supersetGroupId = supersetGroupId,
     target = target.toBackup(),
     progression = progression.toBackup(),
-    restSeconds = restSeconds
+    restSeconds = restSeconds,
+    replacementExerciseId = replacementExerciseId,
+    replacementCountsForHistory = replacementCountsForHistory,
+    alternativeExerciseIds = AlternativeExerciseIds.decode(alternativeExerciseIdsJson)
 )
 
 private fun ProgressionSuggestionEntity.toBackup() = BackupProgressionSuggestion(

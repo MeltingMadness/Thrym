@@ -24,6 +24,7 @@ import com.thrym.app.data.local.entity.TrainingMaxEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
+import com.thrym.shared.plans.AlternativeExerciseIds
 
 // Between the shared payload and Room: used by the backup, the plan templates and the programs. A new
 // column must be mapped here, or all of them drop it.
@@ -88,7 +89,8 @@ internal fun BackupPlanExercise.toEntity(): PlanExerciseEntity = PlanExerciseEnt
     targetWeightKg = targetWeightKg,
     progression = progression.toEntity(),
     setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(setTargets),
-    restSeconds = restSeconds
+    restSeconds = restSeconds,
+    alternativeExerciseIdsJson = AlternativeExerciseIds.encode(alternativeExerciseIds)
 )
 
 internal fun BackupProgressionConfig.toEntity(): ProgressionConfigColumns =
@@ -163,7 +165,8 @@ internal fun PlanExerciseEntity.toBackup(): BackupPlanExercise = BackupPlanExerc
     targetWeightKg = targetWeightKg,
     progression = progression.toBackup(),
     setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson),
-    restSeconds = restSeconds
+    restSeconds = restSeconds,
+    alternativeExerciseIds = AlternativeExerciseIds.decode(alternativeExerciseIdsJson)
 )
 
 internal fun ProgressionConfigColumns.toBackup(): BackupProgressionConfig =
@@ -197,7 +200,10 @@ internal fun WorkoutPlanTargetEntity.toBackup(): BackupWorkoutPlanTarget =
         target = target.toBackup(),
         progression = progression.toBackup(),
         setTargets = com.thrym.shared.plans.PlannedSets.decode(setTargetsJson),
-        restSeconds = restSeconds
+        restSeconds = restSeconds,
+        replacementExerciseId = replacementExerciseId,
+        replacementCountsForHistory = replacementCountsForHistory,
+        alternativeExerciseIds = AlternativeExerciseIds.decode(alternativeExerciseIdsJson)
     )
 
 internal fun PersonalRecordEntity.toBackup(): BackupPersonalRecord = BackupPersonalRecord(
