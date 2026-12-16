@@ -1154,10 +1154,18 @@ class SharedStateStore(
      * persisted together with the set instead of in a second, separately observable write.
      * [SetIntention.UNKNOWN] records nothing: a legacy set stays unknown rather than pretending
      * to carry an answer.
+     *
+     * The store decides whether the set counts toward its exercise's history; the caller's flag
+     * is ignored. A set of a plan slot always counts, a free set follows
+     * [ExerciseSwapRules.historyExclusionForNewFreeSet]. [restoredExcludedFromExerciseHistory] is
+     * the flag of a set brought back by undo. When the first free set of an exercise that
+     * currently replaces a slot gets another flag than the slot's answer, the slot follows it in
+     * the same write, so every exercise keeps one flag per workout.
      */
     suspend fun addSet(
         set: BackupWorkoutSet,
         intention: SetIntention = SetIntention.UNKNOWN,
+        restoredExcludedFromExerciseHistory: Boolean? = null,
     ): Long = mutex.withLock {
         val current = snapshot()
         require(set.id == 0L) { "New workout set must have id 0" }
@@ -1166,9 +1174,26 @@ class SharedStateStore(
             "Workout session ${set.sessionId} is not active"
         }
         validateTargetLink(current, set)
+        val replacedTarget = current.workoutPlanTargets.firstOrNull {
+            it.sessionId == set.sessionId && it.replacementExerciseId == set.exerciseId
+        }
+        val freeFlags = current.freeSetFlags(set.sessionId, set.exerciseId)
+        val excluded = set.planTargetSnapshotId == null && ExerciseSwapRules.historyExclusionForNewFreeSet(
+            existingFreeSetFlags = freeFlags,
+            activeReplacementCountsForHistory = replacedTarget?.replacementCountsForHistory,
+            restoredFlag = restoredExcludedFromExerciseHistory,
+        )
+        val withTarget = if (
+            set.planTargetSnapshotId == null && freeFlags.isEmpty() && replacedTarget != null &&
+            replacedTarget.replacementCountsForHistory != !excluded
+        ) {
+            current.withTarget(replacedTarget.copy(replacementCountsForHistory = !excluded))
+        } else {
+            current
+        }
         val id = nextId(current.workoutSets.map { it.id })
-        val updated = current.copy(
-            workoutSets = current.workoutSets + set.copy(id = id),
+        val updated = withTarget.copy(
+            workoutSets = current.workoutSets + set.copy(id = id, excludedFromExerciseHistory = excluded),
             readinessData = current.readinessData.withIntention(id, intention, note = ""),
         )
         persistAndPublish(rebuildPersonalRecords(updated, setOf(set.exerciseId)))
@@ -1207,12 +1232,13 @@ class SharedStateStore(
                 (set.cardio == null) == (stored.cardio == null),
         ) { "Workout set identity fields cannot be changed" }
         validateTargetLink(current, set)
+        // The history flag is the store's: a client without the field keeps it, none can change it.
         val reconciledSet = when (
             val load = LoadDistribution.reconcileEdit(stored.loadParts(), set.weightKg, set.loadParts())
         ) {
             is LoadEditResult.Accepted -> set.withLoadParts(load.parts)
             is LoadEditResult.Rejected -> throw IllegalArgumentException(load.reason)
-        }
+        }.copy(excludedFromExerciseHistory = stored.excludedFromExerciseHistory)
         validateSetValues(reconciledSet)
         val updated = current.copy(
             workoutSets = current.workoutSets.map { if (it.id == set.id) reconciledSet else it },

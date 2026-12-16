@@ -11,7 +11,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Replacing an exercise in a running plan workout, in the store that iOS uses. */
 class ExerciseSwapStoreTest {
@@ -131,6 +133,137 @@ class ExerciseSwapStoreTest {
         )
     }
 
+    @Test
+    fun addSetDerivesHistoryExclusionItself() = runTest {
+        val store = store()
+        val plan = store.planWith()
+        val session = store.startPlan(plan)
+        val target = store.target(session, 0)
+        store.replaceExercise(session, target.id, B, countsForHistory = false)
+
+        assertFalse(store.flagOf(store.addSet(slotSet(session, target).copy(excludedFromExerciseHistory = true))))
+        assertTrue(store.flagOf(store.addSet(freeSet(session, B))))
+        assertFalse(store.flagOf(store.addSet(freeSet(session, C).copy(excludedFromExerciseHistory = true))))
+
+        store.finishWorkout(session)
+        val next = store.startPlan(plan)
+        store.replaceExercise(next, store.target(next, 0).id, B, countsForHistory = true)
+        assertFalse(store.flagOf(store.addSet(freeSet(next, B))))
+    }
+
+    @Test
+    fun swappingAToBToAToBKeepsOneFlagPerExercise() = runTest {
+        val store = store()
+        val session = store.startPlan(store.planWith())
+        val target = store.target(session, 0)
+        store.replaceExercise(session, target.id, B, countsForHistory = false)
+        assertTrue(store.flagOf(store.addSet(freeSet(session, B))))
+
+        store.replaceExercise(session, target.id, null, null)
+        store.replaceExercise(session, target.id, B, countsForHistory = true)
+
+        assertEquals(false, store.target(session, 0).replacementCountsForHistory)
+        assertTrue(store.flagOf(store.addSet(freeSet(session, B))))
+        assertEquals(
+            listOf(true),
+            store.snapshot().workoutSets.filter { it.exerciseId == B }.map { it.excludedFromExerciseHistory }.distinct(),
+        )
+    }
+
+    @Test
+    fun chainSwapAToBToCKeepsEarlierSets() = runTest {
+        val store = store()
+        val session = store.startPlan(store.planWith())
+        val target = store.target(session, 0)
+        store.replaceExercise(session, target.id, B, countsForHistory = false)
+        val firstB = store.addSet(freeSet(session, B))
+
+        store.replaceExercise(session, target.id, C, countsForHistory = true)
+
+        assertEquals(C, store.target(session, 0).replacementExerciseId)
+        assertEquals(true, store.target(session, 0).replacementCountsForHistory)
+        assertTrue(store.flagOf(firstB))
+        // B is an additional exercise now and keeps its flag.
+        assertTrue(store.flagOf(store.addSet(freeSet(session, B))))
+        assertFalse(store.flagOf(store.addSet(freeSet(session, C))))
+
+        store.replaceExercise(session, target.id, B, countsForHistory = true)
+        assertEquals(false, store.target(session, 0).replacementCountsForHistory)
+    }
+
+    @Test
+    fun adHocExerciseTakesOverSlotWithItsCountingSets() = runTest {
+        val store = store()
+        val session = store.startPlan(store.planWith())
+        assertFalse(store.flagOf(store.addSet(freeSet(session, B))))
+
+        store.replaceExercise(session, store.target(session, 0).id, B, countsForHistory = false)
+
+        assertEquals(true, store.target(session, 0).replacementCountsForHistory)
+    }
+
+    @Test
+    fun undoRestoresOriginalFlagOnlyWithoutOtherFreeSets() = runTest {
+        val store = store()
+        val plan = store.planWith()
+        val first = store.startPlan(plan)
+        val firstTarget = store.target(first, 0)
+        store.replaceExercise(first, firstTarget.id, B, countsForHistory = false)
+        val deleted = store.addSet(freeSet(first, B))
+        assertTrue(store.flagOf(deleted))
+        store.deleteSet(deleted)
+        store.replaceExercise(first, firstTarget.id, null, null)
+        assertTrue(store.flagOf(store.addSet(freeSet(first, B), restoredExcludedFromExerciseHistory = true)))
+        store.finishWorkout(first)
+
+        val second = store.startPlan(plan)
+        assertFalse(store.flagOf(store.addSet(freeSet(second, B))))
+        // Earlier free sets of the session win over the restored flag.
+        assertFalse(store.flagOf(store.addSet(freeSet(second, B), restoredExcludedFromExerciseHistory = true)))
+        assertFalse(
+            store.flagOf(store.addSet(slotSet(second, store.target(second, 0)), restoredExcludedFromExerciseHistory = true)),
+        )
+        store.finishWorkout(second)
+
+        val third = store.startPlan(plan)
+        store.replaceExercise(third, store.target(third, 0).id, B, countsForHistory = false)
+        assertFalse(store.flagOf(store.addSet(freeSet(third, B), restoredExcludedFromExerciseHistory = false)))
+        // The slot follows the restored set in the same write: one flag per exercise and workout.
+        assertEquals(true, store.target(third, 0).replacementCountsForHistory)
+    }
+
+    @Test
+    fun updateSetKeepsStoredFlag() = runTest {
+        val store = store()
+        val session = store.startPlan(store.planWith())
+        store.replaceExercise(session, store.target(session, 0).id, B, countsForHistory = false)
+        val id = store.addSet(freeSet(session, B))
+        val stored = store.snapshot().workoutSets.single { it.id == id }
+
+        store.updateSet(stored.copy(reps = 9, excludedFromExerciseHistory = false))
+
+        val updated = store.snapshot().workoutSets.single { it.id == id }
+        assertEquals(9, updated.reps)
+        assertTrue(updated.excludedFromExerciseHistory)
+    }
+
+    @Test
+    fun aSeparateReplacementGetsNoRecordWhileLogging() = runTest {
+        val store = store()
+        val session = store.startPlan(store.planWith())
+        store.replaceExercise(session, store.target(session, 0).id, B, countsForHistory = false)
+
+        store.addSet(BackupWorkoutSet(0L, session, B, 1, 8, 40.0, NORMAL_SET_TYPE, now))
+
+        assertTrue(store.snapshot().workoutSets.single { it.exerciseId == B }.excludedFromExerciseHistory)
+        assertTrue(store.snapshot().personalRecords.none { it.exerciseId == B })
+        store.finishWorkout(session)
+        assertTrue(store.snapshot().personalRecords.none { it.exerciseId == B })
+    }
+
+    private fun SharedStateStore.flagOf(setId: Long): Boolean =
+        snapshot().workoutSets.single { it.id == setId }.excludedFromExerciseHistory
+
     private suspend fun SharedStateStore.planWith(vararg rows: BackupPlanExercise): Long =
         saveTrainingPlan(BackupTrainingPlan(0L, "Push", 0L), rows.toList().ifEmpty { listOf(row(A)) })
 
@@ -155,6 +288,9 @@ class ExerciseSwapStoreTest {
 
     private fun freeSet(session: Long, exerciseId: Long) =
         BackupWorkoutSet(0L, session, exerciseId, 1, 8, 50.0, NORMAL_SET_TYPE, now)
+
+    private fun slotSet(session: Long, target: BackupWorkoutPlanTarget) =
+        freeSet(session, target.exerciseId).copy(planTargetSnapshotId = target.id)
 
     private fun store(persistence: MemoryPersistence = MemoryPersistence()) = SharedStateStore(
         persistence,
