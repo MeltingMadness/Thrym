@@ -118,7 +118,9 @@ internal fun ExerciseCard(
     simpleTapGuard: LogTapGuard? = null,
     simpleDrafts: SimpleSetDrafts = SimpleSetDrafts(),
     /** What a cardio exercise needs instead of the set input, see [CardioExerciseCard]. */
-    cardio: CardioCardInput
+    cardio: CardioCardInput,
+    /** Set on plan slots: the menu entry "Replace exercise" and the alternative chips. */
+    swap: ExerciseSwapCardInput? = null
 ) {
     if (exerciseWithSets.exercise.category.isCardio) {
         CardioExerciseCard(
@@ -135,7 +137,8 @@ internal fun ExerciseCard(
             onDeleteSet = onDeleteSet,
             haptic = haptic,
             moveControls = moveControls,
-            openBlockModifier = nextSetEntryModifier
+            openBlockModifier = nextSetEntryModifier,
+            swap = swap
         )
         return
     }
@@ -158,7 +161,8 @@ internal fun ExerciseCard(
             onDeleteSet = onDeleteSet,
             haptic = haptic,
             moveControls = moveControls,
-            activeRowModifier = nextSetEntryModifier
+            activeRowModifier = nextSetEntryModifier,
+            swap = swap
         )
         return
     }
@@ -203,7 +207,9 @@ internal fun ExerciseCard(
                 plannedCount = targetSetCount,
                 openCount = openSlots,
                 loggedCount = loggedSets.size,
-                moveControls = moveControls
+                moveControls = moveControls,
+                replacedName = exerciseWithSets.replaced?.original?.localizedName(),
+                menuItems = swapMenuItems(swap, isLogging)
             ) {
                 // The exercise carries the strongest marker of its sets: a mark before "PR".
                 // It sits under the name so that a long name does not break inside a word.
@@ -273,6 +279,11 @@ internal fun ExerciseCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.semanticText.success
                     )
+                }
+                // Notes and chips belong to the open card; a closed one keeps only "instead of A".
+                if (expanded) {
+                    ReplacedSlotNotes(exerciseWithSets)
+                    swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
                 }
             }
 
@@ -532,6 +543,10 @@ internal fun ExerciseCardHead(
     openCount: Int,
     loggedCount: Int,
     moveControls: ExerciseMoveControls?,
+    /** The planned exercise when the slot is replaced; shown as "instead of A" under [name]. */
+    replacedName: String? = null,
+    /** The card menu, such as "Replace exercise"; shown open or closed, also in a superset. */
+    menuItems: List<ExerciseMenuItem> = emptyList(),
     marker: @Composable () -> Unit = {}
 ) {
     val dims = thrymDimens
@@ -549,11 +564,14 @@ internal fun ExerciseCardHead(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
+            val spokenName = replacedName?.let { stringResource(WorkoutR.string.workout_swap_replaces_cd, name, it) }
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = spokenName?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
             )
+            replacedName?.let { ReplacedInsteadOfLine(it) }
             marker()
         }
         val progressText = when {
@@ -579,6 +597,9 @@ internal fun ExerciseCardHead(
                 moveUpDescription = stringResource(WorkoutR.string.workout_exercise_move_up_cd, name),
                 moveDownDescription = stringResource(WorkoutR.string.workout_exercise_move_down_cd, name)
             )
+        }
+        if (menuItems.isNotEmpty()) {
+            ExerciseMenu(exerciseName = name, moveControls = null, items = menuItems)
         }
         Icon(
             imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,

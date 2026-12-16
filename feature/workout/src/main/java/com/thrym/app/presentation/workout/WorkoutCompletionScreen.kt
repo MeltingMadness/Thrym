@@ -45,7 +45,10 @@ import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
+import com.thrym.app.domain.util.AppLogger
+import androidx.compose.runtime.saveable.Saver
 import com.thrym.shared.workout.RecordSetInput
+import com.thrym.shared.workout.ReplacementDecisionInput
 import com.thrym.shared.workout.SessionRecords
 import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.launch
@@ -61,8 +64,10 @@ internal fun ExerciseWithSets.openSlotCount(): Int {
 }
 
 /** Percentages, weeks and cardio stay in the plan as they are, so there is nothing to take over for them. */
+// A replaced slot was done with another exercise: its sets say nothing about the planned one.
 private val ExerciseWithSets.takesPerformedValues: Boolean
-    get() = !exercise.category.isCardio && PlannedSets.takesPerformedValues((originalPlanTarget ?: planTarget)?.setTargets.orEmpty())
+    get() = replaced == null && !exercise.category.isCardio &&
+        PlannedSets.takesPerformedValues((originalPlanTarget ?: planTarget)?.setTargets.orEmpty())
 
 /**
  * True when the workout has planned sets and none of them is open. A free workout has no last
@@ -76,11 +81,43 @@ internal fun finishWorkoutIsPrimary(remaining: Int, confirmed: Int): Boolean =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun WorkoutFinishSheet(rows: List<ExerciseWithSets>, busy: Boolean, error: String?, onContinue: () -> Unit, onFinish: () -> Unit) {
+internal fun WorkoutFinishSheet(
+    rows: List<ExerciseWithSets>,
+    planId: Long?,
+    busy: Boolean,
+    error: String?,
+    onContinue: () -> Unit,
+    onFinish: (List<ReplacementDecisionInput>) -> Unit,
+    planRepository: TrainingPlanRepository = koinInject()
+) {
     val remaining = rows.sumOf { it.openSlotCount() }
-    val planned = rows.sumOf { it.planTarget?.loggingSlots()?.size ?: 0 }
-    val confirmed = rows.sumOf { row -> row.sets.count { it.isLogged } }
+    val planned = rows.sumOf { it.plannedSlotCount() }
+    val confirmed = rows.sumOf { row -> row.sessionSets.count { it.isLogged } }
     val finishPrimary = finishWorkoutIsPrimary(remaining, confirmed)
+    val hasReplacedSlots = planId != null && rows.any { it.replaced != null }
+    // The plan as it is now decides which choices a replaced slot has; null while it loads.
+    val planLoad by produceState<FinishPlanLoad>(FinishPlanLoad.Loading, planId, hasReplacedSlots) {
+        value = if (planId == null || !hasReplacedSlots) {
+            FinishPlanLoad.Loaded(null)
+        } else {
+            try {
+                FinishPlanLoad.Loaded(planRepository.getPlanById(planId))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.w("WorkoutFinishSheet", "Plan für ersetzte Übungen nicht lesbar: ${e.message}", e)
+                FinishPlanLoad.Loaded(null)
+            }
+        }
+    }
+    val choices = (planLoad as? FinishPlanLoad.Loaded)?.let { replacedSlotChoices(rows, it.plan) }.orEmpty()
+    var selection by rememberSaveable(stateSaver = DecisionSelectionSaver) { mutableStateOf(emptyMap<Long, String>()) }
+    val selectedDecision = { choice: ReplacedSlotChoice ->
+        selection[choice.targetId]?.let { name -> choice.options.firstOrNull { it.name == name } } ?: choice.options.first()
+    }
+    // With replaced slots the choices must be on screen before the workout can be finished.
+    val planPending = hasReplacedSlots && planLoad == FinishPlanLoad.Loading
+    val finish = { onFinish(choices.map { ReplacementDecisionInput(it.targetId, selectedDecision(it)) }) }
     ModalBottomSheet(onDismissRequest = { if (!busy) onContinue() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(when {
@@ -103,6 +140,12 @@ internal fun WorkoutFinishSheet(rows: List<ExerciseWithSets>, busy: Boolean, err
                     }
                 }
             }
+            ReplacedExercisesSection(
+                choices = choices,
+                selected = selectedDecision,
+                enabled = !busy,
+                onSelect = { choice, decision -> selection = selection + (choice.targetId to decision.name) }
+            )
             error?.let { Text(it, color = MaterialTheme.semanticText.danger) }
             val finishLabel = stringResource(when {
                 busy -> R.string.workout_finish_saving
@@ -110,16 +153,33 @@ internal fun WorkoutFinishSheet(rows: List<ExerciseWithSets>, busy: Boolean, err
                 else -> R.string.workout_finish_confirm
             })
             if (finishPrimary) {
-                Button(onClick = onFinish, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(finishLabel) }
+                Button(onClick = finish, enabled = !busy && !planPending, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(finishLabel) }
                 OutlinedButton(onClick = onContinue, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ThrymInteractiveColors.outlinedButton()) { Text(stringResource(R.string.workout_finish_dialog_cancel)) }
             } else {
                 Button(onClick = onContinue, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.workout_finish_dialog_cancel)) }
-                OutlinedButton(onClick = onFinish, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ThrymInteractiveColors.outlinedButton()) { Text(finishLabel) }
+                OutlinedButton(onClick = finish, enabled = !busy && !planPending, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ThrymInteractiveColors.outlinedButton()) { Text(finishLabel) }
             }
             Text(stringResource(R.string.workout_finish_footer), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
+
+/** The plan behind the finish sheet's choices; [Loaded] with null when there is none to read. */
+private sealed interface FinishPlanLoad {
+    data object Loading : FinishPlanLoad
+    data class Loaded(val plan: TrainingPlan?) : FinishPlanLoad
+}
+
+/** The picked decision per replaced slot, as "targetId:DECISION", across a configuration change. */
+private val DecisionSelectionSaver = Saver<Map<Long, String>, ArrayList<String>>(
+    save = { selection -> ArrayList(selection.map { (id, name) -> "$id:$name" }) },
+    restore = { saved ->
+        saved.mapNotNull { entry ->
+            val id = entry.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+            id to entry.substringAfter(':')
+        }.toMap()
+    }
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -258,6 +318,7 @@ internal fun WorkoutCompletionScreen(session: WorkoutSession, rows: List<Exercis
             rows.filter { it.sets.any { set -> set.isLogged } }.forEach { row ->
                 Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(row.exercise.localizedName(), style = MaterialTheme.typography.titleMedium)
+                    row.replaced?.let { ReplacedInsteadOfLine(it.original.localizedName()) }
                     row.summaryLines(unitSystem).forEach { line ->
                         Text(line.text, modifier = line.semantics())
                     }

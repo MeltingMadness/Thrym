@@ -113,7 +113,9 @@ internal fun CardioExerciseCard(
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls?,
     /** Applied to the open block, the target of the jump to this exercise. */
-    openBlockModifier: Modifier
+    openBlockModifier: Modifier,
+    /** Set on plan slots: the menu entry "Replace exercise" and the alternative chips. */
+    swap: ExerciseSwapCardInput? = null
 ) {
     val dims = thrymDimens
     val name = exerciseWithSets.exercise.localizedName()
@@ -134,12 +136,7 @@ internal fun CardioExerciseCard(
         Column(Modifier.padding(dims.spacingMd), verticalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
             if (simple) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
+                    SwapAwareTitle(exerciseWithSets, name, MaterialTheme.typography.titleLarge, Modifier.weight(1f))
                     ExerciseMenu(
                         exerciseName = name,
                         moveControls = moveControls,
@@ -150,7 +147,7 @@ internal fun CardioExerciseCard(
                                 enabled = !isPlannedOpen && !isExtraOpen,
                                 onClick = addBlock
                             )
-                        )
+                        ) + swapMenuItems(swap, isLogging)
                     )
                 }
             } else {
@@ -161,10 +158,16 @@ internal fun CardioExerciseCard(
                     plannedCount = plannedCount,
                     openCount = (plannedCount - logged.size).coerceAtLeast(0),
                     loggedCount = logged.size,
-                    moveControls = moveControls
+                    moveControls = moveControls,
+                    replacedName = exerciseWithSets.replaced?.original?.localizedName(),
+                    menuItems = swapMenuItems(swap, isLogging)
                 )
             }
             CardioTargetLines(exerciseWithSets, unitSystem, isPlannedOpen, expanded = simple || expanded, input.deloadActive)
+            if (simple || expanded) {
+                ReplacedSlotNotes(exerciseWithSets)
+                swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
+            }
             if (!simple && !expanded) return@Column
 
             LastCardioLine(exerciseWithSets, unitSystem)

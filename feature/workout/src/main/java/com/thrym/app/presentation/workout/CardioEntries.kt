@@ -71,7 +71,8 @@ internal class CardioEntries(saved: Map<String, CardioEntry> = emptyMap()) {
         return logged.isNotEmpty()
     }
 
-    private fun key(row: ExerciseWithSets, unitSystem: UnitSystem) = "${row.key.stableListKey()}-$unitSystem"
+    // With the exercise in it, a block typed for A does not show up when B takes the slot.
+    private fun key(row: ExerciseWithSets, unitSystem: UnitSystem) = "${row.key.stableListKey()}-${row.exercise.id}-$unitSystem"
 
     companion object {
         /** Submission numbers start again after a process death, so they are not kept. */

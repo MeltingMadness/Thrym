@@ -103,6 +103,7 @@ import com.thrym.app.presentation.cardio.cardioSummary
 import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.app.presentation.common.RestTimer
 import com.thrym.app.presentation.common.WorkoutTimer
+import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.HapticFeedbackHelper
 import com.thrym.app.presentation.common.rememberHapticFeedback
@@ -287,7 +288,8 @@ fun ActiveWorkoutScreen(
     if (activeSession?.endTime != null) {
         WorkoutCompletionScreen(
             session = activeSession,
-            rows = state.exercisesWithSets,
+            // A replaced slot shows A's sets before the swap as A's own card.
+            rows = state.exercisesWithSets.forSummary(),
             recordInputs = completionRecordInputs,
             facts = completionFacts,
             celebration = completionCelebration,
@@ -546,7 +548,7 @@ fun ActiveWorkoutScreen(
                         entryDistance(exerciseKey)?.takeIf { it > 0f }?.let { glide(it, SUPERSET_CORRECTION_MILLIS) }
                     }
                 }
-                val plannedSetCount = state.exercisesWithSets.sumOf { it.planTarget?.loggingSlots()?.size ?: 0 }
+                val plannedSetCount = state.exercisesWithSets.sumOf { it.plannedSlotCount() }
                 val openPlannedSetCount = state.exercisesWithSets.sumOf { it.openSlotCount() }
                 val allPlannedDone = state.exercisesWithSets.allPlannedSetsDone()
                 // Reopening a finished plan, undo or a deload switch leave the list where it is.
@@ -770,6 +772,7 @@ fun ActiveWorkoutScreen(
                                 // The key keeps each card's input state with its exercise when
                                 // the block moves.
                                 key(expansionKey) {
+                                    val planSlot = exerciseWithSets.key as? WorkoutExerciseKey.Planned
                                     val requester = remember { BringIntoViewRequester() }
                                     DisposableEffect(requester) {
                                         cardRequesters[expansionKey] = requester
@@ -793,86 +796,96 @@ fun ActiveWorkoutScreen(
                                             .bringIntoViewRequester(requester)
                                             .supersetStripe(supersetTintColor(group.supersetGroupId, indexInSuperset))
                                     ) {
-                                        ExerciseCard(
-                                            exerciseWithSets = exerciseWithSets,
-                                            expanded = expanded,
-                                            onToggleExpanded = {
-                                                expansionOverrides = expansionOverrides + (expansionKey to !expanded)
-                                            },
-                                            nextSetRecommendation = state.nextSetRecommendations[exerciseWithSets.key],
-                                            defaultWarmupFlag = preferences.defaultWarmupFlag,
-                                            intensitySystem = preferences.intensitySystem,
-                                            unitSystem = preferences.unitSystem,
-                                            plateCalculatorEnabled = preferences.plateCalculatorEnabled,
-                                            availablePlates = preferences.availablePlates,
-                                            barbellWeightKg = preferences.barbellWeightKg,
-                                            isLogging = (state.logInFlightByExercise[exerciseWithSets.key] ?: 0) > 0,
-                                            logSuccessSubmissions = state.logSuccessSubmissions,
-                                            updateInFlightBySet = state.updateInFlightBySet,
-                                            updateSuccessCountBySet = state.updateSuccessCountBySet,
-                                            setIntentions = state.setIntentions,
-                                            setBadges = setBadges,
-                                            setIntentionsLoaded = state.setIntentionsLoaded,
-                                            setIntentionsFailed = state.setIntentionsFailed,
-                                            onLogSet = { reps, weight, setType, intensity, submissionId, intention, loadParts ->
-                                                armFinishScroll()
-                                                if (setType != SetType.WARMUP && jumpToNextMember() != null) {
-                                                    supersetPauseSkip[0] = exerciseWithSets.key
-                                                }
-                                                viewModel.logSet(
-                                                    key = exerciseWithSets.key,
-                                                    exerciseId = exerciseWithSets.exercise.id,
-                                                    reps = reps,
-                                                    weightKg = weight,
-                                                    setType = setType,
-                                                    intensity = intensity,
-                                                    submissionId = submissionId,
-                                                    // A brand-new set has no stored answer to preserve:
-                                                    // "no deliberate choice" becomes the explicit UNKNOWN,
-                                                    // which stores no record.
-                                                    intention = intention ?: SetIntention.UNKNOWN,
-                                                    loadParts = loadParts
-                                                )
-                                            },
-                                            onUpdateSet = { setId, reps, weight, intensity, intention, loadParts ->
-                                                armFinishScroll()
-                                                viewModel.updateSet(setId, reps, weight, intensity, intention, loadParts)
-                                            },
-                                            onDeleteSet = viewModel::deleteSet,
-                                            haptic = haptic,
-                                            // Superset members move with their block from the header.
-                                            moveControls = if (group.supersetGroupId == null) {
-                                                moveControls(groupIndex)
-                                            } else {
-                                                null
-                                            },
-                                            nextSetEntryModifier = Modifier.onGloballyPositioned {
-                                                entryCoordinates[expansionKey] = it
-                                            },
-                                            simpleTapGuard = simpleTapGuard.takeIf { simpleView },
-                                            simpleDrafts = simpleDrafts,
-                                            cardio = CardioCardInput(
-                                                entries = cardioEntries,
-                                                tapGuard = simpleTapGuard,
-                                                deloadActive = preferences.deloadMode != null,
-                                                onLog = { block, rpe, submissionId ->
+                                        // A swap gives the card new input state: values typed for A
+                                        // stay behind, while expansion and rest timer stay with the slot.
+                                        key(exerciseWithSets.exercise.id) {
+                                            ExerciseCard(
+                                                exerciseWithSets = exerciseWithSets,
+                                                expanded = expanded,
+                                                onToggleExpanded = {
+                                                    expansionOverrides = expansionOverrides + (expansionKey to !expanded)
+                                                },
+                                                nextSetRecommendation = state.nextSetRecommendations[exerciseWithSets.key],
+                                                defaultWarmupFlag = preferences.defaultWarmupFlag,
+                                                intensitySystem = preferences.intensitySystem,
+                                                unitSystem = preferences.unitSystem,
+                                                plateCalculatorEnabled = preferences.plateCalculatorEnabled,
+                                                availablePlates = preferences.availablePlates,
+                                                barbellWeightKg = preferences.barbellWeightKg,
+                                                isLogging = (state.logInFlightByExercise[exerciseWithSets.key] ?: 0) > 0,
+                                                logSuccessSubmissions = state.logSuccessSubmissions,
+                                                updateInFlightBySet = state.updateInFlightBySet,
+                                                updateSuccessCountBySet = state.updateSuccessCountBySet,
+                                                setIntentions = state.setIntentions,
+                                                setBadges = setBadges,
+                                                setIntentionsLoaded = state.setIntentionsLoaded,
+                                                setIntentionsFailed = state.setIntentionsFailed,
+                                                onLogSet = { reps, weight, setType, intensity, submissionId, intention, loadParts ->
                                                     armFinishScroll()
-                                                    // No rest starts after a block, so there is no pause to skip.
-                                                    jumpToNextMember()
-                                                    viewModel.logCardio(
+                                                    if (setType != SetType.WARMUP && jumpToNextMember() != null) {
+                                                        supersetPauseSkip[0] = exerciseWithSets.key
+                                                    }
+                                                    viewModel.logSet(
+                                                        key = exerciseWithSets.key,
                                                         exerciseId = exerciseWithSets.exercise.id,
-                                                        block = block,
-                                                        rpe = rpe,
+                                                        reps = reps,
+                                                        weightKg = weight,
+                                                        setType = setType,
+                                                        intensity = intensity,
                                                         submissionId = submissionId,
-                                                        key = exerciseWithSets.key
+                                                        // A brand-new set has no stored answer to preserve:
+                                                        // "no deliberate choice" becomes the explicit UNKNOWN,
+                                                        // which stores no record.
+                                                        intention = intention ?: SetIntention.UNKNOWN,
+                                                        loadParts = loadParts
                                                     )
                                                 },
-                                                onUpdate = { setId, block, rpe ->
+                                                onUpdateSet = { setId, reps, weight, intensity, intention, loadParts ->
                                                     armFinishScroll()
-                                                    viewModel.updateCardio(setId, block, rpe)
+                                                    viewModel.updateSet(setId, reps, weight, intensity, intention, loadParts)
+                                                },
+                                                onDeleteSet = viewModel::deleteSet,
+                                                haptic = haptic,
+                                                // Superset members move with their block from the header.
+                                                moveControls = if (group.supersetGroupId == null) {
+                                                    moveControls(groupIndex)
+                                                } else {
+                                                    null
+                                                },
+                                                nextSetEntryModifier = Modifier.onGloballyPositioned {
+                                                    entryCoordinates[expansionKey] = it
+                                                },
+                                                simpleTapGuard = simpleTapGuard.takeIf { simpleView },
+                                                simpleDrafts = simpleDrafts,
+                                                cardio = CardioCardInput(
+                                                    entries = cardioEntries,
+                                                    tapGuard = simpleTapGuard,
+                                                    deloadActive = preferences.deloadMode != null,
+                                                    onLog = { block, rpe, submissionId ->
+                                                        armFinishScroll()
+                                                        // No rest starts after a block, so there is no pause to skip.
+                                                        jumpToNextMember()
+                                                        viewModel.logCardio(
+                                                            exerciseId = exerciseWithSets.exercise.id,
+                                                            block = block,
+                                                            rpe = rpe,
+                                                            submissionId = submissionId,
+                                                            key = exerciseWithSets.key
+                                                        )
+                                                    },
+                                                    onUpdate = { setId, block, rpe ->
+                                                        armFinishScroll()
+                                                        viewModel.updateCardio(setId, block, rpe)
+                                                    }
+                                                ),
+                                                swap = planSlot?.let { slot ->
+                                                    ExerciseSwapCardInput(
+                                                        onReplace = { viewModel.openReplacePicker(slot) },
+                                                        onSwapTo = { viewModel.swapToChip(slot, it) }
+                                                    )
                                                 }
                                             )
-                                        )
+                                        }
                                     }
                                 }
                             }
@@ -973,7 +986,7 @@ fun ActiveWorkoutScreen(
                 if (pauseShown) {
                     val pinnedKey = pinnedRow.exerciseKey
                     val pinnedStart = pinnedRow.timer.startTime
-                    val plannedSetCount = state.exercisesWithSets.sumOf { it.planTarget?.loggingSlots()?.size ?: 0 }
+                    val plannedSetCount = state.exercisesWithSets.sumOf { it.plannedSlotCount() }
                     val openPlannedSetCount = state.exercisesWithSets.sumOf { it.openSlotCount() }
                     val loggedSetCount = state.exercisesWithSets.sumOf { it.sets.count { set -> set.isLogged } }
                     val context = LocalContext.current
@@ -1038,6 +1051,7 @@ fun ActiveWorkoutScreen(
         }
 
         if (state.showExercisePicker) {
+            val replacementIds = state.exercisesWithSets.activeReplacementIds()
             ExercisePickerSheet(
                 onDismiss = viewModel::dismissExercisePicker,
                 onExerciseSelected = { exercise ->
@@ -1050,13 +1064,49 @@ fun ActiveWorkoutScreen(
                     viewModel.dismissExercisePicker()
                 },
                 onCreationError = viewModel::reportPickerError,
-                allowCreateCustomExercise = true
+                allowCreateCustomExercise = true,
+                // An exercise that does another slot right now cannot be added a second time.
+                isOffered = { it.id !in replacementIds }
+            )
+        }
+
+        state.swap.pickerFor?.let { slot ->
+            val offer = state.exercisesWithSets.swapPickerOffer(slot)
+            if (offer == null) {
+                // The slot is gone (e.g. the plan changed): nothing to replace.
+                LaunchedEffect(slot) { viewModel.dismissReplacePicker() }
+            } else {
+                ExercisePickerSheet(
+                    onDismiss = viewModel::dismissReplacePicker,
+                    onExerciseSelected = { viewModel.pickReplacement(slot, it) },
+                    allowCreateCustomExercise = true,
+                    onCreationError = viewModel::reportPickerError,
+                    singleSelection = true,
+                    isOffered = offer.isOffered,
+                    pinnedExerciseIds = offer.pinnedIds,
+                    // A new exercise starts as the kind of exercise the slot plans.
+                    newExerciseForm = { name ->
+                        ExerciseForm.new(name).copy(
+                            category = offer.original.category,
+                            primaryMuscleGroup = offer.original.primaryMuscleGroup
+                        )
+                    }
+                )
+            }
+        }
+
+        state.swap.historyQuestion?.let { question ->
+            HistoryQuestionDialog(
+                exerciseName = question.exercise.localizedName(),
+                onAnswer = viewModel::answerHistoryQuestion,
+                onDismiss = viewModel::dismissHistoryQuestion
             )
         }
 
         if (state.showFinishDialog) {
             WorkoutFinishSheet(
                 rows = state.exercisesWithSets,
+                planId = activeSession?.planId,
                 busy = state.finishState != WorkoutFinishState.Idle || state.logInFlightByExercise.values.any { it > 0 } || state.updateInFlightBySet.values.any { it > 0 },
                 error = state.error?.message,
                 onContinue = viewModel::dismissFinishDialog,
