@@ -38,6 +38,7 @@ Tempo und Geschwindigkeit gibt es nur für durchgehende Blöcke mit Zeit und Str
 - **Übungsseite:** längste Zeit, längste Strecke, bestes Durchschnittstempo und die letzten Einheiten. Das Tempo zählt erst ab 1 km am Stück (Rudergerät und Ski-Ergometer 500 m, Schwimmen 100 m), Intervalle zählen dafür nicht.
 - **Statistik:** „Cardio-Minuten pro Woche“ über 8 Wochen, nur wenn es Cardio gibt. Bei Intervallen zählen die Pausen dazwischen mit.
 - **XP:** Eine Einheit mit mindestens einem Cardio-Block zählt als Training. Für Cardio-Bestwerte gibt es keine XP.
+- Blöcke, die nach „Übung ersetzen“ nicht zum Verlauf ihrer Übung zählen ([`uebung-ersetzen.md`](uebung-ersetzen.md)), fehlen bei den Bestwerten der Übungsseite (`CardioSetRecord.countsForExerciseHistory`), zählen aber für Abschluss, Verlauf und Cardio-Minuten pro Woche.
 - Cardio zählt nie für Volumen, geschätztes 1RM, Rekorde, Muskelgruppen, Progression oder die Belastung in der Trainingsbereitschaft.
 
 ## Daten

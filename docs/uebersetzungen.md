@@ -92,6 +92,9 @@ Französisch und Portugiesisch zählen 0 zu `one` („0 série“), Spanisch nic
 | Marke (Meilenstein) | mark | cap | hito | marco | рубеж | 里程碑 | マイルストーン |
 | Rast (Heldenreise) | league | lieue | legua | légua | поприще | 里 | 里 |
 | Wiederherstellungspunkt | restore point | point de restauration | punto de restauración | ponto de restauração | точка восстановления | 恢复点 | 復元ポイント |
+| ersetzen (Übung im Training) | replace | remplacer | reemplazar | substituir | заменить | 替换 | 置き換える |
+| Alternative (Übung im Plan) | alternative | alternative | alternativa | alternativa | альтернатива | 替代动作 | 代替種目 |
+| Verlauf (einer Übung) | history | historique | historial | histórico | история | 历史 | 履歴 |
 
 „AMRAP“ steht in keiner Sprache in der Oberfläche. Im Satz steht die Mindestzahl mit einem Plus („3+“), sonst die Umschreibung aus der Tabelle. „TM“ ist die Kurzform von Trainingsmaximum für enge Zeilen (ru ТМ); daneben steht ausgeschrieben, was gemeint ist, und TalkBack und VoiceOver lesen das ganze Wort.
 

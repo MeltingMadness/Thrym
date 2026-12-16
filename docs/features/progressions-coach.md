@@ -34,6 +34,10 @@ Fachliche Grundlage: [`../research/2026-08-08-progression-schemes.md`](../resear
 - Bereits vorhandene offene Deload-Vorschläge werden beim Abgleich veraltet und können nicht übernommen werden. Schon angenommene oder verworfene Entscheidungen und gespeicherte Planziele werden nicht nachträglich umgeschrieben.
 - Der Abgleich erfolgt bei Auswertung, Nachholen und Review. Vor der Übernahme prüft die Transaktion die Aktualität erneut, auch wenn die Ansicht noch einen älteren Stand zeigt.
 
+## Ersetzte Plätze
+
+Wurde ein Platz im Training durch eine andere Übung ersetzt ([`uebung-ersetzen.md`](uebung-ersetzen.md)), überspringt der Coach ihn, als hätte es ihn in diesem Training nicht gegeben: keine Zeile, kein Vorschlag, und die Vergleichskette der geplanten Übung läuft beim nächsten Mal mit dem vorigen Training weiter. Das gilt beim Erzeugen, beim Nachholen fehlender Ergebnisse und bei der Suche nach dem vorigen Ziel, auf beiden Plattformen (`ProgressionLifecycle` in `:shared`, `ProgressionRepositoryImpl` auf Android). Sätze, die die geplante Übung vor dem Tausch hatte, zählen damit nicht für ihre Progression, wohl aber für Rekorde und Verlauf. Ein ersetzter Platz macht ältere offene Vorschläge nicht `STALE`, und „Planänderungen prüfen“ lässt ihn in Vorschau und Übernahme aus.
+
 Fallkatalog und Prüfumfang: [`../validation/2026-09-28-progression-reliability.md`](../validation/2026-09-28-progression-reliability.md).
 
 ## Schemata
