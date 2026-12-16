@@ -118,6 +118,8 @@ internal fun WorkoutFinishSheet(
     // With replaced slots the choices must be on screen before the workout can be finished.
     val planPending = hasReplacedSlots && planLoad == FinishPlanLoad.Loading
     val finish = { onFinish(choices.map { ReplacementDecisionInput(it.targetId, selectedDecision(it)) }) }
+    // The sheet keeps the height it opens with, so it waits for the choices instead of growing under the screen edge.
+    if (planPending) return
     ModalBottomSheet(onDismissRequest = { if (!busy) onContinue() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(when {
@@ -131,22 +133,25 @@ internal fun WorkoutFinishSheet(
                 planned > 0 -> pluralStringResource(WorkoutR.plurals.workout_finish_planned_done, planned, planned)
                 else -> pluralStringResource(R.plurals.workout_finish_confirmed, confirmed, confirmed)
             })
-            if (remaining > 0) {
-                Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rows.filter { it.openSlotCount() > 0 }.forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(row.cardName(), Modifier.weight(1f)); Text(stringResource(R.string.workout_finish_open_count, row.openSlotCount()))
+            // The open sets and the replaced slots scroll, so the buttons stay reachable however long they get.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (remaining > 0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rows.filter { it.openSlotCount() > 0 }.forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(row.cardName(), Modifier.weight(1f)); Text(stringResource(R.string.workout_finish_open_count, row.openSlotCount()))
+                            }
                         }
                     }
                 }
+                ReplacedExercisesSection(
+                    choices = choices,
+                    selected = selectedDecision,
+                    enabled = !busy,
+                    onSelect = { choice, decision -> selection = selection + (choice.targetId to decision.name) }
+                )
+                error?.let { Text(it, color = MaterialTheme.semanticText.danger) }
             }
-            ReplacedExercisesSection(
-                choices = choices,
-                selected = selectedDecision,
-                enabled = !busy,
-                onSelect = { choice, decision -> selection = selection + (choice.targetId to decision.name) }
-            )
-            error?.let { Text(it, color = MaterialTheme.semanticText.danger) }
             val finishLabel = stringResource(when {
                 busy -> R.string.workout_finish_saving
                 remaining > 0 -> R.string.workout_finish_confirm_partial
