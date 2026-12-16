@@ -447,6 +447,57 @@ class TrainingProgramStoreTest {
     }
 
     @Test
+    fun aReplacedCardIsNoMissedWeekOfTheCycle() = runTest {
+        val (squatDay, benchDay, program) = waveProgram()
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to 55.0))
+        repeat(3) { week ->
+            if (week == 1) {
+                tick()
+                val session = store.startWorkout("Training", squatDay, program)
+                tick()
+                store.replaceExercise(session, targetOf(session).id, FRONT_SQUAT, countsForHistory = true)
+                store.addSet(BackupWorkoutSet(0, session, FRONT_SQUAT, 1, 5, 60.0, "NORMAL", now))
+                store.finishWorkout(session)
+                tick()
+            } else {
+                train(squatDay, program)
+            }
+            train(benchDay, program)
+        }
+
+        assertEquals(2, position(program).cycle) // the week counts as trained
+        val squat = open().single { it.exerciseId == SQUAT }
+        assertEquals(TrainingMaxReason.CYCLE_COMPLETED to 95.0, squat.reason to squat.suggestedKg)
+    }
+
+    @Test
+    fun aReplacedAmrapCardLeadsToNoSuggestion() = runTest {
+        val plan = plan("Kniebeuge", planExercise(SQUAT, nsunsSquat, amrapRule))
+        store.setTrainingMaxes(mapOf(SQUAT to 127.5))
+        tick()
+        val session = store.startWorkout("Kniebeuge", plan)
+        tick()
+        log(session, reps = mapOf(2 to 6), leaveOut = (3..8).toSet())
+
+        store.replaceExercise(session, targetOf(session).id, FRONT_SQUAT, countsForHistory = true)
+        store.finishWorkout(session)
+
+        assertEquals(emptyList(), open())
+    }
+
+    @Test
+    fun firstTrainingMaxIgnoresSetsThatDoNotCount() = runTest {
+        val plan = plan("Bank", planExercise(BENCH, List(3) { PlannedSet(reps = 5, weightKg = 80.0) }))
+        val session = store.startWorkout("Bank", plan)
+        store.replaceExercise(session, targetOf(session).id, SQUAT, countsForHistory = false)
+        store.addSet(BackupWorkoutSet(0, session, SQUAT, 1, 5, 120.0, "NORMAL", now))
+
+        store.finishWorkout(session)
+
+        assertNull(TrainingPrograms.firstTrainingMaxKg(data, SQUAT, 90.0, UnitSystem.METRIC, now))
+    }
+
+    @Test
     fun invalidTrainingMaxIsRejected() = runTest {
         listOf(0.0, -5.0, 1_000.5, Double.NaN).forEach { value ->
             val error = assertFailsWith<ProgramException> { store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to value)) }
@@ -553,6 +604,8 @@ class TrainingProgramStoreTest {
     private fun position(metaPlanId: Long) = data.metaTrainingPlans.single { it.id == metaPlanId }.programPosition
 
     private fun targets(sessionId: Long) = data.workoutPlanTargets.first { it.sessionId == sessionId }.setTargets
+
+    private fun targetOf(sessionId: Long) = data.workoutPlanTargets.single { it.sessionId == sessionId }
 
     private fun open() = TrainingPrograms.openSuggestions(data, UnitSystem.METRIC).map { it.suggestion }
 
