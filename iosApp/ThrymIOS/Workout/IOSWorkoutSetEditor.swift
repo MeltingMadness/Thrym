@@ -362,7 +362,7 @@ struct IOSWorkoutSetEditor: View {
         set.weightKg = weightKg
         set.setType = existing?.setType ?? setType.rawValue
         set.rpe = parsedIntensity
-        set.planTargetSnapshotId = existing?.planTargetSnapshotId ?? context.row.target?.id
+        set.planTargetSnapshotId = existing?.planTargetSnapshotId ?? context.row.targetID
         set.isWarmup = nil
         set = set.withLoadParts(storedLoadParts)
 

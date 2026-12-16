@@ -126,13 +126,14 @@ struct IOSWorkoutExerciseLayout {
     }
 
     /// Ad-hoc exercises in default order: the ones added in this workout in the order they were
-    /// added, then exercises known only from their sets in the order of their first set.
-    static func adHocExerciseIDs(added: [Int64], sets: [ILWorkoutSet]) -> [Int64] {
+    /// added, then exercises known only from their sets in the order of their first set. The
+    /// exercises `replacing` a plan slot show in that slot instead.
+    static func adHocExerciseIDs(added: [Int64], sets: [ILWorkoutSet], replacing: Set<Int64> = []) -> [Int64] {
         let fromSets = sets
             .filter { $0.planTargetSnapshotId == nil }
             .sorted { $0.completedAt == $1.completedAt ? $0.id < $1.id : $0.completedAt < $1.completedAt }
             .map(\.exerciseId)
-        var seen = Set<Int64>()
+        var seen = replacing
         return (added + fromSets).filter { seen.insert($0).inserted }
     }
 }

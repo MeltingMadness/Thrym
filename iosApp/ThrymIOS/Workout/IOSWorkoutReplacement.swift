@@ -16,6 +16,13 @@ extension ILTrainingData {
     }
 }
 
+extension ILTrainingData {
+    /// The exercises currently replacing a plan slot of `sessionID`.
+    func replacementIDs(of sessionID: Int64) -> Set<Int64> {
+        Set(workoutPlanTargets.filter { $0.sessionId == sessionID }.compactMap(\.replacementExerciseId))
+    }
+}
+
 extension Array where Element == ILWorkoutSet {
     /// "Zählt nicht zum Verlauf von B" when a set of the exercise is kept out of its history.
     func historyExclusionHint(exerciseName: String) -> String? {
@@ -33,6 +40,38 @@ enum IOSWorkoutReplacement {
         return slots.indices
             .filter { matched[$0] == nil }
             .map { ILPlannedSet(kind: slots[$0].kind, reps: slots[$0].reps, cardio: slots[$0].cardio) }
+    }
+
+    /// The card a set's rest timer belongs to: its plan slot, also for a free set of the exercise
+    /// replacing that slot in the same workout, else the added exercise.
+    static func restTimerRowKey(for set: ILWorkoutSet, targets: [ILWorkoutPlanTarget]) -> String {
+        if let targetID = set.planTargetSnapshotId { return "target-\(targetID)" }
+        if let slot = targets.first(where: { $0.sessionId == set.sessionId && $0.replacementExerciseId == set.exerciseId }) {
+            return "target-\(slot.id)"
+        }
+        return "adhoc-\(set.exerciseId)"
+    }
+
+    /// The chips under a plan slot: while it is replaced the planned exercise first ("Zurück zu
+    /// A"), then the plan exercise's alternatives that can replace it now. Left out are archived
+    /// exercises, another kind (cardio or strength), the planned and the current exercise and
+    /// the ones in `blocked`, which replace another slot. A finished workout has none.
+    static func alternativeChips(
+        target: ILWorkoutPlanTarget,
+        original: ILExercise,
+        exercisesByID: [Int64: ILExercise],
+        blocked: Set<Int64>,
+        sessionActive: Bool
+    ) -> [IOSWorkoutAlternativeChip] {
+        guard sessionActive else { return [] }
+        var seen: Set<Int64> = blocked.union([original.id])
+        if let current = target.replacementExerciseId { seen.insert(current) }
+        let alternatives = target.alternativeExerciseIds
+            .compactMap { exercisesByID[$0] }
+            .filter { !$0.isArchived && $0.isCardio == original.isCardio && seen.insert($0.id).inserted }
+            .map { IOSWorkoutAlternativeChip(exercise: $0, isOriginal: false) }
+        guard target.replacementExerciseId != nil else { return alternatives }
+        return [IOSWorkoutAlternativeChip(exercise: original, isOriginal: true)] + alternatives
     }
 }
 

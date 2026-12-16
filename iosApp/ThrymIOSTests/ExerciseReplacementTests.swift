@@ -281,6 +281,96 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(plain.spokenTitle, plain.listTitle)
     }
 
+    // MARK: - Row building, added exercises, rest timer, chips
+
+    func testRowsBuildTheReplacedSlot() throws {
+        let rowing = ILExercise(id: 5, name: "Rudern eng", category: "LANGHANTEL", isCustom: true)
+        var slot = planTarget(exercise: a)
+        slot.supersetGroupId = 4
+        slot.replacementExerciseId = b.id
+        slot.replacementCountsForHistory = false
+        slot.alternativeExerciseIds = [c.id]
+        let session = ILWorkoutSession(id: 1, startTime: 1_000, planId: 9)
+        let data = ILTrainingData(
+            exercises: [a, b, c, rowing],
+            workoutSessions: [session],
+            workoutSets: [
+                set(1, of: a, number: 1, target: 7),
+                set(2, of: b, number: 1, weightKg: 70),
+                set(3, of: rowing, number: 1, weightKg: 50)
+            ],
+            workoutPlanTargets: [slot]
+        )
+
+        let rows = IOSWorkoutScreen.exerciseRows(
+            session: session, data: data, addedAdHocIDs: [3, 5], deloadMode: "NONE",
+            sharesHistory: false, unitSystem: "METRIC", intensitySystem: "OFF"
+        )
+
+        XCTAssertEqual(rows.map(\.id), ["target-7", "adhoc-5"])
+        let row = rows[0]
+        XCTAssertEqual(row.exercise.id, b.id)
+        XCTAssertEqual(row.replacedExercise?.id, a.id)
+        XCTAssertEqual(row.priorSets.count, 1)
+        XCTAssertEqual(row.sets.count, 1)
+        XCTAssertEqual(row.loggingSlots.count, 2)
+        XCTAssertEqual(row.remainingPlannedSets, 1)
+        XCTAssertEqual(row.displayTarget?.sets, 2)
+        XCTAssertEqual(row.displayTarget?.weightKg, 0)
+        XCTAssertEqual(row.previousSets, [])
+        XCTAssertNil(row.part)
+        XCTAssertFalse(row.countsForHistory)
+        XCTAssertEqual(row.target?.supersetGroupId, 4)
+        XCTAssertEqual(row.alternativeChips.map(\.exercise.id), [a.id, c.id])
+    }
+
+    func testAdHocIDsLeaveOutCurrentReplacements() {
+        let free = [
+            ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1, completedAt: 10),
+            ILWorkoutSet(id: 2, sessionId: 1, exerciseId: 6, setNumber: 1, completedAt: 20)
+        ]
+
+        XCTAssertEqual(IOSWorkoutExerciseLayout.adHocExerciseIDs(added: [3, 5], sets: free, replacing: [3]), [5, 6])
+    }
+
+    func testRestTimerKeyMapsFreeReplacementSetsToTheirSlot() {
+        var first = planTarget(exercise: a)
+        first.replacementExerciseId = 3
+        var second = ILWorkoutPlanTarget(id: 8, sessionId: 2, planId: 9, exerciseId: 1, orderIndex: 0)
+        second.replacementExerciseId = 4
+        let targets = [first, second]
+
+        XCTAssertEqual(IOSWorkoutReplacement.restTimerRowKey(for: ILWorkoutSet(id: 1, sessionId: 1, exerciseId: 3, setNumber: 1), targets: targets), "target-7")
+        XCTAssertEqual(IOSWorkoutReplacement.restTimerRowKey(for: ILWorkoutSet(id: 2, sessionId: 1, exerciseId: 4, setNumber: 1), targets: targets), "adhoc-4")
+        XCTAssertEqual(
+            IOSWorkoutReplacement.restTimerRowKey(for: ILWorkoutSet(id: 3, sessionId: 1, exerciseId: 3, setNumber: 1, planTargetSnapshotId: 9), targets: targets),
+            "target-9"
+        )
+    }
+
+    func testChipsOfAReplacedSlot() {
+        let archived = ILExercise(id: 10, name: "Bankdrücken alt", category: "LANGHANTEL", isCustom: true, isArchived: true)
+        let jogging = ILExercise(id: 11, name: "Joggen", category: "CARDIO")
+        let elsewhere = ILExercise(id: 12, name: "Fliegende", category: "KURZHANTEL")
+        let byID = Dictionary(uniqueKeysWithValues: [a, b, c, archived, jogging, elsewhere].map { ($0.id, $0) })
+        var slot = planTarget(exercise: a)
+        slot.alternativeExerciseIds = [c.id, 10, 11, 12, b.id]
+        slot.replacementExerciseId = b.id
+
+        let chips = IOSWorkoutReplacement.alternativeChips(target: slot, original: a, exercisesByID: byID, blocked: [12], sessionActive: true)
+
+        XCTAssertEqual(chips.map(\.exercise.id), [a.id, c.id])
+        XCTAssertEqual(chips.map(\.isOriginal), [true, false])
+        XCTAssertEqual(chips[0].title, String(localized: "Zurück zu \(a.displayName)"))
+        XCTAssertEqual(chips[1].accessibilityLabel, String(localized: "Zu \(c.displayName) wechseln"))
+
+        slot.replacementExerciseId = nil
+        let plain = IOSWorkoutReplacement.alternativeChips(target: slot, original: a, exercisesByID: byID, blocked: [12], sessionActive: true)
+        XCTAssertEqual(plain.map(\.exercise.id), [c.id, b.id])
+        XCTAssertFalse(plain.contains(where: \.isOriginal))
+        XCTAssertEqual(IOSWorkoutReplacement.alternativeChips(target: slot, original: a, exercisesByID: byID, blocked: [], sessionActive: false), [])
+    }
+
     // MARK: - Helpers
 
     private func set(

@@ -103,19 +103,26 @@ enum IOSWorkoutRecords {
 
     /// Records of `session` for the trained exercises of `rows`, in the order and with the names
     /// the screen shows, so the board follows the workout and not the alphabet. Exercises that
-    /// track an added load only count weight and reps.
+    /// track an added load only count weight and reps. A replaced slot brings its planned exercise
+    /// first when it was logged before the swap.
     static func summary(
         session: ILWorkoutSession,
         rows: [IOSWorkoutExerciseRow],
         data: ILTrainingData
     ) -> IOSWorkoutRecordSummary {
         var seen = Set<Int64>()
-        let exerciseIDs = rows
-            .filter { row in row.sets.contains { $0.reps > 0 } }
-            .map(\.exercise.id)
-            .filter { seen.insert($0).inserted }
+        let trained: [ILExercise] = rows.flatMap { row -> [ILExercise] in
+            var result: [ILExercise] = []
+            if let replaced = row.replacedExercise, row.priorSets.contains(where: { $0.reps > 0 }) { result.append(replaced) }
+            if row.sets.contains(where: { $0.reps > 0 }) { result.append(row.exercise) }
+            return result
+        }
+        let exerciseIDs = trained.map(\.id).filter { seen.insert($0).inserted }
         guard !exerciseIDs.isEmpty else { return IOSWorkoutRecordSummary(exercises: []) }
-        let exercises = Dictionary(rows.map { ($0.exercise.id, $0.exercise) }, uniquingKeysWith: { first, _ in first })
+        let exercises = Dictionary(
+            (rows.map(\.exercise) + rows.compactMap(\.replacedExercise)).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let addedLoadIDs = exerciseIDs.filter { exercises[$0]?.tracksAddedLoad == true }
         let sessionSets = setsByID(data.sets(for: session))
         let result = SessionRecords.shared.summarize(
