@@ -6,6 +6,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thrym.app.data.db.RoomTransactionRunner
 import com.thrym.app.data.local.entity.ExerciseEntity
+import com.thrym.app.data.local.entity.PlanExerciseEntity
+import com.thrym.app.data.local.entity.ProgressionConfigColumns
+import com.thrym.app.data.local.entity.ProgressionTargetColumns
+import com.thrym.app.data.local.entity.TrainingPlanEntity
+import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
+import com.thrym.app.data.local.entity.WorkoutSessionEntity
+import com.thrym.app.data.local.entity.WorkoutSetEntity
+import com.thrym.app.data.repository.ExerciseRepositoryImpl
 import com.thrym.app.data.repository.ProgressionRepositoryImpl
 import com.thrym.app.data.repository.TrainingPlanRepositoryImpl
 import com.thrym.app.data.repository.WorkoutRepositoryImpl
@@ -25,7 +33,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -183,6 +193,58 @@ class ExerciseSwapRepositoryTest {
         )
     }
 
+    // History question and delete protection
+
+    @Test
+    fun countedHistoryNeedsACountedSetOfAFinishedWorkout() = runBlocking {
+        val finished = database.workoutSessionDao().insert(WorkoutSessionEntity(startTime = 1_000L, endTime = 2_000L))
+        database.workoutSetDao().insert(storedSet(finished, dumbbell, excluded = true))
+        assertFalse(workouts.hasCountedHistory(dumbbell))
+
+        val running = workouts.startWorkout("Free")
+        workouts.addSet(freeSet(running, dumbbell, setNumber = 1))
+        assertFalse(workouts.hasCountedHistory(dumbbell))
+
+        database.workoutSetDao().insert(storedSet(finished, dumbbell, excluded = false, setNumber = 2))
+        assertTrue(workouts.hasCountedHistory(dumbbell))
+    }
+
+    @Test
+    fun alternativesAndReplacementsKeepAnExerciseReferenced() = runBlocking {
+        listOf(5L, 7L, 17L, 70L, 71L).forEach { id ->
+            database.exerciseDao().insert(
+                ExerciseEntity(id = id, name = "Custom $id", primaryMuscleGroup = "BRUST", secondaryMuscleGroups = "", category = "LANGHANTEL", isCustom = true)
+            )
+        }
+        val plan = database.trainingPlanDao().insertPlan(TrainingPlanEntity(name = "Push", createdAt = 1_000L))
+        database.trainingPlanDao().insertExercise(
+            PlanExerciseEntity(planId = plan, exerciseId = 5L, orderIndex = 0, alternativeExerciseIdsJson = "[17]")
+        )
+        val session = database.workoutSessionDao().insert(WorkoutSessionEntity(startTime = 1_000L, endTime = 2_000L, planId = plan))
+        database.progressionDao().insertTargets(
+            listOf(
+                WorkoutPlanTargetEntity(
+                    sessionId = session, planId = plan, exerciseId = 5L, orderIndex = 0, supersetGroupId = null,
+                    target = ProgressionTargetColumns(3, 8, 0.0), progression = ProgressionConfigColumns(),
+                    alternativeExerciseIdsJson = "[70]", replacementExerciseId = 71L, replacementCountsForHistory = true
+                )
+            )
+        )
+        val exerciseDao = database.exerciseDao()
+
+        assertTrue(exerciseDao.isExerciseReferenced(17L))
+        assertTrue(exerciseDao.isExerciseReferenced(70L))
+        assertTrue(exerciseDao.isExerciseReferenced(71L))
+        // No substring match: 7 is neither 17 nor 70 nor 71.
+        assertFalse(exerciseDao.isExerciseReferenced(7L))
+
+        val exercises = ExerciseRepositoryImpl(exerciseDao)
+        exercises.deleteCustomExercise(17L)
+        assertTrue(exerciseDao.getExerciseById(17L)!!.isArchived)
+        exercises.deleteCustomExercise(7L)
+        assertNull(exerciseDao.getExerciseById(7L))
+    }
+
     // Helpers
 
     private suspend fun exercise(name: String, category: String = "LANGHANTEL"): Long =
@@ -204,6 +266,11 @@ class ExerciseSwapRepositoryTest {
                 alternativeExerciseIds = alternatives
             )
         )
+    )
+
+    private fun storedSet(session: Long, exerciseId: Long, excluded: Boolean, setNumber: Int = 1) = WorkoutSetEntity(
+        sessionId = session, exerciseId = exerciseId, setNumber = setNumber, reps = 8, weightKg = 30.0,
+        setType = "NORMAL", completedAt = 1_500L, excludedFromExerciseHistory = excluded
     )
 
     private suspend fun slot(session: Long) = database.progressionDao().getTargetsForSession(session).single()

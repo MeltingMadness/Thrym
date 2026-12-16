@@ -294,4 +294,17 @@ interface WorkoutSetDao {
         sinceEpochMillis: Long,
         untilEpochMillis: Long
     ): List<WorkoutSetEntity>
+
+    /**
+     * Whether [exerciseId] has a set of a finished workout that counts toward its history, of
+     * any set type. Decides whether the workout asks "use the history of X?" after a swap; the
+     * iOS store uses the same rule.
+     */
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM workout_sets ws JOIN workout_sessions s ON s.id = ws.sessionId
+            WHERE ws.exerciseId = :exerciseId AND ws.excludedFromExerciseHistory = 0 AND s.endTime IS NOT NULL
+        )
+    """)
+    suspend fun hasCountedCompletedSets(exerciseId: Long): Boolean
 }

@@ -75,6 +75,12 @@ interface WorkoutRepository {
     )
 
     /**
+     * Whether [exerciseId] has a set of a finished workout that counts toward its history, of
+     * any set type. With only warm-ups in that history the prefill can stay empty.
+     */
+    suspend fun hasCountedHistory(exerciseId: Long): Boolean
+
+    /**
      * Updates [set] and, in the same transaction, applies the tri-state [intention].
      *
      * `null` (the default) leaves any stored intention untouched, so a caller that only

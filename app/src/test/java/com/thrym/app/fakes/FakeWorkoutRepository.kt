@@ -51,6 +51,9 @@ class FakeWorkoutRepository : WorkoutRepository {
     /** Every set passed to [restoreSet], with the flag it brought back. */
     val restoredSets = mutableListOf<WorkoutSet>()
 
+    /** The exercises [hasCountedHistory] answers `true` for. */
+    val countedHistoryExerciseIds = mutableSetOf<Long>()
+
     var failAddSet = false
     var failReplaceExercise = false
     var failUpdateSet = false
@@ -184,6 +187,8 @@ class FakeWorkoutRepository : WorkoutRepository {
         }
         replaceExerciseCalls += ReplaceCall(sessionId, targetId, replacementExerciseId, countsForHistory)
     }
+
+    override suspend fun hasCountedHistory(exerciseId: Long): Boolean = exerciseId in countedHistoryExerciseIds
 
     override suspend fun updateSet(set: WorkoutSet, intention: SetIntention?) {
         updateSetCallCount++

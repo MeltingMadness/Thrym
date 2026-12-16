@@ -35,6 +35,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -1473,6 +1474,15 @@ class WorkoutRepositoryImplTest {
         coVerify(exactly = 0) { trainingPlanDao.getPlanExerciseAt(any(), any(), any()) }
         coVerify(exactly = 0) { trainingPlanDao.updateExercise(any()) }
         coVerify(exactly = 0) { sessionDao.update(any()) }
+    }
+
+    @Test
+    fun `hasCountedHistory fragt gezaehlte Saetze abgeschlossener Trainings`() = runTest {
+        coEvery { setDao.hasCountedCompletedSets(8L) } returns true
+        assertTrue(repository.hasCountedHistory(8L))
+
+        coEvery { setDao.hasCountedCompletedSets(8L) } returns false
+        assertFalse(repository.hasCountedHistory(8L))
     }
 
     /** Slot 41 of session 2: exercise 7, replaced by 8 that counts. */

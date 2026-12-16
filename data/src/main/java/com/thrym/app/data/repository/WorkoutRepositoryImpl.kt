@@ -489,6 +489,9 @@ class WorkoutRepositoryImpl(
         }
     }
 
+    override suspend fun hasCountedHistory(exerciseId: Long): Boolean =
+        setDao.hasCountedCompletedSets(exerciseId)
+
     /** The history flags of the free sets (without a plan slot) of [exerciseId] in [sessionId]. */
     private suspend fun freeSetFlags(sessionId: Long, exerciseId: Long): List<Boolean> =
         setDao.getSetsForSessionList(sessionId)
