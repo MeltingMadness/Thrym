@@ -65,6 +65,37 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(row.alternativeExerciseIds, [b, c])
     }
 
+    // MARK: - Store commands
+
+    func testFinishFieldsCarryDecisionsOnlyWhenPresent() throws {
+        let plain = iosWorkoutFinishFields(sessionID: 5, autoApplyProgression: false, unitSystem: "METRIC", decisions: [])
+        XCTAssertNil(plain["replacementDecisions"])
+        XCTAssertEqual(plain["sessionId"] as? Int64, 5)
+        XCTAssertEqual(plain["autoApplyProgression"] as? Bool, false)
+        XCTAssertEqual(plain["unitSystem"] as? String, "METRIC")
+
+        let fields = iosWorkoutFinishFields(
+            sessionID: 5, autoApplyProgression: false, unitSystem: "METRIC",
+            decisions: [ReplacementDecisionInput(targetId: 7, decision: .rememberAsAlternative)]
+        )
+        let decisions = try XCTUnwrap(fields["replacementDecisions"] as? [[String: Any]])
+        XCTAssertEqual(decisions.count, 1)
+        XCTAssertEqual(decisions.first?["targetId"] as? Int64, 7)
+        XCTAssertEqual(decisions.first?["decision"] as? String, "REMEMBER_AS_ALTERNATIVE")
+    }
+
+    func testReplaceFieldsLeaveOutNilValues() {
+        let back = iosReplaceExerciseFields(sessionID: 5, targetID: 7, exerciseID: nil, countsForHistory: nil)
+        XCTAssertEqual(Set(back.keys), ["sessionId", "targetId"])
+        XCTAssertEqual(back["sessionId"] as? Int64, 5)
+        XCTAssertEqual(back["targetId"] as? Int64, 7)
+
+        let swap = iosReplaceExerciseFields(sessionID: 5, targetID: 7, exerciseID: 3, countsForHistory: false)
+        XCTAssertEqual(Set(swap.keys), ["sessionId", "targetId", "exerciseId", "countsForHistory"])
+        XCTAssertEqual(swap["exerciseId"] as? Int64, 3)
+        XCTAssertEqual(swap["countsForHistory"] as? Bool, false)
+    }
+
     // MARK: - Helpers
 
     private func json<T: Encodable>(_ value: T) throws -> String {

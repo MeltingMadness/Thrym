@@ -420,15 +420,26 @@ final class IOSTrainingStore {
     }
 
     /// `workout.finish` with the settings bound in `RootView`. Remembers what was raised.
-    func finishWorkout(sessionID: Int64) async -> Bool {
+    /// [decisions] say what happens to the plan rows of replaced exercises; the store applies them
+    /// in the same write.
+    func finishWorkout(sessionID: Int64, decisions: [ReplacementDecisionInput] = []) async -> Bool {
         let before = data?.trainingMaxes ?? []
-        let success = await command("workout.finish", fields: [
-            "sessionId": sessionID,
-            "autoApplyProgression": autoApplyProgression,
-            "unitSystem": unitSystem
-        ])
+        let success = await command("workout.finish", fields: iosWorkoutFinishFields(
+            sessionID: sessionID,
+            autoApplyProgression: autoApplyProgression,
+            unitSystem: unitSystem,
+            decisions: decisions
+        ))
         if success { noteAutomaticTrainingMaxes(sessionID: sessionID, before: before) }
         return success
+    }
+
+    /// Logs the plan slot `targetID` with `exerciseID` instead of its planned exercise; nil goes
+    /// back to the planned one. `countsForHistory` answers "Verlauf übernehmen?", nil means yes.
+    func replaceExercise(sessionID: Int64, targetID: Int64, exerciseID: Int64?, countsForHistory: Bool?) async -> Bool {
+        await command("workout.replaceExercise", fields: iosReplaceExerciseFields(
+            sessionID: sessionID, targetID: targetID, exerciseID: exerciseID, countsForHistory: countsForHistory
+        ))
     }
 
     /// One line per exercise: raised at the start and again at the end reads as one change.
@@ -550,17 +561,53 @@ final class IOSTrainingStore {
     ///
     /// `nil` leaves an existing intention untouched; passing `.unknown` explicitly
     /// removes it (shared contract).
+    ///
+    /// [restoredExcludedFromExerciseHistory] is the history flag of a set brought back by undo; the
+    /// store sets the flag of every other new set itself.
     @discardableResult
-    func saveSet(_ set: ILWorkoutSet, intention: ILSetIntention? = nil) async -> Bool {
+    func saveSet(
+        _ set: ILWorkoutSet,
+        intention: ILSetIntention? = nil,
+        restoredExcludedFromExerciseHistory: Bool? = nil
+    ) async -> Bool {
         do {
             var fields: [String: Any] = ["set": try encoded(set)]
             if let intention { fields["intention"] = intention.rawValue }
+            if set.id == 0, let restoredExcludedFromExerciseHistory {
+                fields["restoredExcludedFromExerciseHistory"] = restoredExcludedFromExerciseHistory
+            }
             return await command(set.id == 0 ? "set.add" : "set.update", fields: fields)
         } catch {
             errorMessage = error.localizedDescription
             return false
         }
     }
+}
+
+/// Fields for `workout.finish`; `replacementDecisions` only when there are any.
+func iosWorkoutFinishFields(
+    sessionID: Int64,
+    autoApplyProgression: Bool,
+    unitSystem: String,
+    decisions: [ReplacementDecisionInput]
+) -> [String: Any] {
+    var fields: [String: Any] = [
+        "sessionId": sessionID,
+        "autoApplyProgression": autoApplyProgression,
+        "unitSystem": unitSystem
+    ]
+    if !decisions.isEmpty {
+        fields["replacementDecisions"] = decisions.map { ["targetId": $0.targetId, "decision": $0.decision.name] as [String: Any] }
+    }
+    return fields
+}
+
+/// Fields for `workout.replaceExercise`; nil values stay out.
+func iosReplaceExerciseFields(sessionID: Int64, targetID: Int64, exerciseID: Int64?, countsForHistory: Bool?) -> [String: Any] {
+    var fields: [String: Any] = ["sessionId": sessionID, "targetId": targetID]
+    if let exerciseID { fields["exerciseId"] = exerciseID }
+    if let countsForHistory { fields["countsForHistory"] = countsForHistory }
+    return fields
 }
 
 /// Effective deload flag for a `workout.start`.
