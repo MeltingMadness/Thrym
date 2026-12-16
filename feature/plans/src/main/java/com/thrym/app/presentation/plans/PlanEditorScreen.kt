@@ -1,6 +1,7 @@
 package com.thrym.app.presentation.plans
 
 import com.thrym.feature.plans.R as UxR
+import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.plainLoadText
 import com.thrym.app.presentation.common.ThrymTopBar
@@ -273,7 +274,14 @@ fun PlanEditorScreen(
                     onCreationError = viewModel::onPickerError,
                     isOffered = row::offersAsAlternative,
                     offersCardio = row.exercise.category.isCardio,
-                    onExercisesSelected = { viewModel.addAlternatives(index, it) }
+                    onExercisesSelected = { viewModel.addAlternatives(index, it) },
+                    // A new exercise starts as the kind of the plan exercise, like when replacing in the workout.
+                    newExerciseForm = { name ->
+                        ExerciseForm.new(name).copy(
+                            category = row.exercise.category,
+                            primaryMuscleGroup = row.exercise.primaryMuscleGroup
+                        )
+                    }
                 )
             }
         }

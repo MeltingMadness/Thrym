@@ -3,5 +3,5 @@
     <string name="plan_alternatives_title">Альтернативы</string>
     <string name="plan_alternatives_add_cd">Добавить альтернативу</string>
     <string name="plan_alternative_archived">В архиве</string>
-    <string name="plan_alternative_remove_cd">Удалить альтернативу %s</string>
+    <string name="plan_alternative_remove_cd">Удалить альтернативу «%s»</string>
 </resources>

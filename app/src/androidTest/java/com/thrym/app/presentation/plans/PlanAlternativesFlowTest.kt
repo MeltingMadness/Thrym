@@ -43,6 +43,7 @@ import com.thrym.feature.workout.R as WorkoutR
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -137,6 +138,14 @@ class PlanAlternativesFlowTest {
         tap(inPicker(DUMBBELL))
         tap(hasText(quantityText(WorkoutR.plurals.workout_picker_add_selected, 1, 1)))
         waitOrDump { !exists(hasAnyAncestor(isDialog())) }
+
+        // The chip itself removes nothing, only its ✕ does.
+        val dumbbellChip = hasTestTag("plan_alternative_0_$dumbbell")
+        tap(dumbbellChip)
+        ui.waitForIdle()
+        assertTrue("A tap on the chip keeps it", exists(dumbbellChip))
+        assertTrue(exists(hasContentDescription(text(PlansR.string.plan_alternative_remove_cd, DUMBBELL))))
+        assertTrue(exists(hasContentDescription(text(PlansR.string.plan_alternatives_add_cd))))
 
         tap(hasContentDescription(text(PlansR.string.plan_alternative_remove_cd, ARCHIVED)))
         waitOrDump { !exists(hasText(ARCHIVED, substring = true)) }
