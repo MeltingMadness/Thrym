@@ -335,7 +335,10 @@ class ActiveWorkoutViewModel(
         byExercise.flatMap { (exerciseId, group) ->
             val earlier = history[exerciseId] ?: return@flatMap emptyList()
             val exercise = group.first().exercise
-            val current = group.flatMap { it.sets }.distinctBy { it.id }.map { it.toRecordInput(sessionFinished = false) }
+            // A set outside the exercise's history never earns a mark.
+            val current = group.flatMap { it.sets }.distinctBy { it.id }
+                .filterNot { it.excludedFromExerciseHistory }
+                .map { it.toRecordInput(sessionFinished = false) }
             SessionSetBadges.forExercise(
                 sessionId = sessionId,
                 sets = earlier + current,

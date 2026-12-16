@@ -31,6 +31,7 @@ import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
 import com.thrym.shared.workout.SessionExerciseOrderCodec
 import com.thrym.shared.workout.SessionOrderMove
+import com.thrym.shared.workout.SessionSetBadge
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -170,6 +172,31 @@ class ActiveWorkoutViewModelTest {
         } finally {
             unmockkObject(AppLogger)
         }
+    }
+
+    // --- Satzmarken ---
+
+    private fun TestScope.setBadgesWithSetOf100Kg(excluded: Boolean): Map<Long, SessionSetBadge> {
+        statsRepo.addExerciseSet(exerciseSet(id = 50L, sessionId = 99L, reps = 6, weightKg = 80.0))
+        workoutRepo.addSetDirectly(
+            WorkoutSet(
+                id = 51L, sessionId = sessionId, exerciseId = testExercise.id, setNumber = 1,
+                reps = 10, weightKg = 100.0, excludedFromExerciseHistory = excluded
+            )
+        )
+        val vm = createViewModel()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.setBadges.collect { } }
+        return vm.setBadges.value
+    }
+
+    @Test
+    fun `setBadges markiert keine Saetze, die nicht zum Verlauf zaehlen`() = runTest {
+        assertTrue(setBadgesWithSetOf100Kg(excluded = true).isEmpty())
+    }
+
+    @Test
+    fun `setBadges markiert gezaehlte Saetze ueber dem Verlauf`() = runTest {
+        assertTrue(51L in setBadgesWithSetOf100Kg(excluded = false))
     }
 
     // --- Log Set ---
