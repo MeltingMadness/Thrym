@@ -47,12 +47,24 @@ class TrainingPlanRepositoryImpl(
 
     override suspend fun savePlan(plan: TrainingPlan): Long {
         val cardioIds = trainingPlanDao.getCardioExerciseIds().toSet()
+        val alternativeIds = plan.exercises.flatMap { it.alternativeExerciseIds }.distinct()
+        // Archived exercises count as existing: a plan keeps them, the workout leaves them out.
+        val existingIds = if (alternativeIds.isEmpty()) emptySet() else trainingPlanDao.getExistingExerciseIds(alternativeIds).toSet()
         val requested = plan.exercises.map { exercise ->
             val isCardio = exercise.exerciseId in cardioIds
+            // Same rule as SharedStateStore.saveTrainingPlan.
+            exercise.alternativeExerciseIds.forEach { alternativeId ->
+                require(alternativeId in existingIds) { "Plan exercise references missing alternative $alternativeId" }
+                require((alternativeId in cardioIds) == isCardio) {
+                    "Alternative $alternativeId has another kind than exercise ${exercise.exerciseId}"
+                }
+            }
             val setTargets = CardioPlan.fittingSetTargets(isCardio, exercise.setTargets)
             // After an exercise swap the reference can point at the exercise itself.
-            exercise.copy(setTargets = PlannedSets.withoutOwnReference(setTargets, exercise.exerciseId))
-                .let { if (isCardio) it.asCardio() else it }
+            exercise.copy(
+                setTargets = PlannedSets.withoutOwnReference(setTargets, exercise.exerciseId),
+                alternativeExerciseIds = exercise.alternativeExerciseIds.distinct() - exercise.exerciseId
+            ).let { if (isCardio) it.asCardio() else it }
         }
         require(requested.all {
             PlannedSets.valid(it.setTargets) &&
