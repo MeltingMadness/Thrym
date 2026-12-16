@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -22,7 +24,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.edit
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -78,6 +82,15 @@ class ExerciseSwapFlowTest {
         val node = ui.onAllNodes(target).onFirst()
         if (count(target and hasAnyAncestor(hasScrollAction())) > 0) node.performScrollTo()
         node.performClick()
+    }
+
+    /** Like [awaitAndClick], but taps near the start of the node instead of its middle. */
+    private fun awaitAndTapStart(matcher: SemanticsMatcher) {
+        val target = matcher and isEnabled()
+        waitOrDump { count(target) > 0 }
+        val node = ui.onAllNodes(target).onFirst()
+        if (count(target and hasAnyAncestor(hasScrollAction())) > 0) node.performScrollTo()
+        node.performTouchInput { click(Offset(16.dp.toPx(), centerY)) }
     }
 
     private val route = mutableLongStateOf(0L)
@@ -136,7 +149,9 @@ class ExerciseSwapFlowTest {
         // the closed card.
         val second = runBlocking { workouts().startWorkout("Tausch", planId) }
         ui.runOnIdle { route.longValue = second }
-        awaitAndClick(hasClickLabel(text(R.string.workout_exercise_collapse_cd, A_NAME)))
+        // The head is tapped on the name: its middle holds the move arrows on a 320 dp screen, and
+        // a tap there hits the disabled "up" arrow instead of closing the card.
+        awaitAndTapStart(hasClickLabel(text(R.string.workout_exercise_collapse_cd, A_NAME)))
         waitOrDump { count(hasClickLabel(text(R.string.workout_exercise_expand_cd, A_NAME))) > 0 }
         awaitAndClick(hasContentDescription(text(WorkoutR.string.workout_swap_switch_to_cd, B_NAME)))
         waitOrDump { count(hasText(text(WorkoutR.string.workout_swap_instead_of, A_NAME))) > 0 }

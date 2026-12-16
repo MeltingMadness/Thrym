@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -18,12 +19,14 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
 import androidx.datastore.preferences.core.edit
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thrym.app.data.local.ThrymDatabase
 import com.thrym.app.data.preferences.appPreferencesDataStore
@@ -69,13 +72,19 @@ class PlanAlternativesFlowTest {
         }
     }
 
-    /** Scrolls the list of the screen; on a small display not all of it fits. */
-    private fun scrollTo(matcher: SemanticsMatcher) =
-        waitOrDump { runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(matcher) }.isSuccess && exists(matcher) }
+    /**
+     * Scrolls a list until [matcher] is composed; on a small display not all of it fits. [list]
+     * picks the list, e.g. the one in the picker sheet while the editor list lies behind it.
+     */
+    private fun scrollTo(matcher: SemanticsMatcher, list: SemanticsMatcher = hasScrollToIndexAction()) =
+        waitOrDump { runCatching { ui.onNode(list).performScrollToNode(matcher) }.isSuccess && exists(matcher) }
 
+    /** Taps [matcher] once enabled; inside a list it first scrolls it into view, like a user would. */
     private fun tap(matcher: SemanticsMatcher) {
-        await(matcher and isEnabled())
-        ui.onNode(matcher and isEnabled()).performClick()
+        val target = matcher and isEnabled()
+        await(target)
+        if (exists(target and hasAnyAncestor(hasScrollAction()))) ui.onNode(target).performScrollTo()
+        ui.onNode(target).performClick()
     }
 
     @Before
@@ -129,8 +138,11 @@ class PlanAlternativesFlowTest {
         val search = hasSetTextAction() and hasAnyAncestor(isDialog())
         await(search)
         ui.onNode(search).performTextReplacement("Alt-")
+        // With the keyboard open, a 320 × 640 dp screen leaves the result list room for the
+        // "Create custom exercise" row only; the results lie below it and are not composed yet.
+        Espresso.closeSoftKeyboard()
         val inPicker = { name: String -> hasText(name) and hasAnyAncestor(isDialog()) }
-        await(inPicker(DUMBBELL))
+        scrollTo(inPicker(DUMBBELL), list = hasScrollToIndexAction() and hasAnyAncestor(isDialog()))
         assertFalse("The exercise itself", exists(inPicker(MAIN)))
         assertFalse("Another kind", exists(inPicker(CARDIO)))
         assertFalse("Archived", exists(inPicker(ARCHIVED)))
