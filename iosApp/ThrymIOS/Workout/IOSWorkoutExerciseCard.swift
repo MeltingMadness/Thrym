@@ -30,7 +30,7 @@ struct IOSWorkoutExerciseCard: View {
         let palette = theme.palette(for: colorScheme)
         let effectiveIntensitySystem = iosWorkoutEffectiveIntensitySystem(
             configuredSystem: intensitySystem,
-            planTarget: row.target
+            planTarget: row.progressionTarget
         )
 
         VStack(alignment: .leading, spacing: 12) {
@@ -385,7 +385,7 @@ struct IOSWorkoutInlineSetEntry: View {
         self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.simpleNumber = simpleNumber; self.tapGuard = tapGuard; self.drafts = drafts; self.onSave = onSave
         let draft = drafts?[IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem)]?.restored(
             prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
-            intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.target)
+            intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.progressionTarget)
         )
         _weight = State(initialValue: draft?.weight ?? (simpleNumber == nil
             ? IOSWeightEntry.text(kilograms: row.defaultWeightKg, unitSystem: unitSystem)
@@ -426,7 +426,7 @@ struct IOSWorkoutInlineSetEntry: View {
     }
 
     private var intensityScale: String {
-        iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.target)
+        iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.progressionTarget)
     }
 
     private var weightStep: Double { unitSystem.uppercased() == "IMPERIAL" ? 5 : 2.5 }
@@ -647,7 +647,7 @@ struct IOSWorkoutInlineSetEntry: View {
                     Picker("Satztyp", selection: $kind) {
                         ForEach(IOSWorkoutSetType.allCases) { kind in Text(kind.displayName).tag(kind) }
                     }
-                    let scale = iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.target)
+                    let scale = iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.progressionTarget)
                     if scale != "OFF" { field(scale, text: $intensity, keyboard: .decimalPad) }
                     Picker("Absicht", selection: $intention) {
                         Text("Nicht angegeben").tag(ILSetIntention.unknown)
@@ -708,7 +708,7 @@ struct IOSWorkoutInlineSetEntry: View {
         do {
             // The simple view never saves an intensity it does not show.
             let inputText = simpleNumber == nil || row.showsTableIntensity ? intensity : ""
-            rpe = try iosWorkoutStoredIntensityForSave(existingRPE: nil, inputText: inputText, configuredSystem: settings.state.intensitySystem, planTarget: row.target)
+            rpe = try iosWorkoutStoredIntensityForSave(existingRPE: nil, inputText: inputText, configuredSystem: settings.state.intensitySystem, planTarget: row.progressionTarget)
         } catch { self.error = String(localized: "Bitte Intensität unter RPE / RIR prüfen."); return }
         busy = true
         defer { busy = false }

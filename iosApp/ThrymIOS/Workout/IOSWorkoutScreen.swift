@@ -30,8 +30,33 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     var part: IOSWorkoutCardPart?
     /// The exercise whose training max the card calculates with, if it is another one.
     var referenceExerciseName: String?
+    /// The planned exercise of a slot logged with `exercise` instead ("Übung ersetzen"). The row
+    /// keeps the slot's `target` for place, rest and superset; its sets are free sets of
+    /// `exercise`, and no percentage, program or progression rule of the plan applies to them.
+    var replacedExercise: ILExercise? = nil
+    /// Sets of the planned exercise logged at the slot before the swap.
+    var priorSets: [ILWorkoutSet] = []
+    /// The answer to "Verlauf übernehmen?"; false keeps the sets out of the exercise's history.
+    var countsForHistory = true
+    /// The slots still open when the exercise was replaced, without weights
+    /// (`IOSWorkoutReplacement.openSlots`).
+    var replacementSlots: [ILPlannedSet]? = nil
+    /// The plan exercise's alternatives, and the planned exercise while it is replaced.
+    var alternativeChips: [IOSWorkoutAlternativeChip] = []
 
-    var targetID: Int64? { target?.id }
+    var isReplacement: Bool { replacedExercise != nil }
+
+    /// The snapshot a new set links to; a replacement's sets are free sets.
+    var targetID: Int64? { isReplacement ? nil : target?.id }
+
+    /// The plan target that sets weights, intensity and progression; nil for a replacement.
+    var progressionTarget: ILWorkoutPlanTarget? { isReplacement ? nil : target }
+
+    /// What VoiceOver reads for the card: "B, ersetzt A" while the slot is replaced.
+    var spokenTitle: String {
+        guard let replacedExercise else { return listTitle }
+        return String(localized: "\(exercise.displayName), ersetzt \(replacedExercise.displayName)")
+    }
 
     /// What the weight field of the next set holds: a load or the support.
     var weightEntry: IOSWeightEntry { IOSWeightEntry(category: exercise.category, prefilledKg: defaultWeightKg) }
@@ -55,6 +80,7 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     }
 
     var loggingSlots: [ILPlannedSet] {
+        if let replacementSlots { return replacementSlots }
         guard let target else { return [] }
         // A deload leaves cardio as planned.
         if isCardio {
@@ -99,6 +125,8 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         return loggingSlots[index]
     }
     var targetReps: Int {
+        // Kept separate: last time's numbers of the planned exercise say nothing about this one.
+        if isReplacement && !countsForHistory { return lastWorkSet?.reps ?? 0 }
         if target?.setTargets.isEmpty == false { return nextPlannedSet?.reps ?? displayTarget?.reps ?? 0 }
         return sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) })?.reps ?? displayTarget?.reps ?? (target == nil ? previousWorkReps ?? 0 : 0)
     }
@@ -106,7 +134,7 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     /// The plan target is the own body weight, not a target without weight
     /// (`SetLoad.isBodyweightTarget`).
     var hasBodyweightTarget: Bool {
-        guard let target, let displayTarget else { return false }
+        guard !isReplacement, let target, let displayTarget else { return false }
         return SetLoad.shared.isBodyweightTarget(
             targetKg: displayTarget.weightKg,
             previousKg: previousWorkWeightKg.map { KotlinDouble(double: $0) },
@@ -123,6 +151,8 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
 
     private var storedDefaultWeightKg: Double {
         let previous = SetLoad.shared.prefillKg(category: exercise.category, weightKg: previousWorkWeightKg ?? 0)
+        // The slots of a replacement carry no weight: this workout's last set, else last time's.
+        if isReplacement { return lastWorkSet?.weightKg ?? previous }
         if target?.setTargets.isEmpty == false, let nextPlannedSet { return nextPlannedSet.weightKg }
         if let last = sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return last.weightKg }
         guard let target else { return previous }
@@ -132,6 +162,10 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
 
     var nextSetNumber: Int {
         (sets.map(\.setNumber).max() ?? 0) + 1
+    }
+
+    private var lastWorkSet: ILWorkoutSet? {
+        sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) })
     }
 
     var completedNormalSets: Int {

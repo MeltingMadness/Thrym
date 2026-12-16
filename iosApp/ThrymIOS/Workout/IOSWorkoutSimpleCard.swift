@@ -55,7 +55,7 @@ struct IOSWorkoutSimpleCard: View {
                     date: row.previousSessionDate,
                     unitSystem: unitSystem,
                     addedLoad: row.exercise.tracksAddedLoad,
-                    intensitySystem: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.target),
+                    intensitySystem: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.progressionTarget),
                     samePositionOnly: row.usesPercent
                 )
             }

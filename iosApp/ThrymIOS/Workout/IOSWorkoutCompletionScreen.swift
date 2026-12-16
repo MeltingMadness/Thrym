@@ -401,8 +401,9 @@ extension IOSWorkoutExerciseRow {
     /// Whether the plan may take over what was done (`PlannedSets.takesPerformedValues`): not
     /// percentages, sets of a week or cardio targets.
     var takesPerformedValues: Bool {
-        // A cardio target without values has no set targets to tell it by.
-        guard !isCardio else { return false }
+        // A cardio target without values has no set targets to tell it by. A replacement was not
+        // what the plan asked for; the finish sheet decides about it.
+        guard !isCardio, !isReplacement else { return false }
         return target.map { target in target.setTargets.allSatisfy { !$0.usesWeekOrPercent && $0.cardio == nil } } ?? false
     }
 }

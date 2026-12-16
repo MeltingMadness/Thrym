@@ -186,7 +186,148 @@ final class ExerciseReplacementTests: XCTestCase {
         XCTAssertEqual(IOSStatisticsScreen.countedCardioExerciseIDs(records), [jogging])
     }
 
+    // MARK: - Rows of a replaced slot
+
+    func testOpenSlotsSubtractWorkSetsOfTheOriginalAndDropWeights() {
+        let original = targetRow(a, target: ILProgressionTarget(sets: 3, reps: 8, weightKg: 100), logged: [set(1, of: a, number: 1, target: 7)])
+
+        let open = IOSWorkoutReplacement.openSlots(of: original)
+
+        XCTAssertEqual(open.count, 2)
+        XCTAssertEqual(open.map(\.weightKg), [0, 0])
+        XCTAssertEqual(open.map(\.reps), [8, 8])
+    }
+
+    func testOpenSlotsTakeTheRemainingIndividualTargets() {
+        var percent = ILPlannedSet(kind: "NORMAL", reps: 8, weightKg: 100)
+        percent.percent = 80
+        percent.percentOfExerciseId = 1
+        percent.trainingMaxKg = 125
+        percent.week = 2
+        var amrap = ILPlannedSet(kind: "NORMAL", reps: 4, weightKg: 120)
+        amrap.amrap = true
+        amrap.week = 2
+        let original = targetRow(
+            a, target: ILProgressionTarget(sets: 3, reps: 8, weightKg: 100),
+            setTargets: [ILPlannedSet(kind: "WARMUP", reps: 5, weightKg: 40), percent, ILPlannedSet(kind: "NORMAL", reps: 6, weightKg: 110), amrap],
+            logged: [set(1, of: a, number: 1, type: "WARMUP", target: 7), set(2, of: a, number: 2, target: 7)]
+        )
+
+        let open = IOSWorkoutReplacement.openSlots(of: original)
+
+        XCTAssertEqual(open.map(\.reps), [6, 4])
+        XCTAssertEqual(open.map(\.weightKg), [0, 0])
+        XCTAssertTrue(open.allSatisfy { $0.percent == nil && $0.percentOfExerciseId == nil && $0.trainingMaxKg == nil && !$0.amrap && $0.week == nil })
+    }
+
+    func testOpenSlotsKeepWarmupsWhileTheOriginalHasNoSets() {
+        let original = targetRow(
+            a, target: ILProgressionTarget(sets: 2, reps: 8, weightKg: 100),
+            setTargets: [ILPlannedSet(kind: "WARMUP", reps: 5, weightKg: 40), ILPlannedSet(reps: 8, weightKg: 100), ILPlannedSet(reps: 8, weightKg: 100)]
+        )
+
+        XCTAssertEqual(IOSWorkoutReplacement.openSlots(of: original).map(\.kind), ["WARMUP", "NORMAL", "NORMAL"])
+    }
+
+    func testCardioSlotKeepsItsBlockTarget() {
+        let jogging = ILExercise(id: 117, name: "Joggen", category: "CARDIO")
+        var slot = ILPlannedSet(reps: 1)
+        slot.cardio = ILCardioBlock(durationSeconds: 1_800)
+        let original = targetRow(jogging, target: ILProgressionTarget(sets: 1, reps: 1, weightKg: 0), setTargets: [slot])
+
+        XCTAssertEqual(IOSWorkoutReplacement.openSlots(of: original).map(\.cardio), [ILCardioBlock(durationSeconds: 1_800)])
+    }
+
+    func testReplacementRowPrefill() {
+        let slots = [ILPlannedSet(reps: 8, weightKg: 0), ILPlannedSet(reps: 8, weightKg: 0)]
+        var separate = replacementRow(slots: slots, countsForHistory: false, previousWorkWeightKg: nil)
+        XCTAssertEqual(separate.defaultWeightKg, 0)
+        XCTAssertEqual(separate.prefilledReps, 0)
+        XCTAssertNil(separate.targetID)
+        XCTAssertEqual(separate.remainingPlannedSets, 2)
+
+        let counted = replacementRow(slots: slots, countsForHistory: true, previousWorkWeightKg: 80)
+        XCTAssertEqual(counted.defaultWeightKg, 80)
+        XCTAssertEqual(counted.prefilledReps, 8)
+
+        var percent = ILPlannedSet(reps: 8, weightKg: 100)
+        percent.percent = 80
+        percent.trainingMaxKg = 125
+        percent.week = 1
+        let program = replacementRow(slots: slots, countsForHistory: true, previousWorkWeightKg: nil, setTargets: [percent, percent])
+        XCTAssertFalse(program.usesPercent)
+        XCTAssertFalse(program.hasProgramTargets)
+        XCTAssertFalse(program.takesPerformedValues)
+        XCTAssertFalse(program.hasBodyweightTarget)
+        XCTAssertNil(program.progressionTarget)
+        XCTAssertNil(program.programWeek)
+        XCTAssertNil(program.trainingMaxKg)
+        XCTAssertEqual(program.nextSetNumber, 1)
+
+        separate = replacementRow(
+            slots: slots, countsForHistory: false, previousWorkWeightKg: nil,
+            sets: [ILWorkoutSet(id: 5, sessionId: 1, exerciseId: b.id, setNumber: 1, reps: 7, weightKg: 85, completedAt: 1)]
+        )
+        XCTAssertEqual(separate.defaultWeightKg, 85)
+        XCTAssertEqual(separate.prefilledReps, 7)
+        XCTAssertEqual(separate.remainingPlannedSets, 1)
+    }
+
+    func testSpokenTitleNamesTheReplacedExercise() {
+        let row = replacementRow(slots: [ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: nil)
+        XCTAssertEqual(row.spokenTitle, String(localized: "\(b.displayName), ersetzt \(a.displayName)"))
+
+        let plain = targetRow(a, target: ILProgressionTarget(sets: 3, reps: 8, weightKg: 100))
+        XCTAssertEqual(plain.spokenTitle, plain.listTitle)
+    }
+
     // MARK: - Helpers
+
+    private func set(
+        _ id: Int64, of exercise: ILExercise, session: Int64 = 1, number: Int, type: String = "NORMAL",
+        reps: Int = 8, weightKg: Double = 100, target: Int64? = nil
+    ) -> ILWorkoutSet {
+        ILWorkoutSet(
+            id: id, sessionId: session, exerciseId: exercise.id, setNumber: number, reps: reps, weightKg: weightKg,
+            setType: type, completedAt: 1_000 + id, planTargetSnapshotId: target
+        )
+    }
+
+    private func planTarget(
+        id: Int64 = 7, exercise: ILExercise, target: ILProgressionTarget = ILProgressionTarget(sets: 3, reps: 8, weightKg: 100),
+        setTargets: [ILPlannedSet] = []
+    ) -> ILWorkoutPlanTarget {
+        ILWorkoutPlanTarget(
+            id: id, sessionId: 1, planId: 9, exerciseId: exercise.id, orderIndex: 0,
+            target: target, setTargets: setTargets
+        )
+    }
+
+    private func targetRow(
+        _ exercise: ILExercise, target: ILProgressionTarget, setTargets: [ILPlannedSet] = [], logged: [ILWorkoutSet] = []
+    ) -> IOSWorkoutExerciseRow {
+        let planned = planTarget(exercise: exercise, target: target, setTargets: setTargets)
+        return IOSWorkoutExerciseRow(
+            id: "target-7", exercise: exercise, target: planned, displayTarget: target, sets: logged,
+            previousWorkWeightKg: nil, nextSetRecommendation: nil
+        )
+    }
+
+    /// Slot 7 of A, logged with B.
+    private func replacementRow(
+        slots: [ILPlannedSet], countsForHistory: Bool, previousWorkWeightKg: Double?,
+        setTargets: [ILPlannedSet] = [], sets: [ILWorkoutSet] = []
+    ) -> IOSWorkoutExerciseRow {
+        var row = IOSWorkoutExerciseRow(
+            id: "target-7", exercise: b, target: planTarget(exercise: a, setTargets: setTargets),
+            displayTarget: ILProgressionTarget(sets: slots.filter { $0.kind != "WARMUP" }.count, reps: 8, weightKg: 0),
+            sets: sets, previousWorkWeightKg: previousWorkWeightKg, nextSetRecommendation: nil
+        )
+        row.replacedExercise = a
+        row.countsForHistory = countsForHistory
+        row.replacementSlots = slots
+        return row
+    }
 
     private func json<T: Encodable>(_ value: T) throws -> String {
         String(decoding: try JSONEncoder().encode(value), as: UTF8.self)

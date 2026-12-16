@@ -23,3 +23,32 @@ extension Array where Element == ILWorkoutSet {
         return String(localized: "Zählt nicht zum Verlauf von \(exerciseName)")
     }
 }
+
+enum IOSWorkoutReplacement {
+    /// The slots of `original` (the planned exercise with the sets logged at its slot) still open
+    /// when it is replaced, without weights, percentages or program fields: they belonged to the
+    /// planned exercise. Kind, reps and a cardio block stay.
+    static func openSlots(of original: IOSWorkoutExerciseRow) -> [ILPlannedSet] {
+        let slots = original.loggingSlots, matched = original.matchedSlots
+        return slots.indices
+            .filter { matched[$0] == nil }
+            .map { ILPlannedSet(kind: slots[$0].kind, reps: slots[$0].reps, cardio: slots[$0].cardio) }
+    }
+}
+
+/// A chip under a plan slot: an alternative of the plan exercise, or the planned exercise itself
+/// while the slot is replaced.
+struct IOSWorkoutAlternativeChip: Identifiable, Equatable {
+    let exercise: ILExercise
+    let isOriginal: Bool
+
+    var id: Int64 { exercise.id }
+
+    var title: String {
+        isOriginal ? String(localized: "Zurück zu \(exercise.displayName)") : exercise.displayName
+    }
+
+    var accessibilityLabel: String {
+        isOriginal ? title : String(localized: "Zu \(exercise.displayName) wechseln")
+    }
+}
