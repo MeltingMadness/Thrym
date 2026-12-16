@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thrym.app.data.db.RoomTransactionRunner
 import com.thrym.app.data.local.entity.ExerciseEntity
+import com.thrym.app.data.local.entity.WorkoutSessionEntity
+import com.thrym.app.data.local.entity.WorkoutSetEntity
 import com.thrym.app.data.repository.DeloadRepositoryImpl
 import com.thrym.app.data.repository.MetaTrainingPlanRepositoryImpl
 import com.thrym.app.data.repository.TrainingMaxRepositoryImpl
@@ -351,6 +353,37 @@ class TrainingProgramRepositoryTest {
         assertTrue(programs.observeSuggestions().first().isEmpty())
         train(plan, reps = mapOf(2 to 6))
         assertEquals(listOf(132.5), programs.observeSuggestions().first().map { it.suggestion.suggestedKg })
+    }
+
+    @Test
+    fun aReplacedTrainingMaxSlotLeadsToNoSuggestion() = runBlocking {
+        val plan = plan("Squat", planExercise(squat, amrapSets, amrapRule))
+        programs.setTrainingMaxes(mapOf(squat to 127.5))
+        val session = workouts.startWorkout("Squat", plan)
+        // Without the swap this would lead to 132.5 (see aWorkoutWithoutItsTopSetLeadsToNoSuggestion).
+        log(session, reps = mapOf(2 to 6))
+        val target = database.progressionDao().getTargetsForSession(session).single()
+
+        workouts.replaceExercise(session, target.id, bench, true)
+        workouts.finishWorkout(session)
+
+        assertTrue(programs.observeSuggestions().first().isEmpty())
+    }
+
+    @Test
+    fun theFirstTrainingMaxIgnoresSetsThatDoNotCount() = runBlocking {
+        val separate = database.workoutSessionDao().insert(WorkoutSessionEntity(startTime = 1_000L, endTime = 2_000L))
+        database.workoutSetDao().insert(
+            WorkoutSetEntity(
+                sessionId = separate, exerciseId = squat, setNumber = 1, reps = 5, weightKg = 140.0,
+                setType = "NORMAL", completedAt = 1_500L, excludedFromExerciseHistory = true
+            )
+        )
+        val session = workouts.startWorkout("Free")
+        workouts.addSet(WorkoutSet(sessionId = session, exerciseId = squat, setNumber = 1, reps = 5, weightKg = 120.0, completedAt = LocalDateTime.now()))
+        workouts.finishWorkout(session)
+
+        assertEquals(125.0, programs.firstTrainingMaxKg(squat, 90.0)!!, 0.0)
     }
 
     @Test
