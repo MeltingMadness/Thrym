@@ -8,6 +8,7 @@ import com.thrym.shared.backup.DROP_SET_TYPE
 import com.thrym.shared.backup.FAILURE_SET_TYPE
 import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.WARMUP_SET_TYPE
+import com.thrym.shared.backup.countsForExerciseHistory
 import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.model.MuscleGroupOrder
 import com.thrym.shared.plans.MetaPlanCandidate
@@ -324,6 +325,8 @@ object SharedTrainingAnalytics {
         return sets
             .asSequence()
             .filter(::isCountedSet)
+            // A set logged as a separate replacement belongs to the workout, not to its exercise.
+            .filter { it.countsForExerciseHistory() }
             .filter { it.exerciseId in exercises && it.sessionId in sessionsById }
             .groupBy { it.exerciseId }
             .map { (exerciseId, exerciseSets) ->
@@ -517,6 +520,7 @@ object SharedTrainingAnalytics {
         sessions.forEach { session ->
             sessionSets[session.id].orEmpty().forEach { set ->
                 if (set.exerciseId !in compoundExerciseIds || resolvedSetType(set) != NORMAL_SET_TYPE) return@forEach
+                if (!set.countsForExerciseHistory()) return@forEach
                 if (set.reps < 1 || !set.weightKg.isFinite() || set.weightKg <= 0.0) return@forEach
                 val weekAnchor = mondayWeekStart(localDate(set.completedAt, timeZone))
                 val key = set.exerciseId to weekAnchor

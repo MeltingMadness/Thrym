@@ -16,6 +16,7 @@ import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.model.MuscleGroupOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -230,6 +231,84 @@ class SharedTrainingAnalyticsTest {
         assertTrue(stats.recentSets.zipWithNext().all { (left, right) ->
             left.completedAtEpochMillis >= right.completedAtEpochMillis
         })
+    }
+
+    @Test
+    fun `exercise statistics leave out sets that do not count but weekly volume keeps them`() {
+        val first = epoch("2026-09-01T10:00:00Z")
+        val second = epoch("2026-09-03T10:00:00Z")
+        val third = epoch("2026-09-08T10:00:00Z")
+        val result = summarize(
+            payload(
+                exercises = listOf(exercise()),
+                sessions = listOf(
+                    session(id = 1L, start = first),
+                    session(id = 2L, start = second),
+                    session(id = 3L, start = third),
+                ),
+                sets = listOf(
+                    set(1L, 1L, NORMAL_SET_TYPE, completedAt = first, weightKg = 80.0, reps = 5),
+                    set(2L, 2L, NORMAL_SET_TYPE, completedAt = second, weightKg = 90.0, reps = 3),
+                    set(
+                        3L,
+                        3L,
+                        NORMAL_SET_TYPE,
+                        completedAt = third,
+                        weightKg = 200.0,
+                        reps = 5,
+                        excludedFromExerciseHistory = true,
+                    ),
+                ),
+            ),
+            timeZoneId = "UTC",
+        )
+
+        val stats = result.exerciseStatistics.single()
+        assertEquals(listOf(1L, 2L), stats.sessions.map { it.sessionId })
+        assertEquals(99.0, stats.bestE1rmKg, 0.0001)
+        assertTrue(stats.recentSets.none { it.sessionId == 3L })
+        // The workout as a whole still moved the weight.
+        assertEquals(1670.0, result.weeklyVolume.sumOf { it.volumeKg }, 0.0001)
+    }
+
+    @Test
+    fun `deload e1rm trend skips sets that do not count but rpe and failures keep them`() {
+        val starts = listOf("2026-08-25", "2026-09-01", "2026-09-08").map { epoch("${it}T10:00:00Z") }
+        val readiness = summarize(
+            payload(
+                exercises = listOf(exercise()),
+                sessions = starts.mapIndexed { index, start -> session(id = index + 1L, start = start) },
+                sets = listOf(
+                    set(1L, 1L, NORMAL_SET_TYPE, completedAt = starts[0], weightKg = 100.0, reps = 5),
+                    set(2L, 2L, NORMAL_SET_TYPE, completedAt = starts[1], weightKg = 100.0, reps = 5),
+                    set(
+                        3L,
+                        3L,
+                        NORMAL_SET_TYPE,
+                        completedAt = starts[2],
+                        weightKg = 60.0,
+                        reps = 5,
+                        excludedFromExerciseHistory = true,
+                    ),
+                    set(
+                        4L,
+                        3L,
+                        FAILURE_SET_TYPE,
+                        completedAt = starts[2] + 60_000L,
+                        weightKg = 60.0,
+                        reps = 5,
+                        excludedFromExerciseHistory = true,
+                    ),
+                ),
+            ),
+            timeZoneId = "UTC",
+        ).readiness
+
+        assertEquals(3, readiness.sessionCount)
+        assertEquals(0.0, readiness.strongestExerciseChangePercent)
+        assertFalse(TrainingReadinessSignal.E1RM_DROP in readiness.signals)
+        // One failure out of four work sets: the workout as a whole keeps them.
+        assertEquals(0.25, readiness.failureRate, 1e-9)
     }
 
     @Test
@@ -519,6 +598,7 @@ class SharedTrainingAnalyticsTest {
         completedAt: Long,
         weightKg: Double = 100.0,
         reps: Int = 8,
+        excludedFromExerciseHistory: Boolean = false,
     ) = BackupWorkoutSet(
         id = id,
         sessionId = sessionId,
@@ -528,6 +608,7 @@ class SharedTrainingAnalyticsTest {
         weightKg = weightKg,
         setType = setType,
         completedAt = completedAt,
+        excludedFromExerciseHistory = excludedFromExerciseHistory,
     )
 
     private fun epoch(value: String): Long = Instant.parse(value).toEpochMilliseconds()
