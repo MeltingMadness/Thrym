@@ -31,6 +31,7 @@ import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
 import com.thrym.shared.workout.SessionExerciseOrderCodec
 import com.thrym.shared.workout.SessionOrderMove
+import com.thrym.shared.workout.ReplacementDecisionInput
 import com.thrym.shared.workout.SessionSetBadge
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
@@ -2571,10 +2572,10 @@ class ActiveWorkoutViewModelTest {
         val gatedWorkoutRepo = object : WorkoutRepository by workoutRepo {
             var finishCalls = 0
 
-            override suspend fun finishWorkout(sessionId: Long) {
+            override suspend fun finishWorkout(sessionId: Long, decisions: List<ReplacementDecisionInput>) {
                 finishCalls += 1
                 finishGate.await()
-                workoutRepo.finishWorkout(sessionId)
+                workoutRepo.finishWorkout(sessionId, decisions)
                 callLog += "finish:$sessionId"
             }
         }

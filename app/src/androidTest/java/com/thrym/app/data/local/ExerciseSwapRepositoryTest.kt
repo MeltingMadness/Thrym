@@ -1,0 +1,183 @@
+package com.thrym.app.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.thrym.app.data.db.RoomTransactionRunner
+import com.thrym.app.data.local.entity.ExerciseEntity
+import com.thrym.app.data.repository.ProgressionRepositoryImpl
+import com.thrym.app.data.repository.TrainingPlanRepositoryImpl
+import com.thrym.app.data.repository.WorkoutRepositoryImpl
+import com.thrym.app.domain.model.FailurePolicy
+import com.thrym.app.domain.model.PlanExercise
+import com.thrym.app.domain.model.ProgressionConfig
+import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.model.WeightStep
+import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.domain.progression.ProgressionEngine
+import com.thrym.shared.plans.AlternativeExerciseIds
+import com.thrym.shared.workout.ReplacementDecision
+import com.thrym.shared.workout.ReplacementDecisionInput
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDateTime
+
+/**
+ * The exercise swap on the way through the Android repositories and Room. `ExerciseSwapStoreTest`
+ * in `:shared` runs the same rules through the iOS store.
+ */
+@RunWith(AndroidJUnit4::class)
+class ExerciseSwapRepositoryTest {
+
+    private lateinit var database: ThrymDatabase
+    private lateinit var workouts: WorkoutRepositoryImpl
+    private lateinit var plans: TrainingPlanRepositoryImpl
+    private lateinit var progression: ProgressionRepositoryImpl
+    private var next = 1_800_000_000_000L
+    private var bench = 0L
+    private var dumbbell = 0L
+    private var curl = 0L
+
+    @Before
+    fun setUp() = runBlocking {
+        database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(),
+            ThrymDatabase::class.java
+        ).allowMainThreadQueries().build()
+        val transactions = RoomTransactionRunner(database)
+        workouts = WorkoutRepositoryImpl(
+            database.workoutSessionDao(), database.workoutSetDao(), database.personalRecordDao(),
+            database.trainingPlanDao(), database.progressionDao(), transactions
+        )
+        plans = TrainingPlanRepositoryImpl(database.trainingPlanDao())
+        progression = ProgressionRepositoryImpl(
+            progressionDao = database.progressionDao(),
+            sessionDao = database.workoutSessionDao(),
+            setDao = database.workoutSetDao(),
+            trainingPlanDao = database.trainingPlanDao(),
+            engine = ProgressionEngine(),
+            transactionRunner = transactions,
+            nowEpochMillis = { next++ }
+        )
+        bench = exercise("Bench")
+        dumbbell = exercise("Dumbbell press", "KURZHANTEL")
+        curl = exercise("Curl", "KURZHANTEL")
+    }
+
+    @After
+    fun tearDown() = database.close()
+
+    // Finishing with decisions
+
+    @Test
+    fun rememberedAlternativeAppearsInTheNextSnapshot() = runBlocking {
+        val plan = plans.savePlan(linearPlan())
+        val session = workouts.startWorkout("Bench", plan)
+        val target = slot(session)
+        workouts.replaceExercise(session, target.id, dumbbell, true)
+
+        workouts.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, ReplacementDecision.REMEMBER_AS_ALTERNATIVE)))
+
+        val row = plans.getPlanById(plan)!!.exercises.single()
+        assertEquals(bench, row.exerciseId)
+        assertEquals(listOf(dumbbell), row.alternativeExerciseIds)
+        val nextSession = workouts.startWorkout("Bench", plan)
+        assertEquals(listOf(dumbbell), AlternativeExerciseIds.decode(slot(nextSession).alternativeExerciseIdsJson))
+    }
+
+    @Test
+    fun replaceInPlanMovesTheSlotToTheReplacement() = runBlocking {
+        // A linear rule takes no per-set targets; the unit test covers their weights.
+        val plan = plans.savePlan(linearPlan(alternatives = listOf(curl)))
+        val session = workouts.startWorkout("Bench", plan)
+        val target = slot(session)
+        workouts.replaceExercise(session, target.id, dumbbell, true)
+
+        workouts.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, ReplacementDecision.REPLACE_IN_PLAN)))
+
+        val row = plans.getPlanById(plan)!!.exercises.single()
+        assertEquals(dumbbell, row.exerciseId)
+        assertEquals(Triple(3, 8, 0.0), Triple(row.targetSets, row.targetReps, row.targetWeightKg))
+        assertEquals(listOf(bench, curl), row.alternativeExerciseIds)
+        assertEquals(linearConfig, row.progressionConfig)
+    }
+
+    @Test
+    fun aPlanChangedDuringTheWorkoutSkipsTheDecisionAndStillFinishes() = runBlocking {
+        val plan = plans.savePlan(linearPlan())
+        val session = workouts.startWorkout("Bench", plan)
+        val target = slot(session)
+        workouts.replaceExercise(session, target.id, dumbbell, true)
+        val stored = plans.getPlanById(plan)!!
+        plans.savePlan(stored.copy(exercises = listOf(stored.exercises.single().copy(exerciseId = curl))))
+
+        workouts.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, ReplacementDecision.REPLACE_IN_PLAN)))
+
+        assertEquals(curl, plans.getPlanById(plan)!!.exercises.single().exerciseId)
+        assertNotNull(database.workoutSessionDao().getSessionById(session)!!.endTime)
+    }
+
+    @Test
+    fun noAnswerKeepsFreeSetsOutOfTheRecordsOfTheReplacement() = runBlocking {
+        val plan = plans.savePlan(linearPlan())
+        val session = workouts.startWorkout("Bench", plan)
+        val target = slot(session)
+        workouts.replaceExercise(session, target.id, dumbbell, false)
+
+        val first = workouts.addSet(freeSet(session, dumbbell, setNumber = 1))
+        workouts.replaceExercise(session, target.id, null, null)
+        val second = workouts.addSet(freeSet(session, dumbbell, setNumber = 2))
+        workouts.finishWorkout(session)
+
+        val stored = database.workoutSetDao().getSetsForSessionList(session).associateBy { it.id }
+        assertTrue(stored.getValue(first).excludedFromExerciseHistory)
+        assertTrue(stored.getValue(second).excludedFromExerciseHistory)
+        assertTrue(database.personalRecordDao().getRecordsForExercisesList(listOf(dumbbell)).isEmpty())
+    }
+
+    // Helpers
+
+    private suspend fun exercise(name: String, category: String = "LANGHANTEL"): Long =
+        database.exerciseDao().insert(
+            ExerciseEntity(name = name, primaryMuscleGroup = "BRUST", secondaryMuscleGroups = "", category = category)
+        )
+
+    /** Linear 3 x 8 @ 100 kg like `ProgressionCoachLifecycleTest.linearPlan`. */
+    private fun linearPlan(alternatives: List<Long> = emptyList()) = TrainingPlan(
+        name = "Bench",
+        exercises = listOf(
+            PlanExercise(
+                exerciseId = bench,
+                orderIndex = 0,
+                targetSets = 3,
+                targetReps = 8,
+                targetWeightKg = 100.0,
+                progressionConfig = linearConfig,
+                alternativeExerciseIds = alternatives
+            )
+        )
+    )
+
+    private suspend fun slot(session: Long) = database.progressionDao().getTargetsForSession(session).single()
+
+    private fun freeSet(session: Long, exerciseId: Long, setNumber: Int, weightKg: Double = 30.0) = WorkoutSet(
+        sessionId = session, exerciseId = exerciseId, setNumber = setNumber, reps = 8, weightKg = weightKg,
+        completedAt = LocalDateTime.now()
+    )
+
+    private companion object {
+        val linearConfig = ProgressionConfig.Linear(
+            step = WeightStep(originalValue = 2.5, originalUnit = UnitSystem.METRIC, kilograms = 2.5),
+            failurePolicy = FailurePolicy(),
+            ruleRevision = 1
+        )
+    }
+}

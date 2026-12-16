@@ -37,7 +37,11 @@ import com.thrym.app.domain.util.WorkoutCalculations
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.plans.AlternativeExerciseIds
+import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.workout.ExerciseSwapRules
+import com.thrym.shared.workout.ReplacementDecision
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -152,7 +156,9 @@ class WorkoutRepositoryImpl(
                                 ),
                                 progression = planExercise.progression,
                                 setTargetsJson = planExercise.setTargetsJson,
-                                restSeconds = planExercise.restSeconds
+                                restSeconds = planExercise.restSeconds,
+                                // Archived ones too; the workout screen leaves them out.
+                                alternativeExerciseIdsJson = planExercise.alternativeExerciseIdsJson
                             )
                         }
                     val insertedIds = progressionDao.insertTargets(targets)
@@ -165,7 +171,10 @@ class WorkoutRepositoryImpl(
         }
     }
 
-    override suspend fun finishWorkout(sessionId: Long) = trainingMaxRepository.advancingWeeksIfPresent {
+    override suspend fun finishWorkout(
+        sessionId: Long,
+        decisions: List<ReplacementDecisionInput>
+    ) = trainingMaxRepository.advancingWeeksIfPresent {
         transactionRunner.runInTransaction {
             val session = sessionDao.getSessionById(sessionId) ?: return@runInTransaction
             // Finishing is deliberately idempotent. A retry after a successful commit must not
@@ -180,11 +189,66 @@ class WorkoutRepositoryImpl(
                     durationSeconds = durationSeconds
                 )
             )
+            applyReplacementDecisions(sessionId, decisions)
             // Personal records only count finished workouts (see recalculatePersonalRecords), so
             // this session's sets become eligible for records exactly now that it is completed.
             setDao.getExerciseIdsForSession(sessionId).forEach { exerciseId ->
                 recalculatePersonalRecords(exerciseId)
             }
+        }
+    }
+
+    /**
+     * Same rules as `SharedStateStore.withReplacementDecisions`. Only the first decision per
+     * target counts. A decision is skipped silently when its target is not a slot of this session
+     * or not replaced, when the plan no longer has the planned exercise at the slot's position
+     * (changed or deleted during the workout), or, for [ReplacementDecision.REPLACE_IN_PLAN], when
+     * the snapshot or the plan row works with a training max or percentages. It never throws, so
+     * finishing always works.
+     *
+     * REMEMBER_AS_ALTERNATIVE appends the replacement to the row's alternatives; REPLACE_IN_PLAN
+     * makes it the row's exercise with all weights at 0, keeping sets, reps, rest, superset and
+     * progression rule, and swaps the original into the alternatives; KEEP_PLAN changes nothing.
+     */
+    private suspend fun applyReplacementDecisions(sessionId: Long, decisions: List<ReplacementDecisionInput>) {
+        if (decisions.isEmpty()) return
+        val targets = progressionDao.getTargetsForSession(sessionId).associateBy { it.id }
+        decisions.distinctBy { it.targetId }.forEach { input ->
+            val target = targets[input.targetId] ?: return@forEach
+            val replacement = target.replacementExerciseId ?: return@forEach
+            val row = trainingPlanDao.getPlanExerciseAt(target.planId, target.exerciseId, target.orderIndex)
+                ?: return@forEach
+            val alternatives = AlternativeExerciseIds.decode(row.alternativeExerciseIdsJson)
+            val changed = when (input.decision) {
+                ReplacementDecision.KEEP_PLAN -> row
+                ReplacementDecision.REMEMBER_AS_ALTERNATIVE ->
+                    ExerciseSwapRules.alternativesAfterRemember(alternatives, replacement)
+                        .takeIf { it != alternatives }
+                        ?.let { row.copy(alternativeExerciseIdsJson = AlternativeExerciseIds.encode(it)) }
+                        ?: row
+                ReplacementDecision.REPLACE_IN_PLAN ->
+                    if (
+                        ExerciseSwapRules.isTrainingMaxOrPercentSlot(
+                            target.progression.scheme,
+                            PlannedSets.decode(target.setTargetsJson)
+                        ) ||
+                        ExerciseSwapRules.isTrainingMaxOrPercentSlot(row.progression.scheme, PlannedSets.decode(row.setTargetsJson))
+                    ) {
+                        row
+                    } else {
+                        row.copy(
+                            exerciseId = replacement,
+                            targetWeightKg = 0.0,
+                            setTargetsJson = PlannedSets.encode(
+                                PlannedSets.decode(row.setTargetsJson).map { it.copy(weightKg = 0.0) }
+                            ),
+                            alternativeExerciseIdsJson = AlternativeExerciseIds.encode(
+                                ExerciseSwapRules.alternativesAfterReplace(alternatives, row.exerciseId, replacement)
+                            )
+                        )
+                    }
+            }
+            if (changed != row) trainingPlanDao.updateExercise(changed)
         }
     }
 

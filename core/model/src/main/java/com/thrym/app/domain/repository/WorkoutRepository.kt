@@ -8,6 +8,7 @@ import com.thrym.app.domain.model.PreviousSessionScope
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.flow.Flow
 
 interface WorkoutRepository {
@@ -27,7 +28,13 @@ interface WorkoutRepository {
         metaPlanId: Long? = null,
         week: Int? = null
     ): Long
-    suspend fun finishWorkout(sessionId: Long)
+    /**
+     * Finishes the workout. Finishing is idempotent: a retry cannot move the completion time and
+     * ignores its [decisions]. The decisions for replaced slots change the current plan in the
+     * same transaction; a decision whose slot no longer matches the plan is skipped silently, so
+     * finishing always works.
+     */
+    suspend fun finishWorkout(sessionId: Long, decisions: List<ReplacementDecisionInput> = emptyList())
     suspend fun getActiveSession(): WorkoutSession?
     fun observeActiveSession(): Flow<WorkoutSession?>
     /**

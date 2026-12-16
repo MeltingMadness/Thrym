@@ -11,6 +11,7 @@ import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -43,6 +44,9 @@ class FakeWorkoutRepository : WorkoutRepository {
 
     /** One entry per [replaceExercise] call, in order. */
     val replaceExerciseCalls = mutableListOf<ReplaceCall>()
+
+    /** The decisions of every [finishWorkout] call, in order. */
+    val finishDecisions = mutableListOf<List<ReplacementDecisionInput>>()
 
     /** Every set passed to [restoreSet], with the flag it brought back. */
     val restoredSets = mutableListOf<WorkoutSet>()
@@ -116,8 +120,9 @@ class FakeWorkoutRepository : WorkoutRepository {
         return id
     }
 
-    override suspend fun finishWorkout(sessionId: Long) {
+    override suspend fun finishWorkout(sessionId: Long, decisions: List<ReplacementDecisionInput>) {
         finishWorkoutCallCount++
+        finishDecisions += decisions
         if (failFinishWorkout) {
             throw IllegalStateException("Injected finishWorkout failure")
         }
