@@ -584,6 +584,13 @@ class SharedStateStore(
             }
             usedPlanExerciseIds.add(exerciseId)
             val isCardio = SetLoad.isCardio(current.exercises.first { it.id == exercise.exerciseId }.category)
+            exercise.alternativeExerciseIds.forEach { alternativeId ->
+                val alternative = current.exercises.firstOrNull { it.id == alternativeId }
+                    ?: throw IllegalArgumentException("Plan exercise references missing alternative $alternativeId")
+                require(SetLoad.isCardio(alternative.category) == isCardio) {
+                    "Alternative $alternativeId has another kind than exercise ${exercise.exerciseId}"
+                }
+            }
             exercise.copy(
                 id = exerciseId,
                 planId = planId,
@@ -592,6 +599,7 @@ class SharedStateStore(
                     CardioPlan.fittingSetTargets(isCardio, exercise.setTargets),
                     exercise.exerciseId,
                 ),
+                alternativeExerciseIds = exercise.alternativeExerciseIds.distinct() - exercise.exerciseId,
             ).let { if (isCardio) it.asCardio() else it }
         }
         val category = PlanCategories.resolve(
@@ -933,6 +941,7 @@ class SharedStateStore(
                 progression = exercise.progression,
                 setTargets = exercise.setTargets,
                 restSeconds = exercise.restSeconds,
+                alternativeExerciseIds = exercise.alternativeExerciseIds,
             )
         }
         persistAndPublish(

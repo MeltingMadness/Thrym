@@ -261,6 +261,38 @@ class ExerciseSwapStoreTest {
         assertTrue(store.snapshot().personalRecords.none { it.exerciseId == B })
     }
 
+    @Test
+    fun saveTrainingPlanNormalizesAlternatives() = runTest {
+        val store = store()
+        val plan = store.planWith(row(A, alternatives = listOf(B, B, A, C)))
+        assertEquals(listOf(B, C), store.snapshot().planExercises.single().alternativeExerciseIds)
+
+        listOf(
+            row(A, alternatives = listOf(999L)),
+            row(A, alternatives = listOf(RUN)),
+            row(RUN, alternatives = listOf(B)),
+        ).forEach { invalid ->
+            assertFailsWith<IllegalArgumentException>("$invalid") {
+                store.saveTrainingPlan(BackupTrainingPlan(plan, "Push", 0L), listOf(invalid))
+            }
+        }
+
+        store.saveTrainingPlan(BackupTrainingPlan(plan, "Push", 0L), listOf(row(A)))
+        assertEquals(emptyList(), store.snapshot().planExercises.single().alternativeExerciseIds)
+    }
+
+    @Test
+    fun startWorkoutFreezesAlternatives() = runTest {
+        val store = store()
+        val plan = store.planWith(row(A, alternatives = listOf(B, OLD)))
+        val session = store.startPlan(plan)
+        assertEquals(listOf(B, OLD), store.target(session, 0).alternativeExerciseIds)
+
+        store.saveTrainingPlan(BackupTrainingPlan(plan, "Push", 0L), listOf(row(A, alternatives = listOf(C))))
+
+        assertEquals(listOf(B, OLD), store.target(session, 0).alternativeExerciseIds)
+    }
+
     private fun SharedStateStore.flagOf(setId: Long): Boolean =
         snapshot().workoutSets.single { it.id == setId }.excludedFromExerciseHistory
 
