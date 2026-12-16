@@ -126,7 +126,7 @@ struct IOSWorkoutSimplePrefill: Equatable {
 
     init(row: IOSWorkoutExerciseRow, unitSystem: String) {
         let kilograms = row.defaultWeightKg
-        weight = kilograms == 0 && row.needsEnteredWeight
+        weight = row.knowsNoReplacementWeight || (kilograms == 0 && row.needsEnteredWeight)
             ? ""
             : IOSWeightEntry.text(kilograms: kilograms, unitSystem: unitSystem)
         loads = row.usesLoadDistribution

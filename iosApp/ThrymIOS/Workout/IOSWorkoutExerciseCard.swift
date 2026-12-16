@@ -400,7 +400,7 @@ struct IOSWorkoutInlineSetEntry: View {
             intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.progressionTarget)
         )
         _weight = State(initialValue: draft?.weight ?? (simpleNumber == nil
-            ? IOSWeightEntry.text(kilograms: row.defaultWeightKg, unitSystem: unitSystem)
+            ? row.entryWeightText(unitSystem: unitSystem)
             : IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem).weight))
         _intensity = State(initialValue: draft?.intensity ?? "")
         weightEntry = row.weightEntry
@@ -728,8 +728,9 @@ struct IOSWorkoutInlineSetEntry: View {
 }
 
 extension IOSWorkoutExerciseRow {
-    /// Where the values of the next set come from, under its entry. A replacement has no set
-    /// targets of its own: A's belong to A.
+    /// Where the values of the next set come from, under its entry. A replacement takes nothing
+    /// from the plan, A's targets belong to A: without values of its own it reads like an added
+    /// exercise.
     var entrySourceCaption: String {
         // The three weights follow the previous workout first (see `defaultLoadParts`).
         if usesLoadDistribution, !usesPercent, previousWorkSet != nil {
@@ -739,6 +740,6 @@ extension IOSWorkoutExerciseRow {
         if sets.contains(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return String(localized: "Werte aus dem letzten Satz übernommen · editierbar") }
         if target == nil, previousWorkWeightKg != nil, previousWorkReps != nil { return String(localized: "Werte aus dem letzten Training · editierbar") }
         if (displayTarget?.weightKg ?? 0) == 0, !hasBodyweightTarget, previousWorkWeightKg != nil { return String(localized: "Gewicht aus dem letzten Training · editierbar") }
-        return target == nil ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
+        return target == nil || isReplacement ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
     }
 }

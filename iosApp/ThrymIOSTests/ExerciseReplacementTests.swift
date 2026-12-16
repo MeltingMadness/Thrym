@@ -335,12 +335,57 @@ final class ExerciseReplacementTests: XCTestCase {
         )
         XCTAssertEqual(row.target?.progression.scheme, "RPE_RIR")
         XCTAssertFalse(row.showsTableIntensity)
-        XCTAssertEqual(row.entrySourceCaption, String(localized: "Werte aus dem Plan · editierbar"))
+        // Nothing comes from the plan: the caption of an added exercise.
+        XCTAssertEqual(row.entrySourceCaption, String(localized: "Werte für diesen Satz"))
+        let separate = replacementRow(slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: false, previousWorkWeightKg: nil)
+        XCTAssertEqual(separate.entrySourceCaption, String(localized: "Werte für diesen Satz"))
+        let afterSet = replacementRow(
+            slots: [ILPlannedSet(reps: 8)], countsForHistory: false, previousWorkWeightKg: nil,
+            sets: [ILWorkoutSet(id: 6, sessionId: 1, exerciseId: b.id, setNumber: 1, reps: 8, weightKg: 22.5, setType: "NORMAL", completedAt: 2)]
+        )
+        XCTAssertEqual(afterSet.entrySourceCaption, String(localized: "Werte aus dem letzten Satz übernommen · editierbar"))
 
         let withHistory = replacementRow(
             slots: [ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: 40, setTargets: [ILPlannedSet(reps: 8, weightKg: 100)]
         )
         XCTAssertEqual(withHistory.entrySourceCaption, String(localized: "Gewicht aus dem letzten Training · editierbar"))
+    }
+
+    /// A replacement that knows no weight of its own starts with an empty weight field, as on
+    /// Android, and its upcoming lines leave the weight open instead of naming the body weight.
+    func testReplacementWithoutOwnWeightStartsEmpty() {
+        let separate = replacementRow(slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: false, previousWorkWeightKg: nil)
+        XCTAssertEqual(separate.entryWeightText(unitSystem: "METRIC"), "")
+        XCTAssertEqual(IOSWorkoutSimplePrefill(row: separate, unitSystem: "METRIC").weight, "")
+        XCTAssertFalse(separate.upcomingShowsWeight(0))
+
+        let withHistory = replacementRow(slots: [ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: 40)
+        XCTAssertEqual(withHistory.entryWeightText(unitSystem: "METRIC"), "40")
+
+        let afterSet = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: false, previousWorkWeightKg: nil,
+            sets: [ILWorkoutSet(id: 6, sessionId: 1, exerciseId: b.id, setNumber: 1, reps: 8, weightKg: 22.5, setType: "NORMAL", completedAt: 2)]
+        )
+        XCTAssertEqual(afterSet.entryWeightText(unitSystem: "METRIC"), IOSNumber.format(22.5))
+        XCTAssertTrue(afterSet.upcomingShowsWeight(22.5))
+
+        // A bodyweight exercise means 0 kg once it has done a set so, not before.
+        let dips = ILExercise(id: 9, name: "Dips", category: "EIGENGEWICHT")
+        let freshDips = replacementRow(slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: nil, exercise: dips)
+        XCTAssertEqual(freshDips.entryWeightText(unitSystem: "METRIC"), "")
+        XCTAssertEqual(IOSWorkoutSimplePrefill(row: freshDips, unitSystem: "METRIC").weight, "")
+        XCTAssertFalse(freshDips.upcomingShowsWeight(0))
+        let doneDips = replacementRow(
+            slots: [ILPlannedSet(reps: 8), ILPlannedSet(reps: 8)], countsForHistory: true, previousWorkWeightKg: nil,
+            sets: [ILWorkoutSet(id: 7, sessionId: 1, exerciseId: dips.id, setNumber: 1, reps: 8, weightKg: 0, setType: "NORMAL", completedAt: 2)],
+            exercise: dips
+        )
+        XCTAssertEqual(doneDips.entryWeightText(unitSystem: "METRIC"), "0")
+        XCTAssertTrue(doneDips.upcomingShowsWeight(0))
+
+        // Outside a replacement nothing changes.
+        let plain = targetRow(a, target: ILProgressionTarget(sets: 3, reps: 8, weightKg: 100))
+        XCTAssertEqual(plain.entryWeightText(unitSystem: "METRIC"), "100")
     }
 
     func testSpokenTitleNamesTheReplacedExercise() {
@@ -883,12 +928,12 @@ final class ExerciseReplacementTests: XCTestCase {
     /// Slot 7 of A, logged with B.
     private func replacementRow(
         slots: [ILPlannedSet], countsForHistory: Bool, previousWorkWeightKg: Double?,
-        setTargets: [ILPlannedSet] = [], sets: [ILWorkoutSet] = [], scheme: String = "MANUAL"
+        setTargets: [ILPlannedSet] = [], sets: [ILWorkoutSet] = [], scheme: String = "MANUAL", exercise: ILExercise? = nil
     ) -> IOSWorkoutExerciseRow {
         var target = planTarget(exercise: a, setTargets: setTargets)
         target.progression.scheme = scheme
         var row = IOSWorkoutExerciseRow(
-            id: "target-7", exercise: b, target: target,
+            id: "target-7", exercise: exercise ?? b, target: target,
             displayTarget: ILProgressionTarget(sets: slots.filter { $0.kind != "WARMUP" }.count, reps: 8, weightKg: 0),
             sets: sets, previousWorkWeightKg: previousWorkWeightKg, nextSetRecommendation: nil
         )

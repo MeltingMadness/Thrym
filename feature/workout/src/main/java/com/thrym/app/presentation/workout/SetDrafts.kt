@@ -1,13 +1,16 @@
 package com.thrym.app.presentation.workout
 
+import androidx.annotation.StringRes
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.model.weightStep
+import com.thrym.core.designsystem.R
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.workout.LoadPrefill
+import com.thrym.shared.workout.LoadPrefillSource
 import com.thrym.shared.workout.LoadSample
 import com.thrym.shared.workout.SetLoad
 
@@ -143,6 +146,35 @@ private fun ExerciseWithSets.replacementSlotDraft(
         loadPrefill = loadPrefill(prefill?.weightKg ?: 0.0, entry.assistance, assumedSets),
         weightSource = prefill?.source
     )
+}
+
+/**
+ * The weight a plan slot still to come shows in the detailed view; null leaves it open. The
+ * weights of a replaced slot belong to A, so B shows its own prefill as in the simple view, and a
+ * 0 that an exercise with equipment does not take for granted stays open instead of reading as
+ * body weight.
+ */
+internal fun ExerciseWithSets.upcomingSlotWeightKg(slot: PlannedSet, unitSystem: UnitSystem): Double? {
+    if (replaced == null) return slot.weightKg
+    val draft = planSlotDraft(slot, unitSystem)
+    return (draft.loadPrefill?.parts?.totalKg ?: draft.prefillKg)?.takeUnless { it == 0.0 && untouchedZeroNeedsWeight() }
+}
+
+/**
+ * Where the values of the next set in a plan slot come from, for the line above its entry; null
+ * for no line. A replacement takes nothing from the plan: without values of its own its entry has
+ * no line, like that of an added exercise.
+ */
+@StringRes
+internal fun ExerciseWithSets.planSlotValueSource(draft: SetDraft): Int? = when (draft.loadPrefill?.source) {
+    LoadPrefillSource.PREVIOUS_SAME_SET,
+    LoadPrefillSource.PREVIOUS_LAST_SET -> R.string.workout_value_source_last_workout
+    LoadPrefillSource.THIS_WORKOUT -> R.string.workout_value_source_last_set
+    LoadPrefillSource.FALLBACK, null -> when (draft.weightSource) {
+        PlanSlotWeightSource.LAST_SET -> R.string.workout_value_source_last_set
+        PlanSlotWeightSource.LAST_WORKOUT -> R.string.workout_value_source_last_workout
+        PlanSlotWeightSource.PLAN, null -> if (replaced == null) R.string.workout_value_source_plan else null
+    }
 }
 
 /** A set beyond the plan. */

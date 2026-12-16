@@ -14,6 +14,7 @@ import com.thrym.app.domain.model.WeightStep
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.presentation.cardio.cardioSummary
+import com.thrym.core.designsystem.R
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.ReplacementDecision
@@ -395,6 +396,55 @@ class ExerciseSwapRowsTest {
         assertEquals(PlanSlotWeightSource.LAST_SET, afterSet.weightSource)
         assertEquals(42.5, afterSet.prefillKg!!, 0.0)
         assertEquals("7", afterSet.reps)
+    }
+
+    @Test
+    fun `Kommende Zeile von B nennt kein Koerpergewicht fuer eine Uebung mit Geraet`() {
+        val planned = PlannedSet(reps = 8, weightKg = 0.0)
+        val separate = replacedRow(slot(replacement = 8, counts = false), a, b, countsForHistory = false)
+        assertNull(separate.upcomingSlotWeightKg(planned, UnitSystem.METRIC))
+
+        val zeroSet = separate.copy(sets = listOf(set(2, 8, null, weightKg = 0.0)))
+        assertNull(zeroSet.upcomingSlotWeightKg(planned, UnitSystem.METRIC))
+
+        val withSet = separate.copy(sets = listOf(set(2, 8, null, weightKg = 22.5)))
+        assertEquals(22.5, withSet.upcomingSlotWeightKg(planned, UnitSystem.METRIC)!!, 0.0)
+
+        // A bodyweight exercise does mean 0 kg once it has done so.
+        val dips = replacedRow(slot(replacement = 10), a, d, sets = listOf(set(3, 10, null, weightKg = 0.0)))
+        assertEquals(0.0, dips.upcomingSlotWeightKg(planned, UnitSystem.METRIC)!!, 0.0)
+        assertNull(replacedRow(slot(replacement = 10), a, d).upcomingSlotWeightKg(planned, UnitSystem.METRIC))
+
+        // An unreplaced slot shows the plan's weight.
+        val plain = ExerciseWithSets(WorkoutExerciseKey.Planned(41), a, emptyList(), planTarget = slot())
+        assertEquals(100.0, plain.upcomingSlotWeightKg(PlannedSet(reps = 8, weightKg = 100.0), UnitSystem.METRIC)!!, 0.0)
+    }
+
+    @Test
+    fun `Quelle der Werte von B nennt nie den Plan`() {
+        val planned = PlannedSet(reps = 8, weightKg = 100.0)
+        val separate = replacedRow(slot(replacement = 8, counts = false), a, b, countsForHistory = false)
+        assertNull(separate.planSlotValueSource(separate.planSlotDraft(planned, UnitSystem.METRIC)))
+
+        val previous = PreviousExerciseSessionUi(
+            sessionId = 50,
+            sessionStart = LocalDateTime.of(2026, 11, 1, 18, 0),
+            sets = listOf(set(90, 8, null, weightKg = 40.0)),
+            lastWorkSetWeightKg = 40.0
+        )
+        val withHistory = replacedRow(slot(replacement = 8), a, b, previousSession = previous)
+        assertEquals(
+            R.string.workout_value_source_last_workout,
+            withHistory.planSlotValueSource(withHistory.planSlotDraft(planned, UnitSystem.METRIC))
+        )
+        val afterSet = separate.copy(sets = listOf(set(2, 8, null, weightKg = 22.5)))
+        assertEquals(
+            R.string.workout_value_source_last_set,
+            afterSet.planSlotValueSource(afterSet.planSlotDraft(planned, UnitSystem.METRIC))
+        )
+
+        val plain = ExerciseWithSets(WorkoutExerciseKey.Planned(41), a, emptyList(), planTarget = slot())
+        assertEquals(R.string.workout_value_source_plan, plain.planSlotValueSource(plain.planSlotDraft(planned, UnitSystem.METRIC)))
     }
 
     @Test

@@ -216,8 +216,7 @@ struct IOSWorkoutSimpleCard: View {
     }
 
     private func upcomingLine(_ item: IOSWorkoutTableRow, weightKg: Double, reps: Int, amrap: Bool) -> some View {
-        // A prefilled 0 kg an exercise with equipment does not take for granted reads as open.
-        let hasWeight = weightKg != 0 || !row.needsEnteredWeight
+        let hasWeight = row.upcomingShowsWeight(weightKg)
         let load = iosSetLoadText(weightKg: weightKg, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad)
         return IOSWorkoutTableValues(
             number: item.number,

@@ -69,7 +69,6 @@ import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadParts
-import com.thrym.shared.workout.LoadPrefillSource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Surface
 import androidx.compose.animation.expandVertically
@@ -347,18 +346,7 @@ internal fun ExerciseCard(
                                     isExtraOrAdHoc = false,
                                     isEditMode = false,
                                     coachHint = coachHint,
-                                    valueSource = stringResource(
-                                        when (draft.loadPrefill?.source) {
-                                            LoadPrefillSource.PREVIOUS_SAME_SET,
-                                            LoadPrefillSource.PREVIOUS_LAST_SET -> R.string.workout_value_source_last_workout
-                                            LoadPrefillSource.THIS_WORKOUT -> R.string.workout_value_source_last_set
-                                            LoadPrefillSource.FALLBACK, null -> when (draft.weightSource) {
-                                                PlanSlotWeightSource.LAST_SET -> R.string.workout_value_source_last_set
-                                                PlanSlotWeightSource.LAST_WORKOUT -> R.string.workout_value_source_last_workout
-                                                PlanSlotWeightSource.PLAN, null -> R.string.workout_value_source_plan
-                                            }
-                                        }
-                                    ),
+                                    valueSource = exerciseWithSets.planSlotValueSource(draft)?.let { stringResource(it) },
                                     coachRecommendation = nextSetRecommendation,
                                     defaultWeight = entry.text,
                                     weightPlaceholder = entry.placeholder,
@@ -386,7 +374,7 @@ internal fun ExerciseCard(
                             } else {
                                 PlannedSetPreviewRow(
                                     setNumber = setIndex,
-                                    targetWeightKg = slot.weightKg,
+                                    targetWeightKg = exerciseWithSets.upcomingSlotWeightKg(slot, unitSystem),
                                     targetReps = slot.reps.toString(),
                                     unitSystem = unitSystem,
                                     addedLoad = addedLoad,

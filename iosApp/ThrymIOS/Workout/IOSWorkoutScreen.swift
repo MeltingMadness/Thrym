@@ -176,6 +176,26 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         SetLoad.shared.usableKg(category: exercise.category, weightKg: storedDefaultWeightKg)?.doubleValue ?? 0
     }
 
+    /// A replacement knows no weight yet: no work set of its own in this workout and none last
+    /// time (kept apart, last time does not count). Its weight stays open like on Android, where
+    /// `replacementSlotDraft` has no prefill then.
+    var knowsNoReplacementWeight: Bool {
+        isReplacement && lastWorkSet == nil && previousWorkWeightKg == nil
+    }
+
+    /// What the weight field of the detailed entry starts with: empty while a replacement knows
+    /// no weight, the field's label stands in it then.
+    func entryWeightText(unitSystem: String) -> String {
+        knowsNoReplacementWeight ? "" : IOSWeightEntry.text(kilograms: defaultWeightKg, unitSystem: unitSystem)
+    }
+
+    /// Whether a line still to come shows `weightKg` or leaves the weight open ("–"). A prefilled
+    /// 0 kg an exercise with equipment does not take for granted reads as open, and so does a
+    /// replacement that knows no weight, as on Android.
+    func upcomingShowsWeight(_ weightKg: Double) -> Bool {
+        !knowsNoReplacementWeight && (weightKg != 0 || !needsEnteredWeight)
+    }
+
     private var storedDefaultWeightKg: Double {
         let previous = SetLoad.shared.prefillKg(category: exercise.category, weightKg: previousWorkWeightKg ?? 0)
         // The slots of a replacement carry no weight: this workout's last set, else last time's.
