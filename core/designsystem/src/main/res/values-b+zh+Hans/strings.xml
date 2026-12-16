@@ -512,4 +512,5 @@
     <string name="plan_editor_progression_success_hint">所有正式组都必须达到目标。减量会被跳过；更换重量或目标会重新开始确认。</string>
     <string name="workout_summary_duration_minutes">%1$d 分钟</string>
     <string name="workout_summary_duration_under_minute">&lt; 1 分钟</string>
+    <string name="exercise_history_excluded">不计入%s的历史</string>
 </resources>

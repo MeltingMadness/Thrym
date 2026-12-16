@@ -31,14 +31,21 @@ import kotlinx.serialization.Serializable
  * fields of [com.thrym.shared.plans.PlannedSet], the schemes `TM_CYCLE` and `TM_AMRAP`, the program
  * position of [BackupMetaTrainingPlan]), plan categories and cardio sets ([BackupWorkoutSet.cardio],
  * exercise category `CARDIO`). All of them are omitted from the JSON while unused.
+ *
+ * Schema 19 adds the exercise swap in a running plan workout and the alternatives of a plan
+ * exercise: [BackupWorkoutSet.excludedFromExerciseHistory], [BackupWorkoutPlanTarget.replacementExerciseId]
+ * with [BackupWorkoutPlanTarget.replacementCountsForHistory], and the lists
+ * [BackupPlanExercise.alternativeExerciseIds] and [BackupWorkoutPlanTarget.alternativeExerciseIds].
+ * All of them are omitted from the JSON while unused.
  */
-const val CURRENT_BACKUP_SCHEMA_VERSION = 18
+const val CURRENT_BACKUP_SCHEMA_VERSION = 19
 const val SET_TYPE_BACKUP_SCHEMA_VERSION = 12
 const val READINESS_BACKUP_SCHEMA_VERSION = 13
 const val SESSION_DELOAD_BACKUP_SCHEMA_VERSION = 13
 const val PLAN_REST_BACKUP_SCHEMA_VERSION = 16
 const val LOAD_DISTRIBUTION_BACKUP_SCHEMA_VERSION = 17
 const val TRAINING_MAX_BACKUP_SCHEMA_VERSION = 18
+const val EXERCISE_SWAP_BACKUP_SCHEMA_VERSION = 19
 
 const val NORMAL_SET_TYPE = "NORMAL"
 const val WARMUP_SET_TYPE = "WARMUP"
@@ -183,7 +190,14 @@ data class BackupWorkoutSet(
      * [com.thrym.shared.workout.SetContent]. Null for strength sets and then omitted from the JSON.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val cardio: com.thrym.shared.workout.CardioBlock? = null
+    val cardio: com.thrym.shared.workout.CardioBlock? = null,
+    /**
+     * Schema 19+: the set was done as a replacement that the user kept apart from the history of
+     * its exercise (no records, no progression, no prefill). Only free sets without a
+     * [planTargetSnapshotId] carry it, and only the store sets it. `false` is omitted from the JSON.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val excludedFromExerciseHistory: Boolean = false
 ) {
     /** True when any of the three load parts is stored. */
     val hasLoadParts: Boolean
@@ -222,6 +236,9 @@ data class BackupWorkoutSet(
     }
 }
 
+/** Whether the set counts for the history of its exercise: records, progression, prefill, statistics. */
+fun BackupWorkoutSet.countsForExerciseHistory(): Boolean = !excludedFromExerciseHistory
+
 @Serializable
 data class BackupTrainingPlan(
     val id: Long,
@@ -251,7 +268,13 @@ data class BackupPlanExercise(
      * [com.thrym.shared.plans.PlanRestTime].
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val restSeconds: Int? = null
+    val restSeconds: Int? = null,
+    /**
+     * Schema 19+: exercises offered in a workout to replace this one, in the order they were
+     * added. Empty is omitted from the JSON.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val alternativeExerciseIds: List<Long> = emptyList()
 )
 
 @Serializable
@@ -287,7 +310,22 @@ data class BackupWorkoutPlanTarget(
     val setTargets: List<com.thrym.shared.plans.PlannedSet> = emptyList(),
     /** Plan rest time frozen at workout start (schema 16+), `null` = global setting. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val restSeconds: Int? = null
+    val restSeconds: Int? = null,
+    /**
+     * Schema 19+: the exercise that took this slot's place in the workout, with
+     * [replacementCountsForHistory] whether its sets count for its own history. Both are set or
+     * both are null; null is omitted from the JSON.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val replacementExerciseId: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val replacementCountsForHistory: Boolean? = null,
+    /**
+     * Schema 19+: the plan's alternatives frozen at workout start, in the order they were added.
+     * Empty is omitted from the JSON.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val alternativeExerciseIds: List<Long> = emptyList()
 )
 
 @Serializable

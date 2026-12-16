@@ -243,4 +243,53 @@ final class StringCatalogTests: XCTestCase {
             "%@: top load %@, middle load %@, bottom load %@"
         )
     }
+
+    /// "Übung ersetzen": every text in all eight languages, English and German as written.
+    func testExerciseReplacementTextsInEachLanguage() throws {
+        let english = try languageBundle("en")
+        let german = try languageBundle("de")
+        // Key, English, German (nil: the key itself).
+        let expected: [(String, String, String?)] = [
+            ("Übung ersetzen", "Replace exercise", nil),
+            ("statt %@", "instead of %@", nil),
+            ("Zurück zu %@", "Back to %@", nil),
+            ("Verlauf von %@ übernehmen?", "Use your %@ history?", nil),
+            ("Du hast %@ schon trainiert. Soll dieses Training zum Verlauf dieser Übung zählen?",
+             "You've trained %@ before. Should this workout count toward its history?", nil),
+            ("Ja, Werte übernehmen", "Yes, use my numbers", nil),
+            ("Nein, getrennt halten", "No, keep it separate", nil),
+            ("Zählt nicht zum Verlauf von %@", "Doesn't count toward %@ history", nil),
+            ("Ersetzte Übungen", "Replaced exercises", nil),
+            ("%@ statt %@", "%1$@ instead of %2$@", "%1$@ statt %2$@"),
+            ("Als Alternative merken", "Save as alternative", nil),
+            ("%@ durch %@ ersetzen", "Replace %1$@ with %2$@", "%1$@ durch %2$@ ersetzen"),
+            ("Nicht ändern", "Keep plan", nil),
+            ("Alternativen", "Alternatives", nil),
+            ("%@, ersetzt %@", "%1$@, replaces %2$@", "%1$@, ersetzt %2$@"),
+            ("Zu %@ wechseln", "Switch to %@", nil),
+            ("Die Übung konnte nicht ersetzt werden.", "The exercise couldn't be replaced.", nil)
+        ]
+        let strings = try catalog("Localizable").strings
+        for (key, englishValue, germanValue) in expected {
+            let localizations = try XCTUnwrap(strings[key]?["localizations"] as? [String: Any], key)
+            XCTAssertEqual(Set(localizations.keys), Set(Self.languages), key)
+            XCTAssertEqual(english.localizedString(forKey: key, value: "<missing>", table: nil), englishValue, key)
+            XCTAssertEqual(german.localizedString(forKey: key, value: "<missing>", table: nil), germanValue ?? key, key)
+        }
+
+        let before = "Vorher: %@ · %lld Sätze"
+        let localizations = try XCTUnwrap(strings[before]?["localizations"] as? [String: Any])
+        XCTAssertEqual(Set(localizations.keys), Set(Self.languages))
+        let format = english.localizedString(forKey: before, value: "<missing>", table: nil)
+        XCTAssertEqual(String.localizedStringWithFormat(format, "A", 1), "Before: A · 1 set")
+        XCTAssertEqual(String.localizedStringWithFormat(format, "A", 2), "Before: A · 2 sets")
+        let germanFormat = german.localizedString(forKey: before, value: "<missing>", table: nil)
+        XCTAssertEqual(String.localizedStringWithFormat(germanFormat, "A", 1), "Vorher: A · 1 Satz")
+        // Word order through positions: Japanese names the replaced exercise first.
+        let japanese = try languageBundle("ja")
+        XCTAssertEqual(
+            String(format: japanese.localizedString(forKey: "%@ statt %@", value: "<missing>", table: nil), "B", "A"),
+            "A の代わりに B"
+        )
+    }
 }

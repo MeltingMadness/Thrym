@@ -30,6 +30,7 @@ class GamificationEngineTest {
         goalHistory: List<WeeklyGoalChange> = listOf(WeeklyGoalChange(0, 7)),
         unit: UnitSystem = UnitSystem.METRIC,
         cardio: Set<Long> = emptySet(),
+        excluded: List<RecordSetInput> = emptyList(),
     ) = GamificationEngine.evaluate(
         GamificationInput(
             sessions = sessions,
@@ -41,6 +42,7 @@ class GamificationEngineTest {
             goalHistory = goalHistory,
             unitSystem = unit,
             cardioSessionIds = cardio,
+            historyExcludedSets = excluded,
         )
     )
 
@@ -60,6 +62,36 @@ class GamificationEngineTest {
         val state = evaluate(listOf(session(1, monday)), listOf(set(1, type = "WARMUP"), set(1, reps = 0)))
 
         assertEquals(0, state.totalXp)
+        assertNull(state.session(1))
+    }
+
+    @Test
+    fun excludedSetsEarnTrainingButNoRecord() {
+        val sessions = listOf(session(1, monday), session(2, monday + 1))
+
+        val state = evaluate(sessions, listOf(set(1, kg = 50.0)), excluded = listOf(set(2, kg = 80.0)))
+
+        assertEquals(listOf(XpEntry(XpSource.TRAINING, 1, 100)), state.session(2)?.entries)
+        // Counter-check: the same set counting for its exercise is a record.
+        val counted = evaluate(sessions, listOf(set(1, kg = 50.0), set(2, kg = 80.0)))
+        assertNotNull(counted.entry(2, XpSource.RECORD))
+    }
+
+    @Test
+    fun excludedSetsDoNotRaiseTheBarForLaterRecords() {
+        val state = evaluate(
+            listOf(session(1, monday), session(2, monday + 2), session(3, monday + 4)),
+            listOf(set(1, kg = 50.0), set(3, kg = 55.0)),
+            excluded = listOf(set(2, kg = 80.0)),
+        )
+
+        assertEquals(XpEntry(XpSource.RECORD, 1, 40), state.entry(3, XpSource.RECORD))
+    }
+
+    @Test
+    fun excludedWarmUpsEarnNothing() {
+        val state = evaluate(listOf(session(1, monday)), emptyList(), excluded = listOf(set(1, type = "WARMUP")))
+
         assertNull(state.session(1))
     }
 

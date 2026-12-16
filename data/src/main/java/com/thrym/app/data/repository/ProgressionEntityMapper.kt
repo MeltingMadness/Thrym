@@ -12,6 +12,7 @@ import com.thrym.app.domain.model.ProgressionSuggestion
 import com.thrym.app.domain.model.ProgressionSuggestionStatus
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.shared.plans.AlternativeExerciseIds
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -28,7 +29,10 @@ class ProgressionEntityMapper(
         target = row.target.toDomain(),
         config = row.progression.toDomain(),
         setTargets = com.thrym.shared.plans.PlannedSets.decode(row.setTargetsJson),
-        restSeconds = row.restSeconds
+        restSeconds = row.restSeconds,
+        replacementExerciseId = row.replacementExerciseId,
+        replacementCountsForHistory = row.replacementCountsForHistory,
+        alternativeExerciseIds = AlternativeExerciseIds.decode(row.alternativeExerciseIdsJson)
     ).also(::requireStoredTargetIdentity)
 
     fun toEntity(

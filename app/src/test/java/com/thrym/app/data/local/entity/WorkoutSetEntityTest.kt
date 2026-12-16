@@ -87,4 +87,25 @@ class WorkoutSetEntityTest {
         assertNull(adHocEntity.planTargetSnapshotId)
         assertNull(adHocEntity.toDomain().planTargetSnapshotId)
     }
+
+    @Test
+    fun `exclusion flag round trips between domain and entity`() {
+        val excluded = WorkoutSet(
+            id = 1L,
+            sessionId = 2L,
+            exerciseId = 3L,
+            setNumber = 1,
+            reps = 8,
+            weightKg = 60.0,
+            excludedFromExerciseHistory = true
+        )
+        val entity = WorkoutSetEntity.fromDomain(excluded)
+        assertEquals(true, entity.excludedFromExerciseHistory)
+        assertEquals(true, entity.toDomain().excludedFromExerciseHistory)
+
+        val counted = WorkoutSet(id = 1L, sessionId = 2L, exerciseId = 3L, setNumber = 1, reps = 8, weightKg = 60.0)
+        assertEquals(false, counted.excludedFromExerciseHistory)
+        assertEquals(false, WorkoutSetEntity.fromDomain(counted).excludedFromExerciseHistory)
+        assertEquals(false, WorkoutSetEntity.fromDomain(counted).toDomain().excludedFromExerciseHistory)
+    }
 }

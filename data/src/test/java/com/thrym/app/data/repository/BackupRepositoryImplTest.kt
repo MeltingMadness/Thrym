@@ -49,6 +49,7 @@ import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.importing.ForeignImport
 import com.thrym.shared.importing.ForeignImportResult
 import com.thrym.shared.importing.ForeignPlanImportReview
@@ -126,7 +127,7 @@ class BackupRepositoryImplTest {
 
         val written = harness.documentIo.writtenBytes ?: throw AssertionError("no document written")
         val payload = json.decodeFromString(BackupPayloadV1.serializer(), written.decodeToString())
-        assertEquals(18, payload.schemaVersion)
+        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, payload.schemaVersion)
         assertEquals(8.5, payload.workoutSets.single().rpe)
         assertEquals(30L, payload.workoutSets.single().planTargetSnapshotId)
         assertEquals("notiz", payload.exercises.single().notes)
@@ -173,7 +174,7 @@ class BackupRepositoryImplTest {
         val newerJson = """
             {
               "formatVersion": 1,
-              "schemaVersion": 19,
+              "schemaVersion": ${CURRENT_BACKUP_SCHEMA_VERSION + 1},
               "appVersion": "2.0",
               "exportedAtEpochMillis": 1000,
               "exercises": [
@@ -208,8 +209,8 @@ class BackupRepositoryImplTest {
             runBlocking { harness.repository.previewImport(URI) }
         }
 
-        assertEquals(19, error.backupSchemaVersion)
-        assertEquals(18, error.appSchemaVersion)
+        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION + 1, error.backupSchemaVersion)
+        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, error.appSchemaVersion)
         assertTrue(error.message.orEmpty().contains("newer than this app", ignoreCase = true))
         assertTrue(harness.transactionRunner.events.isEmpty())
         coVerify(exactly = 0) { harness.exerciseDao.getAllExercisesList() }
@@ -506,6 +507,104 @@ class BackupRepositoryImplTest {
             harness.exerciseDao.replaceAll(any())
             harness.trainingMaxDao.replaceAll(
                 listOf(TrainingMaxEntity(id = 3L, exerciseId = 1L, valueKg = 102.5, recordedAt = 1500L))
+            )
+        }
+    }
+
+    @Test
+    fun `export carries the exercise swap fields of schema 19`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(
+            planExercise = progressionPlanExerciseEntity().copy(alternativeExerciseIdsJson = "[2]"),
+            target = progressionTargetEntity().copy(
+                replacementExerciseId = 2L,
+                replacementCountsForHistory = false,
+                alternativeExerciseIdsJson = "[2]"
+            ),
+            sets = progressionSetEntities() + WorkoutSetEntity(
+                id = 23L,
+                sessionId = 10L,
+                exerciseId = 2L,
+                setNumber = 1,
+                reps = 8,
+                weightKg = 60.0,
+                setType = "NORMAL",
+                completedAt = 1300L,
+                excludedFromExerciseHistory = true
+            )
+        )
+
+        runBlocking { harness.repository.exportBackup(URI) }
+
+        val document = requireNotNull(harness.documentIo.writtenBytes).decodeToString()
+        val payload = json.decodeFromString(BackupPayloadV1.serializer(), document)
+        assertEquals(listOf(2L), payload.planExercises.single().alternativeExerciseIds)
+        val target = payload.workoutPlanTargets.single()
+        assertEquals(2L, target.replacementExerciseId)
+        assertEquals(false, target.replacementCountsForHistory)
+        assertEquals(listOf(2L), target.alternativeExerciseIds)
+        assertEquals(listOf(23L), payload.workoutSets.filter { it.excludedFromExerciseHistory }.map { it.id })
+        assertEquals(1, Regex("excludedFromExerciseHistory").findAll(document).count())
+    }
+
+    @Test
+    fun `import writes the exercise swap fields of schema 19 to Room`() {
+        val harness = Harness()
+        harness.stubSnapshotReads()
+        harness.stubMutations()
+        val base = validProgressionPayload()
+        val payload = base.copy(
+            schemaVersion = 19,
+            exercises = base.exercises + BackupExercise(
+                id = 2L,
+                name = "Schraegbankdruecken",
+                primaryMuscleGroup = "BRUST",
+                secondaryMuscleGroups = "",
+                category = "LANGHANTEL",
+                isCustom = false
+            ),
+            workoutSets = base.workoutSets.map { it.copy(isWarmup = null, setType = "NORMAL") } + BackupWorkoutSet(
+                id = 23L,
+                sessionId = 10L,
+                exerciseId = 2L,
+                setNumber = 1,
+                reps = 8,
+                weightKg = 60.0,
+                setType = "NORMAL",
+                completedAt = 1300L,
+                excludedFromExerciseHistory = true
+            ),
+            planExercises = base.planExercises.map { it.copy(alternativeExerciseIds = listOf(2L)) },
+            workoutPlanTargets = base.workoutPlanTargets.map {
+                it.copy(
+                    replacementExerciseId = 2L,
+                    replacementCountsForHistory = false,
+                    alternativeExerciseIds = listOf(2L)
+                )
+            }
+        )
+        harness.documentIo.bytes = json.encodeToString(BackupPayloadV1.serializer(), payload).encodeToByteArray()
+
+        val preview = runBlocking { harness.repository.previewImport(URI) }
+        assertTrue(preview.validationErrors.joinToString(), preview.isValid)
+        runBlocking { harness.repository.importBackup(URI, preview.sha256) }
+
+        coVerify { harness.trainingPlanDao.replaceAllExercises(match { it.single().alternativeExerciseIdsJson == "[2]" }) }
+        coVerify {
+            harness.progressionDao.replaceAllTargets(
+                match { t ->
+                    t.single().replacementExerciseId == 2L &&
+                        t.single().replacementCountsForHistory == false &&
+                        t.single().alternativeExerciseIdsJson == "[2]"
+                }
+            )
+        }
+        coVerify {
+            harness.workoutSetDao.replaceAll(
+                match { s ->
+                    s.single { it.id == 23L }.excludedFromExerciseHistory &&
+                        s.filter { it.id != 23L }.none { it.excludedFromExerciseHistory }
+                }
             )
         }
     }

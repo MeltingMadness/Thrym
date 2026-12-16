@@ -150,7 +150,7 @@ internal fun ExerciseWithSets.simpleNextSetNumber(): Int {
 internal data class SimpleBlockProgress(val logged: Int, val planned: Int, val done: Boolean)
 
 internal fun List<ExerciseWithSets>.simpleBlockProgress(): SimpleBlockProgress {
-    val planned = sumOf { it.planTarget?.loggingSlots()?.size ?: 0 }
+    val planned = sumOf { it.plannedSlotCount() }
     return SimpleBlockProgress(
         logged = if (planned > 0) planned - sumOf { it.openSlotCount() } else sumOf { it.loggedSets.size },
         planned = planned,

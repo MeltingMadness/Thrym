@@ -278,6 +278,43 @@ class TrainingPlanRepositoryImplTest {
     }
 
     @Test
+    fun `savePlan keeps alternatives in order and drops the own exercise and duplicates`() = runTest {
+        val dao = FakeTrainingPlanDao().apply {
+            cardioExerciseIds += listOf(300L, 301L)
+            existingExerciseIds += setOf(100L, 101L, 102L, 300L, 301L)
+            // Archived alternatives stay: the plan keeps them, the workout leaves them out.
+            archivedExerciseIds += 102L
+        }
+        val repository = TrainingPlanRepositoryImpl(dao)
+        val strength = PlanExercise(exerciseId = 100L, orderIndex = 0, alternativeExerciseIds = listOf(101L, 100L, 101L, 102L))
+        val cardio = PlanExercise(exerciseId = 300L, orderIndex = 1, alternativeExerciseIds = listOf(301L, 300L))
+        val plain = PlanExercise(exerciseId = 101L, orderIndex = 2)
+
+        val planId = repository.savePlan(TrainingPlan(name = "Alternatives", exercises = listOf(strength, cardio, plain)))
+
+        val stored = requireNotNull(repository.getPlanById(planId)).exercises
+        assertEquals(listOf(listOf(101L, 102L), listOf(301L), emptyList()), stored.map { it.alternativeExerciseIds })
+    }
+
+    @Test
+    fun `savePlan rejects unknown alternatives and alternatives of another kind`() = runTest {
+        val dao = FakeTrainingPlanDao().apply {
+            cardioExerciseIds += listOf(300L, 301L)
+            existingExerciseIds += setOf(100L, 101L, 300L, 301L)
+        }
+        val repository = TrainingPlanRepositoryImpl(dao)
+        fun plan(exerciseId: Long, vararg alternatives: Long) = TrainingPlan(
+            name = "Alternatives",
+            exercises = listOf(PlanExercise(exerciseId = exerciseId, orderIndex = 0, alternativeExerciseIds = alternatives.toList()))
+        )
+
+        assertFailsWith<IllegalArgumentException> { repository.savePlan(plan(100L, 101L, 999L)) }
+        assertFailsWith<IllegalArgumentException> { repository.savePlan(plan(100L, 300L)) }
+        assertFailsWith<IllegalArgumentException> { repository.savePlan(plan(300L, 101L)) }
+        assertTrue(dao.getAllPlansList().isEmpty())
+    }
+
+    @Test
     fun `categories take an existing spelling and are renamed in one go`() = runTest {
         val dao = FakeTrainingPlanDao().apply {
             listOf("Reha", "Kraft", null).forEachIndexed { index, category ->
@@ -349,6 +386,13 @@ class TrainingPlanRepositoryImplTest {
         val cardioExerciseIds = mutableListOf<Long>()
 
         override suspend fun getCardioExerciseIds(): List<Long> = cardioExerciseIds
+
+        val existingExerciseIds = mutableSetOf<Long>()
+        val archivedExerciseIds = mutableSetOf<Long>()
+
+        override suspend fun getExistingExerciseIds(ids: List<Long>): List<Long> = ids.filter { it in existingExerciseIds }
+
+        override suspend fun getArchivedExerciseIds(ids: List<Long>): List<Long> = ids.filter { it in archivedExerciseIds }
 
         override suspend fun getExercisesForPlan(planId: Long): List<PlanExerciseEntity> =
             exercisesByPlan[planId]?.sortedBy { it.orderIndex } ?: emptyList()

@@ -4,6 +4,7 @@ import com.thrym.shared.backup.BackupMetaTrainingPlan
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPlanExercise
 import com.thrym.shared.backup.BackupTrainingMax
+import com.thrym.shared.backup.countsForExerciseHistory
 import com.thrym.shared.backup.currentTrainingMax
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.plans.PlannedSet
@@ -260,7 +261,8 @@ object TrainingPrograms {
     /**
      * Every suggestion nobody has decided yet, those of the programs first. Needs the plan data,
      * `trainingMaxes`, `workoutSessions`, `metaPlanSkips` and, of the schemes `TM_CYCLE` and `TM_AMRAP`, the
-     * `workoutPlanTargets` with their `workoutSets`.
+     * `workoutPlanTargets` with their `workoutSets`. Replaced cards are left out; their week counts as
+     * trained, not as missed.
      */
     fun openSuggestions(data: BackupPayloadV1, unit: UnitSystem): List<OpenTrainingMaxSuggestion> {
         if (data.trainingMaxes.isEmpty()) return emptyList()
@@ -330,7 +332,10 @@ object TrainingPrograms {
         val finished = data.workoutSessions.filter { it.endTime != null }.mapTo(mutableSetOf()) { it.id }
         return TrainingMaxWeights.firstTrainingMaxKg(
             sets = data.workoutSets
-                .filter { it.exerciseId == exerciseId && it.sessionId in finished && it.isStrengthSet }
+                .filter {
+                    it.exerciseId == exerciseId && it.sessionId in finished && it.isStrengthSet &&
+                        it.countsForExerciseHistory()
+                }
                 .map { TrainingMaxSourceSet(it.weightKg, it.reps, it.resolvedSetType(), it.completedAt) },
             recordE1rmKg = data.personalRecords
                 .filter { it.exerciseId == exerciseId && it.type == SessionRecords.MAX_E1RM }
@@ -402,7 +407,10 @@ object TrainingPrograms {
 
     private fun BackupPayloadV1.cards(): List<TrainingMaxCard> {
         val finished = workoutSessions.filter { it.endTime != null }.associateBy { it.id }
-        val targets = workoutPlanTargets.filter { ProgressionSchemes.isTrainingMax(it.progression.scheme) && it.sessionId in finished }
+        val targets = workoutPlanTargets.filter {
+            ProgressionSchemes.isTrainingMax(it.progression.scheme) && it.sessionId in finished &&
+                it.replacementExerciseId == null
+        }
         if (targets.isEmpty()) return emptyList()
         val sets = workoutSets.filter { it.planTargetSnapshotId != null && it.isStrengthSet }.groupBy { it.planTargetSnapshotId }
         return targets.map { target ->

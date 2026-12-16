@@ -69,10 +69,20 @@ struct IOSWorkoutRecordNotice: Equatable, Identifiable {
 enum IOSWorkoutRecords {
     /// Every set of the given exercises in all sessions. A legacy `isWarmup` set resolves to
     /// `WARMUP`; a set counts for the volume best only once its session has ended.
+    /// Sets kept out of their exercise's history (`excludedFromExerciseHistory`) are left out.
     static func recordInputs(exerciseIDs: Set<Int64>, data: ILTrainingData) -> [RecordSetInput] {
+        inputs(of: data.workoutSets.filter { exerciseIDs.contains($0.exerciseId) && !$0.excludedFromExerciseHistory }, data: data)
+    }
+
+    /// The sets kept out of their exercise's history, for the XP rules: they still make a workout
+    /// a trained one.
+    static func historyExcludedInputs(data: ILTrainingData) -> [RecordSetInput] {
+        inputs(of: data.workoutSets.filter(\.excludedFromExerciseHistory), data: data)
+    }
+
+    private static func inputs(of sets: [ILWorkoutSet], data: ILTrainingData) -> [RecordSetInput] {
         let finished = Set(data.workoutSessions.filter { $0.endTime != nil }.map(\.id))
-        return data.workoutSets
-            .filter { exerciseIDs.contains($0.exerciseId) }
+        return sets
             .map { set in
                 RecordSetInput(
                     id: set.id,
@@ -93,19 +103,26 @@ enum IOSWorkoutRecords {
 
     /// Records of `session` for the trained exercises of `rows`, in the order and with the names
     /// the screen shows, so the board follows the workout and not the alphabet. Exercises that
-    /// track an added load only count weight and reps.
+    /// track an added load only count weight and reps. A replaced slot brings its planned exercise
+    /// first when it was logged before the swap.
     static func summary(
         session: ILWorkoutSession,
         rows: [IOSWorkoutExerciseRow],
         data: ILTrainingData
     ) -> IOSWorkoutRecordSummary {
         var seen = Set<Int64>()
-        let exerciseIDs = rows
-            .filter { row in row.sets.contains { $0.reps > 0 } }
-            .map(\.exercise.id)
-            .filter { seen.insert($0).inserted }
+        let trained: [ILExercise] = rows.flatMap { row -> [ILExercise] in
+            var result: [ILExercise] = []
+            if let replaced = row.replacedExercise, row.priorSets.contains(where: { $0.reps > 0 }) { result.append(replaced) }
+            if row.sets.contains(where: { $0.reps > 0 }) { result.append(row.exercise) }
+            return result
+        }
+        let exerciseIDs = trained.map(\.id).filter { seen.insert($0).inserted }
         guard !exerciseIDs.isEmpty else { return IOSWorkoutRecordSummary(exercises: []) }
-        let exercises = Dictionary(rows.map { ($0.exercise.id, $0.exercise) }, uniquingKeysWith: { first, _ in first })
+        let exercises = Dictionary(
+            (rows.map(\.exercise) + rows.compactMap(\.replacedExercise)).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let addedLoadIDs = exerciseIDs.filter { exercises[$0]?.tracksAddedLoad == true }
         let sessionSets = setsByID(data.sets(for: session))
         let result = SessionRecords.shared.summarize(

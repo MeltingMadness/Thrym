@@ -138,6 +138,8 @@ struct IOSExerciseEditorScreen: View {
     var onDraft: ((IOSExerciseDraft) -> String?)?
     /// False where the exercise is made for sets with reps and weight.
     var allowsCardio = true
+    /// A new exercise starts with this one's category and primary muscle group (`startingKind`).
+    var template: ILExercise?
     @State private var name = ""
     @State private var primaryMuscle = "BRUST"
     @State private var selectedSecondaryMuscles: Set<String> = []
@@ -297,11 +299,24 @@ struct IOSExerciseEditorScreen: View {
         }
     }
 
+    /// Category and primary muscle group a new exercise starts with: those of `template` where
+    /// the editor offers them, else barbell and chest.
+    static func startingKind(of template: ILExercise?, categories: [String], muscleGroups: [String]) -> (category: String, primaryMuscle: String) {
+        let muscle = template.map { ILMuscleGroups.code($0.primaryMuscleGroup) } ?? ""
+        return (
+            category: template.map(\.category).flatMap { categories.contains($0) ? $0 : nil } ?? "LANGHANTEL",
+            primaryMuscle: muscleGroups.contains(muscle) ? muscle : "BRUST"
+        )
+    }
+
     private func loadIfNeeded() {
         guard !hasLoaded else { return }
         hasLoaded = true
         guard let exercise else {
             name = initialName
+            let start = Self.startingKind(of: template, categories: categories, muscleGroups: muscleGroups)
+            category = start.category
+            primaryMuscle = start.primaryMuscle
             if let draft {
                 name = draft.name
                 primaryMuscle = muscleGroups.contains(draft.primaryMuscleGroup) ? draft.primaryMuscleGroup : "BRUST"

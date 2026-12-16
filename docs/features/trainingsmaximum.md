@@ -92,6 +92,10 @@ Haben mehrere Karten derselben Übung verschiedene Regeln, gilt die vorsichtigst
 - Fehlt der steuernde Satz, wird das Training nicht gewertet.
 - `stallThreshold` gewertete Trainings in Folge ohne Steigerung seit dem letzten Eintrag: 10 % weniger. Die nSuns-Vorlage muss dafür 3 setzen, der Standardwert ist 2.
 
+### Ersetzte Karten
+
+Wurde eine Karte im Training durch eine andere Übung ersetzt ([`uebung-ersetzen.md`](uebung-ersetzen.md)), fehlt sie bei den Vorschlägen von `TM_CYCLE` und `TM_AMRAP`. Die Woche gilt trotzdem als trainiert, nicht als verpasst. Beim Beenden fehlt für solche Karten „A durch B ersetzen“, weil B kein Trainingsmaximum hat. Sätze, die nicht zum Verlauf ihrer Übung zählen, fließen weder in den ersten Wert noch in Vorschläge ein.
+
 ### Deload
 
 `TrainingMaxTargets.forDeload` zeigt je Karte die ersten drei Prozent-Arbeitssätze mit höchstens 40, 50 und 60 %, mindestens 5 Wiederholungen und ohne AMRAP. Aufwärmsätze bleiben, Arbeitssätze mit festem Gewicht entfallen. Das ändert nur die Anzeige, nicht die gespeicherte Vorgabe. Ein Training im Deload beendet keine Woche, die Rotation läuft aber weiter. Deshalb kann eine Einheit in dieser Woche doppelt vorkommen.

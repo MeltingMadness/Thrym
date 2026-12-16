@@ -55,6 +55,11 @@ interface ExerciseDao {
     @Query("DELETE FROM exercises WHERE id = :id AND isCustom = 1")
     suspend fun deleteCustomExercise(id: Long)
 
+    /**
+     * Whether plans, workouts, records or suggestions use [exerciseId], also as an alternative of
+     * a plan exercise or a started workout, or as the replacement of a slot. The alternatives are
+     * a JSON list; the comparison with commas around every id keeps 7 from matching 17 or 70.
+     */
     @Query(
         """
         SELECT CASE WHEN EXISTS(SELECT 1 FROM plan_exercises WHERE exerciseId = :exerciseId)
@@ -62,6 +67,17 @@ interface ExerciseDao {
             OR EXISTS(SELECT 1 FROM personal_records WHERE exerciseId = :exerciseId)
             OR EXISTS(SELECT 1 FROM workout_plan_targets WHERE exerciseId = :exerciseId)
             OR EXISTS(SELECT 1 FROM progression_suggestions WHERE exerciseId = :exerciseId)
+            OR EXISTS(SELECT 1 FROM workout_plan_targets WHERE replacementExerciseId = :exerciseId)
+            OR EXISTS(
+                SELECT 1 FROM plan_exercises
+                WHERE ',' || REPLACE(REPLACE(REPLACE(alternativeExerciseIdsJson, ' ', ''), '[', ''), ']', '') || ','
+                    LIKE '%,' || :exerciseId || ',%'
+            )
+            OR EXISTS(
+                SELECT 1 FROM workout_plan_targets
+                WHERE ',' || REPLACE(REPLACE(REPLACE(alternativeExerciseIdsJson, ' ', ''), '[', ''), ']', '') || ','
+                    LIKE '%,' || :exerciseId || ',%'
+            )
         THEN 1 ELSE 0 END
         """
     )

@@ -27,6 +27,10 @@ interface ProgressionDao {
     @Update
     suspend fun updateSuggestion(suggestion: ProgressionSuggestionEntity)
 
+    /** Stores the replacement of a slot in a running workout. */
+    @Update
+    suspend fun updateTarget(target: WorkoutPlanTargetEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun replaceAllTargets(values: List<WorkoutPlanTargetEntity>)
 
@@ -76,6 +80,7 @@ interface ProgressionDao {
             JOIN workout_sets w ON w.planTargetSnapshotId = t.id
                 AND w.sessionId = s.id AND w.exerciseId = t.exerciseId
             WHERE t.planId = :planId AND t.exerciseId = :exerciseId AND t.orderIndex = :orderIndex
+              AND t.replacementExerciseId IS NULL
               AND s.endTime IS NOT NULL AND COALESCE(s.isDeload, 0) = 0
               AND (s.endTime > :sourceEndTime OR (s.endTime = :sourceEndTime AND s.id > :sourceSessionId))
               AND w.setType != 'WARMUP'
@@ -97,6 +102,7 @@ interface ProgressionDao {
         WHERE t.planId = :planId
           AND t.exerciseId = :exerciseId
           AND t.orderIndex = :orderIndex
+          AND t.replacementExerciseId IS NULL
           AND s.endTime IS NOT NULL
           AND COALESCE(s.isDeload, 0) = 0
           AND (s.endTime < :sourceEndTime OR (s.endTime = :sourceEndTime AND s.id < :sourceSessionId))
@@ -120,6 +126,7 @@ interface ProgressionDao {
         JOIN workout_sessions s ON s.id = t.sessionId
         WHERE s.endTime IS NOT NULL
           AND COALESCE(s.isDeload, 0) = 0
+          AND t.replacementExerciseId IS NULL
           AND NOT (
               t.progressionScheme = 'MANUAL'
               AND t.progressionIncrementValue IS NULL
@@ -170,6 +177,7 @@ interface ProgressionDao {
         JOIN workout_sessions s ON s.id = t.sessionId
         WHERE s.endTime IS NOT NULL
           AND COALESCE(s.isDeload, 0) = 0
+          AND t.replacementExerciseId IS NULL
           AND (s.endTime < :sourceEndTime OR (s.endTime = :sourceEndTime AND s.id < :sourceSessionId))
           AND NOT (
               t.progressionScheme = 'MANUAL'

@@ -196,6 +196,8 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
     var progression: IOSProgressionDraft
     /// Own rest time for all work sets; `nil` uses the global setting.
     var restSeconds: Int?
+    /// Exercises the workout offers instead of this one, in order.
+    var alternativeExerciseIDs: [Int64]
 
     /// `category` is the stored category of the exercise; an assisted one asks for the support.
     init(record: ILPlanExercise, category: String = "", unitSystem: String) {
@@ -215,6 +217,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         supersetGroupID = record.supersetGroupId
         progression = IOSProgressionDraft(record: record.progression, unitSystem: unitSystem)
         restSeconds = record.restSeconds
+        alternativeExerciseIDs = record.alternativeExerciseIds
     }
 
     /// Target weight in the input unit. An empty field means no weight (0), as on Android, so a
@@ -240,6 +243,18 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         supersetGroupID = nil
         progression = IOSProgressionDraft(unitSystem: unitSystem)
         restSeconds = nil
+        alternativeExerciseIDs = []
+    }
+
+    /// Appends the picked exercises that fit as alternatives.
+    mutating func addAlternatives(_ picked: [ILExercise]) {
+        alternativeExerciseIDs = IOSPlanAlternatives.adding(
+            picked, to: alternativeExerciseIDs, exerciseID: exerciseID, isCardio: isCardio
+        )
+    }
+
+    mutating func removeAlternative(_ id: Int64) {
+        alternativeExerciseIDs.removeAll { $0 == id }
     }
 
     /// Number of cardio blocks, with or without a target.
@@ -317,6 +332,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         record.orderIndex = orderIndex
         record.supersetGroupId = supersetGroupID
         record.restSeconds = restSeconds
+        record.alternativeExerciseIds = IOSPlanAlternatives.sanitized(alternativeExerciseIDs, exerciseID: exerciseID)
 
         guard PlannedSets.shared.valid(sets: setTargets.shared) else {
             return .failure(.init(message: String(localized: "Bitte prüfe die einzelnen Satzvorgaben.")))

@@ -1,6 +1,7 @@
 package com.thrym.app.presentation.plans
 
 import com.thrym.feature.plans.R as UxR
+import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.plainLoadText
 import com.thrym.app.presentation.common.ThrymTopBar
@@ -242,7 +243,10 @@ fun PlanEditorScreen(
                     globalRest = state.globalRest,
                     onRestChange = { viewModel.updateRestSeconds(index, it) },
                     onCardioHasTargetChange = { viewModel.setCardioHasTarget(index, it) },
-                    onCardioDraftChange = { viewModel.updateCardioDraft(index, it) }
+                    onCardioDraftChange = { viewModel.updateCardioDraft(index, it) },
+                    alternatives = state.alternativesOf(item),
+                    onAddAlternative = { viewModel.showAlternativePicker(index) },
+                    onRemoveAlternative = { viewModel.removeAlternative(index, it) }
                 )
             }
 
@@ -258,6 +262,28 @@ fun PlanEditorScreen(
                 allowCreateCustomExercise = true,
                 onCreationError = viewModel::onPickerError
             )
+        }
+
+        state.alternativePickerFor?.let { index ->
+            state.exercises.getOrNull(index)?.let { row ->
+                // Multi-selection: all picked exercises arrive in one update.
+                ExercisePickerSheet(
+                    onDismiss = viewModel::dismissAlternativePicker,
+                    onExerciseSelected = { viewModel.addAlternatives(index, listOf(it)) },
+                    allowCreateCustomExercise = true,
+                    onCreationError = viewModel::onPickerError,
+                    isOffered = row::offersAsAlternative,
+                    offersCardio = row.exercise.category.isCardio,
+                    onExercisesSelected = { viewModel.addAlternatives(index, it) },
+                    // A new exercise starts as the kind of the plan exercise, like when replacing in the workout.
+                    newExerciseForm = { name ->
+                        ExerciseForm.new(name).copy(
+                            category = row.exercise.category,
+                            primaryMuscleGroup = row.exercise.primaryMuscleGroup
+                        )
+                    }
+                )
+            }
         }
 
         state.progressionEditor?.let { draft ->
@@ -319,7 +345,10 @@ private fun PlanExerciseCard(
     globalRest: GlobalRestUi,
     onRestChange: (Int?) -> Unit,
     onCardioHasTargetChange: (Boolean) -> Unit,
-    onCardioDraftChange: (CardioDraft) -> Unit
+    onCardioDraftChange: (CardioDraft) -> Unit,
+    alternatives: List<PlanAlternativeUi>,
+    onAddAlternative: () -> Unit,
+    onRemoveAlternative: (Long) -> Unit
 ) {
     val dims = thrymDimens
     var showSetTargets by remember { mutableStateOf(false) }
@@ -534,6 +563,8 @@ private fun PlanExerciseCard(
                     Text(progressionSummary(item.planExercise.progressionConfig))
                 }
             }
+
+            PlanAlternativesSection(index, alternatives, onAddAlternative, onRemoveAlternative)
         }
     }
 }

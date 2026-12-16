@@ -296,6 +296,7 @@ private struct IOSPlanExerciseRow: View {
     let onProgression: () -> Void
     @State private var showingSetTargets = false
     @State private var showingCardioTarget = false
+    @State private var showingAlternativesPicker = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -343,6 +344,11 @@ private struct IOSPlanExerciseRow: View {
                 progressionButton
                 restMenu
             }
+            IOSPlanAlternativesSection(
+                chips: IOSPlanAlternatives.chips(row.alternativeExerciseIDs, exercises: exercises),
+                onAdd: { showingAlternativesPicker = true },
+                onRemove: { row.removeAlternative($0) }
+            )
         }
         .sheet(isPresented: $showingSetTargets) {
             IOSSetTargetsEditor(
@@ -359,6 +365,19 @@ private struct IOSPlanExerciseRow: View {
             IOSCardioTargetEditor(exerciseName: exerciseName, row: row, format: cardioFormat) { blockCount, block in
                 row.applyCardio(blockCount: blockCount, block: block)
             }
+        }
+        .sheet(isPresented: $showingAlternativesPicker) {
+            // Multiple selection: alternatives already chosen show ticked and locked; the exercise
+            // itself, archived ones and the other kind are not offered.
+            IOSWorkoutExercisePicker(
+                exercises: IOSPlanAlternatives.offered(for: row.exerciseID, isCardio: row.isCardio, in: exercises),
+                excludedIDs: Set(row.alternativeExerciseIDs),
+                allowCreateCustom: true,
+                allowsCardioCreation: row.isCardio,
+                newExerciseTemplate: exercise,
+                onSelect: { row.addAlternatives([$0]) },
+                onSelectAll: { row.addAlternatives($0) }
+            )
         }
         .padding(.vertical, 4)
     }

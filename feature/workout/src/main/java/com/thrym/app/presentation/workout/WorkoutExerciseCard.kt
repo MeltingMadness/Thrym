@@ -69,7 +69,6 @@ import com.thrym.app.presentation.common.tracksAddedLoad
 import com.thrym.app.presentation.common.currentLocale
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadParts
-import com.thrym.shared.workout.LoadPrefillSource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Surface
 import androidx.compose.animation.expandVertically
@@ -118,7 +117,9 @@ internal fun ExerciseCard(
     simpleTapGuard: LogTapGuard? = null,
     simpleDrafts: SimpleSetDrafts = SimpleSetDrafts(),
     /** What a cardio exercise needs instead of the set input, see [CardioExerciseCard]. */
-    cardio: CardioCardInput
+    cardio: CardioCardInput,
+    /** Set on plan slots: the menu entry "Replace exercise" and the alternative chips. */
+    swap: ExerciseSwapCardInput? = null
 ) {
     if (exerciseWithSets.exercise.category.isCardio) {
         CardioExerciseCard(
@@ -135,7 +136,8 @@ internal fun ExerciseCard(
             onDeleteSet = onDeleteSet,
             haptic = haptic,
             moveControls = moveControls,
-            openBlockModifier = nextSetEntryModifier
+            openBlockModifier = nextSetEntryModifier,
+            swap = swap
         )
         return
     }
@@ -158,7 +160,8 @@ internal fun ExerciseCard(
             onDeleteSet = onDeleteSet,
             haptic = haptic,
             moveControls = moveControls,
-            activeRowModifier = nextSetEntryModifier
+            activeRowModifier = nextSetEntryModifier,
+            swap = swap
         )
         return
     }
@@ -203,7 +206,9 @@ internal fun ExerciseCard(
                 plannedCount = targetSetCount,
                 openCount = openSlots,
                 loggedCount = loggedSets.size,
-                moveControls = moveControls
+                moveControls = moveControls,
+                replacedName = exerciseWithSets.replaced?.original?.localizedName(),
+                menuItems = swapMenuItems(swap, isLogging)
             ) {
                 // The exercise carries the strongest marker of its sets: a mark before "PR".
                 // It sits under the name so that a long name does not break inside a word.
@@ -274,6 +279,12 @@ internal fun ExerciseCard(
                         color = MaterialTheme.semanticText.success
                     )
                 }
+                // Under target and scheme, open or closed like on iOS: one tap swaps also from a closed card.
+                ReplacedSlotNotes(exerciseWithSets)
+                swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
+            } else {
+                // B's sets left behind after "back to A" keep saying that they do not count.
+                ReplacedSlotNotes(exerciseWithSets)
             }
 
             if (expanded) {
@@ -335,18 +346,7 @@ internal fun ExerciseCard(
                                     isExtraOrAdHoc = false,
                                     isEditMode = false,
                                     coachHint = coachHint,
-                                    valueSource = stringResource(
-                                        when (draft.loadPrefill?.source) {
-                                            LoadPrefillSource.PREVIOUS_SAME_SET,
-                                            LoadPrefillSource.PREVIOUS_LAST_SET -> R.string.workout_value_source_last_workout
-                                            LoadPrefillSource.THIS_WORKOUT -> R.string.workout_value_source_last_set
-                                            LoadPrefillSource.FALLBACK, null -> when (draft.weightSource) {
-                                                PlanSlotWeightSource.LAST_SET -> R.string.workout_value_source_last_set
-                                                PlanSlotWeightSource.LAST_WORKOUT -> R.string.workout_value_source_last_workout
-                                                PlanSlotWeightSource.PLAN, null -> R.string.workout_value_source_plan
-                                            }
-                                        }
-                                    ),
+                                    valueSource = exerciseWithSets.planSlotValueSource(draft)?.let { stringResource(it) },
                                     coachRecommendation = nextSetRecommendation,
                                     defaultWeight = entry.text,
                                     weightPlaceholder = entry.placeholder,
@@ -374,7 +374,7 @@ internal fun ExerciseCard(
                             } else {
                                 PlannedSetPreviewRow(
                                     setNumber = setIndex,
-                                    targetWeightKg = slot.weightKg,
+                                    targetWeightKg = exerciseWithSets.upcomingSlotWeightKg(slot, unitSystem),
                                     targetReps = slot.reps.toString(),
                                     unitSystem = unitSystem,
                                     addedLoad = addedLoad,
@@ -532,6 +532,10 @@ internal fun ExerciseCardHead(
     openCount: Int,
     loggedCount: Int,
     moveControls: ExerciseMoveControls?,
+    /** The planned exercise when the slot is replaced; shown as "instead of A" under [name]. */
+    replacedName: String? = null,
+    /** The card menu, such as "Replace exercise"; shown open or closed, also in a superset. */
+    menuItems: List<ExerciseMenuItem> = emptyList(),
     marker: @Composable () -> Unit = {}
 ) {
     val dims = thrymDimens
@@ -549,11 +553,14 @@ internal fun ExerciseCardHead(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
+            val spokenName = replacedName?.let { stringResource(WorkoutR.string.workout_swap_replaces_cd, name, it) }
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = spokenName?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
             )
+            replacedName?.let { ReplacedInsteadOfLine(it) }
             marker()
         }
         val progressText = when {
@@ -579,6 +586,9 @@ internal fun ExerciseCardHead(
                 moveUpDescription = stringResource(WorkoutR.string.workout_exercise_move_up_cd, name),
                 moveDownDescription = stringResource(WorkoutR.string.workout_exercise_move_down_cd, name)
             )
+        }
+        if (menuItems.isNotEmpty()) {
+            ExerciseMenu(exerciseName = name, moveControls = null, items = menuItems)
         }
         Icon(
             imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,

@@ -5,9 +5,13 @@ import com.thrym.shared.workout.SetLoad
 import com.thrym.shared.workout.isStrengthSet
 import kotlin.math.abs
 
-/** The sets the stored personal records count: no warm-ups, no cardio, reps not negative, a valid weight. */
+/**
+ * The sets the stored personal records count: no warm-ups, no cardio, reps not negative, a valid
+ * weight, and not excluded from exercise history.
+ */
 internal fun BackupWorkoutSet.countsForPersonalRecords(): Boolean =
-    resolvedSetType() != WARMUP_SET_TYPE && isStrengthSet && reps >= 0 && SetLoad.isValidWeightKg(weightKg)
+    countsForExerciseHistory() && resolvedSetType() != WARMUP_SET_TYPE && isStrengthSet && reps >= 0 &&
+        SetLoad.isValidWeightKg(weightKg)
 
 /**
  * The best e1RM of [sets] and the set that reached it; on a tie the later set. [estimate] is the

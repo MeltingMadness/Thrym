@@ -52,7 +52,8 @@ class IndividualSetTargetsTest {
                 ThrymDatabase.migration14To15ForTests(),
                 ThrymDatabase.migration15To16ForTests(),
                 ThrymDatabase.migration16To17ForTests(),
-                ThrymDatabase.migration17To18ForTests()
+                ThrymDatabase.migration17To18ForTests(),
+                ThrymDatabase.migration18To19ForTests()
             )
             .build()
         try {
@@ -61,7 +62,9 @@ class IndividualSetTargetsTest {
             assertEquals(60.0, plan.targetWeightKg, 0.0)
             assertEquals("[]", plan.setTargetsJson)
             assertEquals("[]", db.progressionDao().getTargetsForSession(1).single().setTargetsJson)
-            assertEquals(18, db.openHelper.writableDatabase.version)
+            assertEquals("[]", plan.alternativeExerciseIdsJson)
+            assertEquals("[]", db.progressionDao().getTargetsForSession(1).single().alternativeExerciseIdsJson)
+            assertEquals(19, db.openHelper.writableDatabase.version)
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
@@ -87,6 +90,30 @@ class IndividualSetTargetsTest {
             db.trainingPlanDao().applyPerformedSetTargets(session)
             assertEquals(listOf(slots[0], PlannedSet("NORMAL",7,62.5), slots[2]), PlannedSets.decode(db.trainingPlanDao().getExercisesForPlan(planId).single().setTargetsJson))
             assertEquals(json, db.progressionDao().getTargetsForSession(session).single().setTargetsJson)
+        } finally { db.close() }
+    }
+
+    @Test fun explicitApplySkipsAReplacedSlot() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, ThrymDatabase::class.java).build()
+        try {
+            val exerciseId = db.exerciseDao().insert(ExerciseEntity(name="Bench", primaryMuscleGroup="BRUST", secondaryMuscleGroups="", category="LANGHANTEL"))
+            val dumbbell = db.exerciseDao().insert(ExerciseEntity(name="Dumbbell press", primaryMuscleGroup="BRUST", secondaryMuscleGroups="", category="KURZHANTEL"))
+            val planId = db.trainingPlanDao().insertPlan(TrainingPlanEntity(name="Push", createdAt=1000))
+            val slots = listOf(PlannedSet("WARMUP",10,20.0), PlannedSet("NORMAL",8,60.0), PlannedSet("BACKOFF",10,55.0))
+            val json = PlannedSets.encode(slots)
+            db.trainingPlanDao().insertExercise(PlanExerciseEntity(planId=planId, exerciseId=exerciseId, orderIndex=0, targetSets=2, targetReps=8, targetWeightKg=60.0, setTargetsJson=json))
+            val session = db.workoutSessionDao().insert(WorkoutSessionEntity(startTime=1000, endTime=2000, planId=planId))
+            val snapshotId = db.progressionDao().insertTargets(listOf(WorkoutPlanTargetEntity(sessionId=session, planId=planId, exerciseId=exerciseId, orderIndex=0, supersetGroupId=null, setTargetsJson=json, target=ProgressionTargetColumns(2,8,60.0), progression=ProgressionConfigColumns(), replacementExerciseId=dumbbell, replacementCountsForHistory=true))).single()
+            db.workoutSetDao().insert(WorkoutSetEntity(sessionId=session, exerciseId=exerciseId, setNumber=1, reps=7, weightKg=62.5, setType="NORMAL", completedAt=1500, planTargetSnapshotId=snapshotId))
+            val original = db.trainingPlanDao().getExercisesForPlan(planId).single()
+
+            db.trainingPlanDao().applyPerformedSetTargets(session)
+            assertEquals(json, db.trainingPlanDao().getExercisesForPlan(planId).single().setTargetsJson)
+            // Skipped before the comparison with the plan: a changed row is no PLAN_CHANGED.
+            db.trainingPlanDao().updateExercise(original.copy(targetWeightKg=70.0))
+            db.trainingPlanDao().applyPerformedSetTargets(session)
+            assertEquals(70.0, db.trainingPlanDao().getExercisesForPlan(planId).single().targetWeightKg, 0.0)
         } finally { db.close() }
     }
 }

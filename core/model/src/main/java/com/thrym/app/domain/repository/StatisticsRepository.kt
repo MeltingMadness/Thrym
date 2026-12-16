@@ -11,12 +11,17 @@ interface StatisticsRepository {
     suspend fun getRecordsForExercisesList(exerciseIds: List<Long>): List<PersonalRecord>
     fun getRecentRecords(limit: Int = 5): Flow<List<PersonalRecord>>
     suspend fun getRecentRecordsList(limit: Int = 5): List<PersonalRecord>
+    /** Like [getSetsForExerciseList], as a flow. */
     fun getSetsForExercise(exerciseId: Long): Flow<List<WorkoutSet>>
 
     /** Per-exercise session count and last training time, from completed sessions only. */
     fun observeExerciseTrainingSummaries(): Flow<List<com.thrym.app.domain.model.ExerciseTrainingSummary>>
+    /** The exercise's sets including the running session, only sets that count toward its history. */
     suspend fun getSetsForExerciseList(exerciseId: Long): List<WorkoutSet>
-    /** Historical exercise statistics: completed sessions and timestamps up to [nowEpochMillis]. */
+    /**
+     * Historical exercise statistics: completed sessions and timestamps up to [nowEpochMillis],
+     * only sets that count toward the exercise's history.
+     */
     suspend fun getCompletedSetsForExerciseList(exerciseId: Long, nowEpochMillis: Long): List<WorkoutSet>
     suspend fun getMaxWeightForExercise(exerciseId: Long): Double?
     suspend fun getMaxRepsForExercise(exerciseId: Long): Int?
@@ -27,6 +32,8 @@ interface StatisticsRepository {
 
     /**
      * Cardio blocks of finished workouts up to [nowEpochMillis], of one exercise or of all.
+     * Of one exercise only blocks that count toward its history; of all every block, with
+     * `countsForExerciseHistory` set, so the weekly minutes keep the excluded ones.
      * [com.thrym.shared.cardio.CardioFigures] makes the exercise page and the weekly minutes of them.
      */
     suspend fun getCardioSets(

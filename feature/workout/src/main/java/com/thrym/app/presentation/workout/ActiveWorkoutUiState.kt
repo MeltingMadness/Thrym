@@ -12,6 +12,7 @@ import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.ReplacementDecisionInput
 import com.thrym.app.presentation.common.usesLoadDistribution
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -41,7 +42,15 @@ data class ExerciseWithSets(
     /** Set when the plan has several cards of this exercise, see [cardParts]. */
     val part: CardPart? = null,
     /** The exercise whose training max the weights come from, when it is another one. */
-    val trainingMaxOf: Exercise? = null
+    val trainingMaxOf: Exercise? = null,
+    /**
+     * Set when [exercise] replaces the planned exercise of this slot in this workout. [planTarget]
+     * is then the target left for the replacement (see [replacementTarget]) and
+     * [originalPlanTarget] the frozen slot of the original exercise.
+     */
+    val replaced: ReplacedSlotUi? = null,
+    /** The alternatives of the slot as chips, with "back to the original" first on a replaced slot. */
+    val swapChips: List<SwapChipUi> = emptyList()
 ) {
     val supersetGroupId: Int?
         get() = planTarget?.supersetGroupId
@@ -53,6 +62,30 @@ data class ExerciseWithSets(
     val usesLoadDistribution: Boolean
         get() = exercise.usesLoadDistribution
 }
+
+/**
+ * The slot of [original] in the plan is done with another exercise in this workout.
+ * [countsForHistory] is the answer to "use the history?"; [priorSets] are the sets [original] had at
+ * the slot before the swap; they fill [priorSlotCount] of the planned slots.
+ */
+data class ReplacedSlotUi(
+    val original: Exercise,
+    val countsForHistory: Boolean,
+    val priorSets: List<WorkoutSet>,
+    val priorSlotCount: Int
+)
+
+/** A chip under a plan slot: an alternative, or with [backToOriginal] the planned exercise itself. */
+data class SwapChipUi(val exercise: Exercise, val backToOriginal: Boolean)
+
+/** "Use the history of [exercise]?", asked before [exercise] takes the slot [key]. */
+data class HistoryQuestionUi(val key: WorkoutExerciseKey.Planned, val exercise: Exercise)
+
+/** The picker for a replacement of the slot [pickerFor] and the open history question. */
+data class ExerciseSwapUiState(
+    val pickerFor: WorkoutExerciseKey.Planned? = null,
+    val historyQuestion: HistoryQuestionUi? = null
+)
 
 sealed interface ActiveWorkoutSessionPhase {
     data object Loading : ActiveWorkoutSessionPhase
@@ -140,7 +173,10 @@ sealed interface WorkoutRetryDescriptor {
 
     data class DeleteSet(val setId: Long) : WorkoutRetryDescriptor
 
-    data class FinishWorkout(val discardEmptySession: Boolean) : WorkoutRetryDescriptor
+    data class FinishWorkout(
+        val discardEmptySession: Boolean,
+        val decisions: List<ReplacementDecisionInput> = emptyList()
+    ) : WorkoutRetryDescriptor
 }
 
 data class WorkoutErrorUi(
@@ -181,14 +217,16 @@ data class ActiveWorkoutUiState(
      * the UI and never crashes the view model scope.
      */
     val setIntentionsFailed: Boolean = false,
-    val finishState: WorkoutFinishState = WorkoutFinishState.Idle
+    val finishState: WorkoutFinishState = WorkoutFinishState.Idle,
+    val swap: ExerciseSwapUiState = ExerciseSwapUiState()
 )
 
 internal data class ActiveWorkoutChromeState(
     val showExercisePicker: Boolean = false,
     val showFinishDialog: Boolean = false,
     val restTimers: Map<WorkoutExerciseKey, RestTimerUi> = emptyMap(),
-    val error: WorkoutErrorUi? = null
+    val error: WorkoutErrorUi? = null,
+    val swap: ExerciseSwapUiState = ExerciseSwapUiState()
 )
 
 internal data class OperationUiState(

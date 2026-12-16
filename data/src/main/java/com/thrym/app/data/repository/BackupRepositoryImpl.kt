@@ -56,6 +56,7 @@ import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
 import com.thrym.shared.workout.withConsistentLoadDistributions
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
+import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataCodec
 import com.thrym.shared.readinessdata.ReadinessDataValidationException
@@ -496,7 +497,10 @@ class BackupRepositoryImpl(
             target = target.toEntity(),
             progression = progression.toEntity(),
             setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(setTargets),
-            restSeconds = restSeconds
+            restSeconds = restSeconds,
+            replacementExerciseId = replacementExerciseId,
+            replacementCountsForHistory = replacementCountsForHistory,
+            alternativeExerciseIdsJson = AlternativeExerciseIds.encode(alternativeExerciseIds)
         )
 
     private fun BackupProgressionSuggestion.toEntity(): ProgressionSuggestionEntity =
@@ -565,7 +569,7 @@ class BackupRepositoryImpl(
 
     private companion object {
         // This is the serialized backup payload version. It is independent of
-        // the Room database schema version (currently 18 as well by
+        // the Room database schema version (currently 19 as well by
         // coincidence, but the two evolve separately).
         const val SCHEMA_VERSION = CURRENT_BACKUP_SCHEMA_VERSION
         val REASON_ARGUMENTS_SERIALIZER = MapSerializer(String.serializer(), Double.serializer())
@@ -591,7 +595,8 @@ internal fun WorkoutSetEntity.toBackupWorkoutSet(): BackupWorkoutSet {
         loadTopKg = loadTopKg,
         loadMidKg = loadMidKg,
         loadBottomKg = loadBottomKg,
-        cardio = cardio
+        cardio = cardio,
+        excludedFromExerciseHistory = excludedFromExerciseHistory
     )
 }
 
@@ -616,6 +621,7 @@ internal fun BackupWorkoutSet.toWorkoutSetEntity(): WorkoutSetEntity {
         planTargetSnapshotId = planTargetSnapshotId,
         loadTopKg = loadTopKg,
         loadMidKg = loadMidKg,
-        loadBottomKg = loadBottomKg
+        loadBottomKg = loadBottomKg,
+        excludedFromExerciseHistory = excludedFromExerciseHistory
     ).withCardio(cardio)
 }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_swap_action">種目を置き換える</string>
+    <string name="workout_swap_instead_of">%s の代わり</string>
+    <string name="workout_swap_back_to">%s に戻す</string>
+    <string name="workout_swap_history_title">%s の履歴を使いますか？</string>
+    <string name="workout_swap_history_message">%s は以前にトレーニングしたことがあります。このトレーニングをその履歴に含めますか？</string>
+    <string name="workout_swap_history_yes">はい、記録を使います</string>
+    <string name="workout_swap_history_no">いいえ、別にします</string>
+    <plurals name="workout_swap_prior_sets">
+        <item quantity="other">置き換え前：%1$s · %2$d セット</item>
+    </plurals>
+    <string name="workout_swap_finish_section">置き換えた種目</string>
+    <string name="workout_swap_finish_row">%2$s の代わりに %1$s</string>
+    <string name="workout_swap_decision_remember">代替種目として保存</string>
+    <string name="workout_swap_decision_replace">%2$s を %1$s に置き換える</string>
+    <string name="workout_swap_decision_keep">プランを変更しない</string>
+    <string name="workout_swap_decision_cd">%1$s：%2$s</string>
+    <string name="workout_swap_replaces_cd">%1$s、%2$s の代わり</string>
+    <string name="workout_swap_switch_to_cd">%s に切り替える</string>
+    <string name="workout_swap_picker_alternatives">代替種目</string>
+    <string name="workout_swap_failed">種目を置き換えられませんでした：%s</string>
+</resources>

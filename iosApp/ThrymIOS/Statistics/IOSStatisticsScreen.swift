@@ -286,7 +286,7 @@ struct IOSStatisticsScreen: View {
     /// Cardio belongs to no muscle, so a muscle filter leaves it out.
     private func filteredCardioExercises(_ sets: [CardioSetRecord]) -> [ILExercise] {
         guard muscleFilter == "ALL" else { return [] }
-        let recorded = Set(sets.map(\.exerciseId))
+        let recorded = Self.countedCardioExerciseIDs(sets)
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return (store.data?.exercises ?? [])
             .filter { recorded.contains($0.id) }
@@ -294,6 +294,12 @@ struct IOSStatisticsScreen: View {
                 query.isEmpty || [exercise.displayName, exercise.name].contains { $0.lowercased().contains(query) }
             }
             .sortedByDisplayName()
+    }
+
+    /// The exercises with a block that counts toward their history; one only logged as a
+    /// replacement kept separate has no figures to show.
+    static func countedCardioExerciseIDs(_ sets: [CardioSetRecord]) -> Set<Int64> {
+        Set(sets.filter(\.countsForExerciseHistory).map(\.exerciseId))
     }
 
     private func muscleName(for exerciseId: Int64) -> String {

@@ -37,7 +37,8 @@ class DeloadDetectorTest {
         setType: SetType = SetType.NORMAL,
         rpe: Double? = null,
         exerciseId: Long = squatId,
-        completedAt: LocalDateTime = baseline
+        completedAt: LocalDateTime = baseline,
+        excluded: Boolean = false
     ) = WorkoutSet(
         id = 0,
         sessionId = 0,
@@ -47,7 +48,8 @@ class DeloadDetectorTest {
         weightKg = weightKg,
         setType = setType,
         rpe = rpe,
-        completedAt = completedAt
+        completedAt = completedAt,
+        excludedFromExerciseHistory = excluded
     )
 
     private fun week(date: LocalDate): LocalDate = date
@@ -124,6 +126,35 @@ class DeloadDetectorTest {
         assertFalse(DeloadSignal.E1RM_STAGNATION in result.signals)
         assertFalse(DeloadSignal.E1RM_DROP in result.signals)
         assertFalse(result.recommended)
+    }
+
+    @Test
+    fun `excluded sets do not lift the e1rm trend`() {
+        // Wochen 3 und 4 haben zusätzlich einen Kniebeuge-Satz, der nicht zum Verlauf zählt.
+        val sessions = weeklySessions(weeklyE1rm = listOf(100.0, 100.0, 100.0, 100.0)).mapIndexed { index, s ->
+            if (index < 2) return@mapIndexed s
+            val excluded = set(weightKg = 130.0, reps = 5, completedAt = s.startTime.withHour(15), excluded = true)
+            s.copy(sets = s.sets + excluded)
+        }
+        val result = detector.assess(sessions, compoundIds, today)
+
+        assertTrue(DeloadSignal.E1RM_STAGNATION in result.signals)
+        assertEquals(0.0, result.strongestExerciseChangePercent!!, 0.001)
+    }
+
+    @Test
+    fun `excluded failure sets still count for the failure rate`() {
+        // Jede Session: ein gezählter Satz und ein Fehlversuch, der nicht zum Verlauf zählt.
+        val sessions = weeklySessions(weeklyE1rm = listOf(100.0, 100.0, 100.0, 100.0)).map { s ->
+            val failure = set(
+                weightKg = 100.0, reps = 0, setType = SetType.FAILURE,
+                completedAt = s.startTime.withHour(15), excluded = true
+            )
+            s.copy(sets = s.sets + failure)
+        }
+        val result = detector.assess(sessions, compoundIds, today)
+
+        assertEquals(0.5, result.failureRate, 0.001)
     }
 
     @Test

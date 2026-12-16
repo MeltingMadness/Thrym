@@ -37,6 +37,11 @@ import com.thrym.app.domain.util.WorkoutCalculations
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.shared.model.UnitSystem
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.plans.AlternativeExerciseIds
+import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.workout.ExerciseSwapRules
+import com.thrym.shared.workout.ReplacementDecision
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -151,7 +156,9 @@ class WorkoutRepositoryImpl(
                                 ),
                                 progression = planExercise.progression,
                                 setTargetsJson = planExercise.setTargetsJson,
-                                restSeconds = planExercise.restSeconds
+                                restSeconds = planExercise.restSeconds,
+                                // Archived ones too; the workout screen leaves them out.
+                                alternativeExerciseIdsJson = planExercise.alternativeExerciseIdsJson
                             )
                         }
                     val insertedIds = progressionDao.insertTargets(targets)
@@ -164,7 +171,10 @@ class WorkoutRepositoryImpl(
         }
     }
 
-    override suspend fun finishWorkout(sessionId: Long) = trainingMaxRepository.advancingWeeksIfPresent {
+    override suspend fun finishWorkout(
+        sessionId: Long,
+        decisions: List<ReplacementDecisionInput>
+    ) = trainingMaxRepository.advancingWeeksIfPresent {
         transactionRunner.runInTransaction {
             val session = sessionDao.getSessionById(sessionId) ?: return@runInTransaction
             // Finishing is deliberately idempotent. A retry after a successful commit must not
@@ -179,11 +189,66 @@ class WorkoutRepositoryImpl(
                     durationSeconds = durationSeconds
                 )
             )
+            applyReplacementDecisions(sessionId, decisions)
             // Personal records only count finished workouts (see recalculatePersonalRecords), so
             // this session's sets become eligible for records exactly now that it is completed.
             setDao.getExerciseIdsForSession(sessionId).forEach { exerciseId ->
                 recalculatePersonalRecords(exerciseId)
             }
+        }
+    }
+
+    /**
+     * Same rules as `SharedStateStore.withReplacementDecisions`. Only the first decision per
+     * target counts. A decision is skipped silently when its target is not a slot of this session
+     * or not replaced, when the plan no longer has the planned exercise at the slot's position
+     * (changed or deleted during the workout), or, for [ReplacementDecision.REPLACE_IN_PLAN], when
+     * the snapshot or the plan row works with a training max or percentages. It never throws, so
+     * finishing always works.
+     *
+     * REMEMBER_AS_ALTERNATIVE appends the replacement to the row's alternatives; REPLACE_IN_PLAN
+     * makes it the row's exercise with all weights at 0, keeping sets, reps, rest, superset and
+     * progression rule, and swaps the original into the alternatives; KEEP_PLAN changes nothing.
+     */
+    private suspend fun applyReplacementDecisions(sessionId: Long, decisions: List<ReplacementDecisionInput>) {
+        if (decisions.isEmpty()) return
+        val targets = progressionDao.getTargetsForSession(sessionId).associateBy { it.id }
+        decisions.distinctBy { it.targetId }.forEach { input ->
+            val target = targets[input.targetId] ?: return@forEach
+            val replacement = target.replacementExerciseId ?: return@forEach
+            val row = trainingPlanDao.getPlanExerciseAt(target.planId, target.exerciseId, target.orderIndex)
+                ?: return@forEach
+            val alternatives = AlternativeExerciseIds.decode(row.alternativeExerciseIdsJson)
+            val changed = when (input.decision) {
+                ReplacementDecision.KEEP_PLAN -> row
+                ReplacementDecision.REMEMBER_AS_ALTERNATIVE ->
+                    ExerciseSwapRules.alternativesAfterRemember(alternatives, replacement)
+                        .takeIf { it != alternatives }
+                        ?.let { row.copy(alternativeExerciseIdsJson = AlternativeExerciseIds.encode(it)) }
+                        ?: row
+                ReplacementDecision.REPLACE_IN_PLAN ->
+                    if (
+                        ExerciseSwapRules.isTrainingMaxOrPercentSlot(
+                            target.progression.scheme,
+                            PlannedSets.decode(target.setTargetsJson)
+                        ) ||
+                        ExerciseSwapRules.isTrainingMaxOrPercentSlot(row.progression.scheme, PlannedSets.decode(row.setTargetsJson))
+                    ) {
+                        row
+                    } else {
+                        row.copy(
+                            exerciseId = replacement,
+                            targetWeightKg = 0.0,
+                            setTargetsJson = PlannedSets.encode(
+                                PlannedSets.decode(row.setTargetsJson).map { it.copy(weightKg = 0.0) }
+                            ),
+                            alternativeExerciseIdsJson = AlternativeExerciseIds.encode(
+                                ExerciseSwapRules.alternativesAfterReplace(alternatives, row.exerciseId, replacement)
+                            )
+                        )
+                    }
+            }
+            if (changed != row) trainingPlanDao.updateExercise(changed)
         }
     }
 
@@ -194,6 +259,20 @@ class WorkoutRepositoryImpl(
         sessionDao.observeActiveSession().map { it?.toDomain() }
 
     override suspend fun addSet(set: WorkoutSet, intention: SetIntention): Long =
+        insertSet(set, intention, restoredFlag = null)
+
+    override suspend fun restoreSet(set: WorkoutSet, intention: SetIntention): Long =
+        insertSet(set, intention, restoredFlag = set.excludedFromExerciseHistory)
+
+    /**
+     * Same rules as `SharedStateStore.addSet`: the repository decides whether the set counts
+     * toward its exercise's history and ignores the caller's flag. A set of a plan slot always
+     * counts, a free set follows [ExerciseSwapRules.historyExclusionForNewFreeSet] with
+     * [restoredFlag] for a set brought back by undo. When the first free set of an exercise that
+     * replaces a slot gets another flag than the slot's answer, the slot follows it in the same
+     * transaction, so every exercise keeps one flag per workout.
+     */
+    private suspend fun insertSet(set: WorkoutSet, intention: SetIntention, restoredFlag: Boolean?): Long =
         transactionRunner.runInTransaction {
             WorkoutNumericValidation.requireValidWorkoutSet(set)
             requireActiveSession(set.sessionId)
@@ -207,7 +286,23 @@ class WorkoutRepositoryImpl(
                     "Plan target $targetId does not belong to session ${set.sessionId} and exercise ${set.exerciseId}"
                 }
             }
-            val id = setDao.insert(WorkoutSetEntity.fromDomain(set))
+            val excluded = if (set.planTargetSnapshotId != null) {
+                false
+            } else {
+                val freeFlags = freeSetFlags(set.sessionId, set.exerciseId)
+                val replacedTarget = progressionDao.getTargetsForSession(set.sessionId)
+                    .firstOrNull { it.replacementExerciseId == set.exerciseId }
+                ExerciseSwapRules.historyExclusionForNewFreeSet(
+                    existingFreeSetFlags = freeFlags,
+                    activeReplacementCountsForHistory = replacedTarget?.replacementCountsForHistory,
+                    restoredFlag = restoredFlag
+                ).also { flag ->
+                    if (freeFlags.isEmpty() && replacedTarget != null && replacedTarget.replacementCountsForHistory != !flag) {
+                        progressionDao.updateTarget(replacedTarget.copy(replacementCountsForHistory = !flag))
+                    }
+                }
+            }
+            val id = setDao.insert(WorkoutSetEntity.fromDomain(set).copy(excludedFromExerciseHistory = excluded))
             // Same transaction as the insert: a set is never observable without the
             // intention the user chose for it.
             applySetIntention(id, intention)
@@ -228,7 +323,9 @@ class WorkoutRepositoryImpl(
             val reconciled = reconcileLoadParts(stored, set)
             WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
             requireActiveSession(stored.sessionId)
+            // The flag is decided when the set is added; an edit keeps it.
             val updated = WorkoutSetEntity.fromDomain(reconciled)
+                .copy(excludedFromExerciseHistory = stored.excludedFromExerciseHistory)
             check(
                 updated.sessionId == stored.sessionId &&
                     updated.exerciseId == stored.exerciseId &&
@@ -255,6 +352,7 @@ class WorkoutRepositoryImpl(
             WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
             requireCompletedSession(stored.sessionId)
             val updated = WorkoutSetEntity.fromDomain(reconciled)
+                .copy(excludedFromExerciseHistory = stored.excludedFromExerciseHistory)
             check(
                 updated.sessionId == stored.sessionId &&
                     updated.exerciseId == stored.exerciseId &&
@@ -342,6 +440,63 @@ class WorkoutRepositoryImpl(
             recalculatePersonalRecords(stored.exerciseId)
         }
     }
+
+    /** Same checks and no-ops as `SharedStateStore.replaceExercise`. */
+    override suspend fun replaceExercise(
+        sessionId: Long,
+        targetId: Long,
+        replacementExerciseId: Long?,
+        countsForHistory: Boolean?
+    ) {
+        transactionRunner.runInTransaction {
+            requireActiveSession(sessionId)
+            val target = progressionDao.getTargetById(targetId)
+            check(target != null && target.sessionId == sessionId) {
+                "Plan target $targetId does not belong to session $sessionId"
+            }
+            if (replacementExerciseId == null) {
+                if (target.replacementExerciseId != null) {
+                    progressionDao.updateTarget(target.copy(replacementExerciseId = null, replacementCountsForHistory = null))
+                }
+                return@runInTransaction
+            }
+            require(replacementExerciseId != target.exerciseId) {
+                "Exercise $replacementExerciseId is the planned exercise of target $targetId"
+            }
+            require(trainingPlanDao.getExistingExerciseIds(listOf(replacementExerciseId)).isNotEmpty()) {
+                "Exercise $replacementExerciseId does not exist"
+            }
+            require(trainingPlanDao.getArchivedExerciseIds(listOf(replacementExerciseId)).isEmpty()) {
+                "Exercise $replacementExerciseId is archived"
+            }
+            val cardioIds = trainingPlanDao.getCardioExerciseIds().toSet()
+            require((replacementExerciseId in cardioIds) == (target.exerciseId in cardioIds)) {
+                "Exercise $replacementExerciseId has another kind than exercise ${target.exerciseId}"
+            }
+            require(
+                progressionDao.getTargetsForSession(sessionId)
+                    .none { it.id != targetId && it.replacementExerciseId == replacementExerciseId }
+            ) { "Exercise $replacementExerciseId already replaces another exercise in session $sessionId" }
+            if (target.replacementExerciseId == replacementExerciseId) return@runInTransaction
+            // Sets stay as they are: free sets of the replacement remain free sets.
+            val counts = ExerciseSwapRules.countsForHistoryOnSwap(
+                freeSetFlags(sessionId, replacementExerciseId),
+                countsForHistory ?: true
+            )
+            progressionDao.updateTarget(
+                target.copy(replacementExerciseId = replacementExerciseId, replacementCountsForHistory = counts)
+            )
+        }
+    }
+
+    override suspend fun hasCountedHistory(exerciseId: Long): Boolean =
+        setDao.hasCountedCompletedSets(exerciseId)
+
+    /** The history flags of the free sets (without a plan slot) of [exerciseId] in [sessionId]. */
+    private suspend fun freeSetFlags(sessionId: Long, exerciseId: Long): List<Boolean> =
+        setDao.getSetsForSessionList(sessionId)
+            .filter { it.exerciseId == exerciseId && it.planTargetSnapshotId == null }
+            .map { it.excludedFromExerciseHistory }
 
     override fun observeSetIntentions(): Flow<Map<Long, SetIntention>> =
         readinessRepository?.observeSetIntentions() ?: flowOf(emptyMap())
@@ -451,9 +606,12 @@ class WorkoutRepositoryImpl(
      * from whatever work sets remain, updating or removing PR rows as needed.
      */
     private suspend fun recalculatePersonalRecords(exerciseId: Long) {
+        // The query already drops sets outside the exercise's history; checked again here because
+        // this is the only writer of personal_records.
         val allWorkSets = setDao.getSetsForExerciseList(exerciseId)
             .filter { set ->
-                set.setType != SetType.WARMUP.name &&
+                !set.excludedFromExerciseHistory &&
+                    set.setType != SetType.WARMUP.name &&
                     WorkoutNumericValidation.isValidReps(set.reps) &&
                     WorkoutNumericValidation.isValidWeightKg(set.weightKg)
             }

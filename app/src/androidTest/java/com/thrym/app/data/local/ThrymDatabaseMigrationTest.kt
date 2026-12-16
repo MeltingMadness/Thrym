@@ -164,6 +164,53 @@ class ThrymDatabaseMigrationTest {
     }
 
     @Test
+    fun migration18To19_addsExerciseSwapColumnsWithNeutralDefaults() {
+        val dbName = "thrym-migration-18-19-test.db"
+        val setTargets = """[{"kind":"NORMAL","reps":5,"weightKg":100.0}]"""
+        migrationHelper.createDatabase(dbName, 18).use { db ->
+            db.execSQL("INSERT INTO exercises (id, name, primaryMuscleGroup, secondaryMuscleGroups, category, isCustom, notes, isArchived) VALUES (1, 'Squat', 'BEINE', '', 'LANGHANTEL', 1, '', 0)")
+            db.execSQL("INSERT INTO exercises (id, name, primaryMuscleGroup, secondaryMuscleGroups, category, isCustom, notes, isArchived) VALUES (2, 'Front Squat', 'BEINE', '', 'LANGHANTEL', 1, '', 0)")
+            db.execSQL("INSERT INTO training_plans (id, name, createdAt) VALUES (1, 'Plan', 1000)")
+            db.execSQL("INSERT INTO plan_exercises (id, planId, exerciseId, orderIndex, targetSets, targetReps, targetWeightKg, setTargetsJson) VALUES (1, 1, 1, 0, 3, 5, 100.0, '$setTargets')")
+            db.execSQL("INSERT INTO workout_sessions (id, startTime, endTime, durationSeconds, name, notes, planId) VALUES (1, 1000, 2000, 1, 'Session', '', 1)")
+            db.execSQL("INSERT INTO workout_plan_targets (id, sessionId, planId, exerciseId, orderIndex, targetSets, targetReps, targetWeightKg) VALUES (1, 1, 1, 1, 0, 3, 5, 100.0)")
+            db.execSQL("INSERT INTO workout_sets (id, sessionId, exerciseId, setNumber, reps, weightKg, setType, completedAt, planTargetSnapshotId) VALUES (1, 1, 1, 1, 5, 100.0, 'NORMAL', 1500, 1)")
+        }
+        migrationHelper.runMigrationsAndValidate(
+            dbName, 19, true, ThrymDatabase.migration18To19ForTests()
+        ).use { db ->
+            // Existing rows count for the history, have no replacement and no alternatives.
+            assertEquals(1, queryInt(db, "SELECT COUNT(*) FROM workout_sets WHERE id = 1 AND excludedFromExerciseHistory = 0"))
+            assertEquals(
+                1,
+                queryInt(
+                    db,
+                    "SELECT COUNT(*) FROM workout_plan_targets WHERE id = 1 AND replacementExerciseId IS NULL " +
+                        "AND replacementCountsForHistory IS NULL AND alternativeExerciseIdsJson = '[]'"
+                )
+            )
+            assertEquals("[]", queryString(db, "SELECT alternativeExerciseIdsJson FROM plan_exercises WHERE id = 1"))
+            assertEquals(setTargets, queryString(db, "SELECT setTargetsJson FROM plan_exercises WHERE id = 1"))
+            assertColumnDefault(db, "workout_sets", "excludedFromExerciseHistory", "0")
+            assertColumnDefault(db, "plan_exercises", "alternativeExerciseIdsJson", "'[]'")
+            assertColumnDefault(db, "workout_plan_targets", "alternativeExerciseIdsJson", "'[]'")
+            // An insert that does not know the new column gets the empty list.
+            db.execSQL("INSERT INTO plan_exercises (id, planId, exerciseId, orderIndex, targetSets, targetReps, targetWeightKg) VALUES (2, 1, 2, 1, 3, 8, 60.0)")
+            assertEquals("[]", queryString(db, "SELECT alternativeExerciseIdsJson FROM plan_exercises WHERE id = 2"))
+
+            // The new columns carry no foreign keys: a swap with a free, excluded set stays consistent.
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.execSQL("UPDATE workout_plan_targets SET replacementExerciseId = 2, replacementCountsForHistory = 0, alternativeExerciseIdsJson = '[2]' WHERE id = 1")
+            db.execSQL("INSERT INTO workout_sets (id, sessionId, exerciseId, setNumber, reps, weightKg, setType, completedAt, planTargetSnapshotId, excludedFromExerciseHistory) VALUES (2, 1, 2, 1, 8, 60.0, 'NORMAL', 1600, NULL, 1)")
+            db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+            assertEquals(2, queryInt(db, "SELECT replacementExerciseId FROM workout_plan_targets WHERE id = 1"))
+            assertEquals(0, queryInt(db, "SELECT replacementCountsForHistory FROM workout_plan_targets WHERE id = 1"))
+            assertEquals("[2]", queryString(db, "SELECT alternativeExerciseIdsJson FROM workout_plan_targets WHERE id = 1"))
+            assertEquals(1, queryInt(db, "SELECT excludedFromExerciseHistory FROM workout_sets WHERE id = 2"))
+        }
+    }
+
+    @Test
     fun migration5To6_addsMetaTablesAndSessionReferenceColumns() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dbName = "thrym-migration-5-6-test.db"
@@ -296,11 +343,11 @@ class ThrymDatabaseMigrationTest {
         rawHelper.writableDatabase.use { db ->
             db.query("PRAGMA user_version").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(18, cursor.getInt(0))
+                assertEquals(19, cursor.getInt(0))
             }
             assertRecordedIdentityHash(
                 db,
-                "616454754e9b1ce13168b9072127db66"
+                "a240bf87762a052dc32e84a10baa780d"
             )
             assertExerciseDataPreserved(db)
             assertChildDataPreserved(db)
@@ -340,11 +387,11 @@ class ThrymDatabaseMigrationTest {
         rawHelper.writableDatabase.use { db ->
             db.query("PRAGMA user_version").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(18, cursor.getInt(0))
+                assertEquals(19, cursor.getInt(0))
             }
             assertRecordedIdentityHash(
                 db,
-                "616454754e9b1ce13168b9072127db66"
+                "a240bf87762a052dc32e84a10baa780d"
             )
             assertExerciseDataPreserved(db)
             assertChildDataPreserved(db)
@@ -424,11 +471,11 @@ class ThrymDatabaseMigrationTest {
         rawHelper.writableDatabase.use { db ->
             db.query("PRAGMA user_version").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(18, cursor.getInt(0))
+                assertEquals(19, cursor.getInt(0))
             }
             assertRecordedIdentityHash(
                 db,
-                "616454754e9b1ce13168b9072127db66"
+                "a240bf87762a052dc32e84a10baa780d"
             )
             assertTrue(tableExists(db, "meta_plan_skips"))
             assertTrue(hasIndex(db, "meta_plan_skips", "index_meta_plan_skips_metaPlanId"))
@@ -498,6 +545,7 @@ class ThrymDatabaseMigrationTest {
             .addMigrations(ThrymDatabase.migration15To16ForTests())
             .addMigrations(ThrymDatabase.migration16To17ForTests())
             .addMigrations(ThrymDatabase.migration17To18ForTests())
+            .addMigrations(ThrymDatabase.migration18To19ForTests())
             .build()
         runBlocking { database.exerciseDao().getCount() }
         database.close()
@@ -797,6 +845,7 @@ class ThrymDatabaseMigrationTest {
             .addMigrations(ThrymDatabase.migration15To16ForTests())
             .addMigrations(ThrymDatabase.migration16To17ForTests())
             .addMigrations(ThrymDatabase.migration17To18ForTests())
+            .addMigrations(ThrymDatabase.migration18To19ForTests())
             .allowMainThreadQueries()
             .build()
     }
@@ -815,6 +864,7 @@ class ThrymDatabaseMigrationTest {
             .addMigrations(ThrymDatabase.migration15To16ForTests())
             .addMigrations(ThrymDatabase.migration16To17ForTests())
             .addMigrations(ThrymDatabase.migration17To18ForTests())
+            .addMigrations(ThrymDatabase.migration18To19ForTests())
             .allowMainThreadQueries()
             .build()
     }
@@ -823,7 +873,7 @@ class ThrymDatabaseMigrationTest {
         context: Context,
         dbName: String
     ): SupportSQLiteOpenHelper {
-        val callback = object : SupportSQLiteOpenHelper.Callback(18) {
+        val callback = object : SupportSQLiteOpenHelper.Callback(19) {
             override fun onCreate(db: SupportSQLiteDatabase) = Unit
 
             override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit

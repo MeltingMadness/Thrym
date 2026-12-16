@@ -64,6 +64,24 @@ final class GamificationTests: XCTestCase {
         XCTAssertNil(state.session(sessionId: 2))
     }
 
+    /// Sets kept out of their exercise's history still make the workout a trained one; they only
+    /// never count for a record.
+    func testAWorkoutOfExcludedSetsStillEarnsTrainingXp() throws {
+        var training = data([(id: 1, daysAgo: 3, weight: 40)])
+        training.workoutSets = training.workoutSets.map { set in
+            var excluded = set
+            excluded.excludedFromExerciseHistory = true
+            return excluded
+        }
+
+        let state = IOSGamification.evaluate(data: training, settings: settings())
+
+        XCTAssertEqual(state.sessions.count, 1)
+        let sources = try XCTUnwrap(state.session(sessionId: 1)).entries.map(\.source)
+        XCTAssertTrue(sources.contains(.training))
+        XCTAssertFalse(sources.contains(.record))
+    }
+
     func testAcceptedIncreaseCountsAndAPendingOneDoesNot() {
         var training = data([(id: 1, daysAgo: 3, weight: 40)])
         training.progressionSuggestions = [

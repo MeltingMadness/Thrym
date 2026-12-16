@@ -162,6 +162,7 @@ internal fun GlassWorkoutCompletion(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(row.exercise.localizedName(), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    row.replaced?.let { ReplacedInsteadOfLine(it.original.localizedName()) }
                     row.summaryLines(unitSystem).forEach { line ->
                         Text(
                             line.text,

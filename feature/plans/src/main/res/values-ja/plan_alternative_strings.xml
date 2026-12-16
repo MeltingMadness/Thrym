@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_alternatives_title">代替種目</string>
+    <string name="plan_alternatives_add_cd">代替種目を追加</string>
+    <string name="plan_alternative_archived">アーカイブ済み</string>
+    <string name="plan_alternative_remove_cd">代替種目「%s」を削除</string>
+</resources>

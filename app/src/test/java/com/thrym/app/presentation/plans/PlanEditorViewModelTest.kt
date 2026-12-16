@@ -1031,6 +1031,231 @@ class PlanEditorViewModelTest {
         assertFalse(viewModel.uiState.value.isLoading)
     }
 
+    private val dumbbellPress = Exercise(id = 3L, name = "Kurzhantel-Bankdrücken", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.KURZHANTEL)
+    private val machinePress = Exercise(id = 4L, name = "Maschinen-Brustpresse", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.MASCHINE)
+    private val archivedPress = Exercise(id = 5L, name = "Alte Presse", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.MASCHINE, isArchived = true)
+
+    private fun registerAlternativeCandidates() {
+        listOf(dumbbellPress, machinePress, archivedPress, jogging).forEach(fakeExerciseRepo::addExercise)
+    }
+
+    private fun PlanEditorViewModel.alternativesOfRow(index: Int): List<Long> =
+        uiState.value.exercises[index].planExercise.alternativeExerciseIds
+
+    @Test
+    fun `alternatives are appended in picking order without duplicates`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        vm.addExercise(mockExercise1)
+
+        vm.showAlternativePicker(0)
+        assertEquals(0, vm.uiState.value.alternativePickerFor)
+        vm.addAlternatives(0, listOf(dumbbellPress, machinePress, dumbbellPress))
+        assertEquals(listOf(3L, 4L), vm.alternativesOfRow(0))
+
+        vm.addAlternatives(0, listOf(machinePress, dumbbellPress))
+        assertEquals(listOf(3L, 4L), vm.alternativesOfRow(0))
+        assertNull(vm.uiState.value.alternativePickerFor)
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+        assertEquals(dumbbellPress, vm.uiState.value.alternativeExercises[3L])
+    }
+
+    @Test
+    fun `the exercise itself, another kind and archived exercises are never alternatives`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        vm.addExercise(mockExercise1)
+        vm.addExercise(jogging)
+
+        vm.addAlternatives(0, listOf(mockExercise1, jogging, archivedPress, dumbbellPress))
+        assertEquals(listOf(3L), vm.alternativesOfRow(0))
+
+        vm.addAlternatives(1, listOf(mockExercise1))
+        assertEquals(emptyList<Long>(), vm.alternativesOfRow(1))
+    }
+
+    @Test
+    fun `offersAsAlternative excludes self, other kind, archived and existing alternatives`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        vm.addExercise(mockExercise1)
+        vm.addAlternatives(0, listOf(dumbbellPress))
+
+        val row = vm.uiState.value.exercises[0]
+        assertFalse(row.offersAsAlternative(mockExercise1))
+        assertFalse(row.offersAsAlternative(jogging))
+        assertFalse(row.offersAsAlternative(archivedPress))
+        assertFalse(row.offersAsAlternative(dumbbellPress))
+        assertTrue(row.offersAsAlternative(machinePress))
+    }
+
+    @Test
+    fun `picking nothing usable leaves the plan unchanged`() = runTest {
+        registerAlternativeCandidates()
+        val planId = seedPlanExercise(ProgressionConfig.Manual())
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+
+        vm.showAlternativePicker(0)
+        vm.addAlternatives(0, listOf(mockExercise1))
+
+        assertEquals(emptyList<Long>(), vm.alternativesOfRow(0))
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+        assertNull(vm.uiState.value.alternativePickerFor)
+    }
+
+    @Test
+    fun `removing an alternative keeps the order of the others`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        vm.addExercise(mockExercise1)
+        vm.addAlternatives(0, listOf(dumbbellPress, machinePress))
+
+        vm.removeAlternative(0, 3L)
+        assertEquals(listOf(4L), vm.alternativesOfRow(0))
+
+        val before = vm.uiState.value
+        vm.removeAlternative(0, 99L)
+        assertSame(before, vm.uiState.value)
+    }
+
+    @Test
+    fun `alternatives cannot be changed while saving or after saving`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        vm.updatePlanName("Mit Alternativen")
+        vm.addExercise(mockExercise1)
+        vm.addAlternatives(0, listOf(dumbbellPress))
+
+        vm.savePlan()
+        assertTrue(vm.uiState.value.isSaving)
+        vm.addAlternatives(0, listOf(machinePress))
+        assertEquals(listOf(3L), vm.alternativesOfRow(0))
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isSaved)
+
+        vm.addAlternatives(0, listOf(machinePress))
+        vm.removeAlternative(0, 3L)
+        vm.showAlternativePicker(0)
+        assertEquals(listOf(3L), vm.alternativesOfRow(0))
+        assertNull(vm.uiState.value.alternativePickerFor)
+    }
+
+    @Test
+    fun `alternatives move with their row and leave with it`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        vm.addExercise(mockExercise1)
+        vm.addExercise(mockExercise2)
+        vm.addAlternatives(0, listOf(dumbbellPress))
+        vm.addAlternatives(1, listOf(machinePress))
+        fun rows() = vm.uiState.value.exercises.map { it.planExercise.exerciseId to it.planExercise.alternativeExerciseIds }
+
+        vm.moveDown(0)
+        assertEquals(listOf(2L to listOf(4L), 1L to listOf(3L)), rows())
+
+        vm.removeExercise(0)
+        assertEquals(listOf(1L to listOf(3L)), rows())
+    }
+
+    @Test
+    fun `the same exercise twice in a plan keeps separate alternatives`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        vm.addExercise(mockExercise1)
+        vm.addExercise(mockExercise1)
+
+        vm.addAlternatives(0, listOf(dumbbellPress))
+
+        assertEquals(listOf(3L), vm.alternativesOfRow(0))
+        assertEquals(emptyList<Long>(), vm.alternativesOfRow(1))
+    }
+
+    @Test
+    fun `alternatives survive individual set targets, superset grouping and a unit change`() = runTest {
+        registerAlternativeCandidates()
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.addExercise(mockExercise1)
+        vm.addAlternatives(0, listOf(dumbbellPress))
+
+        vm.updateSetTargets(0, listOf(PlannedSet(reps = 5, weightKg = 60.0), PlannedSet(reps = 5, weightKg = 60.0)))
+        assertEquals(2, vm.uiState.value.exercises[0].planExercise.setTargets.size)
+        vm.addExercise(mockExercise2)
+        vm.groupWithPrevious(1)
+        assertNotNull(vm.uiState.value.exercises[0].planExercise.supersetGroupId)
+        preferencesRepository.updateUnitSystem(UnitSystem.IMPERIAL)
+        advanceUntilIdle()
+        assertEquals(UnitSystem.IMPERIAL, vm.uiState.value.unitSystem)
+
+        assertEquals(listOf(3L), vm.alternativesOfRow(0))
+    }
+
+    private suspend fun seedPlanWithAlternatives(alternatives: List<Long>): Long = fakePlanRepo.seed(
+        TrainingPlan(
+            name = "Mit Alternativen",
+            exercises = listOf(
+                PlanExercise(
+                    exerciseId = mockExercise1.id,
+                    exerciseName = mockExercise1.name,
+                    orderIndex = 0,
+                    targetSets = 3,
+                    targetReps = 10,
+                    targetWeightKg = 60.0,
+                    alternativeExerciseIds = alternatives
+                )
+            )
+        )
+    )
+
+    @Test
+    fun `saved alternatives load again with names and archived state`() = runTest {
+        registerAlternativeCandidates()
+        val planId = seedPlanWithAlternatives(listOf(5L, 3L))
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        val alts = state.alternativesOf(state.exercises[0])
+        assertEquals(listOf(5L, 3L), alts.map { it.exerciseId })
+        assertEquals(listOf(true, false), alts.map { it.isArchived })
+        assertEquals("Kurzhantel-Bankdrücken", alts[1].exercise?.name)
+        assertFalse(state.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `an alternative the database no longer knows loads without a name`() = runTest {
+        registerAlternativeCandidates()
+        val planId = seedPlanWithAlternatives(listOf(99L))
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        val unknown = state.alternativesOf(state.exercises[0]).single()
+        assertEquals(PlanAlternativeUi(99L, null), unknown)
+        assertFalse(unknown.isArchived)
+    }
+
+    @Test
+    fun `savePlan stores alternatives and an archived one stays until removed`() = runTest {
+        registerAlternativeCandidates()
+        val planId = seedPlanWithAlternatives(listOf(5L, 3L))
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+
+        vm.addAlternatives(0, listOf(machinePress))
+        vm.savePlan()
+        advanceUntilIdle()
+        assertEquals(listOf(5L, 3L, 4L), fakePlanRepo.getPlanById(planId)!!.exercises.single().alternativeExerciseIds)
+
+        val again = createViewModel(planId)
+        advanceUntilIdle()
+        again.removeAlternative(0, 5L)
+        again.savePlan()
+        advanceUntilIdle()
+        assertEquals(listOf(3L, 4L), fakePlanRepo.getPlanById(planId)!!.exercises.single().alternativeExerciseIds)
+    }
+
     private class RecordingTrainingPlanRepository : TrainingPlanRepository {
         private val delegate = FakeTrainingPlanRepository()
         var saveCallCount: Int = 0

@@ -40,6 +40,9 @@ interface TrainingPlanDao {
             throw PlanApplyException(PlanApplyException.Reason.NO_PLAN, "Session $sessionId has no plan targets")
         }
         val updates = targets.mapNotNull { target ->
+            // A replaced slot was not trained as planned; skipped before the comparison with the
+            // plan, so it never fails as missing or changed.
+            if (target.replacementExerciseId != null) return@mapNotNull null
             val recorded = sets.filter { it.planTargetSnapshotId == target.id }
             val targetSets = com.thrym.shared.plans.PlannedSets.decode(target.setTargetsJson)
             // Before the comparison: the week and the weights of the workout always differ from the plan.
@@ -134,6 +137,14 @@ interface TrainingPlanDao {
     /** The cardio ones of all exercises; a plan stores no weight, reps or progression for them. */
     @Query("SELECT id FROM exercises WHERE category = 'CARDIO'")
     suspend fun getCardioExerciseIds(): List<Long>
+
+    /** Those of [ids] that exist as exercises, archived ones included. */
+    @Query("SELECT id FROM exercises WHERE id IN (:ids)")
+    suspend fun getExistingExerciseIds(ids: List<Long>): List<Long>
+
+    /** Those of [ids] that are archived exercises. */
+    @Query("SELECT id FROM exercises WHERE id IN (:ids) AND isArchived = 1")
+    suspend fun getArchivedExerciseIds(ids: List<Long>): List<Long>
 
     /** Changes only the category, with the spelling other plans already use for it. */
     @Transaction

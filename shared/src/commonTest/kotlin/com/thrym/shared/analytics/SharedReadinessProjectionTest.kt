@@ -14,6 +14,7 @@ import com.thrym.shared.model.MuscleGroup
 import com.thrym.shared.readiness.DailyFormDimension
 import com.thrym.shared.readiness.DailyFormState
 import com.thrym.shared.readiness.EquipmentType
+import com.thrym.shared.readiness.ExerciseTrendStatus
 import com.thrym.shared.readiness.MuscleGroupFlag
 import com.thrym.shared.readiness.ReadinessDataQualityNote
 import com.thrym.shared.readiness.ReadinessReasonCode
@@ -29,6 +30,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -432,6 +434,62 @@ class SharedReadinessProjectionTest {
         )
     }
 
+    @Test
+    fun `a replaced slot is no trend row`() {
+        val starts = listOf(now - 3 * DAY, now - 2 * DAY, now - DAY)
+        val targetIds = listOf(10L, 20L, 30L)
+        val assessment = assess(
+            payload(
+                sessions = starts.mapIndexed { index, start -> session(id = index + 1L, start = start, planId = 1L) },
+                sets = (0..1).flatMap { index ->
+                    (1..3).map { number ->
+                        set(
+                            id = index * 10L + number,
+                            sessionId = index + 1L,
+                            completedAt = starts[index],
+                            reps = 10,
+                            planTargetSnapshotId = targetIds[index],
+                        )
+                    }
+                } + set(
+                    id = 31L,
+                    sessionId = 3L,
+                    completedAt = starts[2],
+                    weightKg = 60.0,
+                    reps = 10,
+                    planTargetSnapshotId = 30L,
+                ),
+                planExercises = listOf(planExercise()),
+                workoutPlanTargets = listOf(
+                    target(id = 10L, orderIndex = 0, sessionId = 1L),
+                    target(id = 20L, orderIndex = 0, sessionId = 2L),
+                    target(id = 30L, orderIndex = 0, sessionId = 3L, replacementExerciseId = 2L),
+                ),
+            ),
+        )
+
+        // The set of A before the swap is no unit of A's trend, so 60 kg is no decline.
+        val trend = assessment.trainingTrend.exercises.single { it.exerciseId == 1L }
+        assertEquals(2, trend.comparableUnitCount)
+        assertNotEquals(ExerciseTrendStatus.DECLINING, trend.status)
+    }
+
+    @Test
+    fun `sets that do not count are no trend row but still muscle load`() {
+        val start = now - 3_600_000L
+        val assessment = assess(
+            payload(
+                sessions = listOf(session(id = 1L, start = start)),
+                sets = (1..2).map {
+                    set(id = it.toLong(), sessionId = 1L, completedAt = start, excludedFromExerciseHistory = true)
+                },
+            ),
+        )
+
+        assertTrue(assessment.trainingTrend.exercises.none { it.exerciseId == 1L })
+        assertEquals(2.0, assessment.muscleGroups.first { it.muscleGroup == "BRUST" }.setsInWindow)
+    }
+
     // --- helpers ---------------------------------------------------------------
 
     private fun assess(payload: BackupPayloadV1, selectedPlanId: Long? = null) =
@@ -481,6 +539,7 @@ class SharedReadinessProjectionTest {
         sessionId: Long = 1L,
         reps: Int = 10,
         weightKg: Double = 100.0,
+        replacementExerciseId: Long? = null,
     ) = BackupWorkoutPlanTarget(
         id = id,
         sessionId = sessionId,
@@ -489,6 +548,8 @@ class SharedReadinessProjectionTest {
         orderIndex = orderIndex,
         target = BackupProgressionTarget(sets = 3, reps = reps, weightKg = weightKg),
         progression = linearProgression(),
+        replacementExerciseId = replacementExerciseId,
+        replacementCountsForHistory = replacementExerciseId?.let { true },
     )
 
     private fun linearProgression() = BackupProgressionConfig(
@@ -542,6 +603,7 @@ class SharedReadinessProjectionTest {
         weightKg: Double = 100.0,
         reps: Int = 8,
         planTargetSnapshotId: Long? = null,
+        excludedFromExerciseHistory: Boolean = false,
     ) = BackupWorkoutSet(
         id = id,
         sessionId = sessionId,
@@ -552,6 +614,7 @@ class SharedReadinessProjectionTest {
         setType = setType,
         completedAt = completedAt,
         planTargetSnapshotId = planTargetSnapshotId,
+        excludedFromExerciseHistory = excludedFromExerciseHistory,
     )
 
     private companion object {

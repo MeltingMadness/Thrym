@@ -31,6 +31,9 @@ import com.thrym.app.fakes.FakeTrainingPlanRepository
 import com.thrym.app.fakes.FakeWorkoutRepository
 import com.thrym.shared.workout.SessionExerciseOrderCodec
 import com.thrym.shared.workout.SessionOrderMove
+import com.thrym.shared.workout.ReplacementDecision
+import com.thrym.shared.workout.ReplacementDecisionInput
+import com.thrym.shared.workout.SessionSetBadge
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +43,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -170,6 +174,31 @@ class ActiveWorkoutViewModelTest {
         } finally {
             unmockkObject(AppLogger)
         }
+    }
+
+    // --- Satzmarken ---
+
+    private fun TestScope.setBadgesWithSetOf100Kg(excluded: Boolean): Map<Long, SessionSetBadge> {
+        statsRepo.addExerciseSet(exerciseSet(id = 50L, sessionId = 99L, reps = 6, weightKg = 80.0))
+        workoutRepo.addSetDirectly(
+            WorkoutSet(
+                id = 51L, sessionId = sessionId, exerciseId = testExercise.id, setNumber = 1,
+                reps = 10, weightKg = 100.0, excludedFromExerciseHistory = excluded
+            )
+        )
+        val vm = createViewModel()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.setBadges.collect { } }
+        return vm.setBadges.value
+    }
+
+    @Test
+    fun `setBadges markiert keine Saetze, die nicht zum Verlauf zaehlen`() = runTest {
+        assertTrue(setBadgesWithSetOf100Kg(excluded = true).isEmpty())
+    }
+
+    @Test
+    fun `setBadges markiert gezaehlte Saetze ueber dem Verlauf`() = runTest {
+        assertTrue(51L in setBadgesWithSetOf100Kg(excluded = false))
     }
 
     // --- Log Set ---
@@ -2544,10 +2573,10 @@ class ActiveWorkoutViewModelTest {
         val gatedWorkoutRepo = object : WorkoutRepository by workoutRepo {
             var finishCalls = 0
 
-            override suspend fun finishWorkout(sessionId: Long) {
+            override suspend fun finishWorkout(sessionId: Long, decisions: List<ReplacementDecisionInput>) {
                 finishCalls += 1
                 finishGate.await()
-                workoutRepo.finishWorkout(sessionId)
+                workoutRepo.finishWorkout(sessionId, decisions)
                 callLog += "finish:$sessionId"
             }
         }
@@ -3240,6 +3269,364 @@ class ActiveWorkoutViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(8.0, workoutRepo.getSetsForSessionList(sessionId).single().rpe ?: 0.0, 0.0)
+    }
+
+    // --- Uebung ersetzen ---
+
+    private val swapA get() = testExercise.copy(id = 7L)
+    private var swapExercisesAdded = false
+    private val swapB = Exercise(id = 8L, name = "Kurzhantel-Bankdruecken", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.KURZHANTEL)
+
+    /** Slot 41 of A (id 7), replaced by B (id 8) unless [replacement] is null. */
+    private fun swapTargets(
+        replacement: Long? = 8L,
+        counts: Boolean? = replacement?.let { true },
+        sets: Int = 3,
+        restSeconds: Int? = null,
+        alternatives: List<Long> = emptyList()
+    ) = listOf(
+        snapshotTarget(id = 41L, exerciseId = 7L, orderIndex = 0, sets = sets).copy(
+            restSeconds = restSeconds,
+            replacementExerciseId = replacement,
+            replacementCountsForHistory = counts,
+            alternativeExerciseIds = alternatives
+        )
+    )
+
+    /** A view model of plan 3 with [targets] as the session's snapshots, collecting its state. */
+    private fun TestScope.swapViewModel(
+        targets: List<WorkoutPlanTarget>,
+        repository: WorkoutRepository = workoutRepo
+    ): ActiveWorkoutViewModel {
+        if (!swapExercisesAdded) {
+            exerciseRepo.addExercise(swapA)
+            exerciseRepo.addExercise(swapB)
+            swapExercisesAdded = true
+        }
+        progressionTargets.value = targets
+        val viewModel = ActiveWorkoutViewModel(
+            SavedStateHandle(mapOf("sessionId" to sessionId, "planId" to 3L)),
+            repository,
+            exerciseRepo,
+            statsRepo,
+            progressionRepo,
+            prefsRepo,
+            com.thrym.app.fakes.FakeGamificationRepository(),
+            trainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
+            strings = com.thrym.app.fakes.TestUiStrings
+        )
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun freeSet(id: Long, exerciseId: Long, setNumber: Int = 1, excluded: Boolean = false) =
+        snapshotSet(id = id, exerciseId = exerciseId, snapshotId = null, setNumber = setNumber)
+            .copy(excludedFromExerciseHistory = excluded)
+
+    /** A finished workout without a plan in which B did 40 kg x 8. */
+    private fun bTrainedOutsideThePlan() {
+        workoutRepo.addSession(
+            WorkoutSession(
+                id = 50L,
+                startTime = LocalDateTime.now().minusDays(3),
+                endTime = LocalDateTime.now().minusDays(3).plusHours(1)
+            )
+        )
+        workoutRepo.addSetDirectly(
+            WorkoutSet(id = 500L, sessionId = 50L, exerciseId = 8L, setNumber = 1, reps = 8, weightKg = 40.0)
+        )
+    }
+
+    @Test
+    fun `ersetzter Platz zeigt B mit Vorher-Saetzen von A und B nicht als Zusatzzeile`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L))
+
+        val vm = swapViewModel(swapTargets())
+
+        val rows = vm.uiState.value.exercisesWithSets
+        assertEquals(listOf(WorkoutExerciseKey.Planned(41L)), rows.map { it.key })
+        val row = rows.single()
+        assertEquals(8L, row.exercise.id)
+        assertEquals(listOf(2L), row.sets.map { it.id })
+        assertEquals(7L, row.replaced!!.original.id)
+        assertEquals(listOf(1L), row.replaced!!.priorSets.map { it.id })
+        assertEquals(ProgressionTarget(2, 8, 0.0), row.planTarget!!.target)
+        // A's set fills one of the three planned slots, B's one of the two left.
+        assertEquals(1, row.replaced!!.priorSlotCount)
+        assertNull(vm.uiState.value.lastAddedExerciseKey)
+    }
+
+    @Test
+    fun `nach einem Neustart steht B mit Kennzeichen und Saetzen am Platz von A`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L, excluded = true))
+        val targets = swapTargets(counts = false)
+        swapViewModel(targets)
+
+        // A fresh view model with an empty SavedStateHandle, as after process death.
+        val restored = swapViewModel(targets)
+
+        val row = restored.uiState.value.exercisesWithSets.single()
+        assertEquals(WorkoutExerciseKey.Planned(41L), row.key)
+        assertEquals(8L, row.exercise.id)
+        assertEquals(7L, row.replaced!!.original.id)
+        assertFalse(row.replaced!!.countsForHistory)
+        assertEquals(listOf(1L), row.replaced!!.priorSets.map { it.id })
+        assertEquals(listOf(true), row.sets.map { it.excludedFromExerciseHistory })
+    }
+
+    @Test
+    fun `Vorbelegung fuer B faellt auf globalen Verlauf zurueck`() = runTest {
+        bTrainedOutsideThePlan()
+
+        val vm = swapViewModel(swapTargets())
+
+        assertEquals(40.0, vm.uiState.value.exercisesWithSets.single().previousSession!!.lastWorkSetWeightKg!!, 0.0)
+    }
+
+    @Test
+    fun `zaehlt nicht laesst die Vorbelegung fuer B leer`() = runTest {
+        bTrainedOutsideThePlan()
+
+        val vm = swapViewModel(swapTargets(counts = false))
+
+        assertNull(vm.uiState.value.exercisesWithSets.single().previousSession)
+    }
+
+    @Test
+    fun `Alternativen erscheinen als Chips`() = runTest {
+        exerciseRepo.addExercise(testExercise.copy(id = 9L, name = "Archiviert", isArchived = true))
+
+        val vm = swapViewModel(swapTargets(replacement = null, alternatives = listOf(8L, 9L)))
+
+        assertEquals(listOf(8L), vm.uiState.value.exercisesWithSets.single().swapChips.map { it.exercise.id })
+    }
+
+    @Test
+    fun `Satzmarken gelten fuer die Saetze von A vor dem Tausch`() = runTest {
+        statsRepo.addExerciseSet(exerciseSet(id = 90L, sessionId = 99L, reps = 6, weightKg = 80.0, exerciseId = 7L))
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+
+        val vm = swapViewModel(swapTargets())
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.setBadges.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(1L in vm.setBadges.value)
+    }
+
+    @Test
+    fun `logSet auf ersetztem Platz speichert B ohne Snapshot und nummeriert ab 1`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L, setNumber = 1))
+        val vm = swapViewModel(swapTargets())
+
+        vm.logSet(key = WorkoutExerciseKey.Planned(41L), exerciseId = 8L, reps = 8, weightKg = 20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val added = workoutRepo.getSetsForSessionList(sessionId).single { it.planTargetSnapshotId != 41L }
+        assertEquals(8L, added.exerciseId)
+        assertNull(added.planTargetSnapshotId)
+        assertEquals(1, added.setNumber)
+    }
+
+    @Test
+    fun `Pausentimer eines ersetzten Platzes bleibt am Platzschluessel`() = runTest {
+        workoutRepo.addSetDirectly(snapshotSet(id = 1L, exerciseId = 7L, snapshotId = 41L))
+        val vm = swapViewModel(swapTargets(sets = 3, restSeconds = 90))
+        val key = WorkoutExerciseKey.Planned(41L)
+
+        vm.logSet(key = key, exerciseId = 8L, reps = 8, weightKg = 20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(90, vm.uiState.value.restTimers.getValue(key).durationSeconds)
+
+        vm.logSet(key = key, exerciseId = 8L, reps = 8, weightKg = 20.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(key in vm.uiState.value.restTimers)
+    }
+
+    @Test
+    fun `undoDeleteSet stellt ueber restoreSet mit Kennzeichen wieder her`() = runTest {
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L, excluded = true))
+        val vm = swapViewModel(swapTargets(counts = false))
+        val addSetCalls = workoutRepo.addSetCallCount
+
+        vm.deleteSet(2L)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.undoDeleteSet()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(workoutRepo.restoredSets.single().excludedFromExerciseHistory)
+        assertEquals(addSetCalls, workoutRepo.addSetCallCount)
+    }
+
+    private val slot41 = WorkoutExerciseKey.Planned(41L)
+
+    @Test
+    fun `Auswahl einer Uebung mit Verlauf stellt die Frage und tauscht erst nach der Antwort`() = runTest {
+        workoutRepo.countedHistoryExerciseIds += 8L
+        val vm = swapViewModel(swapTargets(replacement = null))
+
+        vm.openReplacePicker(slot41)
+        assertEquals(slot41, vm.uiState.value.swap.pickerFor)
+
+        vm.pickReplacement(slot41, swapB)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(vm.uiState.value.swap.pickerFor)
+        assertEquals(HistoryQuestionUi(slot41, swapB), vm.uiState.value.swap.historyQuestion)
+        assertTrue(workoutRepo.replaceExerciseCalls.isEmpty())
+
+        vm.answerHistoryQuestion(false)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(FakeWorkoutRepository.ReplaceCall(sessionId, 41L, 8L, false)), workoutRepo.replaceExerciseCalls)
+        assertNull(vm.uiState.value.swap.historyQuestion)
+    }
+
+    @Test
+    fun `Frage abbrechen tauscht nicht`() = runTest {
+        workoutRepo.countedHistoryExerciseIds += 8L
+        val vm = swapViewModel(swapTargets(replacement = null))
+
+        vm.pickReplacement(slot41, swapB)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.dismissHistoryQuestion()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(vm.uiState.value.swap.historyQuestion)
+        assertTrue(workoutRepo.replaceExerciseCalls.isEmpty())
+    }
+
+    @Test
+    fun `Auswahl ohne Verlauf tauscht sofort und zaehlt`() = runTest {
+        val vm = swapViewModel(swapTargets(replacement = null))
+
+        vm.openReplacePicker(slot41)
+        vm.pickReplacement(slot41, swapB)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(FakeWorkoutRepository.ReplaceCall(sessionId, 41L, 8L, true)), workoutRepo.replaceExerciseCalls)
+        assertNull(vm.uiState.value.swap.historyQuestion)
+    }
+
+    @Test
+    fun `Ersatz meldet den Namen der neuen Uebung fuer den Fokus`() = runTest {
+        val vm = swapViewModel(swapTargets(replacement = null))
+        val events = mutableListOf<WorkoutEvent>()
+        backgroundScope.launch(testDispatcher) { vm.events.collect { events += it } }
+
+        vm.swapToChip(slot41, 8L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(WorkoutEvent.ExerciseFocus(slot41, swapB.name, added = false)), events)
+    }
+
+    @Test
+    fun `B mit freien Saetzen in dieser Session fragt nicht`() = runTest {
+        workoutRepo.countedHistoryExerciseIds += 8L
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L))
+        val vm = swapViewModel(swapTargets(replacement = null))
+
+        vm.pickReplacement(slot41, swapB)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(vm.uiState.value.swap.historyQuestion)
+        assertEquals(listOf(FakeWorkoutRepository.ReplaceCall(sessionId, 41L, 8L, true)), workoutRepo.replaceExerciseCalls)
+    }
+
+    @Test
+    fun `Fehler beim Verlauf-Lesen stellt die Frage lieber`() = runTest {
+        val unreadable = object : WorkoutRepository by workoutRepo {
+            override suspend fun hasCountedHistory(exerciseId: Long): Boolean = throw IOException("db")
+        }
+        withMockedAppLoggerWarnings {
+            val vm = swapViewModel(swapTargets(replacement = null), repository = unreadable)
+
+            vm.pickReplacement(slot41, swapB)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(HistoryQuestionUi(slot41, swapB), vm.uiState.value.swap.historyQuestion)
+        }
+    }
+
+    @Test
+    fun `Chip tauscht ohne Frage und Zurueck zu A hebt den Ersatz auf`() = runTest {
+        workoutRepo.countedHistoryExerciseIds += 8L
+        val vm = swapViewModel(swapTargets(replacement = null, alternatives = listOf(8L)))
+
+        vm.swapToChip(slot41, 8L)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.swapToChip(slot41, null)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(vm.uiState.value.swap.historyQuestion)
+        assertEquals(
+            listOf(
+                FakeWorkoutRepository.ReplaceCall(sessionId, 41L, 8L, true),
+                FakeWorkoutRepository.ReplaceCall(sessionId, 41L, null, null)
+            ),
+            workoutRepo.replaceExerciseCalls
+        )
+    }
+
+    @Test
+    fun `Fehler beim Tausch zeigt Meldung`() = runTest {
+        workoutRepo.failReplaceExercise = true
+        val vm = swapViewModel(swapTargets(replacement = null))
+
+        vm.swapToChip(slot41, 8L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val error = vm.uiState.value.error!!
+        val prefix = com.thrym.app.fakes.TestUiStrings.get(com.thrym.feature.workout.R.string.workout_swap_failed, "").trim()
+        assertTrue(error.message.startsWith(prefix))
+        assertNull(error.retry)
+        assertEquals(1, workoutRepo.replaceExerciseCalls.size)
+    }
+
+    @Test
+    fun `beendetes Training tauscht nicht mehr`() = runTest {
+        val vm = swapViewModel(swapTargets(replacement = null))
+        workoutRepo.finishWorkout(sessionId)
+
+        vm.swapToChip(slot41, 8L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(workoutRepo.replaceExerciseCalls.isEmpty())
+    }
+
+    @Test
+    fun `finishWorkout gibt die Entscheidungen an das Repository und beim Wiederholen erneut`() = runTest {
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L))
+        val vm = swapViewModel(swapTargets())
+        val decisions = listOf(ReplacementDecisionInput(41L, ReplacementDecision.REMEMBER_AS_ALTERNATIVE))
+
+        workoutRepo.failFinishWorkout = true
+        vm.finishWorkout(decisions)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(
+            WorkoutRetryDescriptor.FinishWorkout(discardEmptySession = false, decisions = decisions),
+            vm.uiState.value.error!!.retry
+        )
+
+        workoutRepo.failFinishWorkout = false
+        vm.retryLastError()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(decisions, decisions), workoutRepo.finishDecisions)
+        assertNotNull(workoutRepo.getSessionById(sessionId)?.endTime)
+        coVerify(exactly = 0) { progressionRepo.reconcileOutstandingSuggestions() }
+    }
+
+    @Test
+    fun `Ersetzen im Plan gleicht offene Vorschlaege ab`() = runTest {
+        workoutRepo.addSetDirectly(freeSet(id = 2L, exerciseId = 8L))
+        val vm = swapViewModel(swapTargets())
+
+        vm.finishWorkout(listOf(ReplacementDecisionInput(41L, ReplacementDecision.REPLACE_IN_PLAN)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { progressionRepo.reconcileOutstandingSuggestions() }
+        assertNotNull(workoutRepo.getSessionById(sessionId)?.endTime)
     }
 
     private fun createSnapshotViewModel(

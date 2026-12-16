@@ -3,13 +3,36 @@ import SwiftUI
 
 struct IOSWorkoutFinishSheet: View {
     let rows: [IOSWorkoutExerciseRow]
+    /// Replaced slots: what happens to their plan rows ("Ersetzte Übungen").
+    var replacements: [IOSWorkoutReplacementChoice] = []
     let busy: Bool
     let error: String?
     let onContinue: () -> Void
-    let onFinish: () -> Void
+    let onFinish: ([ReplacementDecisionInput]) -> Void
+    @State private var choices: [Int64: ReplacementDecision] = [:]
     private var remaining: Int { rows.compactMap(\.remainingPlannedSets).reduce(0, +) }
-    private var planned: Int { rows.reduce(0) { $0 + $1.loggingSlots.count } }
+    private var planned: Int { rows.plannedSetCount }
+    private var decisions: [ReplacementDecisionInput] {
+        replacements.compactMap { choice in
+            (choices[choice.targetID] ?? choice.options.first).map { ReplacementDecisionInput(targetId: choice.targetID, decision: $0) }
+        }
+    }
+    /// With replaced slots the sheet opens tall, so every option and both buttons are reachable
+    /// without dragging; the content scrolls if it is taller still.
+    private var detents: Set<PresentationDetent> {
+        if !replacements.isEmpty { return [.large] }
+        return remaining > 0 ? [.medium, .large] : [.height(300), .medium]
+    }
+
     var body: some View {
+        if replacements.isEmpty {
+            content
+        } else {
+            ScrollView { content }
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
             // With open planned sets the sheet warns and keeps training in front. With
             // everything logged, finishing is the natural next step and leads.
@@ -25,9 +48,10 @@ struct IOSWorkoutFinishSheet: View {
                     }
                 }.frame(maxHeight: 170)
             }
+            if !replacements.isEmpty { replacementSection }
             if let error { Text(error).font(.geist(.footnote)).foregroundStyle(.red) }
             let continueButton = Button(action: onContinue) { Text("Weitertrainieren").frame(maxWidth: .infinity).padding(.vertical, 7) }
-            let finishButton = Button(action: onFinish) { Text(busy ? String(localized: "Speichert …") : remaining > 0 ? String(localized: "Trotzdem beenden") : String(localized: "Training beenden")).frame(maxWidth: .infinity).padding(.vertical, 7) }
+            let finishButton = Button { onFinish(decisions) } label: { Text(busy ? String(localized: "Speichert …") : remaining > 0 ? String(localized: "Trotzdem beenden") : String(localized: "Training beenden")).frame(maxWidth: .infinity).padding(.vertical, 7) }
             if remaining > 0 {
                 continueButton.buttonStyle(.borderedProminent).thrymButtonText().disabled(busy)
                 finishButton.buttonStyle(.bordered).disabled(busy)
@@ -36,7 +60,42 @@ struct IOSWorkoutFinishSheet: View {
                 continueButton.buttonStyle(.bordered).disabled(busy)
             }
             Text("Nur absolvierte Sätze zählen zum Ergebnis.").font(.geist(.caption)).thrymSecondaryText()
-        }.padding(24).presentationDetents(remaining > 0 ? [.medium, .large] : [.height(300), .medium]).presentationDragIndicator(.visible)
+        }.padding(24).presentationDetents(detents).presentationDragIndicator(.visible)
+    }
+
+    /// One choice per replaced slot, in the style of the plan changes after the workout.
+    private var replacementSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Ersetzte Übungen").font(.geist(.headline)).accessibilityAddTraits(.isHeader)
+            ForEach(replacements) { replacement in
+                // One group per slot: the row heads its options, and each option names its row,
+                // so with two replaced slots "Als Alternative merken" says which one it is for.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(replacement.title).font(.geist(.subheadline, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(replacement.options, id: \.name) { option in
+                        let isChosen = (choices[replacement.targetID] ?? replacement.options.first) == option
+                        Button { choices[replacement.targetID] = option } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: isChosen ? "largecircle.fill.circle" : "circle").font(.title3)
+                                Text(replacement.text(of: option)).font(.geist(.subheadline)).foregroundStyle(.primary)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .background(isChosen ? Color.accentColor.opacity(0.12) : Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay { RoundedRectangle(cornerRadius: 12).stroke(isChosen ? Color.accentColor : .secondary.opacity(0.3)) }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(busy)
+                        .accessibilityLabel(Text("\(replacement.title): \(replacement.text(of: option))"))
+                        .accessibilityValue(isChosen ? String(localized: "Ausgewählt") : String(localized: "Nicht ausgewählt"))
+                    }
+                }
+                .accessibilityElement(children: .contain)
+            }
+        }
     }
 }
 
@@ -73,8 +132,10 @@ struct IOSWorkoutCompletionScreen: View {
     private var sets: [ILWorkoutSet] { store.data?.workoutSets.filter { $0.sessionId == session.id && $0.isLogged } ?? [] }
     private var remaining: Int { rows.compactMap(\.remainingPlannedSets).reduce(0, +) }
     private var cardio: IOSCardioSummary? {
-        IOSCardioSummary(sets: sets, exercises: rows.map(\.exercise), unitSystem: unitSystem)
+        IOSCardioSummary(sets: sets, exercises: summaryRows.map(\.exercise), unitSystem: unitSystem)
     }
+    /// A replaced slot shows A with its sets before the swap, then B (`forSummary`).
+    private var summaryRows: [IOSWorkoutExerciseRow] { rows.forSummary }
     private var showsCelebration: Bool { settings.state.gamificationEnabled && (xpCelebration != nil || !highlights.isEmpty) }
     private var celebrating: Bool { celebratedSessionID != Int(session.id) && (!loaded || showsCelebration) }
 
@@ -137,7 +198,7 @@ struct IOSWorkoutCompletionScreen: View {
         recordSummary = summary
         marks = IOSRecognition.sessionMarks(
             sessionID: session.id,
-            exercises: rows.map(\.exercise),
+            exercises: Self.markExercises(of: rows),
             data: data,
             unitSystem: unitSystem
         )
@@ -154,6 +215,13 @@ struct IOSWorkoutCompletionScreen: View {
             feedback.prepare()
             feedback.notificationOccurred(.success)
         }
+    }
+
+    /// The exercises whose marks the workout shows: those of the summary, so A with its sets
+    /// before a swap counts too, like on Android. Each once, in summary order.
+    static func markExercises(of rows: [IOSWorkoutExerciseRow]) -> [ILExercise] {
+        var seen = Set<Int64>()
+        return rows.forSummary.map(\.exercise).filter { seen.insert($0.id).inserted }
     }
 
     @ViewBuilder
@@ -183,7 +251,7 @@ struct IOSWorkoutCompletionScreen: View {
     private var glassBody: some View {
         let volume = sets.reduce(0) { $0 + $1.volumeKg }
         let volumeText = ilVolumeText(volume.rounded(), unitSystem: unitSystem)
-        let trained = rows.filter { row in row.sets.contains(where: \.isLogged) }
+        let trained = summaryRows.filter { row in row.sets.contains(where: \.isLogged) }
         return ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 6) {
@@ -340,7 +408,7 @@ struct IOSWorkoutCompletionScreen: View {
                 factsBlock
                 recordsCard
                 trainingMaxCard
-                ForEach(rows.filter { !$0.sets.isEmpty }) { row in
+                ForEach(summaryRows.filter { !$0.sets.isEmpty }) { row in
                     VStack(alignment: .leading, spacing: 10) {
                         Text(row.listTitle).font(.geist(.headline))
                         ForEach(Array(row.sets.filter(\.isLogged).enumerated()), id: \.element.id) { index, set in
@@ -401,8 +469,9 @@ extension IOSWorkoutExerciseRow {
     /// Whether the plan may take over what was done (`PlannedSets.takesPerformedValues`): not
     /// percentages, sets of a week or cardio targets.
     var takesPerformedValues: Bool {
-        // A cardio target without values has no set targets to tell it by.
-        guard !isCardio else { return false }
+        // A cardio target without values has no set targets to tell it by. A replacement was not
+        // what the plan asked for; the finish sheet decides about it.
+        guard !isCardio, !isReplacement else { return false }
         return target.map { target in target.setTargets.allSatisfy { !$0.usesWeekOrPercent && $0.cardio == nil } } ?? false
     }
 }

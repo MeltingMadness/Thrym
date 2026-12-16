@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Menu entry of a plan slot in the workout: do this slot with another exercise. -->
+    <string name="workout_swap_action">Replace exercise</string>
+    <!-- Small line under the replacement's name; %s is the planned exercise. -->
+    <string name="workout_swap_instead_of">instead of %s</string>
+    <!-- Chip that undoes the replacement; %s is the planned exercise. -->
+    <string name="workout_swap_back_to">Back to %s</string>
+    <!-- Question before the swap when the chosen exercise (%s) was trained before. -->
+    <string name="workout_swap_history_title">Use your %s history?</string>
+    <string name="workout_swap_history_message">You’ve trained %s before. Should this workout count toward its history?</string>
+    <string name="workout_swap_history_yes">Yes, use my numbers</string>
+    <string name="workout_swap_history_no">No, keep it separate</string>
+    <!-- Note on a replaced slot: %1$s is the planned exercise, %2$d the sets it had before the swap. -->
+    <plurals name="workout_swap_prior_sets">
+        <item quantity="one">Before: %1$s · %2$d set</item>
+        <item quantity="other">Before: %1$s · %2$d sets</item>
+    </plurals>
+    <string name="workout_swap_finish_section">Replaced exercises</string>
+    <!-- Finish sheet: %1$s is the replacement, %2$s the planned exercise. -->
+    <string name="workout_swap_finish_row">%1$s instead of %2$s</string>
+    <string name="workout_swap_decision_remember">Save as alternative</string>
+    <!-- Finish sheet option: %1$s is the replacement, %2$s the planned exercise. -->
+    <string name="workout_swap_decision_replace">Replace %2$s with %1$s</string>
+    <string name="workout_swap_decision_keep">Keep plan</string>
+    <!-- Spoken option of the finish sheet: %1$s is the row ("B instead of A"), %2$s the option. -->
+    <string name="workout_swap_decision_cd">%1$s: %2$s</string>
+    <!-- Spoken name of a replaced slot: %1$s is the replacement, %2$s the planned exercise. -->
+    <string name="workout_swap_replaces_cd">%1$s, replaces %2$s</string>
+    <string name="workout_swap_switch_to_cd">Switch to %s</string>
+    <!-- Section on top of the exercise picker with the slot's alternatives. -->
+    <string name="workout_swap_picker_alternatives">Alternatives</string>
+    <string name="workout_swap_failed">Couldn’t replace the exercise: %s</string>
+</resources>

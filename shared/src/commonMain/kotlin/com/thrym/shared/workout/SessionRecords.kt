@@ -7,6 +7,11 @@ import kotlin.math.abs
  * One logged set as the record rules see it. [setType] is the resolved stored code
  * (`WARMUP` for warm-ups, also for legacy `isWarmup` sets). [sessionFinished] tells whether the
  * set's session has an end time; only finished sessions count for the volume best.
+ *
+ * Sets that do not count toward their exercise's history (`excludedFromExerciseHistory`) are left
+ * out by the caller; this holds for SessionRecords, SessionSetBadges, StrengthMarks,
+ * CompletionHighlights and GamificationEngine. The latter takes them separately as
+ * `GamificationInput.historyExcludedSets`, so the workout still earns its training XP.
  */
 data class RecordSetInput(
     val id: Long,

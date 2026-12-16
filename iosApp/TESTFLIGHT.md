@@ -36,9 +36,13 @@ Voraussetzung: In Xcode → Settings → Apple Accounts ist das Konto des bezahl
 
 Keine erfundenen Kontaktdaten oder pauschalen Compliance-Antworten eintragen. Die Mitgliedschaft, Anmeldung und Apple-Freigabe lassen sich durch ein lokal erzeugtes IPA nicht ersetzen.
 
+## Gehobener Store
+
+Ein neuer Build kann `Application Support/Thrym/training-state.json` beim ersten Start auf ein neueres Schema heben. Ältere Builds können den Store danach nicht mehr lesen, ein Zurück auf einen älteren TestFlight-Build geht nur über eine Neuinstallation und ein Backup, das dieser Build lesen kann. Zuletzt geschah das mit Schema 19 („Übung ersetzen“ und Alternativen, vorher 18 mit Trainingsmaximum, Kategorien und Cardio). In die Testhinweise eines solchen Builds gehört deshalb: vor dem Update ein Backup exportieren, danach nicht auf einen älteren Build zurückgehen.
+
 ## Entwurf für „Was soll getestet werden?“
 
-Bitte testet Trainingspläne und Meta-Rotationen, Satzlogging und RPE-Eingabe, Pausentimer einschließlich Deload, Verlauf und Muskelgruppen-Wochenvolumen sowie Progressionsvorschläge. Achtet besonders auf die Gewichtsreihe 4 / 5,5 / 7 / 8,5 kg und das gezielte Steigern des Gewichts. Die App gibt es in acht Sprachen (Englisch, Deutsch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch, Japanisch); meldet fehlende oder falsche Übersetzungen. Bei Problemen bitte Bildschirm, Schritte und erwartetes Ergebnis nennen. Für Import-/Wiederherstellungstests zunächst ein Backup erstellen und möglichst Testdaten verwenden. Wer IronLog genutzt hat: dort ein Backup exportieren und in Thrym importieren. Einstellungen sind nicht im Backup und müssen neu gesetzt werden.
+Bitte testet Trainingspläne und Meta-Rotationen, Satzlogging und RPE-Eingabe, Pausentimer einschließlich Deload, Verlauf und Muskelgruppen-Wochenvolumen sowie Progressionsvorschläge. Neu sind „Übung ersetzen“ im Menü einer Übung im Plan-Training und Alternativen im Plan-Editor: Tauscht eine Übung mit „Ja“ und mit „Nein“, per Chip und zurück, und prüft beim Beenden alle drei Optionen. Achtet besonders auf die Gewichtsreihe 4 / 5,5 / 7 / 8,5 kg und das gezielte Steigern des Gewichts. Die App gibt es in acht Sprachen (Englisch, Deutsch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch, Japanisch); meldet fehlende oder falsche Übersetzungen. Bei Problemen bitte Bildschirm, Schritte und erwartetes Ergebnis nennen. Für Import-/Wiederherstellungstests zunächst ein Backup erstellen und möglichst Testdaten verwenden. Wer IronLog genutzt hat: dort ein Backup exportieren und in Thrym importieren. Einstellungen sind nicht im Backup und müssen neu gesetzt werden.
 
 ## Apple-Quellen
 

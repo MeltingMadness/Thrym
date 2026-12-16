@@ -47,7 +47,7 @@ import com.thrym.app.data.seed.ExerciseSeedData
         ReadinessDataEntity::class,
         TrainingMaxEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 abstract class ThrymDatabase : RoomDatabase() {
@@ -508,6 +508,26 @@ abstract class ThrymDatabase : RoomDatabase() {
         @VisibleForTesting
         fun migration17To18ForTests(): Migration = MIGRATION_17_18
 
+        /**
+         * Migration 18 -> 19.
+         *
+         * Übung ersetzen und Alternativen: fünf additive Spalten, keine Fremdschlüssel, kein Index.
+         * Bestehende Sätze zählen zur Übungshistorie, bestehende Snapshots sind nicht ersetzt, und
+         * Planübungen wie Snapshots haben keine Alternativen.
+         */
+        private val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `workout_sets` ADD COLUMN `excludedFromExerciseHistory` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `workout_plan_targets` ADD COLUMN `replacementExerciseId` INTEGER")
+                db.execSQL("ALTER TABLE `workout_plan_targets` ADD COLUMN `replacementCountsForHistory` INTEGER")
+                db.execSQL("ALTER TABLE `workout_plan_targets` ADD COLUMN `alternativeExerciseIdsJson` TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE `plan_exercises` ADD COLUMN `alternativeExerciseIdsJson` TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
+        @VisibleForTesting
+        fun migration18To19ForTests(): Migration = MIGRATION_18_19
+
         private val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `workout_sessions` ADD COLUMN `isDeload` INTEGER")
@@ -721,7 +741,8 @@ abstract class ThrymDatabase : RoomDatabase() {
                     MIGRATION_14_15,
                     MIGRATION_15_16,
                     MIGRATION_16_17,
-                    MIGRATION_17_18
+                    MIGRATION_17_18,
+                    MIGRATION_18_19
                 )
                 .addCallback(SeedCallback())
                 .build()

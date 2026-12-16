@@ -25,7 +25,12 @@ data class WorkoutSet(
     val loadMidKg: Double? = null,
     val loadBottomKg: Double? = null,
     /** What a cardio set measured; such a set is NORMAL with 0 reps and 0 kg, see [SetContent]. */
-    val cardio: CardioBlock? = null
+    val cardio: CardioBlock? = null,
+    /**
+     * Zählt nicht zur Übungshistorie; nur bei `planTargetSnapshotId == null`, gesetzt vom
+     * Repository, nie vom Aufrufer.
+     */
+    val excludedFromExerciseHistory: Boolean = false
 ) {
     /** Something was done: repetitions or cardio. */
     val isLogged: Boolean get() = SetContent.isLogged(reps, cardio)

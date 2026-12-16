@@ -35,6 +35,9 @@ data class SessionXp(
  * [addedLoadExerciseIds] the exercises whose weight is an added load, as in [SessionRecords].
  * [acceptedIncreaseSessionIds] holds the source session once per accepted increase.
  * [cardioSessionIds] are the workouts with at least one recorded cardio set.
+ * [historyExcludedSets] are the sets that do not count toward their exercise's history
+ * (`excludedFromExerciseHistory`); the caller leaves them out of [sets]. Their work sets make a
+ * workout earn XP (training, comeback, weekly goal), but never count for a record or a mark.
  *
  * The goal history counts whether or not the weekly goal is shown: switching it off must not take
  * XP away, and an empty history (after a backup import) means the default goal. The ladders of
@@ -50,6 +53,7 @@ data class GamificationInput(
     val goalHistory: List<WeeklyGoalChange>,
     val unitSystem: UnitSystem,
     val cardioSessionIds: Set<Long> = emptySet(),
+    val historyExcludedSets: List<RecordSetInput> = emptyList(),
 )
 
 data class GamificationState(
@@ -104,9 +108,12 @@ object GamificationEngine {
 
     fun evaluate(input: GamificationInput): GamificationState {
         val workSets = input.sets.filter(SessionRecords::isWorkSet).groupBy { it.sessionId }
+        val trainedSessionIds = (input.sets + input.historyExcludedSets)
+            .filter(SessionRecords::isWorkSet)
+            .mapTo(HashSet()) { it.sessionId }
         val increases = input.acceptedIncreaseSessionIds.groupingBy { it }.eachCount()
         val ordered = input.sessions.distinctBy { it.id }
-            .filter { it.id in workSets || it.id in input.cardioSessionIds }
+            .filter { it.id in trainedSessionIds || it.id in input.cardioSessionIds }
             .sortedWith(compareBy({ it.orderKey }, { it.id }))
 
         val imperial = input.unitSystem == UnitSystem.IMPERIAL

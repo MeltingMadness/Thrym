@@ -1,5 +1,6 @@
 package com.thrym.app.data.repository
 
+import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.GamificationRepository
@@ -36,6 +37,8 @@ class GamificationRepositoryImpl(
         val increases = progressionRepository.getAcceptedIncreaseSessionIds()
         val preferences = appPreferencesRepository.preferences.first()
         val zone = ZoneId.systemDefault()
+        // Sets outside their exercise's history still make the workout count, never a record or mark.
+        val (excluded, counted) = sets.partition { it.excludedFromExerciseHistory }
         return withContext(Dispatchers.Default) {
             GamificationEngine.evaluate(
                 GamificationInput(
@@ -48,18 +51,8 @@ class GamificationRepositoryImpl(
                             isDeload = session.isDeload
                         )
                     },
-                    sets = sets.map { set ->
-                        RecordSetInput(
-                            id = set.id,
-                            sessionId = set.sessionId,
-                            exerciseId = set.exerciseId,
-                            weightKg = set.weightKg,
-                            reps = set.reps,
-                            setType = set.setType.name,
-                            completedAtEpochMillis = set.completedAt.atZone(zone).toInstant().toEpochMilli(),
-                            sessionFinished = true
-                        )
-                    },
+                    sets = counted.map { it.toRecordInput(zone) },
+                    historyExcludedSets = excluded.map { it.toRecordInput(zone) },
                     categoryByExercise = exercises.associate { it.id to it.category.name },
                     addedLoadExerciseIds = exercises.filter { SetLoad.isRelativeToBody(it.category.name) }.mapTo(HashSet()) { it.id },
                     acceptedIncreaseSessionIds = increases,
@@ -71,6 +64,17 @@ class GamificationRepositoryImpl(
             )
         }
     }
+
+    private fun WorkoutSet.toRecordInput(zone: ZoneId) = RecordSetInput(
+        id = id,
+        sessionId = sessionId,
+        exerciseId = exerciseId,
+        weightKg = weightKg,
+        reps = reps,
+        setType = setType.name,
+        completedAtEpochMillis = completedAt.atZone(zone).toInstant().toEpochMilli(),
+        sessionFinished = true
+    )
 
     override suspend fun celebrate(sessionId: Long): SessionCelebration? {
         val celebrated = appPreferencesRepository.readCelebratedXp()

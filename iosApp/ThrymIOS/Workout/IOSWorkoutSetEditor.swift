@@ -85,7 +85,7 @@ struct IOSWorkoutSetEditor: View {
     private var intensitySystem: String {
         iosWorkoutEffectiveIntensitySystem(
             configuredSystem: settings.state.intensitySystem,
-            planTarget: context.row.target
+            planTarget: context.row.progressionTarget
         )
     }
 
@@ -101,7 +101,7 @@ struct IOSWorkoutSetEditor: View {
         guard isSimpleCorrection, let existing = context.existingSet else { return intensitySystem != "OFF" }
         return IOSWorkoutSimpleCorrection.showsIntensity(
             set: existing,
-            target: context.row.target,
+            target: context.row.progressionTarget,
             intensitySystem: intensitySystem
         )
     }
@@ -331,7 +331,7 @@ struct IOSWorkoutSetEditor: View {
                     existingRPE: existing?.rpe,
                     inputText: intensityText,
                     configuredSystem: settings.state.intensitySystem,
-                    planTarget: context.row.target
+                    planTarget: context.row.progressionTarget
                 )
             }
             parsedIntensity = isSimpleCorrection
@@ -362,7 +362,7 @@ struct IOSWorkoutSetEditor: View {
         set.weightKg = weightKg
         set.setType = existing?.setType ?? setType.rawValue
         set.rpe = parsedIntensity
-        set.planTargetSnapshotId = existing?.planTargetSnapshotId ?? context.row.target?.id
+        set.planTargetSnapshotId = existing?.planTargetSnapshotId ?? context.row.targetID
         set.isWarmup = nil
         set = set.withLoadParts(storedLoadParts)
 

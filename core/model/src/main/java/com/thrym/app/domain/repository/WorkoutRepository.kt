@@ -8,6 +8,7 @@ import com.thrym.app.domain.model.PreviousSessionScope
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.flow.Flow
 
 interface WorkoutRepository {
@@ -27,7 +28,13 @@ interface WorkoutRepository {
         metaPlanId: Long? = null,
         week: Int? = null
     ): Long
-    suspend fun finishWorkout(sessionId: Long)
+    /**
+     * Finishes the workout. Finishing is idempotent: a retry cannot move the completion time and
+     * ignores its [decisions]. The decisions for replaced slots change the current plan in the
+     * same transaction; a decision whose slot no longer matches the plan is skipped silently, so
+     * finishing always works.
+     */
+    suspend fun finishWorkout(sessionId: Long, decisions: List<ReplacementDecisionInput> = emptyList())
     suspend fun getActiveSession(): WorkoutSession?
     fun observeActiveSession(): Flow<WorkoutSession?>
     /**
@@ -38,6 +45,40 @@ interface WorkoutRepository {
      * together keeps a logged set and its intention from ever diverging.
      */
     suspend fun addSet(set: WorkoutSet, intention: SetIntention = SetIntention.UNKNOWN): Long
+
+    /**
+     * Brings back a set removed by undo, like [addSet]. [WorkoutSet.excludedFromExerciseHistory]
+     * of [set] is its original flag; it applies unless other free sets of the exercise in the
+     * session already decide it, and a replaced slot follows it, so every exercise keeps one flag
+     * per workout. [addSet] instead derives the flag itself and ignores the caller's value.
+     */
+    suspend fun restoreSet(set: WorkoutSet, intention: SetIntention = SetIntention.UNKNOWN): Long
+
+    /**
+     * Replaces the exercise of the plan slot [targetId] in the running workout [sessionId] with
+     * [replacementExerciseId], or goes back to the planned exercise with `null`. The slot keeps
+     * its planned exercise; the replacement and whether its sets count toward its history are
+     * stored on the target, no set changes.
+     *
+     * [countsForHistory] is the answer to "use the history of X?", `null` when nobody was asked
+     * (counts). Free sets of the replacement already in this session decide instead.
+     *
+     * @throws IllegalStateException if the workout is not running or the slot is not its own
+     * @throws IllegalArgumentException for the planned exercise itself, an unknown or archived
+     * exercise, another kind (strength/cardio) or an exercise that already replaces another slot
+     */
+    suspend fun replaceExercise(
+        sessionId: Long,
+        targetId: Long,
+        replacementExerciseId: Long?,
+        countsForHistory: Boolean?
+    )
+
+    /**
+     * Whether [exerciseId] has a set of a finished workout that counts toward its history, of
+     * any set type. With only warm-ups in that history the prefill can stay empty.
+     */
+    suspend fun hasCountedHistory(exerciseId: Long): Boolean
 
     /**
      * Updates [set] and, in the same transaction, applies the tri-state [intention].

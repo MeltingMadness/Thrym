@@ -11,6 +11,7 @@ import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.shared.readinessdata.SetIntention
+import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -41,7 +42,20 @@ class FakeWorkoutRepository : WorkoutRepository {
     /** The `week` of every start that created a workout. */
     val startedWeeks = mutableListOf<Int?>()
 
+    /** One entry per [replaceExercise] call, in order. */
+    val replaceExerciseCalls = mutableListOf<ReplaceCall>()
+
+    /** The decisions of every [finishWorkout] call, in order. */
+    val finishDecisions = mutableListOf<List<ReplacementDecisionInput>>()
+
+    /** Every set passed to [restoreSet], with the flag it brought back. */
+    val restoredSets = mutableListOf<WorkoutSet>()
+
+    /** The exercises [hasCountedHistory] answers `true` for. */
+    val countedHistoryExerciseIds = mutableSetOf<Long>()
+
     var failAddSet = false
+    var failReplaceExercise = false
     var failUpdateSet = false
     var failDeleteSet = false
     var failFinishWorkout = false
@@ -49,6 +63,13 @@ class FakeWorkoutRepository : WorkoutRepository {
 
     private fun java.time.LocalDateTime.toEpochMillis(): Long =
         atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    data class ReplaceCall(
+        val sessionId: Long,
+        val targetId: Long,
+        val exerciseId: Long?,
+        val countsForHistory: Boolean?
+    )
 
     data class WorkoutSessionData(
         val session: WorkoutSession,
@@ -102,8 +123,9 @@ class FakeWorkoutRepository : WorkoutRepository {
         return id
     }
 
-    override suspend fun finishWorkout(sessionId: Long) {
+    override suspend fun finishWorkout(sessionId: Long, decisions: List<ReplacementDecisionInput>) {
         finishWorkoutCallCount++
+        finishDecisions += decisions
         if (failFinishWorkout) {
             throw IllegalStateException("Injected finishWorkout failure")
         }
@@ -141,6 +163,33 @@ class FakeWorkoutRepository : WorkoutRepository {
         }
         return id
     }
+
+    /** Stores like [addSet], keeping the flag the set brings back. */
+    override suspend fun restoreSet(set: WorkoutSet, intention: SetIntention): Long {
+        restoredSets += set
+        WorkoutNumericValidation.requireValidWorkoutSet(set)
+        val id = nextSetId++
+        sets.value = sets.value + set.copy(id = id)
+        if (intention != SetIntention.UNKNOWN) {
+            setIntentions.value = setIntentions.value + (id to intention)
+        }
+        return id
+    }
+
+    override suspend fun replaceExercise(
+        sessionId: Long,
+        targetId: Long,
+        replacementExerciseId: Long?,
+        countsForHistory: Boolean?
+    ) {
+        // Recorded first, like finishWorkout, so a test sees the failed attempt too.
+        replaceExerciseCalls += ReplaceCall(sessionId, targetId, replacementExerciseId, countsForHistory)
+        if (failReplaceExercise) {
+            throw IllegalStateException("Injected replaceExercise failure")
+        }
+    }
+
+    override suspend fun hasCountedHistory(exerciseId: Long): Boolean = exerciseId in countedHistoryExerciseIds
 
     override suspend fun updateSet(set: WorkoutSet, intention: SetIntention?) {
         updateSetCallCount++

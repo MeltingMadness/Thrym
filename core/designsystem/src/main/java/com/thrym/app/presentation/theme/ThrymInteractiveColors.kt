@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.theme
 
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -18,4 +19,7 @@ object ThrymInteractiveColors {
         labelColor = MaterialTheme.accentText,
         selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
     )
+
+    @Composable
+    fun assistChip() = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.accentText)
 }

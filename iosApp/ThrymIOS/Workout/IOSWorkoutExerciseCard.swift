@@ -21,6 +21,9 @@ struct IOSWorkoutExerciseCard: View {
     var canMoveDown = false
     var onMoveUp: (() -> Void)?
     var onMoveDown: (() -> Void)?
+    /// "Übung ersetzen" in the menu; nil hides it (free exercises, finished workouts).
+    var onReplace: (() -> Void)?
+    var onSelectChip: ((IOSWorkoutAlternativeChip) -> Void)?
 
     @Environment(\.thrymTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -30,7 +33,7 @@ struct IOSWorkoutExerciseCard: View {
         let palette = theme.palette(for: colorScheme)
         let effectiveIntensitySystem = iosWorkoutEffectiveIntensitySystem(
             configuredSystem: intensitySystem,
-            planTarget: row.target
+            planTarget: row.progressionTarget
         )
 
         VStack(alignment: .leading, spacing: 12) {
@@ -39,6 +42,7 @@ struct IOSWorkoutExerciseCard: View {
                     HStack(spacing: 8) {
                         Text(row.exercise.displayName)
                             .font(.geist(.headline, weight: .semibold))
+                            .accessibilityLabel(row.spokenTitle)
                         if !showsOriginBadge {
                             EmptyView()
                         } else if row.target != nil {
@@ -60,6 +64,7 @@ struct IOSWorkoutExerciseCard: View {
                     if let part = row.partText {
                         Text(part).font(.geist(.caption, weight: .semibold)).thrymSecondaryText()
                     }
+                    IOSWorkoutReplacementLines(row: row)
                     HStack(spacing: 6) {
                         Text("\(row.exercise.primaryMuscleGroupDisplayName) · \(row.exercise.categoryDisplayName)")
                             .font(.geist(.caption))
@@ -82,11 +87,18 @@ struct IOSWorkoutExerciseCard: View {
                 }
                 Menu {
                     Button("Satz hinzufügen", systemImage: "plus") { onAddSet() }
+                    if let onReplace {
+                        Button("Übung ersetzen", systemImage: "arrow.triangle.2.circlepath", action: onReplace)
+                    }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .font(.title3)
                 }
                 .accessibilityLabel("Aktionen für \(row.exercise.displayName)")
+            }
+
+            if let onSelectChip {
+                IOSWorkoutAlternativeChips(chips: row.alternativeChips, onSelect: onSelectChip)
             }
 
             if row.hasProgramTargets, let displayTarget = row.displayTarget {
@@ -385,10 +397,10 @@ struct IOSWorkoutInlineSetEntry: View {
         self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.simpleNumber = simpleNumber; self.tapGuard = tapGuard; self.drafts = drafts; self.onSave = onSave
         let draft = drafts?[IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem)]?.restored(
             prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
-            intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.target)
+            intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.progressionTarget)
         )
         _weight = State(initialValue: draft?.weight ?? (simpleNumber == nil
-            ? IOSWeightEntry.text(kilograms: row.defaultWeightKg, unitSystem: unitSystem)
+            ? row.entryWeightText(unitSystem: unitSystem)
             : IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem).weight))
         _intensity = State(initialValue: draft?.intensity ?? "")
         weightEntry = row.weightEntry
@@ -400,17 +412,7 @@ struct IOSWorkoutInlineSetEntry: View {
         _reps = State(initialValue: draft?.reps ?? (row.prefilledReps > 0 ? String(row.prefilledReps) : ""))
         _kind = State(initialValue: IOSWorkoutSetType(rawValue: row.nextPlannedSet?.kind ?? "NORMAL") ?? .normal)
     }
-    private var source: String {
-        // The three weights follow the previous workout first (see `defaultLoadParts`).
-        if row.usesLoadDistribution, !row.usesPercent, row.previousWorkSet != nil {
-            return String(localized: "Gewicht aus dem letzten Training · editierbar")
-        }
-        if row.target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
-        if row.sets.contains(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return String(localized: "Werte aus dem letzten Satz übernommen · editierbar") }
-        if row.target == nil, row.previousWorkWeightKg != nil, row.previousWorkReps != nil { return String(localized: "Werte aus dem letzten Training · editierbar") }
-        if (row.displayTarget?.weightKg ?? 0) == 0, !row.hasBodyweightTarget, row.previousWorkWeightKg != nil { return String(localized: "Gewicht aus dem letzten Training · editierbar") }
-        return row.target == nil ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
-    }
+    private var source: String { row.entrySourceCaption }
     var body: some View {
         Group {
             if let simpleNumber {
@@ -426,7 +428,7 @@ struct IOSWorkoutInlineSetEntry: View {
     }
 
     private var intensityScale: String {
-        iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.target)
+        iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.progressionTarget)
     }
 
     private var weightStep: Double { unitSystem.uppercased() == "IMPERIAL" ? 5 : 2.5 }
@@ -647,7 +649,7 @@ struct IOSWorkoutInlineSetEntry: View {
                     Picker("Satztyp", selection: $kind) {
                         ForEach(IOSWorkoutSetType.allCases) { kind in Text(kind.displayName).tag(kind) }
                     }
-                    let scale = iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.target)
+                    let scale = iosWorkoutEffectiveIntensitySystem(configuredSystem: settings.state.intensitySystem, planTarget: row.progressionTarget)
                     if scale != "OFF" { field(scale, text: $intensity, keyboard: .decimalPad) }
                     Picker("Absicht", selection: $intention) {
                         Text("Nicht angegeben").tag(ILSetIntention.unknown)
@@ -708,7 +710,7 @@ struct IOSWorkoutInlineSetEntry: View {
         do {
             // The simple view never saves an intensity it does not show.
             let inputText = simpleNumber == nil || row.showsTableIntensity ? intensity : ""
-            rpe = try iosWorkoutStoredIntensityForSave(existingRPE: nil, inputText: inputText, configuredSystem: settings.state.intensitySystem, planTarget: row.target)
+            rpe = try iosWorkoutStoredIntensityForSave(existingRPE: nil, inputText: inputText, configuredSystem: settings.state.intensitySystem, planTarget: row.progressionTarget)
         } catch { self.error = String(localized: "Bitte Intensität unter RPE / RIR prüfen."); return }
         busy = true
         defer { busy = false }
@@ -722,5 +724,22 @@ struct IOSWorkoutInlineSetEntry: View {
         } else {
             error = String(localized: "Satz konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten.")
         }
+    }
+}
+
+extension IOSWorkoutExerciseRow {
+    /// Where the values of the next set come from, under its entry. A replacement takes nothing
+    /// from the plan, A's targets belong to A: without values of its own it reads like an added
+    /// exercise.
+    var entrySourceCaption: String {
+        // The three weights follow the previous workout first (see `defaultLoadParts`).
+        if usesLoadDistribution, !usesPercent, previousWorkSet != nil {
+            return String(localized: "Gewicht aus dem letzten Training · editierbar")
+        }
+        if !isReplacement, target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
+        if sets.contains(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return String(localized: "Werte aus dem letzten Satz übernommen · editierbar") }
+        if target == nil, previousWorkWeightKg != nil, previousWorkReps != nil { return String(localized: "Werte aus dem letzten Training · editierbar") }
+        if (displayTarget?.weightKg ?? 0) == 0, !hasBodyweightTarget, previousWorkWeightKg != nil { return String(localized: "Gewicht aus dem letzten Training · editierbar") }
+        return target == nil || isReplacement ? String(localized: "Werte für diesen Satz") : String(localized: "Werte aus dem Plan · editierbar")
     }
 }

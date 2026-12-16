@@ -78,7 +78,9 @@ internal fun SimpleExerciseCard(
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls?,
     /** Applied to the active row, the target of the jump to this exercise. */
-    activeRowModifier: Modifier
+    activeRowModifier: Modifier,
+    /** Set on plan slots: the menu entry "Replace exercise" and the alternative chips. */
+    swap: ExerciseSwapCardInput? = null
 ) {
     val dims = thrymDimens
     val exercise = exerciseWithSets.exercise
@@ -109,7 +111,8 @@ internal fun SimpleExerciseCard(
     val rows = simpleSetRows(exerciseWithSets, chosenType.takeUnless { chosenIsStored }, unitSystem)
     val activeRow = rows.firstNotNullOfOrNull { it as? SimpleSetRow.Active }
     val assistanceColumn = activeRow?.draft?.entry?.assistance ?: SetLoad.isAssisted(category)
-    val exerciseKey = exerciseWithSets.key.stableListKey()
+    // With the exercise in it, values typed for A do not show up when B takes the slot.
+    val exerciseKey = "${exerciseWithSets.key.stableListKey()}-${exercise.id}"
     val needsWeight = exerciseWithSets.untouchedZeroNeedsWeight()
 
     ThrymSurfaceCard(
@@ -120,11 +123,7 @@ internal fun SimpleExerciseCard(
         Column(modifier = Modifier.padding(dims.spacingMd)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = exercise.localizedName(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    SwapAwareTitle(exerciseWithSets, exercise.localizedName(), MaterialTheme.typography.titleLarge)
                     ProgramLines(exerciseWithSets, unitSystem, details = true)
                     simpleTargetText(exerciseWithSets, unitSystem)?.let {
                         Text(
@@ -133,6 +132,7 @@ internal fun SimpleExerciseCard(
                             color = MaterialTheme.accentText
                         )
                     }
+                    ReplacedSlotNotes(exerciseWithSets)
                 }
                 ExerciseMenu(
                     exerciseName = exercise.localizedName(),
@@ -145,9 +145,10 @@ internal fun SimpleExerciseCard(
                         ) { chooseType(SetType.NORMAL) },
                         ExerciseMenuItem(stringResource(WorkoutR.string.workout_simple_warmup_set), !isLogging) { chooseType(SetType.WARMUP) },
                         ExerciseMenuItem(stringResource(WorkoutR.string.workout_simple_drop_set), !isLogging) { chooseType(SetType.DROP_SET) }
-                    )
+                    ) + swapMenuItems(swap, isLogging)
                 )
             }
+            swap?.let { SwapChipsRow(exerciseWithSets.swapChips, enabled = !isLogging, onSwap = it.onSwapTo) }
             if (previousSession != null) {
                 PreviousSessionDisclosure(
                     previousSession = previousSession,

@@ -97,6 +97,11 @@ fun ExercisePickerSheet(
     offersCardio: Boolean = true,
     // The button of the multi-selection hands over all picked exercises at once.
     onExercisesSelected: (List<Exercise>) -> Unit = { it.forEach(onExerciseSelected) },
+    // Shown in their own section on top while nothing is searched or filtered, e.g. a plan
+    // slot's alternatives when it is replaced. Only those that are offered appear.
+    pinnedExerciseIds: List<Long> = emptyList(),
+    // The form a new exercise starts from; the name comes from the search.
+    newExerciseForm: (String) -> ExerciseForm = { ExerciseForm.new(it) },
     exerciseRepository: ExerciseRepository = koinInject(),
     workoutRepository: WorkoutRepository = koinInject()
 ) {
@@ -109,7 +114,7 @@ fun ExercisePickerSheet(
     var showCreateDialog by remember { mutableStateOf(false) }
     var createState by remember { mutableStateOf(ExerciseCreateState()) }
     val openCreateDialog: (String) -> Unit = { name ->
-        createState = ExerciseCreateState(form = ExerciseForm.new(name))
+        createState = ExerciseCreateState(form = newExerciseForm(name))
         showCreateDialog = true
     }
 
@@ -145,6 +150,10 @@ fun ExercisePickerSheet(
     val allActiveExercises by activeExercisesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val activeExercises = remember(allActiveExercises) {
         allActiveExercises.filter { isOffered(it) && (offersCardio || !it.category.isCardio) }
+    }
+    val pinnedExercises = remember(pinnedExerciseIds, activeExercises) {
+        val activeById = activeExercises.associateBy { it.id }
+        pinnedExerciseIds.distinct().mapNotNull(activeById::get)
     }
     val recentIds by produceState(initialValue = emptyList<Long>(), workoutRepository) {
         try {
@@ -221,6 +230,12 @@ fun ExercisePickerSheet(
                     }
                 }
                 if (searchQuery.isBlank() && filter == ExerciseFilter.All) {
+                    if (pinnedExercises.isNotEmpty()) {
+                        item(key = "pinned_header") { PickerSectionTitle(stringResource(UxR.string.workout_swap_picker_alternatives)) }
+                        items(pinnedExercises, key = { "pinned_${it.id}" }) { exercise ->
+                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
+                        }
+                    }
                     if (recentExercises.isNotEmpty()) {
                         item(key = "recent_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_recent)) }
                         items(recentExercises, key = { "recent_${it.id}" }) { exercise ->
@@ -283,9 +298,18 @@ fun ExercisePickerSheet(
                         exerciseRepository.getExerciseById(exerciseId) ?: request.copy(id = exerciseId)
                     }.onSuccess { exercise ->
                         showCreateDialog = false
-                        // Only ticked, not added yet: the picker is a multi-selection and the
-                        // button below still adds everything chosen in one go.
-                        selectedExercises = selectedExercises + exercise
+                        when (createdExerciseHandling(singleSelection, isOffered(exercise))) {
+                            // A single choice is made by creating it: take it and close.
+                            CreatedExerciseHandling.SELECT_AND_CLOSE -> {
+                                onExerciseSelected(exercise)
+                                onDismiss()
+                            }
+                            // Only ticked, not added yet: the picker is a multi-selection and the
+                            // button below still adds everything chosen in one go.
+                            CreatedExerciseHandling.TICK -> selectedExercises = selectedExercises + exercise
+                            // Created, but it does not fit this purpose: it stays in the library only.
+                            null -> Unit
+                        }
                     }.onFailure { throwable ->
                         if (throwable is CancellationException) throw throwable
                         createState = createState.copy(

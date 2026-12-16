@@ -39,9 +39,9 @@ class TrainingMaxSchemaTest {
     )
 
     @Test
-    fun schemaEighteenIsCurrent() {
-        assertEquals(18, CURRENT_BACKUP_SCHEMA_VERSION)
-        assertEquals(CURRENT_BACKUP_SCHEMA_VERSION, TRAINING_MAX_BACKUP_SCHEMA_VERSION)
+    fun trainingMaxCameWithSchemaEighteen() {
+        assertEquals(18, TRAINING_MAX_BACKUP_SCHEMA_VERSION)
+        assertTrue(CURRENT_BACKUP_SCHEMA_VERSION >= TRAINING_MAX_BACKUP_SCHEMA_VERSION)
     }
 
     @Test
@@ -174,7 +174,7 @@ class TrainingMaxSchemaTest {
     fun newerBackupGetsAnUnderstandableMessageAndChangesNothing() = runTest {
         val store = store()
         val before = store.snapshot()
-        val newer = json.encodeToString(base().copy(schemaVersion = 19)).replaceFirst("{", """{"unknownField":1,""")
+        val newer = json.encodeToString(base().copy(schemaVersion = CURRENT_BACKUP_SCHEMA_VERSION + 1)).replaceFirst("{", """{"unknownField":1,""")
 
         assertEquals(NEWER_SCHEMA_MESSAGE, assertFailsWith<IllegalArgumentException> { store.importJson(newer) }.message)
         assertEquals(
@@ -183,7 +183,7 @@ class TrainingMaxSchemaTest {
         )
         assertEquals(before, store.snapshot())
         // An unknown field of the own version is still broken data.
-        val broken = newer.replace("\"schemaVersion\":19", "\"schemaVersion\":18")
+        val broken = newer.replace("\"schemaVersion\":${CURRENT_BACKUP_SCHEMA_VERSION + 1}", "\"schemaVersion\":$CURRENT_BACKUP_SCHEMA_VERSION")
         assertEquals("Malformed workout state", assertFailsWith<IllegalArgumentException> { store.importJson(broken) }.message)
     }
 

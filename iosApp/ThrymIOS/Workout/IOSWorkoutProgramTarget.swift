@@ -6,11 +6,12 @@ import SwiftUI
 
 extension IOSWorkoutExerciseRow {
     /// A card with percentages. Its weights were calculated at the start of the workout.
-    var usesPercent: Bool { target?.setTargets.contains { $0.percent != nil } == true }
+    /// A replacement keeps none of the plan's program rules.
+    var usesPercent: Bool { !isReplacement && target?.setTargets.contains { $0.percent != nil } == true }
 
     /// The target differs from set to set in a way "3 × 8" cannot say.
     var hasProgramTargets: Bool {
-        target?.setTargets.contains { $0.usesWeekOrPercent || $0.amrap } == true
+        !isReplacement && target?.setTargets.contains { $0.usesWeekOrPercent || $0.amrap } == true
     }
 
     /// Minimum of the next set when it goes for as many reps as possible. The entry starts empty
@@ -20,10 +21,11 @@ extension IOSWorkoutExerciseRow {
     /// Reps the next entry starts with; 0 leaves the field empty.
     var prefilledReps: Int { amrapMinimum == nil ? targetReps : 0 }
 
-    var programWeek: Int? { target?.setTargets.lazy.compactMap(\.week).first }
+    var programWeek: Int? { isReplacement ? nil : target?.setTargets.lazy.compactMap(\.week).first }
 
     /// The training max of the card; nil when its sets use different ones.
     var trainingMaxKg: Double? {
+        guard !isReplacement else { return nil }
         let values = Set(target?.setTargets.compactMap(\.trainingMaxKg) ?? [])
         return values.count == 1 ? values.first : nil
     }

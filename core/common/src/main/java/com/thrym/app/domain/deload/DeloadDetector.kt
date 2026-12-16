@@ -175,6 +175,8 @@ class DeloadDetector(val config: Config = Config()) {
         for (session in sessions) {
             for (set in session.sets) {
                 if (set.exerciseId !in compoundExerciseIds) continue
+                // Not part of the exercise's history; failure rate and RPE still see the set.
+                if (set.excludedFromExerciseHistory) continue
                 if (set.setType != SetType.NORMAL) continue
                 if (set.reps < 1 || !set.weightKg.isFinite() || set.weightKg <= 0.0) continue
                 val weekAnchor = set.completedAt.toLocalDate()

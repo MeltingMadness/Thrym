@@ -30,8 +30,42 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     var part: IOSWorkoutCardPart?
     /// The exercise whose training max the card calculates with, if it is another one.
     var referenceExerciseName: String?
+    /// The planned exercise of a slot logged with `exercise` instead ("Übung ersetzen"). The row
+    /// keeps the slot's `target` for place, rest and superset; its sets are free sets of
+    /// `exercise`, and no percentage, program or progression rule of the plan applies to them.
+    var replacedExercise: ILExercise? = nil
+    /// Sets of the planned exercise logged at the slot before the swap.
+    var priorSets: [ILWorkoutSet] = []
+    /// The answer to "Verlauf übernehmen?"; false keeps the sets out of the exercise's history.
+    var countsForHistory = true
+    /// The slots still open when the exercise was replaced, without weights
+    /// (`IOSWorkoutReplacement.openSlots`).
+    var replacementSlots: [ILPlannedSet]? = nil
+    /// Plan slots A filled before the swap; they count toward the slot's planned sets.
+    var priorSlotCount = 0
+    /// The plan exercise's alternatives, and the planned exercise while it is replaced.
+    var alternativeChips: [IOSWorkoutAlternativeChip] = []
 
-    var targetID: Int64? { target?.id }
+    var isReplacement: Bool { replacedExercise != nil }
+
+    /// Planned sets of the slot, including those A filled before the swap (Android's
+    /// `plannedSlotCount()`).
+    var plannedSlotCount: Int { loggingSlots.count + priorSlotCount }
+
+    /// Every set of this row in the workout: A's sets before the swap, then the row's own.
+    var sessionSets: [ILWorkoutSet] { priorSets + sets }
+
+    /// The snapshot a new set links to; a replacement's sets are free sets.
+    var targetID: Int64? { isReplacement ? nil : target?.id }
+
+    /// The plan target that sets weights, intensity and progression; nil for a replacement.
+    var progressionTarget: ILWorkoutPlanTarget? { isReplacement ? nil : target }
+
+    /// What VoiceOver reads for the card: "B, ersetzt A" while the slot is replaced.
+    var spokenTitle: String {
+        guard let replacedExercise else { return listTitle }
+        return String(localized: "\(exercise.displayName), ersetzt \(replacedExercise.displayName)")
+    }
 
     /// What the weight field of the next set holds: a load or the support.
     var weightEntry: IOSWeightEntry { IOSWeightEntry(category: exercise.category, prefilledKg: defaultWeightKg) }
@@ -55,6 +89,7 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     }
 
     var loggingSlots: [ILPlannedSet] {
+        if let replacementSlots { return replacementSlots }
         guard let target else { return [] }
         // A deload leaves cardio as planned.
         if isCardio {
@@ -99,14 +134,34 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         return loggingSlots[index]
     }
     var targetReps: Int {
+        if isReplacement { return replacementReps(for: nextPlannedSet) }
         if target?.setTargets.isEmpty == false { return nextPlannedSet?.reps ?? displayTarget?.reps ?? 0 }
         return sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) })?.reps ?? displayTarget?.reps ?? (target == nil ? previousWorkReps ?? 0 : 0)
     }
 
+    /// Reps a set of the replacement starts with in `slot`, like Android's `replacementSlotDraft`:
+    /// empty while the workout is kept apart and B has no set yet; with individual set targets the
+    /// slot's reps, otherwise B's last work set, else the slot's.
+    func replacementReps(for slot: ILPlannedSet?) -> Int {
+        if !countsForHistory && sets.isEmpty { return 0 }
+        if target?.setTargets.isEmpty == false { return slot?.reps ?? 0 }
+        return lastWorkSet?.reps ?? slot?.reps ?? 0
+    }
+
+    /// "Zählt nicht zum Verlauf von B": on a slot replaced by B when the workout is kept apart,
+    /// and on an added exercise whose sets are kept out, which is what B's sets become after
+    /// "Zurück zu A" or a swap on to C. Same rule as Android's `showsHistoryExclusionNote()`.
+    var showsHistoryExclusionNote: Bool {
+        isReplacement ? !countsForHistory : sets.contains(where: \.excludedFromExerciseHistory)
+    }
+
+    /// A's sets before the swap for "Vorher: A · N Sätze": everything but warm-ups.
+    var priorWorkSetCount: Int { priorSets.filter { resolvedIOSWorkoutSetType($0) != .warmup }.count }
+
     /// The plan target is the own body weight, not a target without weight
     /// (`SetLoad.isBodyweightTarget`).
     var hasBodyweightTarget: Bool {
-        guard let target, let displayTarget else { return false }
+        guard !isReplacement, let target, let displayTarget else { return false }
         return SetLoad.shared.isBodyweightTarget(
             targetKg: displayTarget.weightKg,
             previousKg: previousWorkWeightKg.map { KotlinDouble(double: $0) },
@@ -121,8 +176,30 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         SetLoad.shared.usableKg(category: exercise.category, weightKg: storedDefaultWeightKg)?.doubleValue ?? 0
     }
 
+    /// A replacement knows no weight yet: no work set of its own in this workout and none last
+    /// time (kept apart, last time does not count). Its weight stays open like on Android, where
+    /// `replacementSlotDraft` has no prefill then.
+    var knowsNoReplacementWeight: Bool {
+        isReplacement && lastWorkSet == nil && previousWorkWeightKg == nil
+    }
+
+    /// What the weight field of the detailed entry starts with: empty while a replacement knows
+    /// no weight, the field's label stands in it then.
+    func entryWeightText(unitSystem: String) -> String {
+        knowsNoReplacementWeight ? "" : IOSWeightEntry.text(kilograms: defaultWeightKg, unitSystem: unitSystem)
+    }
+
+    /// Whether a line still to come shows `weightKg` or leaves the weight open ("–"). A prefilled
+    /// 0 kg an exercise with equipment does not take for granted reads as open, and so does a
+    /// replacement that knows no weight, as on Android.
+    func upcomingShowsWeight(_ weightKg: Double) -> Bool {
+        !knowsNoReplacementWeight && (weightKg != 0 || !needsEnteredWeight)
+    }
+
     private var storedDefaultWeightKg: Double {
         let previous = SetLoad.shared.prefillKg(category: exercise.category, weightKg: previousWorkWeightKg ?? 0)
+        // The slots of a replacement carry no weight: this workout's last set, else last time's.
+        if isReplacement { return lastWorkSet?.weightKg ?? previous }
         if target?.setTargets.isEmpty == false, let nextPlannedSet { return nextPlannedSet.weightKg }
         if let last = sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }) { return last.weightKg }
         guard let target else { return previous }
@@ -132,6 +209,10 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
 
     var nextSetNumber: Int {
         (sets.map(\.setNumber).max() ?? 0) + 1
+    }
+
+    private var lastWorkSet: ILWorkoutSet? {
+        sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) })
     }
 
     var completedNormalSets: Int {
@@ -151,7 +232,21 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
 
 extension Array where Element == IOSWorkoutExerciseRow {
     /// Planned sets of the workout, after the deload mode is applied.
-    var plannedSetCount: Int { reduce(0) { $0 + $1.loggingSlots.count } }
+    var plannedSetCount: Int { reduce(0) { $0 + $1.plannedSlotCount } }
+
+    /// The rows of the summary: a replaced slot shows A with its sets before the swap as a row of
+    /// its own, followed by B. Without such sets only B is left. Same rule as Android's
+    /// `forSummary()`.
+    var forSummary: [IOSWorkoutExerciseRow] {
+        flatMap { row -> [IOSWorkoutExerciseRow] in
+            guard let original = row.replacedExercise, !row.priorSets.isEmpty else { return [row] }
+            let originalRow = IOSWorkoutExerciseRow(
+                id: "\(row.id)-original", exercise: original, target: nil, displayTarget: nil,
+                sets: row.priorSets, previousWorkWeightKg: nil, nextSetRecommendation: nil
+            )
+            return [originalRow, row]
+        }
+    }
 
     /// True once a workout with planned sets has none open; same rule as Android's
     /// `allPlannedSetsDone()`. A free workout never is. Ad-hoc rows, extra, drop and
@@ -226,6 +321,10 @@ struct IOSWorkoutScreen: View {
     @State private var entryDrafts = IOSWorkoutEntryDrafts()
     /// Record markers of the logged sets by set id (`IOSWorkoutRecords.setBadges`).
     @State private var setBadges: [Int64: SessionSetBadge] = [:]
+    /// "Übung ersetzen": the list for one slot, then possibly "Verlauf übernehmen?".
+    @State private var replacementPicker: IOSWorkoutReplacementPickerRequest?
+    @State private var pendingReplacement: IOSWorkoutPendingReplacement?
+    @State private var historyQuestion: IOSWorkoutPendingReplacement?
 
     private var data: ILTrainingData? { store.data }
 
@@ -281,6 +380,24 @@ struct IOSWorkoutScreen: View {
             .sheet(isPresented: $showingNotes) {
                 notesSheet
             }
+            .sheet(item: $replacementPicker, onDismiss: askPendingReplacement) { request in
+                replacementPickerSheet(request)
+            }
+            .alert(
+                Text("Verlauf von \(historyQuestion?.exercise.displayName ?? "") übernehmen?"),
+                isPresented: Binding(get: { historyQuestion != nil }, set: { if !$0 { historyQuestion = nil } }),
+                presenting: historyQuestion
+            ) { pending in
+                Button("Ja, Werte übernehmen") {
+                    replace(targetID: pending.targetID, exerciseID: pending.exercise.id, countsForHistory: true)
+                }
+                Button("Nein, getrennt halten") {
+                    replace(targetID: pending.targetID, exerciseID: pending.exercise.id, countsForHistory: false)
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { pending in
+                Text("Du hast \(pending.exercise.displayName) schon trainiert. Soll dieses Training zum Verlauf dieser Übung zählen?")
+            }
             .alert(item: errorAlertBinding) { alert in
                 Alert(
                     title: Text("Training"),
@@ -290,7 +407,9 @@ struct IOSWorkoutScreen: View {
             }
             .sheet(isPresented: $showingFinishConfirmation) {
                 if let session = activeSession, let data {
-                    IOSWorkoutFinishSheet(rows: exerciseLayout(session: session, data: data).rows, busy: isFinishing || store.isBusy, error: localErrorMessage,
+                    IOSWorkoutFinishSheet(rows: exerciseLayout(session: session, data: data).rows,
+                        replacements: IOSWorkoutReplacement.finishChoices(session: session, data: data),
+                        busy: isFinishing || store.isBusy, error: localErrorMessage,
                         onContinue: { showingFinishConfirmation = false }, onFinish: finishWorkout)
                         .interactiveDismissDisabled(isFinishing)
                 }
@@ -357,12 +476,41 @@ struct IOSWorkoutScreen: View {
     private var exercisePickerSheet: some View {
         IOSWorkoutExercisePicker(
             exercises: data?.visibleExercises.sortedByDisplayName() ?? [],
-            excludedIDs: Set(adHocExerciseIDs),
+            // A current replacement is logged at its slot, not a second time as an added exercise.
+            excludedIDs: Set(adHocExerciseIDs).union(activeSession.flatMap { session in data?.replacementIDs(of: session.id) } ?? []),
             recentIDs: recentExerciseIDs,
             allowCreateCustom: true,
             onSelect: { addAdHocExercises([$0]) },
             onSelectAll: addAdHocExercises
         )
+    }
+
+    /// The exercises that can replace the slot: same kind, not the planned one and none that
+    /// replaces a slot of this workout already. The plan's alternatives come first.
+    @ViewBuilder
+    private func replacementPickerSheet(_ request: IOSWorkoutReplacementPickerRequest) -> some View {
+        if let session = activeSession, let data,
+           let target = data.workoutPlanTargets.first(where: { $0.id == request.targetID }),
+           let original = data.exercises.first(where: { $0.id == target.exerciseId }) {
+            let blocked = data.replacementIDs(of: session.id)
+            let byID = Dictionary(uniqueKeysWithValues: data.exercises.map { ($0.id, $0) })
+            IOSWorkoutExercisePicker(
+                exercises: data.visibleExercises
+                    .filter { $0.isCardio == original.isCardio && $0.id != original.id && !blocked.contains($0.id) }
+                    .sortedByDisplayName(),
+                excludedIDs: [],
+                recentIDs: recentExerciseIDs,
+                allowCreateCustom: true,
+                singleSelection: true,
+                pinnedIDs: IOSWorkoutReplacement.alternativeChips(
+                    target: target, original: original, exercisesByID: byID,
+                    blocked: blocked, sessionActive: true
+                ).filter { !$0.isOriginal }.map(\.exercise.id),
+                allowsCardioCreation: original.isCardio,
+                newExerciseTemplate: original,
+                onSelect: { pickReplacement($0, targetID: request.targetID) }
+            )
+        }
     }
 
     @ViewBuilder
@@ -679,9 +827,9 @@ struct IOSWorkoutScreen: View {
             // While the cover slides away after its timer ended, it keeps the last value.
             let timer = restTimers[presented.id] ?? presented.timer
             let row = rows.first { $0.id == timer.rowKey }
-            let planned = rows.reduce(0) { $0 + $1.loggingSlots.count }
+            let planned = rows.plannedSetCount
             let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
-            let logged = rows.reduce(0) { $0 + $1.sets.count }
+            let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
             IOSWorkoutGlassPauseScreen(
                 timer: timer,
                 exerciseName: row?.listTitle ?? String(localized: "Übung"),
@@ -763,17 +911,19 @@ struct IOSWorkoutScreen: View {
         let groups = layout.groups
         let currentIndex = layout.currentGroupIndex(addedFocusRowID: addedFocusRowID)
         let name = session.name.isEmpty ? String(localized: "Freies Training") : session.name
-        let planned = rows.reduce(0) { $0 + $1.loggingSlots.count }
+        let planned = rows.plannedSetCount
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
-        let logged = rows.reduce(0) { $0 + $1.sets.count }
+        let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
+        // A's sets before a swap count toward the workout like every other set.
         let volume = rows.reduce(0.0) { total, row in
-            total + row.sets.reduce(0.0) { $0 + $1.volumeKg }
+            total + row.sessionSets.reduce(0.0) { $0 + $1.volumeKg }
         }
+        let summaryRows = rows.forSummary
         let cardio = IOSCardioSummary(
-            sets: rows.flatMap(\.sets), exercises: rows.map(\.exercise), unitSystem: settings.state.unitSystem
+            sets: summaryRows.flatMap(\.sets), exercises: summaryRows.map(\.exercise), unitSystem: settings.state.unitSystem
         )
         // Cardio moves no weight: "0 kg" would say nothing.
-        let isOnlyCardio = cardio?.isOnlyCardio ?? (!rows.isEmpty && rows.allSatisfy(\.isCardio))
+        let isOnlyCardio = cardio?.isOnlyCardio ?? (!summaryRows.isEmpty && summaryRows.allSatisfy(\.isCardio))
         let load = isOnlyCardio
             ? cardio?.namedLine.text
             : ilVolumeText(volume.rounded(), unitSystem: settings.state.unitSystem)
@@ -870,7 +1020,9 @@ struct IOSWorkoutScreen: View {
                             canMoveUp: canMoveUp,
                             canMoveDown: canMoveDown,
                             onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
-                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil,
+                            onReplace: replaceAction(for: row),
+                            onSelectChip: chipAction(for: row)
                         )
                     } else if usesSimpleLogging {
                         IOSWorkoutSimpleCard(
@@ -888,7 +1040,9 @@ struct IOSWorkoutScreen: View {
                             canMoveUp: canMoveUp,
                             canMoveDown: canMoveDown,
                             onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
-                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil,
+                            onReplace: replaceAction(for: row),
+                            onSelectChip: chipAction(for: row)
                         )
                     } else {
                         IOSWorkoutExerciseCard(
@@ -913,7 +1067,9 @@ struct IOSWorkoutScreen: View {
                             canMoveUp: canMoveUp,
                             canMoveDown: canMoveDown,
                             onMoveUp: single ? { moveExercise(rowID: row.id, direction: .up) } : nil,
-                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil
+                            onMoveDown: single ? { moveExercise(rowID: row.id, direction: .down) } : nil,
+                            onReplace: replaceAction(for: row),
+                            onSelectChip: chipAction(for: row)
                         )
                     }
                 }
@@ -922,6 +1078,81 @@ struct IOSWorkoutScreen: View {
                     tint: IOSWorkoutSupersetTint.color(for: group.supersetGroupID, index: index)
                 ))
                 .id(IOSWorkoutCardScrollRequest.cardID(row.id))
+            }
+        }
+    }
+
+    /// "Übung ersetzen" for a plan slot of the running plan workout; nil for everything else.
+    private func replaceAction(for row: IOSWorkoutExerciseRow) -> (() -> Void)? {
+        guard let targetID = row.target?.id, let session = activeSession, session.planId != nil, session.endTime == nil else { return nil }
+        // Opens also while a set is being saved: the swap itself waits for that write.
+        return { replacementPicker = IOSWorkoutReplacementPickerRequest(targetID: targetID) }
+    }
+
+    /// A chip swaps at once and never asks: back to the planned exercise, or to the alternative
+    /// with its history.
+    private func chipAction(for row: IOSWorkoutExerciseRow) -> ((IOSWorkoutAlternativeChip) -> Void)? {
+        guard let targetID = row.target?.id, !row.alternativeChips.isEmpty else { return nil }
+        return { chip in
+            replace(targetID: targetID, exerciseID: chip.isOriginal ? nil : chip.exercise.id, countsForHistory: chip.isOriginal ? nil : true)
+        }
+    }
+
+    /// Picked from the list: asks "Verlauf übernehmen?" once the list closed, if needed.
+    private func pickReplacement(_ exercise: ILExercise, targetID: Int64) {
+        guard let session = activeSession, let data,
+              let target = data.workoutPlanTargets.first(where: { $0.id == targetID }),
+              let original = data.exercises.first(where: { $0.id == target.exerciseId }) else { return }
+        // A new exercise from "Eigene Übung anlegen" may be of the other kind.
+        guard exercise.isCardio == original.isCardio, exercise.id != original.id else {
+            localErrorMessage = String(localized: "Die Übung konnte nicht ersetzt werden.")
+            return
+        }
+        if IOSWorkoutReplacement.asksHistoryQuestion(exercise: exercise, session: session, data: data) {
+            pendingReplacement = IOSWorkoutPendingReplacement(targetID: targetID, exercise: exercise)
+        } else {
+            replace(targetID: targetID, exerciseID: exercise.id, countsForHistory: true)
+        }
+    }
+
+    private func askPendingReplacement() {
+        historyQuestion = pendingReplacement
+        pendingReplacement = nil
+    }
+
+    /// Swaps the exercise of slot `targetID`; nil goes back to the planned one. An added card of
+    /// the new exercise moves into the slot. The slot's rest timer stays. A write still running
+    /// is waited for (`IOSTrainingStore.replaceExercise`), never dropped.
+    private func replace(targetID: Int64, exerciseID: Int64?, countsForHistory: Bool?) {
+        guard let session = activeSession else { return }
+        Task {
+            let success = await store.replaceExercise(
+                sessionID: session.id, targetID: targetID, exerciseID: exerciseID, countsForHistory: countsForHistory
+            )
+            guard success else {
+                localErrorMessage = store.errorMessage ?? String(localized: "Die Übung konnte nicht ersetzt werden.")
+                return
+            }
+            store.errorMessage = nil
+            if let exerciseID {
+                let addedKey = "adhoc-\(exerciseID)"
+                if adHocExerciseIDs.contains(exerciseID) {
+                    adHocExerciseIDs.removeAll { $0 == exerciseID }
+                    saveAdHocExercises(for: session.id)
+                }
+                if var order = exerciseOrder, order.contains(addedKey) {
+                    order.removeAll { $0 == addedKey }
+                    exerciseOrder = order
+                    IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+                }
+                dismissRestTimer(rowKey: addedKey)
+            }
+            let rowID = "target-\(targetID)"
+            entryDrafts.remove(rowID: rowID, sessionID: session.id)
+            if usesSimpleLogging { markOpen(rowID: rowID) }
+            if let data = store.data,
+               let row = exerciseRows(session: session, data: data).first(where: { $0.id == rowID }) {
+                announce([row.spokenTitle])
             }
         }
     }
@@ -946,7 +1177,9 @@ struct IOSWorkoutScreen: View {
 
     /// Simple view: the open block, see `IOSWorkoutExerciseLayout.openGroupID`.
     private func simpleOpenGroupID(layout: IOSWorkoutExerciseLayout, session: ILWorkoutSession, data: ILTrainingData) -> String? {
-        let added = IOSWorkoutExerciseLayout.adHocExerciseIDs(added: adHocExerciseIDs, sets: data.sets(for: session))
+        let added = IOSWorkoutExerciseLayout.adHocExerciseIDs(
+            added: adHocExerciseIDs, sets: data.sets(for: session), replacing: data.replacementIDs(of: session.id)
+        )
         return layout.openGroupID(
             tappedRowID: tappedRowID,
             addedFocusRowID: addedFocusRowID,
@@ -972,7 +1205,7 @@ struct IOSWorkoutScreen: View {
     private func simpleWorkoutHeader(session: ILWorkoutSession, rows: [IOSWorkoutExerciseRow]) -> some View {
         let planned = rows.plannedSetCount
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
-        let logged = rows.reduce(0) { $0 + $1.sets.count }
+        let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
         return HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.name.isEmpty ? String(localized: "Freies Training") : session.name)
@@ -1034,6 +1267,28 @@ struct IOSWorkoutScreen: View {
     }
 
     private func exerciseRows(session: ILWorkoutSession, data: ILTrainingData) -> [IOSWorkoutExerciseRow] {
+        Self.exerciseRows(
+            session: session,
+            data: data,
+            addedAdHocIDs: adHocExerciseIDs,
+            deloadMode: settings.state.deloadMode,
+            sharesHistory: settings.state.shareWeightHistoryAcrossContexts,
+            unitSystem: settings.state.unitSystem,
+            intensitySystem: settings.state.intensitySystem
+        )
+    }
+
+    /// The cards of `session`: its plan slots in plan order, then the added exercises. A replaced
+    /// slot shows its replacement with the slots still open (`IOSWorkoutReplacement`).
+    static func exerciseRows(
+        session: ILWorkoutSession,
+        data: ILTrainingData,
+        addedAdHocIDs: [Int64],
+        deloadMode configuredDeloadMode: String,
+        sharesHistory: Bool,
+        unitSystem: String,
+        intensitySystem: String
+    ) -> [IOSWorkoutExerciseRow] {
         // A plan snapshot remains renderable even if its catalog exercise was archived after
         // the session started. The picker still uses `visibleExercises` above, but active rows
         // resolve against the complete catalog to preserve historical identity.
@@ -1044,39 +1299,51 @@ struct IOSWorkoutScreen: View {
             .sorted { lhs, rhs in
                 lhs.orderIndex == rhs.orderIndex ? lhs.id < rhs.id : lhs.orderIndex < rhs.orderIndex
             }
-
-        let parts = IOSWorkoutCardPart.parts(of: targets)
-        let deloadMode = session.endTime == nil ? settings.state.deloadMode : "NONE"
+        let replacements = targets.compactMap(\.replacementExerciseId)
+        let isActive = session.endTime == nil
+        // A replaced slot is not a part of its planned exercise any more.
+        let parts = IOSWorkoutCardPart.parts(of: targets.filter { $0.replacementExerciseId == nil })
+        let deloadMode = isActive ? configuredDeloadMode : "NONE"
+        func bySetNumber(_ lhs: ILWorkoutSet, _ rhs: ILWorkoutSet) -> Bool {
+            lhs.setNumber == rhs.setNumber ? lhs.id < rhs.id : lhs.setNumber < rhs.setNumber
+        }
         var rows: [IOSWorkoutExerciseRow] = []
         for target in targets {
             guard let exercise = exerciseByID[target.exerciseId] else { continue }
-            let previousSets = Self.previousExerciseSets(
+            let previousSets = previousExerciseSets(
                 exerciseID: exercise.id,
                 currentSession: session,
                 data: data,
-                sharesHistory: settings.state.shareWeightHistoryAcrossContexts,
+                sharesHistory: sharesHistory,
                 // With percentages the same exercise has other weights at another place of the plan.
                 position: target.setTargets.contains { $0.percent != nil } ? target.orderIndex : nil
             )
             let deloadSlots = IOSWorkoutProgramDeload.slots(
-                of: target, deloadMode: deloadMode, unitSystem: settings.state.unitSystem
+                of: target, deloadMode: deloadMode, unitSystem: unitSystem
             )
             let references = Set(target.setTargets.compactMap(\.percentOfExerciseId)).subtracting([exercise.id])
             let sets = sessionSets
                 .filter { $0.planTargetSnapshotId == target.id }
-                .sorted { lhs, rhs in lhs.setNumber == rhs.setNumber ? lhs.id < rhs.id : lhs.setNumber < rhs.setNumber }
-            rows.append(IOSWorkoutExerciseRow(
+                .sorted(by: bySetNumber)
+            let chips = IOSWorkoutReplacement.alternativeChips(
+                target: target,
+                original: exercise,
+                exercisesByID: exerciseByID,
+                blocked: Set(targets.filter { $0.id != target.id }.compactMap(\.replacementExerciseId)),
+                sessionActive: isActive
+            )
+            var row = IOSWorkoutExerciseRow(
                 id: "target-\(target.id)",
                 exercise: exercise,
                 target: target,
                 displayTarget: deloadSlots.map(IOSWorkoutProgramDeload.summary)
-                    ?? (session.endTime == nil && !exercise.isCardio ? deloadAdjustedTarget(target.target) : target.target),
+                    ?? (isActive && !exercise.isCardio ? deloadAdjustedTarget(target.target, mode: deloadMode) : target.target),
                 sets: sets,
-                previousWorkWeightKg: Self.lastWorkSet(of: previousSets)?.weightKg,
+                previousWorkWeightKg: lastWorkSet(of: previousSets)?.weightKg,
                 nextSetRecommendation: exercise.isCardio ? nil : IOSWorkoutNextSetCoach.evaluate(
                     sets: sets,
                     target: target,
-                    intensitySystem: settings.state.intensitySystem
+                    intensitySystem: intensitySystem
                 ),
                 deloadMode: deloadMode,
                 previousSets: previousSets,
@@ -1084,21 +1351,30 @@ struct IOSWorkoutScreen: View {
                 deloadSlots: deloadSlots,
                 part: parts[target.id],
                 referenceExerciseName: references.count == 1 ? references.first.flatMap { exerciseByID[$0]?.displayName } : nil
-            ))
+            )
+            row.alternativeChips = chips
+            if let replacementID = target.replacementExerciseId, let replacement = exerciseByID[replacementID] {
+                row = replacementRow(
+                    original: row, replacement: replacement, session: session, data: data,
+                    sessionSets: sessionSets, sharesHistory: sharesHistory, intensitySystem: intensitySystem
+                )
+            }
+            rows.append(row)
         }
 
-        for exerciseID in IOSWorkoutExerciseLayout.adHocExerciseIDs(added: adHocExerciseIDs, sets: sessionSets) {
+        let adHoc = IOSWorkoutExerciseLayout.adHocExerciseIDs(added: addedAdHocIDs, sets: sessionSets, replacing: Set(replacements))
+        for exerciseID in adHoc {
             guard let exercise = exerciseByID[exerciseID] else { continue }
             let sets = sessionSets
                 .filter { $0.planTargetSnapshotId == nil && $0.exerciseId == exerciseID }
-                .sorted { lhs, rhs in lhs.setNumber == rhs.setNumber ? lhs.id < rhs.id : lhs.setNumber < rhs.setNumber }
-            let previousSets = Self.previousExerciseSets(
+                .sorted(by: bySetNumber)
+            let previousSets = previousExerciseSets(
                 exerciseID: exercise.id,
                 currentSession: session,
                 data: data,
-                sharesHistory: settings.state.shareWeightHistoryAcrossContexts
+                sharesHistory: sharesHistory
             )
-            let previous = Self.lastWorkSet(of: previousSets)
+            let previous = lastWorkSet(of: previousSets)
             rows.append(IOSWorkoutExerciseRow(
                 id: "adhoc-\(exerciseID)",
                 exercise: exercise,
@@ -1109,15 +1385,75 @@ struct IOSWorkoutScreen: View {
                 nextSetRecommendation: exercise.isCardio ? nil : IOSWorkoutNextSetCoach.evaluate(
                     sets: sets,
                     target: nil,
-                    intensitySystem: settings.state.intensitySystem
+                    intensitySystem: intensitySystem
                 ),
-                deloadMode: session.endTime == nil ? settings.state.deloadMode : "NONE",
+                deloadMode: deloadMode,
                 previousWorkReps: previous?.reps,
                 previousSets: previousSets,
                 previousSessionDate: data.startDate(ofSessionWith: previousSets)
             ))
         }
         return rows
+    }
+
+    /// The slot of `original` logged with `replacement`: the sets logged before the swap stay with
+    /// the planned exercise, the open slots go on without weights, and no deload, percentage or
+    /// progression rule of the plan applies.
+    private static func replacementRow(
+        original: IOSWorkoutExerciseRow,
+        replacement: ILExercise,
+        session: ILWorkoutSession,
+        data: ILTrainingData,
+        sessionSets: [ILWorkoutSet],
+        sharesHistory: Bool,
+        intensitySystem: String
+    ) -> IOSWorkoutExerciseRow {
+        guard let target = original.target else { return original }
+        // Like an added exercise B knows no deload: it takes the slots as planned, as on Android.
+        let planned = IOSWorkoutExerciseRow(
+            id: original.id, exercise: original.exercise, target: target, displayTarget: target.target,
+            sets: original.sets, previousWorkWeightKg: nil, nextSetRecommendation: nil
+        )
+        let slots = IOSWorkoutReplacement.openSlots(of: planned)
+        let counts = target.replacementCountsForHistory ?? true
+        let sets = sessionSets
+            .filter { $0.planTargetSnapshotId == nil && $0.exerciseId == replacement.id }
+            .sorted { $0.setNumber == $1.setNumber ? $0.id < $1.id : $0.setNumber < $1.setNumber }
+        // Kept separate, last time's numbers of the exercise do not prefill this workout.
+        let previousSets = counts
+            ? previousExerciseSets(
+                exerciseID: replacement.id, currentSession: session, data: data,
+                sharesHistory: sharesHistory, fallbackToGlobal: true
+            )
+            : []
+        var row = IOSWorkoutExerciseRow(
+            id: original.id,
+            exercise: replacement,
+            target: target,
+            displayTarget: ILProgressionTarget(
+                sets: slots.filter { $0.kind != "WARMUP" }.count,
+                reps: target.target.reps,
+                weightKg: 0
+            ),
+            sets: sets,
+            previousWorkWeightKg: lastWorkSet(of: previousSets)?.weightKg,
+            nextSetRecommendation: replacement.isCardio ? nil : IOSWorkoutNextSetCoach.evaluate(
+                sets: sets,
+                target: nil,
+                intensitySystem: intensitySystem
+            ),
+            deloadMode: original.deloadMode,
+            previousWorkReps: lastWorkSet(of: previousSets)?.reps,
+            previousSets: previousSets,
+            previousSessionDate: data.startDate(ofSessionWith: previousSets)
+        )
+        row.replacedExercise = original.exercise
+        row.priorSets = original.sets
+        row.countsForHistory = counts
+        row.replacementSlots = slots
+        row.priorSlotCount = max(0, planned.loggingSlots.count - slots.count)
+        row.alternativeChips = original.alternativeChips
+        return row
     }
 
     /// Rows and blocks in display order: the default order from `exerciseRows`, arranged
@@ -1132,12 +1468,12 @@ struct IOSWorkoutScreen: View {
     /// Applies the shared display-only deload helper. The returned DTO is deliberately a fresh
     /// local value: `target` remains the immutable persisted snapshot used for set identity and
     /// all backend writes.
-    private func deloadAdjustedTarget(_ target: ILProgressionTarget) -> ILProgressionTarget {
+    private static func deloadAdjustedTarget(_ target: ILProgressionTarget, mode: String) -> ILProgressionTarget {
         let adjusted = DeloadTargetAdjustment.shared.adjustByName(
             sets: Int32(target.sets),
             reps: Int32(target.reps),
             weightKg: target.weightKg,
-            modeName: settings.state.deloadMode
+            modeName: mode
         )
         return ILProgressionTarget(
             sets: Int(adjusted.sets),
@@ -1158,13 +1494,16 @@ struct IOSWorkoutScreen: View {
     }
 
     /// All sets of the exercise in the most recent matching session that contains it. `position`
-    /// limits them to the card at the same place of the plan.
+    /// limits them to the card at the same place of the plan. Sets kept out of the exercise's
+    /// history never count. `fallbackToGlobal` looks at every finished workout when the matching
+    /// ones have none: a replacement in a plan workout was mostly trained elsewhere.
     static func previousExerciseSets(
         exerciseID: Int64,
         currentSession: ILWorkoutSession,
         data: ILTrainingData,
         sharesHistory: Bool,
-        position: Int? = nil
+        position: Int? = nil,
+        fallbackToGlobal: Bool = false
     ) -> [ILWorkoutSet] {
         let candidates = data.workoutSessions
             .filter { session in
@@ -1189,13 +1528,21 @@ struct IOSWorkoutScreen: View {
 
         for session in candidates {
             let exerciseSets = data.sets(for: session)
-                .filter { $0.exerciseId == exerciseID }
+                .filter { $0.exerciseId == exerciseID && !$0.excludedFromExerciseHistory }
                 .filter { set in position == nil || data.planPosition(of: set) == position }
             // Android selects the most recent completed session that contains the
             // exercise. A warmup-only session therefore intentionally suppresses
             // an older work-set hint instead of leaking across sessions.
             guard !exerciseSets.isEmpty else { continue }
             return exerciseSets
+        }
+        guard fallbackToGlobal else { return [] }
+        let everywhere = data.workoutSessions
+            .filter { $0.id != currentSession.id && $0.endTime != nil }
+            .sorted { $0.startTime == $1.startTime ? $0.id > $1.id : $0.startTime > $1.startTime }
+        for session in everywhere {
+            let exerciseSets = data.sets(for: session).filter { $0.exerciseId == exerciseID && !$0.excludedFromExerciseHistory }
+            if !exerciseSets.isEmpty { return exerciseSets }
         }
         return []
     }
@@ -1341,9 +1688,10 @@ struct IOSWorkoutScreen: View {
             let rowKey = iosWorkoutRestTimerRowKey(for: set)
             if resolvedIOSWorkoutSetType(set) == .warmup {
                 dismissRestTimer(rowKey: rowKey)
-            } else if set.planTargetSnapshotId != nil,
-                      let data = store.data,
-                      let row = exerciseRows(session: session, data: data).first(where: { $0.id == rowKey }) {
+            } else if let data = store.data,
+                      let row = exerciseRows(session: session, data: data).first(where: { $0.id == rowKey }),
+                      row.target != nil {
+                // A replaced slot keeps its plan rest and ends it once its open sets are done.
                 if row.isComplete {
                     dismissRestTimer(rowKey: rowKey)
                 } else {
@@ -1458,7 +1806,12 @@ struct IOSWorkoutScreen: View {
         isRestoringSet = true
         Task {
             defer { isRestoringSet = false }
-            let success = await store.saveSet(restored, intention: intention)
+            // A free set brings its history flag back; the store sets every other one itself.
+            let success = await store.saveSet(
+                restored,
+                intention: intention,
+                restoredExcludedFromExerciseHistory: restored.planTargetSnapshotId == nil ? restored.excludedFromExerciseHistory : nil
+            )
             guard undoToken == token else { return }
             if success {
                 deletedSet = nil
@@ -1470,7 +1823,7 @@ struct IOSWorkoutScreen: View {
         }
     }
 
-    private func finishWorkout() {
+    private func finishWorkout(decisions: [ReplacementDecisionInput]) {
         guard let session = activeSession, !isFinishing, !store.isBusy else { return }
         isFinishing = true
         // The order on screen, also without a move: the completion screen no longer knows the
@@ -1478,7 +1831,7 @@ struct IOSWorkoutScreen: View {
         let order = data.map { exerciseLayout(session: session, data: $0).rows.map(\.id) } ?? exerciseOrder
         Task {
             defer { isFinishing = false }
-            let success = await store.finishWorkout(sessionID: session.id)
+            let success = await store.finishWorkout(sessionID: session.id, decisions: decisions)
             if success {
                 completedSessionID = Int(session.id)
                 // The completion screen lists the exercises in this order. The store
@@ -1580,10 +1933,7 @@ struct IOSWorkoutScreen: View {
     }
 
     private func iosWorkoutRestTimerRowKey(for set: ILWorkoutSet) -> String {
-        if let targetID = set.planTargetSnapshotId {
-            return "target-\(targetID)"
-        }
-        return "adhoc-\(set.exerciseId)"
+        IOSWorkoutReplacement.restTimerRowKey(for: set, targets: data?.workoutPlanTargets ?? [])
     }
 
     /// A rest time stored in the plan always counts down, also with the global switch off;

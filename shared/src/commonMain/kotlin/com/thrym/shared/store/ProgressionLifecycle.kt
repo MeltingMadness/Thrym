@@ -331,6 +331,7 @@ class ProgressionLifecycle(
         val targets = state.workoutPlanTargets
             .filter { it.sessionId == sessionId }
         return targets.any { target ->
+            if (target.isReplaced) return@any false
             if (ProgressionSchemes.hasNoTargetSuggestion(target.progression.scheme)) return@any false
             val rows = state.progressionSuggestions.filter {
                 it.sourceTargetSnapshotId == target.id &&
@@ -384,6 +385,7 @@ class ProgressionLifecycle(
         var insertedCount = 0
         for (target in targets) {
             if (ProgressionSchemes.hasNoTargetSuggestion(target.progression.scheme)) continue
+            if (target.isReplaced) continue
 
             val setsForTarget = sessionSets.filter { it.planTargetSnapshotId == target.id }
             val previousOutcomes = loadPreviousComparableOutcomes(
@@ -476,7 +478,9 @@ class ProgressionLifecycle(
     ): List<BackupProgressionHistory> {
         val previousTargets = state.workoutPlanTargets
             .filter { previous ->
-                previous.id != target.id &&
+                // A replaced slot is invisible: the chain goes on with the workout before it.
+                !previous.isReplaced &&
+                    previous.id != target.id &&
                     previous.planId == target.planId &&
                     previous.exerciseId == target.exerciseId &&
                     previous.orderIndex == target.orderIndex &&
@@ -824,7 +828,9 @@ class ProgressionLifecycle(
         val sourceEnd = sourceSession.endTime ?: return true
         if (sourceSession.isDeload == true) return true
         val newerWork = state.workoutPlanTargets.any { target ->
-            target.planId == suggestion.planId && target.exerciseId == suggestion.exerciseId &&
+            // The sets of the original exercise before a swap make no older advice obsolete.
+            !target.isReplaced &&
+                target.planId == suggestion.planId && target.exerciseId == suggestion.exerciseId &&
                 target.orderIndex == suggestion.orderIndex &&
                 isSessionNewer(state, target.sessionId, sourceEnd, suggestion.sourceSessionId) &&
                 state.workoutSets.any { set ->
@@ -869,6 +875,14 @@ class ProgressionLifecycle(
             supersetGroupId == target.supersetGroupId &&
             sourceTarget == target.target &&
             sourceProgression == target.progression
+
+    /**
+     * A slot that was replaced during the workout gets no outcome and is no history: the sets of
+     * the original exercise before the swap do not count for its progression. Its records and
+     * history are untouched, because these sets carry no exclusion flag.
+     */
+    private val BackupWorkoutPlanTarget.isReplaced: Boolean
+        get() = replacementExerciseId != null
 
     private data class GeneratedSession(
         val payload: BackupPayloadV1,
