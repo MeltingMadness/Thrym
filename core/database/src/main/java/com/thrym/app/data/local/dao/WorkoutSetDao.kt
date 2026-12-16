@@ -25,6 +25,7 @@ interface WorkoutSetDao {
         FROM workout_sets ws
         INNER JOIN workout_sessions s ON ws.sessionId = s.id
         WHERE s.endTime IS NOT NULL AND ws.setType != 'WARMUP'
+          AND ws.excludedFromExerciseHistory = 0
           AND (ws.reps > 0 OR ws.durationSeconds IS NOT NULL OR ws.distanceMeters IS NOT NULL OR ws.intervalRounds IS NOT NULL)
         GROUP BY ws.exerciseId
     """)
@@ -51,14 +52,20 @@ interface WorkoutSetDao {
     @Query("SELECT * FROM workout_sets WHERE id IN (:ids) ORDER BY setNumber, completedAt, id")
     suspend fun getSetsByIds(ids: List<Long>): List<WorkoutSetEntity>
 
-    @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId ORDER BY completedAt DESC")
+    /** The exercise's history including the running session, without sets that do not count toward it. */
+    @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId AND excludedFromExerciseHistory = 0 ORDER BY completedAt DESC")
     fun getSetsForExercise(exerciseId: Long): Flow<List<WorkoutSetEntity>>
 
-    @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId ORDER BY completedAt DESC")
+    /**
+     * The exercise's history including the running session, but only sets that count toward it
+     * (`excludedFromExerciseHistory = 0`).
+     */
+    @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId AND excludedFromExerciseHistory = 0 ORDER BY completedAt DESC")
     suspend fun getSetsForExerciseList(exerciseId: Long): List<WorkoutSetEntity>
 
     /**
-     * Returns only sets that are valid for historical exercise statistics.
+     * Returns only sets that are valid for historical exercise statistics: finished sessions,
+     * and only sets that count toward the exercise's history.
      *
      * Keep this separate from [getSetsForExerciseList]: the latter is also used
      * while a workout is active and must continue to expose the current session.
@@ -70,6 +77,7 @@ interface WorkoutSetDao {
         SELECT ws.* FROM workout_sets ws
         INNER JOIN workout_sessions s ON s.id = ws.sessionId
         WHERE ws.exerciseId = :exerciseId
+          AND ws.excludedFromExerciseHistory = 0
           AND s.endTime IS NOT NULL
           AND s.startTime <= :nowEpochMillis
           AND ws.completedAt <= :nowEpochMillis
@@ -86,6 +94,7 @@ interface WorkoutSetDao {
         SELECT ws.* FROM workout_sets ws
         INNER JOIN workout_sessions s ON s.id = ws.sessionId
         WHERE ws.exerciseId IN (:exerciseIds)
+          AND ws.excludedFromExerciseHistory = 0
           AND ws.sessionId != :currentSessionId
           AND s.endTime IS NOT NULL
           AND ws.sessionId = (
@@ -93,6 +102,7 @@ interface WorkoutSetDao {
               FROM workout_sets ws2
               INNER JOIN workout_sessions s2 ON s2.id = ws2.sessionId
               WHERE ws2.exerciseId = ws.exerciseId
+                AND ws2.excludedFromExerciseHistory = 0
                 AND ws2.sessionId != :currentSessionId
                 AND s2.endTime IS NOT NULL
               ORDER BY s2.startTime DESC, ws2.sessionId DESC
@@ -111,6 +121,7 @@ interface WorkoutSetDao {
         SELECT ws.* FROM workout_sets ws
         INNER JOIN workout_sessions s ON s.id = ws.sessionId
         WHERE ws.exerciseId IN (:exerciseIds)
+          AND ws.excludedFromExerciseHistory = 0
           AND ws.sessionId != :currentSessionId
           AND s.endTime IS NOT NULL
           AND s.planId = :planId
@@ -119,6 +130,7 @@ interface WorkoutSetDao {
               FROM workout_sets ws2
               INNER JOIN workout_sessions s2 ON s2.id = ws2.sessionId
               WHERE ws2.exerciseId = ws.exerciseId
+                AND ws2.excludedFromExerciseHistory = 0
                 AND ws2.sessionId != :currentSessionId
                 AND s2.endTime IS NOT NULL
                 AND s2.planId = :planId
@@ -139,6 +151,7 @@ interface WorkoutSetDao {
         SELECT ws.* FROM workout_sets ws
         INNER JOIN workout_sessions s ON s.id = ws.sessionId
         WHERE ws.exerciseId IN (:exerciseIds)
+          AND ws.excludedFromExerciseHistory = 0
           AND ws.sessionId != :currentSessionId
           AND s.endTime IS NOT NULL
           AND s.planId = :planId AND s.metaPlanId IS NULL
@@ -147,6 +160,7 @@ interface WorkoutSetDao {
               FROM workout_sets ws2
               INNER JOIN workout_sessions s2 ON s2.id = ws2.sessionId
               WHERE ws2.exerciseId = ws.exerciseId
+                AND ws2.excludedFromExerciseHistory = 0
                 AND ws2.sessionId != :currentSessionId
                 AND s2.endTime IS NOT NULL
                 AND s2.planId = :planId AND s2.metaPlanId IS NULL
@@ -167,6 +181,7 @@ interface WorkoutSetDao {
         SELECT ws.* FROM workout_sets ws
         INNER JOIN workout_sessions s ON s.id = ws.sessionId
         WHERE ws.exerciseId IN (:exerciseIds)
+          AND ws.excludedFromExerciseHistory = 0
           AND ws.sessionId != :currentSessionId
           AND s.endTime IS NOT NULL
           AND s.planId = :planId AND s.metaPlanId = :metaPlanId
@@ -175,6 +190,7 @@ interface WorkoutSetDao {
               FROM workout_sets ws2
               INNER JOIN workout_sessions s2 ON s2.id = ws2.sessionId
               WHERE ws2.exerciseId = ws.exerciseId
+                AND ws2.excludedFromExerciseHistory = 0
                 AND ws2.sessionId != :currentSessionId
                 AND s2.endTime IS NOT NULL
                 AND s2.planId = :planId AND s2.metaPlanId = :metaPlanId
@@ -230,20 +246,25 @@ interface WorkoutSetDao {
     /** A cardio set has no weight, only strength sets count here. */
     @Query("""
         SELECT MAX(weightKg) FROM workout_sets
-        WHERE exerciseId = :exerciseId AND setType != 'WARMUP'
+        WHERE exerciseId = :exerciseId AND setType != 'WARMUP' AND excludedFromExerciseHistory = 0
           AND durationSeconds IS NULL AND distanceMeters IS NULL AND intervalRounds IS NULL
     """)
     suspend fun getMaxWeightForExercise(exerciseId: Long): Double?
 
-    @Query("SELECT MAX(reps) FROM workout_sets WHERE exerciseId = :exerciseId AND setType != 'WARMUP' AND reps > 0")
+    @Query("SELECT MAX(reps) FROM workout_sets WHERE exerciseId = :exerciseId AND setType != 'WARMUP' AND reps > 0 AND excludedFromExerciseHistory = 0")
     suspend fun getMaxRepsForExercise(exerciseId: Long): Int?
 
-    /** Cardio sets of finished workouts, oldest first; [exerciseId] null means every exercise. */
+    /**
+     * Cardio sets of finished workouts, oldest first; [exerciseId] null means every exercise.
+     * For one exercise only sets that count toward its history; for every exercise (weekly
+     * minutes) all sets, also those excluded from their exercise's history.
+     */
     @Query("""
         SELECT ws.* FROM workout_sets ws
         INNER JOIN workout_sessions s ON ws.sessionId = s.id
         WHERE (ws.durationSeconds IS NOT NULL OR ws.distanceMeters IS NOT NULL OR ws.intervalRounds IS NOT NULL)
           AND (:exerciseId IS NULL OR ws.exerciseId = :exerciseId)
+          AND (:exerciseId IS NULL OR ws.excludedFromExerciseHistory = 0)
           AND ws.completedAt <= :untilEpochMillis
           AND s.startTime <= :untilEpochMillis
           AND s.endTime IS NOT NULL

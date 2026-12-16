@@ -99,7 +99,8 @@ class StatisticsRepositoryImpl(
                     exerciseId = row.exerciseId,
                     completedAt = row.completedAt,
                     epochDay = EpochConverter.toLocalDateTime(row.completedAt).toLocalDate().toEpochDay(),
-                    block = block
+                    block = block,
+                    countsForExerciseHistory = !row.excludedFromExerciseHistory
                 )
             }
         }
