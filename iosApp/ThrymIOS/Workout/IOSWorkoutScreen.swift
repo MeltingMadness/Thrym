@@ -1111,6 +1111,7 @@ struct IOSWorkoutScreen: View {
     private func chipAction(for row: IOSWorkoutExerciseRow) -> ((IOSWorkoutAlternativeChip) -> Void)? {
         guard let targetID = row.target?.id, !row.alternativeChips.isEmpty else { return nil }
         return { chip in
+            guard logTapGuard.accept() else { return }
             replace(targetID: targetID, exerciseID: chip.isOriginal ? nil : chip.exercise.id, countsForHistory: chip.isOriginal ? nil : true)
         }
     }
@@ -1151,6 +1152,8 @@ struct IOSWorkoutScreen: View {
                 return
             }
             store.errorMessage = nil
+            // The chips have just changed places under the finger.
+            logTapGuard.block()
             if let exerciseID {
                 if adHocExerciseIDs.contains(exerciseID) {
                     adHocExerciseIDs.removeAll { $0 == exerciseID }

@@ -271,6 +271,13 @@ final class IOSWorkoutLogTapGuard {
         blockedUntil = now + Self.settleSeconds
     }
 
+    /// Takes a tap: the second one of a double tap is refused.
+    func accept(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard isOpen(now: now) else { return false }
+        block(now: now)
+        return true
+    }
+
     func isOpen(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
         now >= blockedUntil
     }

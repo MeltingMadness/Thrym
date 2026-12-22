@@ -162,6 +162,16 @@ final class WorkoutSimpleLoggingTests: XCTestCase {
         XCTAssertTrue(guardian.isOpen(now: 100.9))
     }
 
+    /// A swap reorders the chips under the finger: "Zurück zu A" moves to the front.
+    @MainActor
+    func testADoubleTapOnAChipSwapsOnce() {
+        let guardian = IOSWorkoutLogTapGuard()
+        XCTAssertTrue(guardian.accept(now: 100))
+        XCTAssertFalse(guardian.accept(now: 100.2))
+        // A refused tap does not extend the wait.
+        XCTAssertTrue(guardian.accept(now: 100.5))
+    }
+
     // MARK: Drafts
 
     func testADraftKeepsTouchedFieldsAndFollowsThePrefillInTheOthers() {
