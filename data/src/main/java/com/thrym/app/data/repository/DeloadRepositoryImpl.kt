@@ -13,7 +13,6 @@ import com.thrym.app.domain.repository.DeloadRepository
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.trainingmax.TrainingPrograms
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 /**
  * Lädt die abgeschlossenen Trainingseinheiten des rollierenden Deload-Fensters
@@ -30,7 +29,7 @@ class DeloadRepositoryImpl(
     private val progressionDao: ProgressionDao,
     private val detector: DeloadDetector = DeloadDetector(),
     private val now: () -> LocalDate = LocalDate::now,
-    private val nowEpochMillis: () -> Long = { EpochConverter.toLong(LocalDateTime.now()) }
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis
 ) : DeloadRepository {
 
     override suspend fun assess(): DeloadAssessment {

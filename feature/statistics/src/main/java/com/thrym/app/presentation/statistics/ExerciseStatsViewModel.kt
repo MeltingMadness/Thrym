@@ -110,9 +110,6 @@ class ExerciseStatsViewModel(
     private val strings: UiStrings
 ) : ViewModel() {
 
-    private fun LocalDateTime.toEpochMillis(): Long =
-        atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-
     private val exerciseId: Long = savedStateHandle["exerciseId"] ?: -1L
 
     private val _uiState = MutableStateFlow(ExerciseStatsUiState())
@@ -128,7 +125,7 @@ class ExerciseStatsViewModel(
             try {
                 val exercise = exerciseRepository.getExerciseById(exerciseId)
                 if (exercise?.category?.isCardio == true) {
-                    val blocks = statisticsRepository.getCardioSets(LocalDateTime.now().toEpochMillis(), exerciseId)
+                    val blocks = statisticsRepository.getCardioSets(System.currentTimeMillis(), exerciseId)
                     _uiState.value = _uiState.value.copy(
                         exercise = exercise,
                         cardio = CardioFigures.exercise(blocks, CardioProfile.forExercise(exercise.name)),
@@ -184,7 +181,7 @@ class ExerciseStatsViewModel(
 
         val weekSets = statisticsRepository.getWorkSetsCompletedBetween(
             startOfWeekMillis,
-            LocalDateTime.now().toEpochMillis()
+            System.currentTimeMillis()
         )
         val exercises = exerciseRepository.getExercisesByIds(weekSets.map { it.exerciseId }.distinct())
         val relevantGroups = setOf(exercise.primaryMuscleGroup) + exercise.secondaryMuscleGroups
@@ -228,7 +225,7 @@ class ExerciseStatsViewModel(
     private suspend fun loadHistoricalSets(): List<WorkoutSet> =
         statisticsRepository.getCompletedSetsForExerciseList(
             exerciseId = exerciseId,
-            nowEpochMillis = LocalDateTime.now().toEpochMillis()
+            nowEpochMillis = System.currentTimeMillis()
         )
             .filter { !it.isWarmup && it.reps > 0 }
             .sortedWith(compareByDescending<WorkoutSet> { it.completedAt }.thenByDescending { it.id })

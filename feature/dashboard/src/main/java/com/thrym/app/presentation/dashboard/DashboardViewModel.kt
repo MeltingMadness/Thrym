@@ -1120,7 +1120,7 @@ class DashboardViewModel(
         currentWeekStart: LocalDate
     ): DashboardWeeklyMuscleVolumeState {
         val weekEndExclusive = weekStart.plusDays(7)
-        val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
+        val nowEpochMillis = System.currentTimeMillis()
         val weekSets = statisticsRepository.getWorkSetsCompletedBetween(
             EpochConverter.toLong(weekStart.atStartOfDay()),
             nowEpochMillis
