@@ -119,7 +119,9 @@ extension View {
 
 private struct IOSCrashReportPrompt: ViewModifier {
     let hasStarted: Bool
-    /// During a workout or the onboarding the report waits for a later start.
+    /// During a workout or the onboarding the report waits for a later start. So it does while a
+    /// sheet or dialog is open: MetricKit may deliver at any time, and the question would close
+    /// the sheet together with everything typed into it.
     let isBusy: Bool
 
     @ObservedObject private var reports = IOSCrashReports.shared
@@ -130,7 +132,7 @@ private struct IOSCrashReportPrompt: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: hasStarted && reports.hasReport, initial: true) { _, isReady in
-                guard isReady, !isBusy, let text = reports.take() else { return }
+                guard isReady, !isBusy, !UIApplication.shared.isPresentingModal, let text = reports.take() else { return }
                 waiting = IOSReport(kind: .crash, text: text)
                 isAsking = true
             }
@@ -144,5 +146,15 @@ private struct IOSCrashReportPrompt: ViewModifier {
                     }
                     .sheet(item: $shown) { IOSReportSheet(report: $0) }
             }
+    }
+}
+
+extension UIApplication {
+    /// Whether a sheet, full-screen cover or dialog covers a window of the app.
+    var isPresentingModal: Bool {
+        connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .contains { $0.rootViewController?.presentedViewController != nil }
     }
 }

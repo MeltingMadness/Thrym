@@ -35,25 +35,28 @@ final class IOSCrashReports: NSObject, ObservableObject {
     }
 
     /// The newest report. All are deleted first, so none can show up twice.
+    ///
+    /// `receive` replaces a Kotlin report, so if both files exist, the Kotlin crash came later.
+    /// File dates would need a declared reason in the privacy manifest.
     func take() -> String? {
         let newest = [kotlinFile, systemFile]
-            .compactMap { file -> (text: String, date: Date)? in
-                guard let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty,
-                      let date = try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date
-                else { return nil }
-                return (text, date)
-            }
-            .max { $0.date < $1.date }
+            .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+            .first { !$0.isEmpty }
         try? FileManager.default.removeItem(at: kotlinFile)
         try? FileManager.default.removeItem(at: systemFile)
         updateHasReport()
-        return hasReport ? nil : newest?.text
+        return hasReport ? nil : newest
     }
 
     func receive(_ crash: MXCrashDiagnostic, timestamp: Date) {
         if kotlinCrashEndedLastRun, crash.signal?.int32Value == SIGABRT { return }
-        try? IOSSystemCrash.report(crash, timestamp: timestamp)
-            .write(to: systemFile, atomically: true, encoding: .utf8)
+        do {
+            try IOSSystemCrash.report(crash, timestamp: timestamp)
+                .write(to: systemFile, atomically: true, encoding: .utf8)
+            try? FileManager.default.removeItem(at: kotlinFile)
+        } catch {
+            // No space left: an older report stays.
+        }
         updateHasReport()
     }
 

@@ -37,18 +37,28 @@ final class CrashReportsTests: XCTestCase {
     }
 
     func testReportIsShownOnceAndOnlyTheNewest() throws {
-        try write("old", to: "kotlin.txt", age: 60)
-        try write("new", to: "system.txt", age: 0)
         let reports = IOSCrashReports(directory: directory)
+        reports.receive(FakeCrash(signal: SIGSEGV), timestamp: .now)
+        try write("kotlin", to: "kotlin.txt")
 
-        XCTAssertEqual(reports.take(), "new")
+        XCTAssertEqual(reports.take(), "kotlin")
         XCTAssertFalse(reports.hasReport)
         XCTAssertNil(reports.take())
         XCTAssertNil(IOSCrashReports(directory: directory).take())
     }
 
+    func testSystemCrashReplacesAWaitingKotlinReport() throws {
+        try write("kotlin", to: "kotlin.txt")
+        let reports = IOSCrashReports(directory: directory)
+
+        reports.receive(FakeCrash(signal: SIGSEGV), timestamp: .now)
+
+        XCTAssertTrue(try XCTUnwrap(reports.take()).contains("signal 11"))
+        XCTAssertNil(reports.take())
+    }
+
     func testAbortAfterAKotlinCrashIsNotReportedTwice() throws {
-        try write("kotlin", to: "kotlin.txt", age: 0)
+        try write("kotlin", to: "kotlin.txt")
         let reports = IOSCrashReports(directory: directory)
         XCTAssertEqual(reports.take(), "kotlin")
 
@@ -57,6 +67,19 @@ final class CrashReportsTests: XCTestCase {
 
         reports.receive(FakeCrash(signal: SIGSEGV), timestamp: .now)
         XCTAssertTrue(reports.hasReport)
+    }
+
+    func testAnOpenSheetIsNoticed() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let root = UIViewController()
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        XCTAssertFalse(UIApplication.shared.isPresentingModal)
+
+        root.present(UIViewController(), animated: false)
+        XCTAssertTrue(UIApplication.shared.isPresentingModal)
     }
 
     func testMailCarriesRecipientSubjectAndTheWholeText() throws {
@@ -73,11 +96,9 @@ final class CrashReportsTests: XCTestCase {
         )
     }
 
-    private func write(_ text: String, to name: String, age: TimeInterval) throws {
+    private func write(_ text: String, to name: String) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let file = directory.appending(path: name)
-        try text.write(to: file, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(-age)], ofItemAtPath: file.path)
+        try text.write(to: directory.appending(path: name), atomically: true, encoding: .utf8)
     }
 }
 
