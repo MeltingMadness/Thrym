@@ -189,7 +189,8 @@ internal fun ActiveSetCockpitCard(
     val initialLoadParts = remember(setNumber, defaultLoadParts, unitSystem, locale) {
         defaultLoadParts?.let { LoadPartsInput.fromParts(it, unitSystem, locale) } ?: LoadPartsInput()
     }
-    var loadPartsInput by remember(initialLoadParts) { mutableStateOf(draft?.loadParts ?: initialLoadParts) }
+    // With the set number, because the next set often starts with the same three parts.
+    var loadPartsInput by remember(setNumber, initialLoadParts) { mutableStateOf(draft?.loadParts ?: initialLoadParts) }
     var activeSubmissionId by remember(setNumber) { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(activeSubmissionId, completedSubmissions) {

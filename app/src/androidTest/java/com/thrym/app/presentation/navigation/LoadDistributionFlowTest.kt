@@ -186,6 +186,51 @@ class LoadDistributionFlowTest {
         }
     }
 
+    /** The input card of an exercise without a plan stays the same one from set to set. */
+    @Test fun withoutAPlanEverySetStartsWithThePartsOfTheLastWorkout() {
+        val workouts = GlobalContext.get().get<WorkoutRepository>()
+        val exercises = GlobalContext.get().get<ExerciseRepository>()
+        val lastTime = LoadParts(20.0, 20.0, 10.0)
+        val sessionId = runBlocking {
+            val exerciseId = exercises.addCustomExercise(
+                Exercise(
+                    name = "Lastverteilung frei",
+                    primaryMuscleGroup = MuscleGroup.BRUST,
+                    category = ExerciseCategory.MASCHINE,
+                    isCustom = true,
+                    loadDistribution = true
+                )
+            )
+            fun set(session: Long, number: Int, parts: LoadParts) =
+                WorkoutSet(sessionId = session, exerciseId = exerciseId, setNumber = number, reps = 8, weightKg = 0.0)
+                    .withLoadPartsAndTotal(parts)
+            val earlier = workouts.startWorkout("Vorher", null)
+            (1..3).forEach { workouts.addSet(set(earlier, it, lastTime)) }
+            workouts.finishWorkout(earlier)
+            // The exercise shows up in the free workout through its first set.
+            workouts.startWorkout("Frei", null).also { workouts.addSet(set(it, 1, lastTime)) }
+        }
+        ui.setContent {
+            ThrymTheme {
+                ThrymNavHost(navController = rememberNavController(), startDestination = Screen.ActiveWorkout.createRoute(sessionId))
+            }
+        }
+
+        val prefill = LoadPartsInput.fromParts(lastTime, UnitSystem.METRIC, locale)
+        val logSecond = hasText(text(R.string.workout_log_set_button_short, 2), substring = true)
+        awaitEnabled(logSecond)
+        val heavier = LoadPartsInput.fromParts(LoadParts(25.0, 25.0, 10.0), UnitSystem.METRIC, locale)
+        LoadPosition.entries.forEach { position ->
+            ui.onNodeWithTag(loadPartFieldTag(position)).performTextReplacement(heavier[position])
+        }
+        ui.onAllNodes(logSecond and isEnabled()).onFirst().performScrollTo().performClick()
+
+        awaitEnabled(hasText(text(R.string.workout_log_set_button_short, 3), substring = true))
+        LoadPosition.entries.forEach { position ->
+            ui.onNodeWithTag(loadPartFieldTag(position)).assert(hasText(prefill[position]))
+        }
+    }
+
     @Test fun theLibrarySwitchesTheDistributionOnAndOffForABuiltInExercise() {
         val exercises = GlobalContext.get().get<ExerciseRepository>()
         val exerciseId = runBlocking {
