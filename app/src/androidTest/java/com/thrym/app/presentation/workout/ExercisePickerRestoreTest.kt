@@ -3,6 +3,7 @@ package com.thrym.app.presentation.workout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -61,8 +62,10 @@ class ExercisePickerRestoreTest {
         await(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextInput("Auswahl")
         listOf("Auswahl 2", "Auswahl 1").forEach {
-            await(hasText(it) and hasClickAction())
-            ui.onNode(hasText(it) and hasClickAction()).performClick()
+            // The card takes the tap, the name inside it is a node of its own.
+            val row = hasClickAction() and hasAnyDescendant(hasText(it))
+            await(row)
+            ui.onNode(row).performClick()
         }
 
         tester.emulateSavedInstanceStateRestore()

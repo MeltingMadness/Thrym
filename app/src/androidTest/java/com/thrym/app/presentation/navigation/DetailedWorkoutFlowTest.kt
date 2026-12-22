@@ -136,7 +136,8 @@ class DetailedWorkoutFlowTest {
     }
 
     @Test fun aLoggedSetLeavesNothingBehindInItsInput() {
-        val (planId, sessionId) = plannedWorkout(sets = 1)
+        // Two sets, because the card closes once the last planned one is logged.
+        val (planId, sessionId) = plannedWorkout(sets = 2)
         show(sessionId, planId)
         enterWeight("91")
         val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
@@ -163,7 +164,8 @@ class DetailedWorkoutFlowTest {
     }
 
     @Test fun aFurtherSetCanBeCancelledAndClosesOnceLogged() {
-        val (planId, sessionId) = plannedWorkout(sets = 1)
+        // Two sets, because the further set fills an open slot and the card closes after the last one.
+        val (planId, sessionId) = plannedWorkout(sets = 2)
         show(sessionId, planId)
         val open = hasText(text(R.string.workout_add_extra_set))
         val cancel = hasText(text(R.string.common_cancel))

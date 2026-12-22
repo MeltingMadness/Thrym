@@ -195,13 +195,14 @@ class SimpleWorkoutFlowTest {
         ui.onNode(hasContentDescription(text(WorkoutR.string.workout_simple_more_cd, "Einfach 1"))).performClick()
         await(hasText(text(WorkoutR.string.workout_simple_warmup_set)))
         ui.onNode(hasText(text(WorkoutR.string.workout_simple_warmup_set))).performClick()
-        await(logCheck(1))
+        // No slot takes a warm-up, so its row follows the two planned ones.
+        await(logCheck(3))
         ui.onNodeWithTag(SET_WEIGHT_INPUT_TAG).performTextReplacement("45")
         ui.onNodeWithTag(SIMPLE_REPS_INPUT_TAG).performTextReplacement("6")
         state.emulateSavedInstanceStateRestore()
 
         await(hasTestTag(SET_WEIGHT_INPUT_TAG) and hasText("45"))
-        ui.onNode(logCheck(1)).performClick()
+        ui.onNode(logCheck(3)).performClick()
         waitOrDump { storedSets(sessionId).size == 1 }
         storedSets(sessionId).single().let {
             assertEquals(SetType.WARMUP, it.setType)
