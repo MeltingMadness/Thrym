@@ -362,6 +362,56 @@ final class FolderBackupTests: XCTestCase {
         XCTAssertTrue(makeBackup().state.isHintAnswered)
     }
 
+    /// A workout can end, or the app can come back, while the new folder is being taken over.
+    func testARunThatStartsDuringTheChoiceWritesNothingIntoTheNewFolder() async throws {
+        let backup = makeBackup()
+        try await backup.choose(folder)
+        try await waitForTheRun(backup)
+        let oldTag = try XCTUnwrap(backup.state.folder?.deviceTag)
+        let next = try makeNextFolder()
+        // Slow enough to look for its folder only after the choice.
+        source.exportSeconds = 0.3
+
+        let choice = Task { try await backup.choose(next) }
+        await Task.yield()
+        backup.backUp()
+        try await choice.value
+        try await waitForTheRun(backup)
+        try await Task.sleep(for: .milliseconds(400))
+
+        let written = try FileManager.default.contentsOfDirectory(atPath: next.path)
+        XCTAssertEqual(written.filter { $0.contains(oldTag) }, [])
+        XCTAssertEqual(written.count, 1)
+    }
+
+    /// "Zuletzt gesichert" must not show a success of the old folder for a new one that fails.
+    func testASuccessInTheOldFolderDoesNotCountForTheNewOne() async throws {
+        let backup = makeBackup(openFolder: { url in
+            if url.lastPathComponent == "Backups" { Thread.sleep(forTimeInterval: 0.3) }
+            return IOSCoordinatedBackupFolder(folder: url)
+        })
+        try await backup.choose(folder)
+        try await waitForTheRun(backup)
+        let next = try makeNextFolder()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: next.path)
+
+        let choice = Task { try await backup.choose(next) }
+        await Task.yield()
+        backup.backUp()
+        try await choice.value
+        try await waitForTheRun(backup)
+
+        XCTAssertEqual(backup.state.folder?.name, "Next")
+        XCTAssertEqual(backup.failure, .noAccess)
+        XCTAssertNil(backup.lastSuccess)
+    }
+
+    private func makeNextFolder() throws -> URL {
+        let next = root.appending(path: "Next")
+        try FileManager.default.createDirectory(at: next, withIntermediateDirectories: true)
+        return next
+    }
+
     func testNotNowIsRememberedWithoutTurningAnythingOn() {
         makeBackup().answerHint()
 
@@ -374,7 +424,8 @@ final class FolderBackupTests: XCTestCase {
         let backup = makeBackup()
         try await backup.choose(folder)
         try await waitForTheRun(backup)
-        var bookmark = root.appending(path: "App/folder.bookmark")
+        let tag = try XCTUnwrap(backup.state.folder?.deviceTag)
+        var bookmark = root.appending(path: "App/\(tag).bookmark")
         bookmark.removeAllCachedResourceValues()
         XCTAssertEqual(try bookmark.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
         try FileManager.default.removeItem(at: bookmark)
@@ -528,8 +579,12 @@ private final class BlockedFolder: IOSBackupFolderFiles, @unchecked Sendable {
 private final class FakeSource: @unchecked Sendable {
     var newestEnd: Int64? = 1_000
     var content = Data("backup".utf8)
+    var exportSeconds = 0.0
 
     var source: IOSFolderBackup.Source {
-        .init(newestWorkoutEndMillis: { self.newestEnd }, backup: { self.newestEnd == nil ? nil : self.content })
+        .init(newestWorkoutEndMillis: { self.newestEnd }, backup: {
+            Thread.sleep(forTimeInterval: self.exportSeconds)
+            return self.newestEnd == nil ? nil : self.content
+        })
     }
 }

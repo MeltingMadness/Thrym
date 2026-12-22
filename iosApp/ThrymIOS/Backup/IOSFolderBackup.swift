@@ -68,7 +68,7 @@ final class IOSFolderBackup {
     var isRunning: Bool { run != nil }
 
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let bookmark: IOSFolderBookmark
+    @ObservationIgnored private let directory: URL
     @ObservationIgnored private let source: Source
     @ObservationIgnored private let timeLimit: Duration
     @ObservationIgnored private let openFolder: @Sendable (URL) -> IOSBackupFolderFiles
@@ -89,7 +89,7 @@ final class IOSFolderBackup {
         self.source = source
         self.timeLimit = timeLimit
         self.openFolder = openFolder
-        bookmark = IOSFolderBookmark(file: directory.appending(path: "folder.bookmark"))
+        self.directory = directory
         state = defaults.data(forKey: Self.stateKey)
             .flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
     }
@@ -102,18 +102,22 @@ final class IOSFolderBackup {
 
     /// Throws if the access cannot be kept; then everything stays as it was.
     func choose(_ folder: URL) async throws {
-        abandonRun()
-        let bookmark = bookmark
+        let deviceTag = Self.newDeviceTag()
+        let bookmark = bookmark(of: deviceTag)
         let name = try await Task.detached { try bookmark.save(folder) }.value
-        state = State(folder: .init(name: name, deviceTag: Self.newDeviceTag()), isHintAnswered: true)
+        // Only now: a run for the old folder may have started in the meantime.
+        let previous = state.folder
+        abandonRun()
+        state = State(folder: .init(name: name, deviceTag: deviceTag), isHintAnswered: true)
+        if let previous { self.bookmark(of: previous.deviceTag).delete() }
         backUp()
     }
 
     /// Deletes nothing in the folder.
     func turnOff() {
         abandonRun()
+        if let folder = state.folder { bookmark(of: folder.deviceTag).delete() }
         state = State(isHintAnswered: true)
-        bookmark.delete()
     }
 
     func answerHint() {
@@ -129,8 +133,8 @@ final class IOSFolderBackup {
 
     /// When the app opens: saves what is not in the folder yet.
     func catchUp() {
-        guard state.folder != nil, run == nil else { return }
-        guard bookmark.exists else {
+        guard let folder = state.folder, run == nil else { return }
+        guard bookmark(of: folder.deviceTag).exists else {
             // The device is a new one that was set up from a backup of the old one.
             state.failure = IOSFolderBackupFailure.noAccess.rawValue
             return
@@ -145,7 +149,7 @@ final class IOSFolderBackup {
     private func startRun() {
         guard let folder = state.folder else { return }
         let run = IOSFolderBackupRun(
-            bookmark: bookmark, deviceTag: folder.deviceTag, source: source, openFolder: openFolder
+            bookmark: bookmark(of: folder.deviceTag), deviceTag: folder.deviceTag, source: source, openFolder: openFolder
         )
         self.run = run
         // The user may leave the app right after the workout.
@@ -202,6 +206,12 @@ final class IOSFolderBackup {
             UIApplication.shared.endBackgroundTask(backgroundTask)
             backgroundTask = .invalid
         }
+    }
+
+    /// One file for each choice: a run that still hangs in an old folder can neither use the
+    /// access to the new one nor overwrite it.
+    private func bookmark(of deviceTag: String) -> IOSFolderBookmark {
+        IOSFolderBookmark(file: directory.appending(path: "\(deviceTag).bookmark"))
     }
 
     private static func newDeviceTag() -> String {
