@@ -13,6 +13,7 @@ import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.forCurrentPlan
+import com.thrym.shared.backup.nextWorkoutSetId
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.WARMUP_SET_TYPE
@@ -1261,7 +1262,7 @@ class SharedStateStore(
         } else {
             current
         }
-        val id = nextId(current.workoutSets.map { it.id })
+        val id = current.nextWorkoutSetId()
         val updated = withTarget.copy(
             workoutSets = current.workoutSets + set.copy(id = id, excludedFromExerciseHistory = excluded),
             readinessData = current.readinessData.withIntention(id, intention, note = ""),

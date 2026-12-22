@@ -6,6 +6,7 @@ import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
 import com.thrym.shared.backup.WARMUP_SET_TYPE
+import com.thrym.shared.backup.nextWorkoutSetId
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
 import com.thrym.shared.workout.SetLoad
 import com.thrym.shared.importing.ImportExerciseCatalog.Companion.toBackupExercise
@@ -304,7 +305,7 @@ class ForeignImportSession(
         val sessions = current.workoutSessions.toMutableList()
         val sets = current.workoutSets.toMutableList()
         var nextSessionId = (sessions.maxOfOrNull { it.id } ?: 0L) + 1L
-        var nextSetId = (sets.maxOfOrNull { it.id } ?: 0L) + 1L
+        var nextSetId = current.nextWorkoutSetId()
         val affectedExerciseIds = mutableSetOf<Long>()
         var importedSets = 0
 
