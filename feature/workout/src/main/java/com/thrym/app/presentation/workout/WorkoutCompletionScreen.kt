@@ -50,7 +50,6 @@ import androidx.compose.runtime.saveable.Saver
 import com.thrym.shared.workout.RecordSetInput
 import com.thrym.shared.workout.ReplacementDecisionInput
 import com.thrym.shared.workout.SessionRecords
-import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import org.koin.compose.koinInject
@@ -377,7 +376,7 @@ internal fun List<ExerciseWithSets>.workoutFigures(unitSystem: UnitSystem): Work
     val cardio = cardioSummary(map { it.exercise to it.sets }, unitSystem)
     if (cardio?.isOnlyCardio == true) return WorkoutFigures(strings.cardioFigures(cardio), cardioNote = null)
     val volume = WeightFormatting.formatVolume(
-        flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) },
+        flatMap { it.sets }.distinctBy { it.id }.workVolumeKg(),
         unitSystem
     )
     return WorkoutFigures(

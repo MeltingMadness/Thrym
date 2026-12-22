@@ -479,4 +479,22 @@ class ExerciseSwapRowsTest {
         assertEquals(CreatedExerciseHandling.SELECT_AND_CLOSE, createdExerciseHandling(singleSelection = true, offered = true))
         assertNull(createdExerciseHandling(singleSelection = true, offered = false))
     }
+
+    @Test
+    fun `the volume leaves warm-ups out, as the history does`() {
+        val row = ExerciseWithSets(
+            key = WorkoutExerciseKey.AdHoc(7),
+            exercise = a,
+            sets = listOf(
+                set(1, 7, null, SetType.WARMUP, reps = 10, weightKg = 40.0),
+                set(2, 7, null, SetType.NORMAL, reps = 5, weightKg = 100.0),
+                set(3, 7, null, SetType.FAILURE, reps = 4, weightKg = 100.0),
+                set(4, 7, null, SetType.BACKOFF, reps = 10, weightKg = 50.0)
+            )
+        )
+        assertEquals(1_400.0, listOf(row).loggedVolumeKg(), 0.0)
+        assertEquals(1_400.0, row.sets.workVolumeKg(), 0.0)
+        // The number of sets keeps them.
+        assertEquals(4, listOf(row).loggedSetCount())
+    }
 }
