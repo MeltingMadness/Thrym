@@ -88,9 +88,17 @@ class DatabaseSafeguard(
     internal fun beforeOpen(currentVersion: Int) {
         open = false
         upgradeRan = false
-        if (damageMarker.exists()) setDamagedFileAside()
+        if (damageMarker.exists() || lostItsContent()) setDamagedFileAside()
         copyBeforeUpgrade(currentVersion)
     }
+
+    /**
+     * An empty database next to a filled `-wal` file. SQLite does not report this as damage: it
+     * deletes the `-wal` file and starts over. A new database never looks like this, because
+     * its first page is written before the `-wal` file.
+     */
+    private fun lostItsContent(): Boolean =
+        databaseFile.exists() && databaseFile.length() == 0L && File(databaseFile.path + "-wal").length() > 0L
 
     internal fun onMigrated() {
         upgradeRan = true

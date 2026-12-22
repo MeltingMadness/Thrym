@@ -119,6 +119,24 @@ class DatabaseSafeguardTest {
     }
 
     @Test
+    fun emptyFileNextToAFilledWalFile_isSetAsideTogetherWithIt() = runBlocking {
+        val db = open()
+        db.workoutSessionDao().insert(finishedSession())
+        val walFile = File(file.path + "-wal")
+        // As the process leaves it behind when it is killed: the data is only in the -wal file.
+        val wal = walFile.readBytes()
+        close()
+        file.writeBytes(ByteArray(0))
+        walFile.writeBytes(wal)
+
+        val safeguard = safeguard()
+        assertTrue(open(safeguard).workoutSessionDao().getAllSessionsList().isEmpty())
+
+        assertEquals(DatabaseCondition.DAMAGED_FILE_SET_ASIDE, safeguard.condition.value)
+        assertArrayEquals(wal, File(folders("damaged-").single(), "$name-wal").readBytes())
+    }
+
+    @Test
     fun interruptedSettingAside_isFinishedAtTheNextStart() = runBlocking {
         // As after a crash that moved the -wal file, but not yet the database itself.
         open().workoutSessionDao().insert(finishedSession())
