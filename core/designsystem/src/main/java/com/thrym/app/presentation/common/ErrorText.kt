@@ -3,6 +3,7 @@ package com.thrym.app.presentation.common
 import com.thrym.app.domain.error.ExerciseValidationException
 import com.thrym.app.domain.error.IntensityRangeException
 import com.thrym.app.domain.error.PlanApplyException
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.core.designsystem.R
 import com.thrym.shared.trainingmax.ProgramException
@@ -36,6 +37,7 @@ fun Throwable.userMessageOrNull(strings: UiStrings): String? = when (this) {
         ExerciseValidationException.Reason.TOO_MANY_SECONDARY_GROUPS -> strings.get(R.string.error_exercise_too_many_secondary)
         ExerciseValidationException.Reason.PRIMARY_ALSO_SECONDARY -> strings.get(R.string.error_exercise_primary_also_secondary)
         ExerciseValidationException.Reason.CARDIO_CATEGORY_LOCKED -> strings.get(R.string.error_exercise_cardio_category_locked)
+        ExerciseValidationException.Reason.ARCHIVED_IN_USE -> strings.get(R.string.error_exercise_archived_in_use)
     }
     is IntensityRangeException -> when (reason) {
         IntensityRangeException.Reason.RPE_OUT_OF_RANGE -> strings.get(
@@ -56,8 +58,10 @@ fun Throwable.userMessageOrNull(strings: UiStrings): String? = when (this) {
             PlanApplyException.Reason.NO_PLAN -> R.string.error_plan_apply_no_plan
             PlanApplyException.Reason.PLAN_EXERCISE_MISSING -> R.string.error_plan_apply_plan_exercise_missing
             PlanApplyException.Reason.PLAN_CHANGED -> R.string.error_plan_apply_plan_changed
+            PlanApplyException.Reason.VALUES_OUT_OF_RANGE -> R.string.error_plan_apply_values_out_of_range
         }
     )
+    is PlanInUseException -> strings.get(R.string.error_plan_in_use)
     is ProgramException -> strings.get(
         when (reason) {
             ProgramException.Reason.MISSING_TRAINING_MAX -> R.string.error_program_missing_training_max

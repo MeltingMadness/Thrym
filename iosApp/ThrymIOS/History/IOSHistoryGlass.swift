@@ -155,12 +155,17 @@ struct IOSHistoryGlassRow: View {
     let data: ILTrainingData?
     let unitSystem: String
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var planName: String? {
         guard let planID = session.planId else { return nil }
         return data?.trainingPlans.first(where: { $0.id == planID })?.name
     }
 
     private var sets: [ILWorkoutSet] { data.map { $0.sets(for: session).filter(\.iosVisibleInHistory) } ?? [] }
+
+    /// Large text wraps instead of cutting off the name and the figures.
+    private var lineLimit: Int? { dynamicTypeSize.isAccessibilitySize ? nil : 1 }
 
     private func figures(of sets: [ILWorkoutSet]) -> String {
         let exerciseCount = Set(sets.map(\.exerciseId)).count
@@ -183,16 +188,18 @@ struct IOSHistoryGlassRow: View {
                     .font(.geist(size: 12, weight: .bold))
                     .thrymSecondaryText()
             }
+            // The lens does not grow, so its text stops growing before it is cut off.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .frame(width: 50, height: 50)
             .liquidGlass(in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.displayName(planName: planName))
                     .font(.geist(size: 16, weight: .heavy))
-                    .lineLimit(1)
+                    .lineLimit(lineLimit)
                 Text(figures(of: sets))
                     .font(.geist(.subheadline))
                     .thrymSecondaryText()
-                    .lineLimit(1)
+                    .lineLimit(lineLimit)
                 if let cardio = IOSCardioSummary(sets: sets, exercises: data?.exercises ?? [], unitSystem: unitSystem) {
                     Text(cardio.namedLine.unbroken)
                         .font(.geist(.subheadline))

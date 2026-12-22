@@ -54,6 +54,8 @@ import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
+import com.thrym.shared.backup.withDecisionAfterCreation
+import com.thrym.shared.backup.withDecisionsAfterCreation
 import com.thrym.shared.workout.withConsistentLoadDistributions
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.plans.AlternativeExerciseIds
@@ -83,7 +85,8 @@ class BackupRepositoryImpl(
     private val progressionDao: ProgressionDao,
     private val readinessDataDao: ReadinessDataDao,
     private val trainingMaxDao: TrainingMaxDao,
-    private val buildInfo: BuildInfo
+    private val buildInfo: BuildInfo,
+    private val highestCountedSetId: HighestCountedSetId? = null
 ) : BackupRepository {
 
     private val mutex = Mutex()
@@ -174,6 +177,7 @@ class BackupRepositoryImpl(
         mutex.withLock {
             transactionRunner.runInTransaction {
                 progressionDao.deleteAllSuggestions()
+                highestCountedSetId?.invalidate()
                 personalRecordDao.deleteAll()
                 workoutSetDao.deleteAll()
                 readinessDataDao.deleteAll()
@@ -280,7 +284,7 @@ class BackupRepositoryImpl(
             metaPlanItems = metaTrainingPlanDao.getAllMetaPlanItemsList().map { it.toBackup() },
             metaPlanSkips = metaTrainingPlanDao.getAllMetaPlanSkipsList().map { it.toBackup() },
             workoutPlanTargets = progressionDao.getAllTargets().map { it.toBackup() },
-            progressionSuggestions = progressionDao.getAllSuggestions().map { it.toBackup() },
+            progressionSuggestions = progressionDao.getAllSuggestions().map { it.toBackup().withDecisionAfterCreation() },
             readinessData = readiness,
             trainingMaxes = trainingMaxDao.getAll().map { it.toBackup() }
         )
@@ -321,8 +325,11 @@ class BackupRepositoryImpl(
             }
             // An inconsistent load distribution (parts that do not add up to the set weight)
             // is dropped here, before preview and validation, so it never aborts an import;
-            // the set and its total stay.
-            json.decodeFromString(BackupPayloadV1.serializer(), text).withConsistentLoadDistributions()
+            // the set and its total stay. A decision dated before its suggestion, which older
+            // versions stored after the clock was set back, moves to the creation.
+            json.decodeFromString(BackupPayloadV1.serializer(), text)
+                .withConsistentLoadDistributions()
+                .withDecisionsAfterCreation()
         }
 
     private fun validateOrThrow(payload: BackupPayloadV1) {
@@ -430,6 +437,7 @@ class BackupRepositoryImpl(
         if (data.progressionSuggestions.isNotEmpty()) {
             progressionDao.replaceAllSuggestions(data.progressionSuggestions)
         }
+        highestCountedSetId?.invalidate()
         if (data.personalRecords.isNotEmpty()) {
             personalRecordDao.replaceAll(data.personalRecords)
         }

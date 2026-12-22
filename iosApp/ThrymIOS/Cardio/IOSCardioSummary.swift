@@ -34,6 +34,16 @@ struct IOSCardioSummary {
         distance = total.meters.map { format.distance($0.doubleValue) }
     }
 
+    /// Cardio of the finished workouts since `start`, the first day of the running week. A block
+    /// counts for the day it was completed, as in the statistics.
+    init?(since start: Date, now: Date = Date(), data: ILTrainingData, unitSystem: String) {
+        let sessions = Set(data.workoutSessions.filter { $0.endTime != nil }.map(\.id))
+        let sets = data.workoutSets.filter {
+            sessions.contains($0.sessionId) && $0.completedDate >= start && $0.completedDate <= now
+        }
+        self.init(sets: sets, exercises: data.exercises, unitSystem: unitSystem)
+    }
+
     /// "45 min · 7 km"
     var line: IOSPlannedSetsLine {
         let parts = [time, distance].compactMap { $0 }

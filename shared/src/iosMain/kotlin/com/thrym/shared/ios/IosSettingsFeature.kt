@@ -85,6 +85,7 @@ class IosSettingsFeature {
         scope = scope,
         appPreferencesRepository = preferencesRepository,
         reminderScheduler = reminderScheduler,
+        initialPreferences = preferencesRepository.currentPreferences,
     )
 
     init {
@@ -956,7 +957,7 @@ private fun Weekday.toIosWeekday(): Int = when (this) {
     Weekday.SATURDAY -> 7
 }
 
-private fun currentBuildInfo(): BuildInfo {
+internal fun currentBuildInfo(): BuildInfo {
     val bundle = NSBundle.mainBundle
     val versionName = bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "0.1.0"
     val versionCode = (bundle.objectForInfoDictionaryKey("CFBundleVersion") as? String)?.toIntOrNull() ?: 1

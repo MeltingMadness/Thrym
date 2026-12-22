@@ -29,7 +29,7 @@ Die Regeln liegen in `:shared` (`shared/src/commonMain/kotlin/com/thrym/shared/g
 
 ## Anzeige
 
-- **Startseite:** Karte unter „Heute“ mit Emblem im Fortschrittsring, „Kapitel 3 von 8“, „Die Spur II“ und „Hammer noch 5 Rasten tief · 1.240 XP bis Stufe III“. Auf Stufe III nennt sie das nächste Kapitel, nach dem letzten Level die nächste Tat. Ein Tipp auf die Karte (Pfeil rechts) öffnet den Verlauf im Bereich „Erfolge“, immer auf dessen oberster Ebene und oben beim Stand, auch wenn dort zuletzt ein Training offen oder die Erfolge weiter unten gescrollt waren. Bereitschaft und Tagesform bleiben bis zur Etappe 4 des Plans.
+- **Startseite:** Karte unter „Heute“ mit Emblem im Fortschrittsring, „Kapitel 3 von 8“, „Die Spur II“ und „Hammer noch 5 Rasten tief · 1.240 XP bis Stufe III“. Auf Stufe III nennt sie das nächste Kapitel, nach dem letzten Level die nächste Tat. Die Karte folgt auch korrigierten Sätzen und übernommenen Steigerungen sofort. Ein Tipp auf die Karte (Pfeil rechts) öffnet den Verlauf im Bereich „Erfolge“, immer auf dessen oberster Ebene und oben beim Stand, auch wenn dort zuletzt ein Training offen oder die Erfolge weiter unten gescrollt waren. Bereitschaft und Tagesform bleiben bis zur Etappe 4 des Plans.
 - **Erfolge im Verlauf:** Oben im Verlauf wechselt ein Umschalter zwischen „Trainings“ und „Erfolge“; die Wahl bleibt beim Tab-Wechsel erhalten. Suche und Filter gibt es nur bei den Trainings. „Erfolge“ zeigt:
   - den Stand: Emblem im großen Ring, „Kapitel 3 von 8“, Titel, Szene des Kapitels, Tiefe des Hammers mit dem Weg zur nächsten Stufe und die XP gesamt;
   - „Die Heldenreise“: die acht Kapitel von oben nach unten. Abgeschlossene zeigen alle drei Scheiben, „Abgeschlossen“ (Kapitel 8: „Hammer heimgeholt“) und ihre Szene; das aktuelle ist in Kapitelfarbe hervorgehoben und nennt „Stufe II von III“; die übrigen sind grau gedimmt und nennen ihre Schwelle („Ab 19.300 XP“). Nach dem letzten Level folgt „Weitere Taten“ mit den Sternen;
@@ -43,6 +43,8 @@ Die Regeln liegen in `:shared` (`shared/src/commonMain/kotlin/com/thrym/shared/g
 
 ## Schon gefeiert
 
-Jedes Gerät merkt sich die zuletzt gefeierte XP-Summe (Android DataStore, iOS UserDefaults). Nur daran entscheidet sich, ob die Feier einen Aufstieg zeigt, also auch einen Aufstieg, der durch rückwirkende XP entstand. Ohne Stand (erste Nutzung, nach Backup-Import oder Wiederherstellung) vergleicht die Feier mit dem Stand vor dem Training, sodass nichts über Jahre nachgeholt wird.
+Jedes Gerät merkt sich die zuletzt gefeierte XP-Summe (Android DataStore, iOS UserDefaults). Nur daran entscheidet sich, ob die Feier einen Aufstieg zeigt, also auch einen Aufstieg, der durch rückwirkende XP entstand. Ohne Stand (erste Nutzung, nach Backup-Import, Wiederherstellung oder „Daten zurücksetzen“) vergleicht die Feier mit dem Stand vor dem Training, sodass nichts über Jahre nachgeholt wird.
+
+Beendet Android den Prozess mitten in der Feier, geht sie danach beim selben Schritt weiter: Das Ergebnis liegt im gespeicherten Zustand des Trainings und wird nicht neu bestimmt, weil die gefeierte Summe da schon weitergerückt ist und der Aufstieg sonst fehlte. Endet der Prozess, bevor das Ergebnis dort liegt, wird die Feier neu bestimmt, aber mit der gefeierten Summe von vor dem Training, die ebenfalls dort liegt.
 
 Auf Android wartet die Feier bis zu 3 Sekunden auf den Coach, damit automatisch übernommene Steigerungen schon zählen. Auf iOS gehören sie zum Beenden des Trainings.

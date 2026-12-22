@@ -30,6 +30,13 @@ object SetLoad {
     fun isRelativeToBody(category: String): Boolean =
         normalized(category).let { it == CATEGORY_BODYWEIGHT || it == CATEGORY_ASSISTED }
 
+    /**
+     * Whether a record of [type] (stored code) says something about an exercise of [category]. With
+     * the body as the load only the difference to it is stored, so a 1RM or a volume means nothing.
+     */
+    fun isMeaningfulRecord(category: String, type: String): Boolean =
+        !isRelativeToBody(category) || type !in setOf("MAX_E1RM", "MAX_VOLUME")
+
     /** Whether exercises of [category] (stored code) are done with support. */
     fun isAssisted(category: String): Boolean = normalized(category) == CATEGORY_ASSISTED
 

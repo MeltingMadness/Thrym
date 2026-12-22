@@ -39,6 +39,21 @@ final class RecognitionTests: XCTestCase {
         XCTAssertEqual(WeeklyGoalRules.shared.isoDayOfWeek(epochDay: 0), 4)
     }
 
+    /// The shared rules count Gregorian days, whatever calendar the device shows.
+    func testEpochDayIsTheSameWithAnyDeviceCalendar() {
+        let date = noon(2026, 10, 21)
+        for identifier in [Calendar.Identifier.buddhist, .japanese, .persian, .islamicUmmAlQura] {
+            let device = Calendar(identifier: identifier)
+
+            XCTAssertEqual(IOSRecognition.epochDay(date, calendar: device), 20747, "\(identifier)")
+            XCTAssertEqual(
+                IOSRecognition.date(epochDay: 20747, calendar: device),
+                IOSRecognition.date(epochDay: 20747, calendar: Calendar(identifier: .gregorian)),
+                "\(identifier)"
+            )
+        }
+    }
+
     func testWeeklyGoalCountsTheRunningWeekAndTheWeeksHeld() throws {
         let now = noon(2026, 10, 21) // Wednesday
         let sessions = [

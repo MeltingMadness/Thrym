@@ -31,6 +31,7 @@ import com.thrym.app.domain.model.PreviousExerciseSession
 import com.thrym.app.domain.model.PreviousSessionScope
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
@@ -43,6 +44,7 @@ import com.thrym.app.domain.repository.TrainingMaxRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.shared.progression.ProgressionAutoApply
+import com.thrym.shared.progression.ProgressionTargetInput
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.shared.readinessdata.SetIntention
@@ -113,11 +115,18 @@ class ActiveWorkoutViewModel(
     private val operationState = MutableStateFlow(OperationUiState())
     private var errorSequence = 0L
     private val mutationMutex = Mutex()
-    private var lastDeletedSet: Pair<WorkoutSet, SetIntention>? = null
+    /** Deleted sets by id. Undo messages queue up, so each one needs its own set back. */
+    private val deletedSets = mutableMapOf<Long, Pair<WorkoutSet, SetIntention>>()
     private val _completionRecordInputs = MutableStateFlow<List<RecordSetInput>?>(null)
-    private val _completionCelebration = MutableStateFlow<SessionCelebration?>(null)
+    private val _completionCelebration = MutableStateFlow(
+        savedStateHandle.get<String>(KEY_COMPLETION_CELEBRATION)?.let(::celebrationFromSavedState)
+    )
 
-    /** XP and level-up of the finished workout; null until loaded, without XP or when switched off. */
+    /**
+     * XP and level-up of the finished workout; null until loaded, without XP or when switched off.
+     * Kept in the saved state: `celebrate` moves the celebrated sum forward, so asking again after
+     * process death would return the same workout without its level-up.
+     */
     val completionCelebration: StateFlow<SessionCelebration?> = _completionCelebration.asStateFlow()
 
     /**
@@ -593,9 +602,11 @@ class ActiveWorkoutViewModel(
                 restTimersRestored,
                 restTimers.timers,
                 exercisesWithSets,
-                appPreferencesRepository.preferences.map { it.lockScreenRestTimerEnabled }.distinctUntilChanged()
-            ) { restored, timers, rows, enabled ->
-                if (!restored) null else lockScreenRestSnapshot(timers, rows, enabled)
+                appPreferencesRepository.preferences
+                    .map { it.lockScreenRestTimerEnabled to (it.workoutLoggingStyle == WorkoutLoggingStyle.SIMPLE) }
+                    .distinctUntilChanged()
+            ) { restored, timers, rows, (enabled, simpleView) ->
+                if (!restored) null else lockScreenRestSnapshot(timers, rows, enabled, simpleView)
             }
                 .filterNotNull()
                 .distinctUntilChanged()
@@ -622,7 +633,8 @@ class ActiveWorkoutViewModel(
     private fun lockScreenRestSnapshot(
         timers: Map<WorkoutExerciseKey, RestTimerUi>,
         rows: List<ExerciseWithSets>,
-        enabled: Boolean
+        enabled: Boolean,
+        simpleView: Boolean
     ): LockScreenRestSnapshot? {
         if (timers.isNotEmpty() && rows.isEmpty()) return null
         val rowsByKey = rows.associateBy { it.key }
@@ -637,7 +649,7 @@ class ActiveWorkoutViewModel(
                     key = key.stableListKey(),
                     exerciseName = row?.let { strings.exerciseName(it.exercise) }
                         ?: strings.get(UxR.string.workout_glass_pause),
-                    nextSetNumber = (row?.sets?.count { it.isLogged } ?: 0) + 1,
+                    nextSetNumber = row?.nextSetNumber(simpleView) ?: 1,
                     startEpochMillis = timer.startTime.toEpochMilli(),
                     durationSeconds = timer.durationSeconds
                 )
@@ -1221,7 +1233,8 @@ class ActiveWorkoutViewModel(
             null
         }
 
-    fun deleteSet(setId: Long) {
+    /** [shownNumber]: the number the row shows, for the message; without it the stored one. */
+    fun deleteSet(setId: Long, shownNumber: Int? = null) {
         viewModelScope.launch {
             mutationMutex.withLock {
                 if (!sessionIsMutable()) return@withLock
@@ -1232,13 +1245,13 @@ class ActiveWorkoutViewModel(
                     val deletedIntention = intentions.value.bySetId[setId] ?: SetIntention.UNKNOWN
                     workoutRepository.deleteSet(setId)
                     if (deleted != null) {
-                        lastDeletedSet = deleted to deletedIntention
-                        _events.emit(WorkoutEvent.SetDeleted(deleted.setNumber, sets.cardioBlockNumber(deleted)))
+                        deletedSets[setId] = deleted to deletedIntention
+                        _events.emit(WorkoutEvent.SetDeleted(setId, shownNumber ?: deleted.setNumber, sets.cardioBlockNumber(deleted)))
                     }
                 } catch (e: Exception) {
                     setError(
                         message = strings.get(UxR.string.workout_set_delete_failed, e.toUserDetail(strings)),
-                        retry = WorkoutRetryDescriptor.DeleteSet(setId = setId)
+                        retry = WorkoutRetryDescriptor.DeleteSet(setId = setId, shownNumber = shownNumber)
                     )
                 }
             }
@@ -1265,14 +1278,17 @@ class ActiveWorkoutViewModel(
                     goalHistory = preferences.weeklyGoalHistory.takeIf { preferences.weeklyGoalEnabled }
                 )
                 if (preferences.gamificationEnabled && _completionCelebration.value == null) {
-                    // Increases applied automatically count, so they wait until the coach is done.
-                    withTimeoutOrNull(COACH_WAIT_MILLIS) {
-                        operationState.first {
-                            it.finishState != WorkoutFinishState.Completing && it.finishState != WorkoutFinishState.Generating
-                        }
-                    }
                     try {
-                        _completionCelebration.value = gamificationRepository.celebrate(sessionId)
+                        val celebratedXp = celebratedXpBeforeWorkout()
+                        // Increases applied automatically count, so they wait until the coach is done.
+                        withTimeoutOrNull(COACH_WAIT_MILLIS) {
+                            operationState.first {
+                                it.finishState != WorkoutFinishState.Completing && it.finishState != WorkoutFinishState.Generating
+                            }
+                        }
+                        val celebration = gamificationRepository.celebrate(sessionId, celebratedXp)
+                        savedStateHandle[KEY_COMPLETION_CELEBRATION] = celebration?.toSavedState()
+                        _completionCelebration.value = celebration
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         AppLogger.w("ActiveWorkoutVM", "XP nicht berechnet: ${e.message}", e)
@@ -1297,12 +1313,22 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    /** Restores the set removed by the most recent [deleteSet] (snackbar "Rückgängig"). */
-    fun undoDeleteSet() {
+    /**
+     * The XP sum celebrated before this workout. It is saved before anything waits: when the user
+     * leaves meanwhile, the state is saved without the celebration, and after a process death
+     * only this sum still brings the level-up.
+     */
+    private suspend fun celebratedXpBeforeWorkout(): Long? {
+        val saved = savedStateHandle.get<Long>(KEY_CELEBRATED_XP_BEFORE)
+            ?: (appPreferencesRepository.readCelebratedXp() ?: NOTHING_CELEBRATED).also { savedStateHandle[KEY_CELEBRATED_XP_BEFORE] = it }
+        return saved.takeIf { it != NOTHING_CELEBRATED }
+    }
+
+    /** Restores the set [deleteSet] removed (snackbar "Rückgängig"), once per deletion. */
+    fun undoDeleteSet(setId: Long) {
         viewModelScope.launch {
             mutationMutex.withLock {
-                val (set, intention) = lastDeletedSet ?: return@withLock
-                lastDeletedSet = null
+                val (set, intention) = deletedSets.remove(setId) ?: return@withLock
                 if (!sessionIsMutable()) return@withLock
                 try {
                     // Brings back whether the set counted for the exercise's history.
@@ -1589,12 +1615,16 @@ class ActiveWorkoutViewModel(
 
     /**
      * Offers what this workout suggests for the training max: the result of its own top set, and at
-     * the end of a cycle every exercise of its program. Older suggestions wait at the meta plan.
+     * the end of a cycle every exercise of its program. Older suggestions wait at the meta plan, so
+     * a workout that already belongs to the new cycle does not show those of the last one again.
      */
     private suspend fun reviewTrainingMaxes(completedSessionId: Long) {
-        val program = runCatching { workoutRepository.getSessionById(completedSessionId)?.metaPlanId }.getOrNull()
+        val session = runCatching { workoutRepository.getSessionById(completedSessionId) }.getOrNull()
+        val program = session?.metaPlanId
+        val startedAt = session?.startTime?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli() ?: 0L
         trainingMaxReview.observe(waitsAtMetaPlan = program != null) { open ->
-            open.suggestion.sourceSessionId == completedSessionId || (program != null && open.metaPlanId == program)
+            open.suggestion.sourceSessionId == completedSessionId ||
+                (program != null && open.metaPlanId == program && startedAt < open.suggestion.decisionNotBefore)
         }
     }
 
@@ -1609,9 +1639,16 @@ class ActiveWorkoutViewModel(
             if (!appPreferencesRepository.preferences.first().autoApplyProgression) return
             val selected = progressionRepository.observeReviewItems(completedSessionId).first()
                 .filter { suggestion ->
+                    val outcome = suggestion.outcome
                     suggestion.sourceTarget.sessionId == completedSessionId &&
                         suggestion.status == ProgressionSuggestionStatus.PENDING &&
-                        ProgressionAutoApply.isSafeIncrease(suggestion.outcome.type.name, suggestion.outcome.reasonCode.name)
+                        ProgressionAutoApply.appliesWithoutReview(
+                            outcome.type.name,
+                            outcome.reasonCode.name,
+                            source = outcome.sourceTarget.let { ProgressionTargetInput(it.sets, it.reps, it.weightKg) },
+                            proposed = (outcome as? ProgressionOutcome.ProposeChange)?.proposedTarget
+                                ?.let { ProgressionTargetInput(it.sets, it.reps, it.weightKg) }
+                        )
                 }
                 .distinctBy { Triple(it.sourceTarget.planId, it.sourceTarget.exerciseId, it.sourceTarget.orderIndex) }
                 .mapNotNull { suggestion ->
@@ -1665,7 +1702,7 @@ class ActiveWorkoutViewModel(
                 loadParts = retry.loadParts,
                 cardio = retry.cardio
             )
-            is WorkoutRetryDescriptor.DeleteSet -> deleteSet(retry.setId)
+            is WorkoutRetryDescriptor.DeleteSet -> deleteSet(retry.setId, retry.shownNumber)
             is WorkoutRetryDescriptor.FinishWorkout -> finishWorkout(retry.decisions)
         }
     }
@@ -1701,6 +1738,11 @@ class ActiveWorkoutViewModel(
 
     companion object {
         private const val KEY_ADDED_EXERCISE_IDS = "addedExerciseIds"
+        private const val KEY_COMPLETION_CELEBRATION = "completionCelebration"
+        private const val KEY_CELEBRATED_XP_BEFORE = "celebratedXpBefore"
+
+        /** Stands for "nothing celebrated yet" in the saved state; a sum is never negative. */
+        private const val NOTHING_CELEBRATED = -1L
         private const val GENERATION_FAILURE_MESSAGE = "progression_generation_failed"
     }
 }

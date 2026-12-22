@@ -11,6 +11,7 @@
     <string name="error_exercise_too_many_secondary">最多可选三个次要肌群</string>
     <string name="error_exercise_primary_also_secondary">主要肌群不能同时是次要肌群</string>
     <string name="error_exercise_cardio_category_locked">已有训练组或计划使用此动作时，无法在力量与有氧之间切换</string>
+    <string name="error_exercise_archived_in_use">仍有训练或计划使用此动作，它会保留在归档中</string>
     <string name="error_intensity_rpe_range">RPE 须在 %1$d 到 %2$d 之间</string>
     <string name="error_intensity_rir_range">RIR 须在 %1$d 到 %2$d 之间</string>
     <string name="error_plan_apply_session_not_found">未找到训练</string>
@@ -18,6 +19,8 @@
     <string name="error_plan_apply_no_plan">此训练没有计划</string>
     <string name="error_plan_apply_plan_exercise_missing">计划已更改，请在编辑器中检查。</string>
     <string name="error_plan_apply_plan_changed">训练结束后计划已更改，请在编辑器中检查。</string>
+    <string name="error_plan_apply_values_out_of_range">计划中的一组最多 1000 次。请在历史记录中更正此训练。</string>
+    <string name="error_plan_in_use">当前训练正在使用此计划。请先结束训练，再删除计划。</string>
     <string name="error_program_missing_training_max">此训练还缺少训练最大重量</string>
     <string name="error_program_no_external_load">自重动作和辅助动作不能使用训练最大重量的百分比</string>
     <string name="error_program_choose_program">此计划属于多个方案。请从元计划中开始。</string>

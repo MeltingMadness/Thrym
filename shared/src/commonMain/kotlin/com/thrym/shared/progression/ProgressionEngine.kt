@@ -17,6 +17,9 @@ internal const val KG_TO_LB = 2.2046226218
 private const val STEP_STORAGE_TOLERANCE_KG = 0.000001
 private const val WEIGHT_COMPARISON_EPSILON_KG = 0.000000001
 
+internal fun progressionWeightsDiffer(expected: Double, actual: Double): Boolean =
+    abs(expected - actual) > PROGRESSION_WEIGHT_TOLERANCE_KG + WEIGHT_COMPARISON_EPSILON_KG
+
 /**
  * Platform-independent progression evaluator.
  *
@@ -386,7 +389,7 @@ class SharedProgressionEngine {
         ) else emptyMap()
         val repeatArguments = repeatReasonArguments + ("actualWeightKg" to baseWeightKg) + streakArguments
         if (failuresIncludingCurrent < failurePolicy.stallThreshold) {
-            return if (weightsDiffer(target.weightKg, baseWeightKg)) {
+            return if (progressionWeightsDiffer(target.weightKg, baseWeightKg)) {
                 propose(
                     target = target,
                     proposedTarget = target.copy(weightKg = baseWeightKg),
@@ -447,7 +450,7 @@ class SharedProgressionEngine {
 
     private fun evaluationWeightKg(sets: List<ProgressionSetInput>): Double? {
         val first = sets.firstOrNull() ?: return null
-        return if (sets.drop(1).all { weightsDiffer(it.weightKg, first.weightKg).not() }) {
+        return if (sets.drop(1).all { progressionWeightsDiffer(it.weightKg, first.weightKg).not() }) {
             first.weightKg
         } else {
             null
@@ -460,7 +463,7 @@ class SharedProgressionEngine {
     ): ProgressionResult {
         val expected = countedSets.first().weightKg
         val actual = countedSets.drop(1).firstOrNull {
-            weightsDiffer(it.weightKg, expected)
+            progressionWeightsDiffer(it.weightKg, expected)
         }?.weightKg ?: expected
         return insufficient(
             target = target,
@@ -594,9 +597,6 @@ class SharedProgressionEngine {
 
     private fun toKg(displayWeight: Double, unit: String): Double =
         if (unit == "IMPERIAL") displayWeight / KG_TO_LB else displayWeight
-
-    private fun weightsDiffer(expected: Double, actual: Double): Boolean =
-        abs(expected - actual) > PROGRESSION_WEIGHT_TOLERANCE_KG + WEIGHT_COMPARISON_EPSILON_KG
 
     private fun insufficient(
         target: ProgressionTargetInput,

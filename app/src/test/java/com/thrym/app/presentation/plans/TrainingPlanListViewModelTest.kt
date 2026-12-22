@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.plans
 
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MetaTrainingPlan
@@ -7,6 +8,7 @@ import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.fakes.FakeAppPreferencesRepository
 import com.thrym.app.fakes.FakeExerciseRepository
 import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
@@ -26,6 +28,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
@@ -84,6 +87,23 @@ class TrainingPlanListViewModelTest {
 
         assertEquals(2, vm.uiState.value.plans.size)
         assertEquals(0, exerciseRepo.getExerciseByIdCallCount)
+    }
+
+    @Test
+    fun `deletePlan says why the plan of the running workout stays`() = runTest {
+        val repository = object : TrainingPlanRepository by planRepo {
+            override suspend fun deletePlan(planId: Long) = throw PlanInUseException("dev text")
+        }
+        val vm = TrainingPlanListViewModel(repository, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.deletePlan(1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            com.thrym.app.fakes.TestUiStrings.get(com.thrym.core.designsystem.R.string.error_plan_in_use),
+            vm.uiState.value.error
+        )
     }
 
     @Test
@@ -152,6 +172,29 @@ class TrainingPlanListViewModelTest {
         val state = vm.uiState.value
         assertEquals(3L, state.plans.first { it.plan.id == pushId }.lastDoneDaysAgo)
         assertEquals(null, state.plans.first { it.plan.id == pullId }.lastDoneDaysAgo)
+    }
+
+    @Test
+    fun `ein neuer Tag rueckt zuletzt trainiert weiter`() = runTest {
+        val planId = planRepo.savePlan(TrainingPlan(name = "Push", exercises = emptyList()))
+        val today = LocalDate.now()
+        workoutRepo.addSession(
+            com.thrym.app.domain.model.WorkoutSession(
+                id = 1L,
+                startTime = today.atStartOfDay(),
+                endTime = today.atStartOfDay().plusMinutes(1),
+                planId = planId
+            )
+        )
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0L, vm.uiState.value.plans.single().lastDoneDaysAgo)
+
+        vm.currentDay.clock = { today.plusDays(2) }
+        vm.currentDay.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2L, vm.uiState.value.plans.single().lastDoneDaysAgo)
     }
 
     @Test

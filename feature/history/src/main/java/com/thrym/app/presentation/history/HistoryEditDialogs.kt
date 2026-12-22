@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,7 @@ import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.WeightFormatting
+import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.core.designsystem.R
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadDistribution
@@ -36,6 +38,7 @@ import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.workout.SetLoad
 import com.thrym.app.presentation.common.LoadPartsInput
 import com.thrym.app.presentation.common.LoadPartsInputFields
+import com.thrym.app.presentation.common.LoadPartsInputSaver
 import com.thrym.app.presentation.common.LoadPartsTotal
 import com.thrym.app.presentation.common.currentLocale
 import androidx.compose.ui.platform.testTag
@@ -104,12 +107,12 @@ internal fun parseHistorySetInput(
         loadParts != null -> loadParts.totalKg
         // The three fields stayed as prefilled on a set without distribution.
         entered != null -> set?.weightKg ?: entered.totalKg
-        else -> WeightFormatting.parseInputNumber(weightText)
+        else -> WeightFormatting.enteredWeightKg(weightText, set?.weightInputText(unitSystem, locale).orEmpty(), set?.weightKg, unitSystem)
             ?.takeIf { it.isFinite() && it >= 0.0 }
-            ?.let { SetLoad.signedWeightKg(WeightFormatting.convertToKg(it, unitSystem), assistance) }
+            ?.let { SetLoad.signedWeightKg(it, assistance) }
             ?: return HistorySetInputResult.InvalidWeight
     }
-    val reps = repsText.trim().toIntOrNull()?.takeIf { it >= 0 }
+    val reps = repsText.trim().toIntOrNull()?.takeIf(WorkoutNumericValidation::isValidReps)
         ?: return HistorySetInputResult.InvalidReps
     val rpe = when {
         intensitySystem == IntensitySystem.OFF -> currentRpe
@@ -130,6 +133,10 @@ internal fun parseHistorySetInput(
         )
     )
 }
+
+/** What the single weight field starts with. */
+private fun WorkoutSet.weightInputText(unitSystem: UnitSystem, locale: Locale): String =
+    WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(SetLoad.enteredKg(weightKg), unitSystem), locale = locale)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -154,17 +161,15 @@ internal fun HistorySetEditDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var weightText by remember(set.id) {
-        mutableStateOf(WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(SetLoad.enteredKg(set.weightKg), unitSystem)))
-    }
     val locale = currentLocale()
-    var loadPartsInput by remember(set.id) {
+    var weightText by rememberSaveable(set.id) { mutableStateOf(set.weightInputText(unitSystem, locale)) }
+    var loadPartsInput by rememberSaveable(set.id, stateSaver = LoadPartsInputSaver) {
         mutableStateOf(
             LoadPartsInput.fromParts(LoadDistribution.partsOrMid(set.weightKg, set.loadParts), unitSystem, locale)
         )
     }
-    var repsText by remember(set.id) { mutableStateOf(set.reps.toString()) }
-    var intensityText by remember(set.id) {
+    var repsText by rememberSaveable(set.id) { mutableStateOf(set.reps.toString()) }
+    var intensityText by rememberSaveable(set.id) {
         mutableStateOf(
             set.rpe?.let { rpe ->
                 val value = if (intensitySystem == IntensitySystem.RIR) 10.0 - rpe else rpe
@@ -172,9 +177,9 @@ internal fun HistorySetEditDialog(
             }.orEmpty()
         )
     }
-    var selectedIntention by remember(set.id) { mutableStateOf(intention ?: SetIntention.UNKNOWN) }
+    var selectedIntention by rememberSaveable(set.id) { mutableStateOf(intention ?: SetIntention.UNKNOWN) }
     var validationError by remember(set.id) { mutableStateOf<String?>(null) }
-    var confirmDelete by remember(set.id) { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable(set.id) { mutableStateOf(false) }
 
     val invalidWeight = stringResource(R.string.workout_detail_invalid_weight)
     val invalidReps = stringResource(R.string.workout_detail_invalid_reps)
@@ -354,7 +359,7 @@ internal fun HistoryNotesDialog(
     onSave: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var notes by remember { mutableStateOf(initialNotes) }
+    var notes by rememberSaveable { mutableStateOf(initialNotes) }
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = {

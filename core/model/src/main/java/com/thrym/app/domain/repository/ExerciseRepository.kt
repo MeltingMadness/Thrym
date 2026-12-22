@@ -15,6 +15,12 @@ interface ExerciseRepository {
     suspend fun deleteCustomExercise(id: Long)
 
     /**
+     * Makes an archived exercise available again, custom or built-in (iOS archives both, a backup
+     * brings them here). Refused when an active exercise has taken its name in the meantime.
+     */
+    suspend fun reactivateExercise(id: Long)
+
+    /**
      * Switches the load distribution of one exercise, custom or built-in (built-ins are
      * otherwise read-only on Android). Stored distributions of earlier sets stay either way.
      */

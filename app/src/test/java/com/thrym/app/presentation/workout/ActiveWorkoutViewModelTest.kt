@@ -140,10 +140,11 @@ class ActiveWorkoutViewModelTest {
     private fun createViewModel(
         statistics: StatisticsRepository = statsRepo,
         gamification: com.thrym.app.domain.repository.GamificationRepository = com.thrym.app.fakes.FakeGamificationRepository(),
-        trainingMaxes: com.thrym.app.fakes.FakeTrainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository()
+        trainingMaxes: com.thrym.app.fakes.FakeTrainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
+        savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId)),
+        preferences: com.thrym.app.domain.repository.AppPreferencesRepository = prefsRepo
     ): ActiveWorkoutViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId))
-        return ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statistics, progressionRepo, prefsRepo, gamification, trainingMaxRepository = trainingMaxes, strings = com.thrym.app.fakes.TestUiStrings)
+        return ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statistics, progressionRepo, preferences, gamification, trainingMaxRepository = trainingMaxes, strings = com.thrym.app.fakes.TestUiStrings)
     }
 
     /** A set of [testExercise] (or [exerciseId]) as the statistics repository returns it for the record rules. */
@@ -799,19 +800,65 @@ class ActiveWorkoutViewModelTest {
         vm.deleteSet(original.id)
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(workoutRepo.getSetsForSessionList(sessionId).isEmpty())
-        assertEquals(WorkoutEvent.SetDeleted(original.setNumber), emitted.filterIsInstance<WorkoutEvent.SetDeleted>().single())
+        assertEquals(WorkoutEvent.SetDeleted(original.id, original.setNumber), emitted.filterIsInstance<WorkoutEvent.SetDeleted>().single())
 
-        vm.undoDeleteSet()
+        vm.undoDeleteSet(original.id)
         testDispatcher.scheduler.advanceUntilIdle()
         val restored = workoutRepo.getSetsForSessionList(sessionId).single()
         assertEquals(original.copy(id = restored.id), restored)
 
         // Ein zweites Rueckgaengig ohne neues Loeschen legt nichts doppelt an.
-        vm.undoDeleteSet()
+        vm.undoDeleteSet(original.id)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(1, workoutRepo.getSetsForSessionList(sessionId).size)
 
         eventCollector.cancel()
+    }
+
+    @Test
+    fun `deleteSet meldet die Nummer der Zeile, auch beim Wiederholen`() = runTest {
+        val vm = createViewModel()
+        val deleted = mutableListOf<WorkoutEvent.SetDeleted>()
+        backgroundScope.launch(testDispatcher) {
+            vm.events.collect { if (it is WorkoutEvent.SetDeleted) deleted += it }
+        }
+        repeat(3) { vm.logSet(exerciseId = 1L, reps = 8, weightKg = 80.0) }
+        val sets = workoutRepo.getSetsForSessionList(sessionId)
+        // The simple view and plan rows count positions: once set 1 is gone, set 2 is row 1.
+        vm.deleteSet(sets[0].id, shownNumber = 1)
+        vm.deleteSet(sets[1].id, shownNumber = 1)
+        workoutRepo.failDeleteSet = true
+        vm.deleteSet(sets[2].id, shownNumber = 1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        workoutRepo.failDeleteSet = false
+        vm.retryLastError()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(sets.map { WorkoutEvent.SetDeleted(it.id, 1) }, deleted)
+    }
+
+    @Test
+    fun `undoDeleteSet stellt den genannten Satz wieder her, auch wenn danach ein weiterer geloescht wurde`() = runTest {
+        val vm = createViewModel()
+        val deleted = mutableListOf<WorkoutEvent.SetDeleted>()
+        backgroundScope.launch(testDispatcher) {
+            vm.events.collect { if (it is WorkoutEvent.SetDeleted) deleted += it }
+        }
+        listOf(80.0, 81.0, 82.0).forEach { vm.logSet(exerciseId = 1L, reps = 8, weightKg = it) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        val sets = workoutRepo.getSetsForSessionList(sessionId)
+        vm.deleteSet(sets[2].id)
+        vm.deleteSet(sets[1].id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(3, 2), deleted.map { it.setNumber })
+
+        // The message about set 3 still shows first; the one about set 2 waits behind it.
+        suspend fun weights() = workoutRepo.getSetsForSessionList(sessionId).map { it.weightKg }.sorted()
+        vm.undoDeleteSet(deleted[0].setId)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(80.0, 82.0), weights())
+        vm.undoDeleteSet(deleted[1].setId)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(80.0, 81.0, 82.0), weights())
     }
 
     @Test
@@ -875,6 +922,70 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `nach einem Prozessende geht dieselbe Feier weiter statt einer zweiten ohne Aufstieg`() = runTest {
+        prefsRepo.updateGamificationEnabled(true)
+        val after = com.thrym.shared.gamification.LevelCurve.progress(340L)
+        val first = com.thrym.shared.gamification.SessionCelebration(
+            xp = 140,
+            entries = listOf(
+                com.thrym.shared.gamification.XpEntry(com.thrym.shared.gamification.XpSource.TRAINING, 1, 100),
+                com.thrym.shared.gamification.XpEntry(com.thrym.shared.gamification.XpSource.RECORD, 1, 40)
+            ),
+            before = com.thrym.shared.gamification.LevelCurve.progress(200L),
+            after = after,
+            levelUp = com.thrym.shared.gamification.LevelUp(com.thrym.shared.gamification.LevelUpKind.TIER, after)
+        )
+        val gamification = com.thrym.app.fakes.FakeGamificationRepository(celebration = first)
+        val handle = SavedStateHandle(mapOf("sessionId" to sessionId))
+        val vm = createViewModel(gamification = gamification, savedStateHandle = handle)
+        vm.logSet(exerciseId = testExercise.id, reps = 10, weightKg = 100.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        workoutRepo.finishWorkout(sessionId)
+        vm.loadCompletionRecords()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(first, vm.completionCelebration.value)
+
+        // The first call moved the celebrated sum past the level-up, a second one finds none.
+        gamification.celebration = first.copy(levelUp = null)
+        val restored = createViewModel(
+            gamification = gamification,
+            savedStateHandle = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+        )
+        restored.loadCompletionRecords()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(first, restored.completionCelebration.value)
+        assertEquals(listOf(sessionId), gamification.celebratedSessions)
+    }
+
+    @Test
+    fun `endet der Prozess vor dem gespeicherten Ergebnis, vergleicht die Feier wieder mit dem alten Stand`() = runTest {
+        for (before in listOf(200L, null)) {
+            val prefs = object : com.thrym.app.domain.repository.AppPreferencesRepository by prefsRepo {
+                var celebrated = before
+                override suspend fun readCelebratedXp() = celebrated
+            }
+            prefs.updateGamificationEnabled(true)
+            val gamification = com.thrym.app.fakes.FakeGamificationRepository(celebration = celebrationOf(100L))
+            val handle = SavedStateHandle(mapOf("sessionId" to sessionId))
+            // The app is left while the celebration is being worked out: this is what was saved.
+            var saved = emptyMap<String, Any?>()
+            gamification.onCelebrate = {
+                saved = handle.keys().associateWith { handle.get<Any?>(it) }
+                prefs.celebrated = 340L
+            }
+            workoutRepo.finishWorkout(sessionId)
+            createViewModel(gamification = gamification, savedStateHandle = handle, preferences = prefs).loadCompletionRecords()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            createViewModel(gamification = gamification, savedStateHandle = SavedStateHandle(saved), preferences = prefs).loadCompletionRecords()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf(before, before), gamification.celebratedXp)
+        }
+    }
+
+    @Test
     fun `ausgeschaltete Spielelemente holen keine Feier`() = runTest {
         prefsRepo.updateGamificationEnabled(false)
         val gamification = com.thrym.app.fakes.FakeGamificationRepository(celebration = celebrationOf(100L))
@@ -893,7 +1004,7 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun `eine fehlgeschlagene Feier laesst die Rekorde laden`() = runTest {
         val gamification = object : com.thrym.app.domain.repository.GamificationRepository by com.thrym.app.fakes.FakeGamificationRepository() {
-            override suspend fun celebrate(sessionId: Long) = throw IllegalStateException("xp boom")
+            override suspend fun celebrate(sessionId: Long, celebratedXp: Long?) = throw IllegalStateException("xp boom")
         }
         val vm = createViewModel(gamification = gamification)
         vm.logSet(exerciseId = testExercise.id, reps = 10, weightKg = 100.0)
@@ -2404,6 +2515,40 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `finishing takes over only suggestions above the plan target`() = runTest {
+        fun suggestion(id: Long, orderIndex: Int, proposedKg: Double) = com.thrym.app.domain.model.ProgressionSuggestion(
+            id = id,
+            sourceTarget = WorkoutPlanTarget(
+                id = 30L + orderIndex, sessionId = sessionId, planId = 10L, exerciseId = testExercise.id,
+                orderIndex = orderIndex, supersetGroupId = null,
+                target = ProgressionTarget(3, 8, 100.0), config = ProgressionConfig.Manual()
+            ),
+            outcome = com.thrym.app.domain.model.ProgressionOutcome.ProposeChange(
+                sourceTarget = ProgressionTarget(3, 8, 100.0),
+                proposedTarget = ProgressionTarget(3, 8, proposedKg),
+                reasonCode = com.thrym.app.domain.model.ProgressionReasonCode.LOAD_ADVANCED,
+                streakEffect = com.thrym.app.domain.model.ProgressionStreakEffect.RESET
+            ),
+            countedSets = emptyList(),
+            status = com.thrym.app.domain.model.ProgressionSuggestionStatus.PENDING,
+            wasEdited = false,
+            finalTarget = null,
+            createdAtEpochMillis = 0L,
+            decidedAtEpochMillis = null
+        )
+        every { progressionRepo.observeReviewItems(any()) } returns MutableStateFlow(
+            listOf(suggestion(1L, 0, proposedKg = 82.5), suggestion(2L, 1, proposedKg = 102.5))
+        )
+        workoutRepo.addSetDirectly(exerciseSet(id = 400L, sessionId = sessionId, reps = 8, weightKg = 80.0))
+        prefsRepo.updateAutoApplyProgression(true)
+
+        createViewModel().finishWorkout()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { progressionRepo.acceptSuggestions(mapOf(2L to ProgressionTarget(3, 8, 102.5))) }
+    }
+
+    @Test
     fun `finishing offers the training max of this workout and leaves older ones to the meta plan`() = runTest {
         fun open(exerciseId: Long, sourceSessionId: Long) = com.thrym.shared.trainingmax.OpenTrainingMaxSuggestion(
             metaPlanId = null,
@@ -2432,6 +2577,41 @@ class ActiveWorkoutViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf(testExercise.id), vm.trainingMaxReview.state.value.items.map { it.suggestion.exerciseId })
+    }
+
+    @Test
+    fun `only the workout that ended the cycle offers its training maxes`() = runTest {
+        val program = 7L
+        val started = LocalDateTime.now().minusHours(1)
+        val startedAt = started.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        suspend fun offeredAfter(workoutId: Long, newCycleStartedAt: Long): List<Long> {
+            workoutRepo.addSession(WorkoutSession(id = workoutId, startTime = started, planId = 3L, metaPlanId = program), isActive = true)
+            workoutRepo.addSetDirectly(exerciseSet(id = workoutId * 10, sessionId = workoutId, reps = 3, weightKg = 80.0))
+            val trainingMaxes = com.thrym.app.fakes.FakeTrainingMaxRepository().apply {
+                programs.value = listOf(com.thrym.shared.trainingmax.ProgramStatus(program, 2, 1, 3, emptyList()))
+                suggestions.value = listOf(
+                    com.thrym.shared.trainingmax.OpenTrainingMaxSuggestion(
+                        metaPlanId = program,
+                        suggestion = com.thrym.shared.trainingmax.TrainingMaxSuggestion(
+                            exerciseId = testExercise.id, scheme = "TM_CYCLE", currentKg = 80.0,
+                            suggested = com.thrym.shared.trainingmax.TrainingMaxChange.INCREASE,
+                            reason = com.thrym.shared.trainingmax.TrainingMaxReason.CYCLE_COMPLETED,
+                            increasedKg = 82.5, reducedKg = 72.5, decisionNotBefore = newCycleStartedAt
+                        )
+                    )
+                )
+            }
+            val vm = createViewModel(
+                trainingMaxes = trainingMaxes, savedStateHandle = SavedStateHandle(mapOf("sessionId" to workoutId))
+            )
+            vm.finishWorkout()
+            testDispatcher.scheduler.advanceUntilIdle()
+            return vm.trainingMaxReview.state.value.items.map { it.suggestion.exerciseId }
+        }
+
+        assertEquals(listOf(testExercise.id), offeredAfter(50L, newCycleStartedAt = startedAt + 1_000))
+        // Postponed there, they wait at the meta plan and not after each workout of the new cycle.
+        assertEquals(emptyList<Long>(), offeredAfter(51L, newCycleStartedAt = startedAt))
     }
 
     @Test
@@ -3453,7 +3633,7 @@ class ActiveWorkoutViewModelTest {
 
         vm.deleteSet(2L)
         testDispatcher.scheduler.advanceUntilIdle()
-        vm.undoDeleteSet()
+        vm.undoDeleteSet(2L)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(workoutRepo.restoredSets.single().excludedFromExerciseHistory)

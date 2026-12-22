@@ -99,6 +99,43 @@ class SharedStateStoreTest {
         assertEquals(snapshot, reloaded.snapshot())
     }
 
+    /** Undo brings a set back with its number, which the next set may have taken in the meantime. */
+    @Test
+    fun aRestoredSetWhoseNumberIsTakenGetsTheNextFreeOne() = runTest {
+        val store = newStore(MemoryPersistence())
+        val planId = store.saveTrainingPlan(
+            BackupTrainingPlan(id = 0L, name = "Push", createdAt = 0L),
+            listOf(
+                BackupPlanExercise(
+                    id = 0L, planId = 0L, exerciseId = exercise.id, orderIndex = 0,
+                    targetSets = 3, targetReps = 8, targetWeightKg = 60.0,
+                    progression = BackupProgressionConfig("LINEAR", 2.5, "METRIC", 2.5, ruleRevision = 2),
+                ),
+            ),
+        )
+        val session = store.startWorkout("Push", planId)
+        val targetId = store.snapshot().workoutPlanTargets.single().id
+        fun set(number: Int, targetId: Long?) = BackupWorkoutSet(
+            id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = number, reps = 8, weightKg = 60.0,
+            setType = NORMAL_SET_TYPE, completedAt = 1_000L, planTargetSnapshotId = targetId,
+        )
+        (1..2).forEach { store.addSet(set(it, targetId)) }
+        val deleted = store.addSet(set(3, targetId))
+        // A free set of the same exercise counts on its own.
+        store.addSet(set(1, targetId = null))
+        store.deleteSet(deleted)
+        store.addSet(set(3, targetId))
+
+        store.addSet(set(3, targetId), restoredExcludedFromExerciseHistory = null)
+
+        val sets = store.snapshot().workoutSets
+        assertEquals(listOf(1, 2, 3, 4), sets.filter { it.planTargetSnapshotId == targetId }.map { it.setNumber })
+        assertEquals(listOf(1), sets.filter { it.planTargetSnapshotId == null }.map { it.setNumber })
+        store.finishWorkout(session)
+        ProgressionLifecycle(store) { 2_000L }.generateForFinishedSession(session)
+        assertEquals("LOAD_ADVANCED", store.snapshot().progressionSuggestions.single().reasonCode)
+    }
+
     @Test
     fun startWorkoutResumesMatchingRequestedContextAndGenericResume() = runTest {
         val store = newStore(MemoryPersistence())
@@ -358,6 +395,26 @@ class SharedStateStoreTest {
                 ),
             )
         }
+    }
+
+    /** Such a set is hidden in the history, so its weight must not stay the best. */
+    @Test
+    fun aSetWithoutRepsHoldsNoPersonalRecord() = runTest {
+        val store = newStore(MemoryPersistence())
+        val session = store.startWorkout(name = "History")
+        fun set(number: Int, reps: Int, weightKg: Double) = BackupWorkoutSet(
+            id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = number, reps = reps, weightKg = weightKg,
+            setType = NORMAL_SET_TYPE, completedAt = 1_000L,
+        )
+        val heavy = store.addSet(set(1, 5, 90.0))
+        store.addSet(set(2, 1, 85.0))
+        store.finishWorkout(session)
+
+        store.updateSet(store.snapshot().workoutSets.single { it.id == heavy }.copy(reps = 0))
+
+        val records = store.snapshot().personalRecords.associate { it.type to it.value }
+        assertEquals(85.0, records["MAX_WEIGHT"])
+        assertEquals(85.0, records["MAX_E1RM"])
     }
 
     @Test
@@ -660,7 +717,7 @@ class SharedStateStoreTest {
         }
         assertEquals(push, store.snapshot().workoutPlanTargets.single().planId)
         assertEquals(first, store.startWorkout(name = "Split", metaPlanId = meta))
-        store.finishWorkout(first)
+        store.finishWithOneSet(first)
 
         now = 2_000L
         val second = store.startWorkout(metaPlanId = meta)
@@ -668,7 +725,7 @@ class SharedStateStoreTest {
             assertEquals(pull, it.planId)
             assertEquals("Pull", it.name)
         }
-        store.finishWorkout(second)
+        store.finishWithOneSet(second)
 
         now = 3_000L
         // A named plan always wins over the rotation.
@@ -689,12 +746,28 @@ class SharedStateStoreTest {
         assertTrue(store.snapshot().workoutPlanTargets.isEmpty())
     }
 
+    /** The workout pairs only neighbours, so a plan must not keep a group whose exercises are apart. */
+    @Test
+    fun savingAPlanDissolvesSupersetsThatWereBrokenUp() = runTest {
+        val store = newStore(MemoryPersistence())
+        val rows = listOf(1, null, 1, 5, 5).mapIndexed { index, group ->
+            BackupPlanExercise(
+                id = 0L, planId = 0L, exerciseId = exercise.id, orderIndex = index, supersetGroupId = group,
+                targetSets = 3, targetReps = 8, targetWeightKg = 60.0,
+            )
+        }
+
+        store.saveTrainingPlan(BackupTrainingPlan(id = 0L, name = "Push", createdAt = 0L), rows)
+
+        assertEquals(listOf(null, null, null, 1, 1), store.snapshot().planExercises.map { it.supersetGroupId })
+    }
+
     @Test
     fun deletingAMetaPlanKeepsItsPlansByDefault() = runTest {
         val store = newStore(MemoryPersistence())
         val push = store.savePlanWithExercise("Push")
         val meta = store.saveMeta("Split", push)
-        store.finishWorkout(store.startWorkout(name = "Push", planId = push, metaPlanId = meta))
+        store.finishWithOneSet(store.startWorkout(name = "Push", planId = push, metaPlanId = meta))
 
         store.deleteMetaTrainingPlan(meta)
 
@@ -703,6 +776,33 @@ class SharedStateStoreTest {
         assertEquals(listOf(push), after.trainingPlans.map { it.id })
         assertEquals(push to null, after.workoutSessions.single().let { it.planId to it.metaPlanId })
         assertEquals(1, after.workoutPlanTargets.size)
+    }
+
+    /** Without the plan its targets would go, and with them every exercise that has no set yet. */
+    @Test
+    fun aPlanTheRunningWorkoutUsesCannotBeDeleted() = runTest {
+        val store = newStore(MemoryPersistence())
+        val push = store.savePlanWithExercise("Push")
+        val pull = store.savePlanWithExercise("Pull")
+        val meta = store.saveMeta("Split", push)
+        val session = store.startWorkout(name = "Push", planId = push)
+        val before = store.snapshot()
+
+        val messages = listOf(
+            assertFailsWith<IllegalStateException> { store.deleteTrainingPlan(push) },
+            assertFailsWith<IllegalStateException> { store.deleteMetaTrainingPlan(meta, deletePlans = true) },
+        ).map { it.message }
+
+        assertEquals(List(2) { PLAN_IN_USE_MESSAGE }, messages)
+        assertEquals(before, store.snapshot())
+        // What leaves the plan alone stays possible.
+        store.deleteTrainingPlan(pull)
+        store.deleteMetaTrainingPlan(meta)
+        assertEquals(1, store.snapshot().workoutPlanTargets.size)
+
+        store.finishWorkout(session)
+        store.deleteTrainingPlan(push)
+        assertTrue(store.snapshot().trainingPlans.isEmpty())
     }
 
     @Test
@@ -1173,6 +1273,17 @@ class SharedStateStoreTest {
             ),
         ),
     )
+
+    /** A workout without a set would be discarded. */
+    private suspend fun SharedStateStore.finishWithOneSet(sessionId: Long) {
+        addSet(
+            BackupWorkoutSet(
+                id = 0L, sessionId = sessionId, exerciseId = exercise.id, setNumber = 1, reps = 8, weightKg = 60.0,
+                setType = NORMAL_SET_TYPE, completedAt = 1_000L,
+            ),
+        )
+        finishWorkout(sessionId)
+    }
 
     private suspend fun SharedStateStore.saveMeta(name: String, vararg planIds: Long): Long =
         saveMetaTrainingPlan(

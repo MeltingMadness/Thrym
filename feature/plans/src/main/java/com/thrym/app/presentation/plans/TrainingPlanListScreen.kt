@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thrym.core.designsystem.R
 import com.thrym.app.presentation.trainingmax.WorkoutStartSheet
 import com.thrym.feature.plans.R as PlansR
+import com.thrym.app.presentation.common.DayCheckEffect
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.common.rememberMetaPlanExpansion
 import com.thrym.app.presentation.common.ThrymScreenScaffold
@@ -109,6 +110,10 @@ fun TrainingPlanListScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val metaState by metaPlanViewModel.uiState.collectAsStateWithLifecycle()
+    DayCheckEffect {
+        viewModel.currentDay.refresh()
+        metaPlanViewModel.currentDay.refresh()
+    }
     var mode by rememberSaveable { mutableStateOf(PlansMode.PLANS) }
     val metaPlanExpansion = rememberMetaPlanExpansion()
     var deletePlanId by rememberSaveable { mutableStateOf<Long?>(null) }

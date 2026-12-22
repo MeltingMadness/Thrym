@@ -6,14 +6,19 @@ import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.workout.SetLoad
 import java.util.Locale
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** One row of [SetTargetsDraft], with its numbers as text so that no keystroke is lost. */
-internal data class SetDraft(
+@Serializable
+data class SetDraft(
     val kind: String = "NORMAL",
     val weight: String = "0",
     val reps: String = "10",
     /** [weight] is the support, see [SetLoad]; it stays as prefilled while typing. */
     val assistance: Boolean = false,
+    /** Where [weight] comes from; it counts exactly as stored until the text changes. */
+    val prefilled: PrefilledWeight? = null,
     /** [percent] of a training max counts instead of [weight]. */
     val usesPercent: Boolean = false,
     val percent: String = "",
@@ -26,20 +31,25 @@ internal data class SetDraft(
     val isWorkSet: Boolean get() = kind != "WARMUP"
 }
 
-internal sealed interface SetTargetsResult {
+/** The [text] a stored weight was prefilled with. It is rounded, [weightKg] is not. */
+@Serializable
+data class PrefilledWeight(val text: String, val weightKg: Double)
+
+sealed interface SetTargetsResult {
     data class Valid(val sets: List<PlannedSet>) : SetTargetsResult
 
     /** [week] is the one the message names and the form should show. */
     data class Invalid(val problem: SetTargetsProblem, val week: Int? = null) : SetTargetsResult
 }
 
-internal enum class SetTargetsProblem { VALUES, PERCENT, WEEK_GAP, WEEK_EMPTY }
+enum class SetTargetsProblem { VALUES, PERCENT, WEEK_GAP, WEEK_EMPTY }
 
 /**
  * The form of the individual set targets of one exercise. [weekCount] is 0 while every week has the
  * same sets; the form then has no weeks at all.
  */
-internal data class SetTargetsDraft(
+@Serializable
+data class SetTargetsDraft(
     val rows: List<SetDraft>,
     val weekCount: Int = 0,
     val selectedWeek: Int = 1
@@ -131,6 +141,8 @@ internal data class SetTargetsDraft(
                     ?: return SetTargetsResult.Invalid(SetTargetsProblem.PERCENT, week)
                 plain.copy(percent = percent, percentOfExerciseId = row.referenceId?.takeIf { it != ownExerciseId })
             } else {
+                val untouched = row.prefilled?.takeIf { it.text == row.weight }
+                if (untouched != null) return@map plain.copy(weightKg = untouched.weightKg)
                 val entered = WeightFormatting.parseInputNumber(row.weight)?.takeIf { it.isFinite() && it >= 0.0 }
                     ?: return SetTargetsResult.Invalid(SetTargetsProblem.VALUES, week)
                 plain.copy(weightKg = SetLoad.signedWeightKg(WeightFormatting.convertToKg(entered, unit), row.assistance))
@@ -154,11 +166,13 @@ internal data class SetTargetsDraft(
 
         fun of(sets: List<PlannedSet>, category: String, unit: UnitSystem, locale: Locale) = SetTargetsDraft(
             rows = sets.map { set ->
+                val weight = WeightFormatting.formatInputNumber(
+                    WeightFormatting.convertToDisplay(SetLoad.enteredKg(set.weightKg), unit), locale = locale
+                )
                 SetDraft(
                     kind = set.kind,
-                    weight = WeightFormatting.formatInputNumber(
-                        WeightFormatting.convertToDisplay(SetLoad.enteredKg(set.weightKg), unit), locale = locale
-                    ),
+                    weight = weight,
+                    prefilled = PrefilledWeight(weight, set.weightKg),
                     reps = set.reps.toString(),
                     assistance = SetLoad.entersAssistance(category, set.weightKg),
                     usesPercent = set.percent != null,
@@ -171,4 +185,27 @@ internal data class SetTargetsDraft(
             weekCount = sets.maxOfOrNull { it.week ?: 0 } ?: 0
         )
     }
+}
+
+/** The open form for the individual sets of one exercise. The plan draft changes only on applying it. */
+@Serializable
+data class SetTargetsEditorUi(
+    val exerciseIndex: Int,
+    val draft: SetTargetsDraft,
+    /** The unit of the weights in [draft]. */
+    val unitSystem: UnitSystem,
+    /** What was wrong at the last attempt to apply it. */
+    @Transient
+    val problem: SetTargetsResult.Invalid? = null
+)
+
+/** The form for this row: the stored sets, or the simple target as equal sets. */
+internal fun PlanExerciseUi.setTargetsDraft(locale: Locale): SetTargetsDraft {
+    val sets = planExercise.setTargets.ifEmpty {
+        List((targetSetsInput.toIntOrNull() ?: 3).coerceIn(1, 100)) {
+            // The stored weight follows the field while typing, without the rounding of its prefill.
+            PlannedSet(reps = targetRepsInput.toIntOrNull() ?: 10, weightKg = planExercise.targetWeightKg)
+        }
+    }
+    return SetTargetsDraft.of(sets, exercise.category.name, targetWeightInputUnit, locale)
 }

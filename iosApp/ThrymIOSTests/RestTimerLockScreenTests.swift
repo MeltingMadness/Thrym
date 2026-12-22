@@ -13,13 +13,27 @@ final class RestTimerLockScreenTests: XCTestCase {
     private var activities: FakeActivities!
     private var notifications: FakeNotifications!
     private var lockScreen: IOSRestTimerLockScreen!
+    private let suiteName = "RestTimerLockScreenTests"
+    private var defaults: UserDefaults!
 
     override func setUp() async throws {
         try await super.setUp()
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
         now = start
         activities = FakeActivities()
         notifications = FakeNotifications()
-        lockScreen = IOSRestTimerLockScreen(activities: activities, notifications: notifications) { [unowned self] in now }
+        lockScreen = newProcess()
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suiteName)
+        try await super.tearDown()
+    }
+
+    /// The controller of a fresh app process; the system's activities and the defaults go on.
+    private func newProcess() -> IOSRestTimerLockScreen {
+        IOSRestTimerLockScreen(activities: activities, notifications: notifications, defaults: defaults) { [unowned self] in now }
     }
 
     private func countdown(_ key: String = "planned-1", name: String = "Bankdrücken", nextSet: Int = 2, seconds: Int = 90, startedAt: Date? = nil) -> LockScreenRestTimerCandidate {
@@ -118,7 +132,7 @@ final class RestTimerLockScreenTests: XCTestCase {
         XCTAssertTrue(notifications.pending.isEmpty)
 
         notifications.pending = [leftOver(session: 7, key: "planned-1")]
-        let restarted = IOSRestTimerLockScreen(activities: activities, notifications: notifications) { [unowned self] in now }
+        let restarted = newProcess()
         restarted.reconcile(activeSessionID: nil)
         XCTAssertTrue(notifications.pending.isEmpty)
     }
@@ -146,6 +160,37 @@ final class RestTimerLockScreenTests: XCTestCase {
         // The next set's rest: a new activity.
         now = start.addingTimeInterval(200)
         lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 90, startedAt: now)], enabled: true)
+        XCTAssertEqual(activities.started.count, 2)
+    }
+
+    func testActivitySwipedAwayStaysAwayAfterARestart() {
+        lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 90)], enabled: true)
+        // Swiped away while the app does not run: nothing is left to adopt.
+        lockScreen = newProcess()
+        lockScreen.reconcile(activeSessionID: 7)
+        lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 90)], enabled: true)
+        XCTAssertEqual(activities.started.count, 1)
+
+        // The same after a second restart.
+        lockScreen = newProcess()
+        lockScreen.reconcile(activeSessionID: 7)
+        lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 90)], enabled: true)
+        XCTAssertEqual(activities.started.count, 1)
+
+        // The next set's rest shows again.
+        now = start.addingTimeInterval(60)
+        lockScreen.sync(sessionID: 7, candidates: [countdown(seconds: 90, startedAt: now)], enabled: true)
+        XCTAssertEqual(activities.started.count, 2)
+    }
+
+    func testARestTheAppEndedIsNotTakenForSwipedAwayAfterARestart() {
+        lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: true)
+        lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: false)
+        XCTAssertEqual(activities.ended.count, 1)
+
+        lockScreen = newProcess()
+        lockScreen.reconcile(activeSessionID: 7)
+        lockScreen.sync(sessionID: 7, candidates: [countdown()], enabled: true)
         XCTAssertEqual(activities.started.count, 2)
     }
 

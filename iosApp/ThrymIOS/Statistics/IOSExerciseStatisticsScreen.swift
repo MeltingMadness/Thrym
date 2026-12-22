@@ -10,6 +10,13 @@ enum IOSExerciseMetric: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The metrics an exercise offers, the one shown first in front. With a load relative to
+    /// bodyweight (`tracksAddedLoad`) only the added load is known, and a 1RM or a volume of it
+    /// alone says nothing, as for the records of a workout.
+    static func available(addedLoad: Bool) -> [IOSExerciseMetric] {
+        addedLoad ? [.reps, .weight] : allCases
+    }
+
     var title: String {
         switch self {
         case .e1rm: return String(localized: "e1RM")
@@ -29,7 +36,7 @@ enum IOSExerciseMetric: String, CaseIterable, Identifiable {
     }
 }
 
-private enum IOSRecordFilter: String, CaseIterable, Identifiable {
+enum IOSRecordFilter: String, CaseIterable, Identifiable {
     case all
     case maxWeight = "MAX_WEIGHT"
     case maxReps = "MAX_REPS"
@@ -37,6 +44,11 @@ private enum IOSRecordFilter: String, CaseIterable, Identifiable {
     case maxVolume = "MAX_VOLUME"
 
     var id: String { rawValue }
+
+    /// The record types an exercise shows, as `IOSExerciseMetric.available`.
+    static func available(addedLoad: Bool) -> [IOSRecordFilter] {
+        addedLoad ? [.all, .maxWeight, .maxReps] : allCases
+    }
 
     var title: String {
         switch self {
@@ -54,7 +66,7 @@ struct IOSExerciseStatisticsScreen: View {
     @EnvironmentObject private var settings: IOSSettingsViewModel
     @Environment(\.thrymAppearance) private var appearance
     @Environment(\.dismiss) private var dismiss
-    @State private var selectedMetric: IOSExerciseMetric = .e1rm
+    @State private var chosenMetric: IOSExerciseMetric?
     @State private var recordFilter: IOSRecordFilter = .all
 
     private var weekStartsSunday: Bool {
@@ -67,6 +79,16 @@ struct IOSExerciseStatisticsScreen: View {
 
     private var exercise: ILExercise? {
         store.data?.exercises.first(where: { $0.id == exerciseId })
+    }
+
+    private var addedLoad: Bool { exercise?.tracksAddedLoad == true }
+
+    private var metrics: [IOSExerciseMetric] { IOSExerciseMetric.available(addedLoad: addedLoad) }
+
+    private var selectedMetric: IOSExerciseMetric { chosenMetric ?? metrics[0] }
+
+    private var metricSelection: Binding<IOSExerciseMetric> {
+        Binding(get: { selectedMetric }, set: { chosenMetric = $0 })
     }
 
     /// Round marks of this exercise, one ladder per kind that has a reached mark.
@@ -127,7 +149,7 @@ struct IOSExerciseStatisticsScreen: View {
         LazyVStack(alignment: .leading, spacing: 16) {
             exerciseSummary
 
-            if sessions.count >= 2, analyticsExercise.lastWorkoutComparison != nil {
+            if metrics.contains(.e1rm), sessions.count >= 2, analyticsExercise.lastWorkoutComparison != nil {
                 IOSExerciseE1rmProgressionCard(
                     firstE1rmKg: analyticsExercise.firstE1rmKg,
                     latestE1rmKg: analyticsExercise.latestE1rmKg,
@@ -138,8 +160,8 @@ struct IOSExerciseStatisticsScreen: View {
             }
 
             ThrymCard(title: String(localized: "Entwicklung"), subtitle: String(localized: "Einheit pro Einheit · \(selectedMetric.title)")) {
-                Picker("Metrik", selection: $selectedMetric) {
-                    ForEach(IOSExerciseMetric.allCases) { metric in
+                Picker("Metrik", selection: metricSelection) {
+                    ForEach(metrics) { metric in
                         Text(metric.shortTitle).tag(metric)
                     }
                 }
@@ -207,6 +229,7 @@ struct IOSExerciseStatisticsScreen: View {
 
             IOSExerciseRecordsCard(
                 records: filteredRecords,
+                filters: IOSRecordFilter.available(addedLoad: addedLoad),
                 unitSystem: unitSystem,
                 filter: $recordFilter
             )
@@ -218,6 +241,7 @@ struct IOSExerciseStatisticsScreen: View {
             IOSExerciseSessionHistoryCard(
                 sessions: sessions,
                 selectedMetric: selectedMetric,
+                addedLoad: addedLoad,
                 unitSystem: unitSystem
             )
 
@@ -225,7 +249,7 @@ struct IOSExerciseStatisticsScreen: View {
                 IOSExerciseRecentSetsCard(
                     sets: analyticsExercise.recentSets,
                     unitSystem: unitSystem,
-                    addedLoad: exercise?.tracksAddedLoad == true
+                    addedLoad: addedLoad
                 )
             }
         }
@@ -260,9 +284,10 @@ struct IOSExerciseStatisticsScreen: View {
                 .font(.geist(size: 40, weight: .bold))
                 .tracking(-1.4)
                 .accessibilityAddTraits(.isHeader)
-            IOSExerciseGlassHero(sessions: analyticsExercise.sessions, metric: $selectedMetric, unitSystem: unitSystem)
+            IOSExerciseGlassHero(sessions: analyticsExercise.sessions, metric: metricSelection, metrics: metrics, unitSystem: unitSystem)
             IOSExerciseGlassRecordTiles(
                 records: store.data?.personalRecords.filter { $0.exerciseId == exerciseId } ?? [],
+                metrics: metrics,
                 unitSystem: unitSystem
             )
             ForEach(markLadders, id: \.kind) { ladder in
@@ -271,9 +296,9 @@ struct IOSExerciseStatisticsScreen: View {
             if let comparison = analyticsExercise.lastWorkoutComparison {
                 IOSExerciseLastWorkoutComparisonCard(comparison: comparison, metric: selectedMetric, unitSystem: unitSystem)
             }
-            IOSExerciseSessionHistoryCard(sessions: analyticsExercise.sessions, selectedMetric: selectedMetric, unitSystem: unitSystem)
+            IOSExerciseSessionHistoryCard(sessions: analyticsExercise.sessions, selectedMetric: selectedMetric, addedLoad: addedLoad, unitSystem: unitSystem)
             if !analyticsExercise.recentSets.isEmpty {
-                IOSExerciseRecentSetsCard(sets: analyticsExercise.recentSets, unitSystem: unitSystem, addedLoad: exercise?.tracksAddedLoad == true)
+                IOSExerciseRecentSetsCard(sets: analyticsExercise.recentSets, unitSystem: unitSystem, addedLoad: addedLoad)
             }
         }
         .padding(.horizontal, 20)
@@ -298,8 +323,9 @@ struct IOSExerciseStatisticsScreen: View {
     }
 
     private var filteredRecords: [ILPersonalRecord] {
+        let types = Set(IOSRecordFilter.available(addedLoad: addedLoad).map(\.rawValue))
         let records = store.data?.personalRecords
-            .filter { $0.exerciseId == exerciseId }
+            .filter { $0.exerciseId == exerciseId && types.contains($0.type.uppercased()) }
             .filter { recordFilter == .all || $0.type.uppercased() == recordFilter.rawValue }
             .sorted { $0.achievedAt > $1.achievedAt } ?? []
         return records
@@ -334,13 +360,14 @@ struct IOSExerciseStatisticsScreen: View {
 
 private struct IOSExerciseRecordsCard: View {
     let records: [ILPersonalRecord]
+    let filters: [IOSRecordFilter]
     let unitSystem: String
     @Binding var filter: IOSRecordFilter
 
     var body: some View {
         ThrymCard(title: String(localized: "Persönliche Rekorde"), subtitle: records.isEmpty ? nil : String(localized: "Auswahl nach Rekordtyp")) {
             Picker("Rekordfilter", selection: $filter) {
-                ForEach(IOSRecordFilter.allCases) { item in
+                ForEach(filters) { item in
                     Text(item.title).tag(item)
                 }
             }
@@ -490,9 +517,17 @@ private struct IOSExerciseLastWorkoutComparisonCard: View {
     }
 }
 
+/// The best values of a session; with an added load only weight and reps.
+func iosSessionBestText(_ session: ILExerciseAnalyticsSession, unitSystem: String, addedLoad: Bool) -> String {
+    let load = ilLoadText(session.maxWeightKg, unitSystem: unitSystem)
+    if addedLoad { return "\(load) · \(String(localized: "\(session.maxReps) Wdh."))" }
+    return String(localized: "\(load) · \(session.maxReps) Wdh. · \(ilWeightText(session.maxE1rmKg, unitSystem: unitSystem)) e1RM · \(ilVolumeText(session.volumeKg, unitSystem: unitSystem))")
+}
+
 private struct IOSExerciseSessionHistoryCard: View {
     let sessions: [ILExerciseAnalyticsSession]
     let selectedMetric: IOSExerciseMetric
+    let addedLoad: Bool
     let unitSystem: String
 
     var body: some View {
@@ -511,7 +546,7 @@ private struct IOSExerciseSessionHistoryCard: View {
                             Text(metricText(session))
                                 .font(.geist(.body, weight: .semibold))
                         }
-                        Text("\(ilLoadText(session.maxWeightKg, unitSystem: unitSystem)) · \(session.maxReps) Wdh. · \(ilWeightText(session.maxE1rmKg, unitSystem: unitSystem)) e1RM · \(ilVolumeText(session.volumeKg, unitSystem: unitSystem))")
+                        Text(iosSessionBestText(session, unitSystem: unitSystem, addedLoad: addedLoad))
                             .font(.geist(.caption))
                             .thrymSecondaryText()
                     }

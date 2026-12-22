@@ -243,7 +243,14 @@ final class ProgramEditorTests: XCTestCase {
 
         let started = await store.startWorkout(name: "XCTest", planId: workouts[0], metaPlanId: metaPlanID)
         XCTAssertTrue(started, store.errorMessage ?? "workout.start failed")
-        let finished = await store.finishWorkout(sessionID: try XCTUnwrap(store.data?.activeSession).id)
+        let session = try XCTUnwrap(store.data?.activeSession)
+        let target = try XCTUnwrap(store.data?.workoutPlanTargets.first { $0.sessionId == session.id })
+        let logged = await store.saveSet(ILWorkoutSet(
+            sessionId: session.id, exerciseId: target.exerciseId, setNumber: 1, reps: 5, weightKg: 60,
+            setType: "NORMAL", completedAt: session.startTime, planTargetSnapshotId: target.id
+        ))
+        XCTAssertTrue(logged, store.errorMessage ?? "set.add failed")
+        let finished = await store.finishWorkout(sessionID: session.id)
         XCTAssertTrue(finished, store.errorMessage ?? "workout.finish failed")
         let skipped = await store.command("metaplan.skip", fields: ["metaPlanId": metaPlanID, "expectedTrainingPlanId": workouts[1]])
         XCTAssertTrue(skipped, store.errorMessage ?? "metaplan.skip failed")

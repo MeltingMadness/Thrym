@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The single sets of one exercise. Percentages, "as many as possible" and weeks are behind
 /// "Erweitert"; what the sets already use stays visible without it. Leaving the sheet changes
-/// nothing.
+/// nothing in the plan, but asks first when something was entered.
 struct IOSSetTargetsEditor: View {
     @Environment(\.dismiss) private var dismiss
     let exercise: ILExercise?
@@ -14,6 +14,8 @@ struct IOSSetTargetsEditor: View {
     let onApply: ([ILPlannedSet]) -> Void
 
     @State private var draft: IOSSetTargetsDraft
+    /// The form as opened; a state like `draft`, whose rows have ids of their own.
+    @State private var initial: IOSSetTargetsDraft
     @State private var problem: IOSSetTargetsProblem?
     @State private var isAdvanced = false
     @State private var choosesReference = false
@@ -31,7 +33,9 @@ struct IOSSetTargetsEditor: View {
         self.exercises = exercises
         self.unitSystem = unitSystem
         self.onApply = onApply
-        _draft = State(initialValue: IOSSetTargetsDraft(sets: sets, category: exercise?.category ?? "", unitSystem: unitSystem))
+        let draft = IOSSetTargetsDraft(sets: sets, category: exercise?.category ?? "", unitSystem: unitSystem)
+        _draft = State(initialValue: draft)
+        _initial = State(initialValue: draft)
     }
 
     private var category: String { exercise?.category ?? "" }
@@ -60,8 +64,8 @@ struct IOSSetTargetsEditor: View {
             .thrymScreenBackground()
             .navigationTitle("Satzvorgaben")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: draft.hasChanges(since: initial)) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() }
                 ToolbarItem(placement: .confirmationAction) { Button("Übernehmen", action: apply) }
             }
             // Below the list and not in it: there it would be out of sight with many sets.

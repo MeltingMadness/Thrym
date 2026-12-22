@@ -105,8 +105,8 @@ struct IOSWorkoutExerciseCard: View {
                 IOSWorkoutProgramTargetView(
                     row: row,
                     unitSystem: unitSystem,
-                    progressText: "\(row.completedNormalSets)/\(displayTarget.sets)",
-                    progressSpoken: String(localized: "\(row.completedNormalSets) von \(displayTarget.sets) Arbeitssätzen")
+                    progressText: "\(row.completedTargetSets)/\(displayTarget.sets)",
+                    progressSpoken: String(localized: "\(row.completedTargetSets) von \(displayTarget.sets) Arbeitssätzen")
                 )
             } else if row.target != nil, let displayTarget = row.displayTarget {
                 HStack(spacing: 12) {
@@ -116,7 +116,7 @@ struct IOSWorkoutExerciseCard: View {
                         Text("@ \(iosSetLoadText(weightKg: displayTarget.weightKg, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad))")
                     }
                     Spacer()
-                    Text("\(row.completedNormalSets)/\(displayTarget.sets)")
+                    Text("\(row.completedTargetSets)/\(displayTarget.sets)")
                         .font(.geist(.subheadline, weight: .semibold).monospacedDigit())
                         .foregroundStyle(row.isComplete ? palette.success : palette.textSecondary)
                 }
@@ -124,7 +124,7 @@ struct IOSWorkoutExerciseCard: View {
                 .thrymSecondaryText()
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Ziel und Fortschritt")
-                .accessibilityValue("\(row.completedNormalSets) von \(displayTarget.sets) Arbeitssätzen")
+                .accessibilityValue("\(row.completedTargetSets) von \(displayTarget.sets) Arbeitssätzen")
             }
 
             if !row.previousSets.isEmpty {
@@ -178,11 +178,11 @@ struct IOSWorkoutExerciseCard: View {
             }
 
             if row.target == nil || !row.isComplete {
-                // The inner id resets the entry for the next set and when the field changes its meaning; the outer one stays, so the
-                // superset jump can scroll to it.
+                // The inner id resets the entry for another exercise, for the next set and when the field changes its meaning; the
+                // outer one stays, so the superset jump can scroll to it.
                 VStack(spacing: 0) {
                     IOSWorkoutInlineSetEntry(row: row, sessionID: sessionID, unitSystem: unitSystem, onSave: onSaveSet)
-                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)-\(row.programEntryKey)")
+                        .id("\(IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem))-\(row.programEntryKey)")
                 }
                 .id(IOSWorkoutCardScrollRequest.entryID(row.id))
             } else {
@@ -383,6 +383,7 @@ struct IOSWorkoutInlineSetEntry: View {
     /// Simple view only: the focused field and a request to focus the three weights.
     @FocusState private var focusedField: IOSWorkoutSimpleEntry.Field?
     @State private var loadFocusRequest = 0
+    @State private var loadIsFocused = false
 
     init(
         row: IOSWorkoutExerciseRow,
@@ -395,13 +396,12 @@ struct IOSWorkoutInlineSetEntry: View {
         onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool
     ) {
         self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.simpleNumber = simpleNumber; self.tapGuard = tapGuard; self.drafts = drafts; self.onSave = onSave
+        let prefill = IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem, isDetailed: simpleNumber == nil)
         let draft = drafts?[IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem)]?.restored(
-            prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
+            prefill: prefill,
             intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.progressionTarget)
         )
-        _weight = State(initialValue: draft?.weight ?? (simpleNumber == nil
-            ? row.entryWeightText(unitSystem: unitSystem)
-            : IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem).weight))
+        _weight = State(initialValue: draft?.weight ?? prefill.weight)
         _intensity = State(initialValue: draft?.intensity ?? "")
         weightEntry = row.weightEntry
         prefilledLoadParts = row.usesLoadDistribution ? row.defaultLoadParts : .zero
@@ -409,8 +409,8 @@ struct IOSWorkoutInlineSetEntry: View {
             ? IOSLoadPartsInput(parts: prefilledLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()
         _loadInput = State(initialValue: draft?.loads ?? prefilledLoadInput)
-        _reps = State(initialValue: draft?.reps ?? (row.prefilledReps > 0 ? String(row.prefilledReps) : ""))
-        _kind = State(initialValue: IOSWorkoutSetType(rawValue: row.nextPlannedSet?.kind ?? "NORMAL") ?? .normal)
+        _reps = State(initialValue: draft?.reps ?? prefill.reps)
+        _kind = State(initialValue: row.tableSetType)
     }
     private var source: String { row.entrySourceCaption }
     var body: some View {
@@ -425,6 +425,18 @@ struct IOSWorkoutInlineSetEntry: View {
         }
         // "Trag ein, wie viele …" is answered.
         .onChange(of: reps) { _, _ in error = nil }
+        // A corrected earlier set or a new deload mode changes the prefill: fields still showing
+        // the old one follow, typed values stay.
+        .onChange(of: prefill) { old, new in
+            if weight == old.weight { weight = new.weight }
+            if loadInput == old.loads { loadInput = new.loads }
+            if reps == old.reps { reps = new.reps }
+        }
+        .onChange(of: row.tableSetType) { old, new in if kind == old { kind = new } }
+    }
+
+    private var prefill: IOSWorkoutSimplePrefill {
+        IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem, isDetailed: simpleNumber == nil)
     }
 
     private var intensityScale: String {
@@ -463,7 +475,8 @@ struct IOSWorkoutInlineSetEntry: View {
                     unitSystem: unitSystem,
                     style: appearance == .liquidGlass ? .glass : .ember,
                     showsSum: false,
-                    focusRequest: loadFocusRequest
+                    focusRequest: loadFocusRequest,
+                    onFocusChange: { loadIsFocused = $0 }
                 )
             }
             if row.showsTableIntensity, intensityScale != "OFF" {
@@ -479,16 +492,10 @@ struct IOSWorkoutInlineSetEntry: View {
             }
             if let error { Text(error).font(.geist(.caption)).foregroundStyle(.red) }
         }
-        // A corrected earlier set or a new deload mode changes the prefill: fields still showing
-        // the old one follow, typed values stay.
-        .onChange(of: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem)) { old, new in
-            if weight == old.weight { weight = new.weight }
-            if loadInput == old.loads { loadInput = new.loads }
-            if reps == old.reps { reps = new.reps }
-        }
         // An effort chosen on one scale would be read, and saved, as a value of the other.
         .onChange(of: intensityScale) { _, _ in intensity = "" }
         .onChange(of: draft) { _, draft in drafts?[entryID] = draft }
+        .modifier(IOSWorkoutKeyboardClearance(rowID: row.id, isFocused: focusedField != nil || loadIsFocused))
     }
 
     private var entryID: String {
@@ -497,7 +504,7 @@ struct IOSWorkoutInlineSetEntry: View {
 
     private var draft: IOSWorkoutEntryDraft {
         IOSWorkoutEntryDraft(
-            prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
+            prefill: prefill,
             weight: weight,
             loads: loadInput,
             reps: reps,
@@ -702,7 +709,7 @@ struct IOSWorkoutInlineSetEntry: View {
             : nil
         let enteredKg = row.usesLoadDistribution
             ? loadParts?.totalKg
-            : weightEntry.kilograms(entered: IOSNumber.parse(weight), unitSystem: unitSystem)
+            : weightEntry.kilograms(text: weight, unitSystem: unitSystem)
         guard !busy, let count = IOSNumber.parseInt(reps), count > 0,
               let kg = enteredKg else { error = String(localized: "Bitte Gewicht und Wiederholungen prüfen."); return }
         guard kg.isFinite else { error = String(localized: "Gewicht ist ungültig."); return }
@@ -733,7 +740,7 @@ extension IOSWorkoutExerciseRow {
     /// exercise.
     var entrySourceCaption: String {
         // The three weights follow the previous workout first (see `defaultLoadParts`).
-        if usesLoadDistribution, !usesPercent, previousWorkSet != nil {
+        if usesLoadDistribution, takesLoadFromLastWorkout {
             return String(localized: "Gewicht aus dem letzten Training · editierbar")
         }
         if !isReplacement, target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }

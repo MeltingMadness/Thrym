@@ -72,6 +72,9 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Cable Crossover", "Cable Fly"),
         ForeignExerciseAlias("Pec Deck", "Butterfly Maschine"),
         ForeignExerciseAlias("Machine Fly", "Butterfly Maschine"),
+        // Rear delts, not the chest machine that has the more similar name.
+        ForeignExerciseAlias("Reverse Butterfly (Machine)", "Reverse Fly (Maschine)"),
+        ForeignExerciseAlias("Reverse Butterfly", "Reverse Fly (Maschine)", isCertain = false),
         ForeignExerciseAlias("Push Up", "Liegestütze"),
         ForeignExerciseAlias("Pushups", "Liegestütze"),
         ForeignExerciseAlias("Dips", "Dips (Brust)", isCertain = false),
@@ -148,6 +151,8 @@ object ForeignExerciseAliases {
         ForeignExerciseAlias("Australische Klimmzüge", "Rudern im Hang"),
         ForeignExerciseAlias("Latzug mit gestreckten Armen", "Latdrücken am Kabel"),
         ForeignExerciseAlias("Überzüge am Kabel", "Latdrücken am Kabel", isCertain = false),
+        ForeignExerciseAlias("Rudern (Langhantel)", "Langhantelrudern"),
+        ForeignExerciseAlias("Latzug (Untergriff)", "Latzug eng", isCertain = false),
         ForeignExerciseAlias("Scottcurls", "Preacher Curls (SZ-Stange)", isCertain = false),
     )
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,12 +80,22 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
-private data class ExerciseCreateState(
+internal data class ExerciseCreateState(
     val form: ExerciseForm = ExerciseForm(),
     // A failed creation is shown inside the dialog: the screen behind the modal sheet would hide it.
     val errorMessage: String? = null,
     val isSaving: Boolean = false
-)
+) {
+    companion object {
+        /** Without [isSaving]: the save ends with the screen it was started from. */
+        val Saver: Saver<ExerciseCreateState, Any> = listSaver<ExerciseCreateState, Any?>(
+            save = { state -> listOf(with(ExerciseForm.Saver) { save(state.form) }, state.errorMessage) },
+            restore = { saved ->
+                saved[0]?.let(ExerciseForm.Saver::restore)?.let { ExerciseCreateState(it, saved[1] as String?) }
+            }
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,11 +122,14 @@ fun ExercisePickerSheet(
     val dims = thrymDimens
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    var selectedExercises by remember { mutableStateOf<List<Exercise>>(emptyList()) }
-    var searchQuery by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf<ExerciseFilter>(ExerciseFilter.All) }
-    var showCreateDialog by remember { mutableStateOf(false) }
-    var createState by remember { mutableStateOf(ExerciseCreateState()) }
+    // The caller keeps the picker open over a rotation, so everything entered here stays, too.
+    var selectedIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable(stateSaver = ExerciseFilter.Saver) { mutableStateOf(ExerciseFilter.All) }
+    var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+    var createState by rememberSaveable(stateSaver = ExerciseCreateState.Saver) { mutableStateOf(ExerciseCreateState()) }
+    // Just created here: ticked at once, even before the list of all exercises contains them.
+    var createdExercises by remember { mutableStateOf(emptyList<Exercise>()) }
     val openCreateDialog: (String) -> Unit = { name ->
         createState = ExerciseCreateState(form = newExerciseForm(name))
         showCreateDialog = true
@@ -125,11 +142,7 @@ fun ExercisePickerSheet(
             onExerciseSelected(exercise)
             onDismiss()
         } else {
-            selectedExercises = if (selectedExercises.any { it.id == exercise.id }) {
-                selectedExercises.filterNot { it.id == exercise.id }
-            } else {
-                selectedExercises + exercise
-            }
+            selectedIds = if (exercise.id in selectedIds) selectedIds - exercise.id else selectedIds + exercise.id
         }
     }
 
@@ -150,6 +163,10 @@ fun ExercisePickerSheet(
     val allActiveExercises by activeExercisesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val activeExercises = remember(allActiveExercises) {
         allActiveExercises.filter { isOffered(it) && (offersCardio || !it.category.isCardio) }
+    }
+    val selectedExercises = remember(selectedIds, activeExercises, createdExercises) {
+        val byId = (createdExercises + activeExercises).associateBy { it.id }
+        selectedIds.mapNotNull(byId::get)
     }
     val pinnedExercises = remember(pinnedExerciseIds, activeExercises) {
         val activeById = activeExercises.associateBy { it.id }
@@ -183,8 +200,11 @@ fun ExercisePickerSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = 0.dp
     ) {
+        // Full height from the start: without animations the sheet is open before the exercises are
+        // loaded, and it would stay as low as the empty list.
         Column(
             modifier = Modifier
+                .fillMaxHeight()
                 .navigationBarsPadding()
                 .padding(bottom = dims.spacingMd)
         ) {
@@ -214,11 +234,11 @@ fun ExercisePickerSheet(
             if (!singleSelection) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = dims.spacingMd), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(UxR.string.workout_picker_selected_count, selectedExercises.size), color = MaterialTheme.accentText)
-                    TextButton(onClick = { selectedExercises = emptyList() }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.workout_picker_clear_selection)) }
+                    TextButton(onClick = { selectedIds = emptyList() }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.workout_picker_clear_selection)) }
                 }
             }
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = dims.spacingMd, vertical = dims.spacingXs),
                 verticalArrangement = Arrangement.spacedBy(dims.spacingXs)
             ) {
@@ -233,19 +253,19 @@ fun ExercisePickerSheet(
                     if (pinnedExercises.isNotEmpty()) {
                         item(key = "pinned_header") { PickerSectionTitle(stringResource(UxR.string.workout_swap_picker_alternatives)) }
                         items(pinnedExercises, key = { "pinned_${it.id}" }) { exercise ->
-                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
+                            PickerExerciseRow(exercise, exercise.id in selectedIds, showCheckbox = !singleSelection) { toggle(exercise) }
                         }
                     }
                     if (recentExercises.isNotEmpty()) {
                         item(key = "recent_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_recent)) }
                         items(recentExercises, key = { "recent_${it.id}" }) { exercise ->
-                            PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
+                            PickerExerciseRow(exercise, exercise.id in selectedIds, showCheckbox = !singleSelection) { toggle(exercise) }
                         }
                     }
                     item(key = "all_header") { PickerSectionTitle(stringResource(UxR.string.workout_picker_all)) }
                 }
                 items(exercises, key = { "all_${it.id}" }) { exercise ->
-                    PickerExerciseRow(exercise, selectedExercises.any { it.id == exercise.id }, showCheckbox = !singleSelection) { toggle(exercise) }
+                    PickerExerciseRow(exercise, exercise.id in selectedIds, showCheckbox = !singleSelection) { toggle(exercise) }
                 }
                 val searchTerm = searchQuery.trim()
                 if (exercises.isEmpty() && searchTerm.isNotEmpty()) {
@@ -306,7 +326,10 @@ fun ExercisePickerSheet(
                             }
                             // Only ticked, not added yet: the picker is a multi-selection and the
                             // button below still adds everything chosen in one go.
-                            CreatedExerciseHandling.TICK -> selectedExercises = selectedExercises + exercise
+                            CreatedExerciseHandling.TICK -> {
+                                createdExercises = createdExercises + exercise
+                                selectedIds = selectedIds + exercise.id
+                            }
                             // Created, but it does not fit this purpose: it stays in the library only.
                             null -> Unit
                         }

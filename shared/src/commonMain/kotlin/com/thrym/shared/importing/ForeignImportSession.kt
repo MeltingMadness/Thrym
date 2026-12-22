@@ -6,6 +6,7 @@ import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
 import com.thrym.shared.backup.WARMUP_SET_TYPE
+import com.thrym.shared.backup.nextWorkoutSetId
 import com.thrym.shared.catalog.BuiltInExerciseNameTable
 import com.thrym.shared.workout.SetLoad
 import com.thrym.shared.importing.ImportExerciseCatalog.Companion.toBackupExercise
@@ -139,7 +140,9 @@ enum class NewExerciseNameProblem {
  *
  * Every proposed new exercise has a name no exercise has yet, so its sets never end up in an
  * existing one. A taken name gets the source's equipment or, for assisted exercises,
- * [assistedNameSuffix] ("assistiert", in the app language) in brackets.
+ * [assistedNameSuffix] ("assistiert", in the app language) in brackets. [localizedBuiltInNames]
+ * are the built-in exercises' names in every app language with their stored names: a foreign
+ * exercise of such a name is the built-in one, and no new exercise may take it.
  *
  * The sets have reps and weight, so they never go to a cardio exercise, not even one of the same
  * name: the import proposes an exercise of its own for them.
@@ -149,11 +152,16 @@ class ForeignImportSession(
     val parsed: ParsedForeignImport,
     private val timeZone: TimeZone,
     private val assistedNameSuffix: String = "assisted",
+    private val localizedBuiltInNames: Map<String, String> = emptyMap(),
 ) {
     val format: ForeignImportFormat get() = parsed.format
 
-    private val matcher = ExerciseMatcher(current.exercises.filterNot { SetLoad.isCardio(it.category) }, parsed.format)
-    private val catalog = ImportExerciseCatalog(current.exercises, assistedNameSuffix)
+    private val matcher = ExerciseMatcher(
+        current.exercises.filterNot { SetLoad.isCardio(it.category) },
+        parsed.format,
+        localizedBuiltInNames,
+    )
+    private val catalog = ImportExerciseCatalog(current.exercises, assistedNameSuffix, localizedBuiltInNames.keys)
     private val workouts: List<PreparedWorkout>
     private val baseSkips: Map<ForeignImportSkipReason, Int>
 
@@ -260,7 +268,7 @@ class ForeignImportSession(
      * built. Mapping keys stay the same.
      */
     fun rebasedOn(newCurrent: BackupPayloadV1): ForeignImportSession =
-        ForeignImportSession(newCurrent, parsed, timeZone, assistedNameSuffix)
+        ForeignImportSession(newCurrent, parsed, timeZone, assistedNameSuffix, localizedBuiltInNames)
 
     fun preview(targets: Map<String, ExerciseImportTarget> = proposedTargets): ForeignImportPreview {
         val plan = plan(targets)
@@ -304,7 +312,7 @@ class ForeignImportSession(
         val sessions = current.workoutSessions.toMutableList()
         val sets = current.workoutSets.toMutableList()
         var nextSessionId = (sessions.maxOfOrNull { it.id } ?: 0L) + 1L
-        var nextSetId = (sets.maxOfOrNull { it.id } ?: 0L) + 1L
+        var nextSetId = current.nextWorkoutSetId()
         val affectedExerciseIds = mutableSetOf<Long>()
         var importedSets = 0
 

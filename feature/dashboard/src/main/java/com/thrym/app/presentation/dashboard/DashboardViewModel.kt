@@ -26,6 +26,7 @@ import com.thrym.app.domain.model.MetaPlanRotationEvent
 import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PersonalRecord
+import com.thrym.app.domain.model.ProgressionSuggestionStatus
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeekStart
@@ -44,6 +45,7 @@ import com.thrym.app.domain.repository.ReadinessRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.analytics.RollingVolumeDisplayMode
 import com.thrym.shared.analytics.RollingVolumeFilter
 import com.thrym.shared.analytics.RollingVolumeRange
@@ -55,7 +57,9 @@ import com.thrym.shared.readiness.ReadinessAssessment
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.model.MuscleGroup as SharedMuscleGroup
 import com.thrym.shared.workout.SetLoad
+import com.thrym.app.domain.util.CurrentDay
 import com.thrym.app.domain.util.DateFormatting
+import com.thrym.app.domain.util.daysAgo
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.catchAndLog
 import com.thrym.app.domain.util.resolveMetaPlanRotation
@@ -65,8 +69,6 @@ import com.thrym.shared.plans.MetaPlanMembership
 import com.thrym.shared.plans.MetaPlanSuggestion
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -273,13 +275,19 @@ class DashboardViewModel(
     private var weeklyVolumeLoadGeneration = 0L
     private var checkInSaveInFlight = false
     /**
-     * Kalendertag-Quelle für den Tageswechsel.
+     * Kalendertag-Quelle für den Tageswechsel, siehe [observeDayChange].
      *
-     * Produktion liest die Systemuhr; Tests setzen einen festen Tag, um einen
-     * Tageswechsel deterministisch nachzustellen.
+     * Produktion liest die Systemuhr; Tests setzen über [todayProvider] einen
+     * festen Tag, um einen Tageswechsel deterministisch nachzustellen.
      */
+    private val currentDay = CurrentDay()
+
     @VisibleForTesting
-    var todayProvider: () -> LocalDate = { LocalDate.now() }
+    var todayProvider: () -> LocalDate by currentDay::clock
+
+    /** System clock of the "until now" queries; tests set a fixed time. */
+    @VisibleForTesting
+    var nowEpochMillisProvider: () -> Long = System::currentTimeMillis
     /** Plan id the current trend was projected with, so a late plan change re-projects. */
     private var projectedPlanId: Long? = null
     /** Last payload, so a filter change recomputes without reading the database again. */
@@ -287,6 +295,7 @@ class DashboardViewModel(
 
     init {
         loadDashboard()
+        observeDayChange()
         observeActiveSession()
         observeDashboardRefreshSignals()
         observePendingProgressionCount()
@@ -294,6 +303,19 @@ class DashboardViewModel(
         loadRollingVolumeView()
         observeTodayCheckIn()
         recoverProgressions()
+    }
+
+    /**
+     * Ein neuer Tag verschiebt die laufende Woche und damit fast alles auf der
+     * Startseite: Wochenleiste, Wochenziel, Volumen und das Trendfenster.
+     */
+    private fun observeDayChange() {
+        viewModelScope.launch {
+            currentDay.today.drop(1).collect {
+                loadDashboard(showLoadingIndicator = false)
+                fetchTrendPayload()
+            }
+        }
     }
 
     private fun observePendingProgressionCount() {
@@ -365,8 +387,23 @@ class DashboardViewModel(
 
     private fun onPayload(payload: BackupPayloadV1) {
         recomputeTrainingTrend(payload)
-        latestPayload = payload
+        rememberPayload(payload)
         recomputeRollingVolume(payload)
+    }
+
+    /**
+     * Lädt die übrige Startseite neu, wenn sich etwas geändert hat, das sie zählt,
+     * das aber keines der Signale in [observeDashboardRefreshSignals] auslöst: Ein
+     * korrigierter Cardio-Block schreibt nur den Satz, eine übernommene Steigerung
+     * nur Plan und Vorschlag. Sätze des laufenden Trainings zählen noch nirgends
+     * und laden deshalb nichts neu.
+     */
+    private fun rememberPayload(payload: BackupPayloadV1) {
+        val previous = latestPayload
+        latestPayload = payload
+        if (previous != null && previous.countedWork() != payload.countedWork()) {
+            loadDashboard(showLoadingIndicator = false)
+        }
     }
 
     /**
@@ -428,7 +465,7 @@ class DashboardViewModel(
         viewModelScope.launch {
             runCatching { readinessProjectionSource.currentPayload() }
                 .onSuccess { payload ->
-                    latestPayload = payload
+                    rememberPayload(payload)
                     recomputeRollingVolume(payload)
                 }
                 .onFailure(::onRollingVolumeFailure)
@@ -548,7 +585,7 @@ class DashboardViewModel(
      * das heutige Datum werden nachgeführt.
      */
     private fun applyStoredCheckIns(checkIns: Map<kotlinx.datetime.LocalDate, ReadinessCheckIn>) {
-        val today = todayProvider()
+        val today = currentDay.refresh()
         _uiState.update { state ->
             val stored = checkIns[toKotlinxDate(today)]?.toStoredCheckIn(today)
             val checkIn = state.checkIn
@@ -568,13 +605,11 @@ class DashboardViewModel(
      * Wird beim Sichtbarwerden/Resume und während das Dashboard offen ist
      * periodisch aufgerufen. Ein offener Entwurf gehört zu seinem eigenen Tag
      * und wird beim Wechsel verworfen, statt gestrige Eingaben als heutige
-     * Tagesform zu zeigen. Der Trainingstrend wird neu projiziert, weil ein
-     * neuer Tag Fenster und heutige Einheit verschiebt.
+     * Tagesform zu zeigen. Den Rest der Startseite lädt [observeDayChange] neu.
      */
     fun refreshCheckInDay() {
-        val today = todayProvider()
-        val previousDay = _uiState.value.checkIn.today
-        if (previousDay == today) return
+        val today = currentDay.refresh()
+        if (_uiState.value.checkIn.today == today) return
 
         _uiState.update { state ->
             state.copy(
@@ -582,12 +617,7 @@ class DashboardViewModel(
                 checkInNotice = null
             )
         }
-        viewModelScope.launch {
-            reloadStoredCheckIn(today)
-            // Der erste Aufbau bekommt den Trend bereits aus dem Payload-Stream;
-            // erst ein echter Tageswechsel braucht eine neue Projektion.
-            if (previousDay != null) fetchTrendPayload()
-        }
+        viewModelScope.launch { reloadStoredCheckIn(today) }
     }
 
     private suspend fun reloadStoredCheckIn(today: LocalDate) {
@@ -616,7 +646,7 @@ class DashboardViewModel(
      * stammt; Vortagesantworten werden nie als heute vorbelegt.
      */
     fun startCheckInEdit() {
-        val today = todayProvider()
+        val today = currentDay.refresh()
         if (_uiState.value.checkIn.today != today) {
             refreshCheckInDay()
         }
@@ -730,7 +760,7 @@ class DashboardViewModel(
     }
 
     fun deleteCheckIn() {
-        val date = _uiState.value.checkIn.stored?.date ?: todayProvider()
+        val date = _uiState.value.checkIn.stored?.date ?: currentDay.refresh()
         viewModelScope.launch {
             try {
                 readinessRepository.deleteCheckIn(toKotlinxDate(date))
@@ -767,15 +797,17 @@ class DashboardViewModel(
         viewModelScope.launch {
             combine(
                 trainingPlanRepository.getAllPlans(),
-                workoutRepository.observeLastSessionPerPlan()
-            ) { plans, lastPlanSessions ->
+                workoutRepository.observeLastSessionPerPlan(),
+                currentDay.today
+            ) { plans, lastPlanSessions, today ->
                 val exerciseIds = plans.flatMap { plan -> plan.exercises.map { it.exerciseId } }.distinct()
                 val exercises = runCatching {
                     exerciseRepository.getExercisesByIds(exerciseIds).associateBy { it.id }
                 }.getOrDefault(emptyMap())
                 buildPlanOptions(
                     plans = plans,
-                    lastSessionsPerPlan = lastPlanSessions
+                    lastSessionsPerPlan = lastPlanSessions,
+                    today = today
                 ) to exercises
             }
                 .catchAndLog("DashboardVM_Plans")
@@ -790,13 +822,15 @@ class DashboardViewModel(
                 trainingPlanRepository.getAllPlans(),
                 workoutRepository.observeLastSessionPerPlan(),
                 metaTrainingPlanRepository.observeLastRotationEventPerMetaPlanSubPlan(),
-                metaTrainingPlanRepository.getAllMetaPlans()
-            ) { plans, lastSessions, rotationEvents, metaPlans ->
+                metaTrainingPlanRepository.getAllMetaPlans(),
+                currentDay.today
+            ) { plans, lastSessions, rotationEvents, metaPlans, today ->
                 buildMetaPlanOptions(
                     plans = plans,
                     lastSessionsPerPlan = lastSessions,
                     rotationEvents = rotationEvents,
-                    metaPlans = metaPlans
+                    metaPlans = metaPlans,
+                    today = today
                 )
             }
                 .catchAndLog("DashboardVM_MetaPlans")
@@ -825,8 +859,9 @@ class DashboardViewModel(
             var weeklyRequestId: Long? = null
             try {
                 val preferences = appPreferencesRepository.preferences.first()
-                val nowDateTime = LocalDateTime.now()
-                val now = nowDateTime.toLocalDate()
+                // The real time, not the local one: in autumn an hour happens twice.
+                val nowEpochMillis = nowEpochMillisProvider()
+                val now = EpochConverter.toLocalDateTime(nowEpochMillis).toLocalDate()
 
                 val weekAnchor = when (preferences.weekStart) {
                     WeekStart.MONDAY -> DayOfWeek.MONDAY
@@ -862,7 +897,6 @@ class DashboardViewModel(
 
                 val startOfWeek = currentWeekStart
                 val startOfWeekMillis = EpochConverter.toLong(startOfWeek.atStartOfDay())
-                val nowEpochMillis = EpochConverter.toLong(nowDateTime)
                 val workoutsThisWeek = workoutRepository.getCompletedSessionCountBetween(
                     sinceEpochMillis = startOfWeekMillis,
                     untilEpochMillis = nowEpochMillis
@@ -889,12 +923,16 @@ class DashboardViewModel(
                     untilEpochMillis = nowEpochMillis
                 )
 
-                val records = statisticsRepository.getRecentRecordsList(5)
-                val recordExerciseMap = exerciseRepository.getExercisesByIds(records.map { it.exerciseId })
+                // At most four per exercise; some say nothing about theirs and make room for others.
+                val records = statisticsRepository.getRecentRecordsList(Int.MAX_VALUE)
+                val recordExerciseMap = exerciseRepository.getExercisesByIds(records.map { it.exerciseId }.distinct())
                     .associateBy { it.id }
-                val recordsWithExercises = records.map { record ->
-                    Pair(record, recordExerciseMap[record.exerciseId])
-                }
+                val recordsWithExercises = records
+                    .map { record -> Pair(record, recordExerciseMap[record.exerciseId]) }
+                    .filter { (record, exercise) ->
+                        SetLoad.isMeaningfulRecord(exercise?.category?.name.orEmpty(), record.type.name)
+                    }
+                    .take(5)
 
                 val lastWorkout = workoutRepository.getLastCompletedSessionBefore(nowEpochMillis)
                 val weeklyGoal = if (preferences.weeklyGoalEnabled) {
@@ -949,8 +987,7 @@ class DashboardViewModel(
                             !completedAt.isBefore(windowStart.atStartOfDay()) &&
                                 completedAt.isBefore(windowEndExclusive.atStartOfDay()) &&
                                 !completedAt.isBefore(weekStart.atStartOfDay()) &&
-                                completedAt.isBefore(weekEndExclusive.atStartOfDay()) &&
-                                !completedAt.isAfter(nowDateTime)
+                                completedAt.isBefore(weekEndExclusive.atStartOfDay())
                         }
                         .sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }
                     weekStart to volume
@@ -1074,6 +1111,8 @@ class DashboardViewModel(
         return if (
             selected == null ||
             selectedMuscleVolumeWeekAnchor != weekAnchor ||
+            // The running week was shown: go on with the new one after a week change.
+            selected == _uiState.value.weeklyMuscleVolume.currentWeekStart ||
             selected.isAfter(currentWeekStart)
         ) {
             currentWeekStart
@@ -1087,7 +1126,7 @@ class DashboardViewModel(
         currentWeekStart: LocalDate
     ): DashboardWeeklyMuscleVolumeState {
         val weekEndExclusive = weekStart.plusDays(7)
-        val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
+        val nowEpochMillis = nowEpochMillisProvider()
         val weekSets = statisticsRepository.getWorkSetsCompletedBetween(
             EpochConverter.toLong(weekStart.atStartOfDay()),
             nowEpochMillis
@@ -1429,7 +1468,8 @@ class DashboardViewModel(
         plans: List<TrainingPlan>,
         lastSessionsPerPlan: List<com.thrym.app.domain.model.LastPlanSession>,
         rotationEvents: List<MetaPlanRotationEvent>,
-        metaPlans: List<MetaTrainingPlan>
+        metaPlans: List<MetaTrainingPlan>,
+        today: LocalDate
     ): List<DashboardMetaPlanOption> {
         if (metaPlans.isEmpty()) return emptyList()
 
@@ -1483,16 +1523,9 @@ class DashboardViewModel(
                 metaPlanName = metaPlan.name,
                 nextPlan = rotatedPlans.firstOrNull(),
                 rotationPlans = rotatedPlans.map { plan ->
-                    val lastMillis = lastTimeByPlanId[plan.id]
                     DashboardMetaSubPlanStatus(
                         plan = plan,
-                        lastDoneDaysAgo = lastMillis?.let { millis ->
-                            java.time.temporal.ChronoUnit.DAYS.between(
-                                java.time.Instant.ofEpochMilli(millis)
-                                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
-                                LocalDate.now()
-                            )
-                        }
+                        lastDoneDaysAgo = lastTimeByPlanId[plan.id]?.daysAgo(today)
                     )
                 },
                 canSkip = orderedSubPlans.size > 1,
@@ -1504,7 +1537,8 @@ class DashboardViewModel(
 
     private fun buildPlanOptions(
         plans: List<TrainingPlan>,
-        lastSessionsPerPlan: List<com.thrym.app.domain.model.LastPlanSession>
+        lastSessionsPerPlan: List<com.thrym.app.domain.model.LastPlanSession>,
+        today: LocalDate
     ): List<DashboardPlanStatus> {
         if (plans.isEmpty()) return emptyList()
 
@@ -1516,21 +1550,17 @@ class DashboardViewModel(
         return plans.map { plan ->
             DashboardPlanStatus(
                 plan = plan,
-                lastDoneDaysAgo = lastTimeByPlanId[plan.id]?.let { millis ->
-                    java.time.temporal.ChronoUnit.DAYS.between(
-                        java.time.Instant.ofEpochMilli(millis)
-                            .atZone(java.time.ZoneId.systemDefault())
-                            .toLocalDate(),
-                        LocalDate.now()
-                    )
-                }
+                lastDoneDaysAgo = lastTimeByPlanId[plan.id]?.daysAgo(today)
             )
         }
     }
 }
 
-private fun LocalDateTime.toRelativeDaysAgo(): Long {
-    return ChronoUnit.DAYS.between(this.toLocalDate(), LocalDate.now())
+/** Sätze abgeschlossener Trainings und die übernommenen Vorschläge. */
+private fun BackupPayloadV1.countedWork(): Pair<List<BackupWorkoutSet>, List<Long>> {
+    val finishedIds = workoutSessions.filter { it.endTime != null }.mapTo(HashSet()) { it.id }
+    return workoutSets.filter { it.sessionId in finishedIds } to
+        progressionSuggestions.filter { it.status == ProgressionSuggestionStatus.ACCEPTED.name }.map { it.id }
 }
 
 /**

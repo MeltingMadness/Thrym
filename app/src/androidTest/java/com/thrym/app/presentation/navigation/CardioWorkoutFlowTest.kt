@@ -242,6 +242,9 @@ class CardioWorkoutFlowTest {
         // Correct the first one, then delete it and bring it back.
         openLogged(1)
         ui.onAllNodes(input("cardio_time")).onFirst().performTextReplacement("25")
+        // The keyboard would still move the list under the tap.
+        Espresso.closeSoftKeyboard()
+        ui.waitForIdle()
         ui.onNode(field("cardio_save")).performScrollTo().performClick()
         val corrected = first.copy(durationSeconds = 1500)
         waitOrDump { storedSets(sessionId)[0].cardio == corrected }

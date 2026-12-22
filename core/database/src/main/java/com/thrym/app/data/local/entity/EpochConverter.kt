@@ -18,4 +18,13 @@ object EpochConverter {
 
     fun toLong(dt: LocalDateTime): Long =
         dt.atZone(zone).toInstant().toEpochMilli()
+
+    /**
+     * For a time that has just passed. A local time in the hour that happens twice in autumn means
+     * the second pass, unless that is still ahead at [notAfter]; [toLong] alone takes the first.
+     */
+    fun toLong(dt: LocalDateTime, notAfter: Long): Long {
+        val laterPass = dt.atZone(zone).withLaterOffsetAtOverlap().toInstant().toEpochMilli()
+        return if (laterPass <= notAfter) laterPass else toLong(dt)
+    }
 }

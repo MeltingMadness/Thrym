@@ -142,10 +142,10 @@ class TrainingProgramStoreTest {
             assertFailsWith<ProgramException> { store.startWorkout("Welle", plan, week = 4) }.reason,
         )
 
-        store.finishWorkout(store.startWorkout("Welle", plan, week = 2))
+        finishWithSets(store.startWorkout("Welle", plan, week = 2))
         tick()
         assertEquals(3, TrainingPrograms.prepareStart(data, plan, null, null, now).week)
-        store.finishWorkout(store.startWorkout("Welle", plan, week = 3))
+        finishWithSets(store.startWorkout("Welle", plan, week = 3))
         tick()
         assertEquals(1, TrainingPrograms.prepareStart(data, plan, null, null, now).week)
     }
@@ -155,9 +155,9 @@ class TrainingProgramStoreTest {
         val plain = plan("Normal", BackupPlanExercise(0, 0, BENCH, 0, targetSets = 3, targetReps = 8, targetWeightKg = 60.0))
         val metaPlan = metaPlan("Rotation", plain)
 
-        store.finishWorkout(store.startWorkout("Normal", plain))
+        finishWithSets(store.startWorkout("Normal", plain))
         tick()
-        store.finishWorkout(store.startWorkout("Normal", plain, metaPlan))
+        finishWithSets(store.startWorkout("Normal", plain, metaPlan))
 
         assertEquals(listOf(null, metaPlan), data.workoutSessions.map { it.metaPlanId })
         assertEquals(ProgramPosition(), position(metaPlan))
@@ -184,6 +184,25 @@ class TrainingProgramStoreTest {
         train(benchDay, program)
         assertEquals(listOf(benchDay), TrainingPrograms.statuses(data).single().donePlanIds)
         assertEquals(2, position(program).week)
+    }
+
+    @Test
+    fun aSkippedPlanStaysSkippedAfterWorkoutsThatDoNotCount() = runTest {
+        val (squatDay, _, program) = waveProgram()
+        val other = metaPlan("Anderes Programm", squatDay)
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to 55.0))
+        tick()
+        assertTrue(store.skipMetaPlan(program, squatDay))
+        fun status() = TrainingPrograms.statuses(data).single { it.metaPlanId == program }.let { it.donePlanIds to it.skippedPlanIds }
+        val skipped = listOf(squatDay) to listOf(squatDay)
+
+        train(squatDay, program, isDeload = true)
+        assertEquals(skipped, status())
+        train(squatDay, other)
+        assertEquals(skipped, status())
+        // Trained in the program after all.
+        train(squatDay, program)
+        assertEquals(listOf(squatDay) to emptyList(), status())
     }
 
     @Test
@@ -285,7 +304,7 @@ class TrainingProgramStoreTest {
         }
         tick()
 
-        store.finishWorkout(store.startWorkout("Welle", plan, program))
+        finishWithSets(store.startWorkout("Welle", plan, program))
 
         assertEquals(2, position(program).week)
     }
@@ -335,6 +354,40 @@ class TrainingProgramStoreTest {
             open().map { it.reason to it.suggested },
         )
         assertEquals(emptyMap(), store.applyAutomaticTrainingMaxIncreases(UnitSystem.METRIC))
+    }
+
+    @Test
+    fun aWeekLeftOutWithChangeWeekIsNoCompletedCycle() = runTest {
+        val plan = plan("Kniebeuge", planExercise(SQUAT, wave, cycleRule))
+        val program = metaPlan("5-3-1", plan)
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0))
+        train(plan, program)
+        store.setProgramWeek(program, 3)
+        train(plan, program)
+
+        assertEquals(2, position(program).cycle)
+        assertEquals(TrainingMaxReason.TOP_SET_MISSING, open().single().reason)
+        assertEquals(emptyMap(), store.applyAutomaticTrainingMaxIncreases(UnitSystem.METRIC))
+    }
+
+    @Test
+    fun aDeletedWorkoutLeavesItsWeekOut() = runTest {
+        val (squatDay, benchDay, program) = waveProgram()
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to 55.0))
+        val squats = (1..3).map {
+            val squat = train(squatDay, program)
+            train(benchDay, program)
+            squat
+        }
+        fun reasons() = open().associate { it.exerciseId to it.reason }
+        assertEquals(setOf(TrainingMaxReason.CYCLE_COMPLETED), reasons().values.toSet())
+
+        // The bench was done in every week.
+        store.deleteSession(squats[1])
+        val squatAsks = mapOf(SQUAT to TrainingMaxReason.TOP_SET_MISSING, BENCH to TrainingMaxReason.CYCLE_COMPLETED)
+        assertEquals(squatAsks, reasons())
+        store.deleteSession(squats[2])
+        assertEquals(squatAsks, reasons())
     }
 
     @Test
@@ -630,6 +683,21 @@ class TrainingProgramStoreTest {
         store.finishWorkout(session)
         tick()
         return session
+    }
+
+    /** A workout without a set would be discarded. */
+    private suspend fun finishWithSets(session: Long) {
+        log(session)
+        if (data.workoutSets.none { it.sessionId == session }) {
+            val target = targetOf(session)
+            store.addSet(
+                BackupWorkoutSet(
+                    0, session, target.exerciseId, 1, target.target.reps, target.target.weightKg, "NORMAL", now,
+                    planTargetSnapshotId = target.id,
+                ),
+            )
+        }
+        store.finishWorkout(session)
     }
 
     private suspend fun log(

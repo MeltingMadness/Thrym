@@ -135,19 +135,30 @@ class MetaPlanCardsFlowTest {
         assertEquals(listOf(Triple(session.id, pullId, metaId)), started)
         assertEquals(listOf(pullId, metaId), listOf(session.planId, session.metaPlanId))
 
-        val moreMeta = hasContentDescription(text(R.string.common_more_actions_cd, META))
-        scrollTo(moreMeta)
-        ui.onNode(moreMeta).performClick()
-        ui.onNodeWithText(text(R.string.common_delete)).performClick()
+        // While the workout runs its plans stay, or its open exercises would be gone.
         val withPlans = quantity(R.plurals.meta_plans_delete_with_plans, 2)
-        waitFor { exists(hasText(withPlans) and isEnabled()) }
-        capture("android-meta-plan-delete")
-        ui.onNodeWithText(withPlans).performClick()
+        fun deleteWithPlans(capture: Boolean = false) {
+            val moreMeta = hasContentDescription(text(R.string.common_more_actions_cd, META))
+            scrollTo(moreMeta)
+            ui.onNode(moreMeta).performClick()
+            ui.onNodeWithText(text(R.string.common_delete)).performClick()
+            waitFor { exists(hasText(withPlans) and isEnabled()) }
+            if (capture) capture("android-meta-plan-delete")
+            ui.onNodeWithText(withPlans).performClick()
+        }
+        deleteWithPlans(capture = true)
+        val inUse = hasText(text(R.string.error_plan_in_use), substring = true)
+        waitFor { exists(inUse) }
+        assertEquals(listOf(metaId), runBlocking { metaPlans.getAllMetaPlans().first().map { it.id } })
+        waitFor { !exists(inUse) }
+
+        // After the workout they can go; the workout itself stays.
+        runBlocking { workouts.finishWorkout(session.id) }
+        deleteWithPlans()
         waitFor { runBlocking { metaPlans.getAllMetaPlans().first().isEmpty() } }
         runBlocking {
             assertEquals(listOf(freeId), plans.getAllPlans().first().map { it.id })
-            val kept = workouts.getActiveSession()!!
-            assertEquals(session.id, kept.id)
+            val kept = workouts.getSessionById(session.id)!!
             assertEquals(listOf(null, null), listOf(kept.planId, kept.metaPlanId))
         }
     }

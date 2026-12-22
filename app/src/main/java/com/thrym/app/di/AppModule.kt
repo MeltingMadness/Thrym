@@ -28,6 +28,7 @@ import com.thrym.app.data.repository.ReadinessRepositoryImpl
 import com.thrym.app.data.repository.StatisticsRepositoryImpl
 import com.thrym.app.data.repository.TrainingMaxRepositoryImpl
 import com.thrym.app.data.repository.TrainingPlanRepositoryImpl
+import com.thrym.app.data.repository.HighestCountedSetId
 import com.thrym.app.data.repository.WorkoutRepositoryImpl
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupRepository
@@ -78,7 +79,11 @@ import kotlinx.coroutines.flow.map
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+
+/** `Lazy<Map<String, String>>`: built-in names in every app language with their stored names. */
+private val localizedBuiltInNames = named("localizedBuiltInNames")
 
 val appModule = module {
     single<com.thrym.app.presentation.common.UiStrings> {
@@ -113,20 +118,25 @@ val appModule = module {
     single<BuiltInCatalogVersionStore> { SharedPreferencesCatalogVersionStore(androidContext()) }
     single { BuiltInCatalogMaintenance(transactionRunner = get(), exerciseDao = get(), versionStore = get()) }
 
-    single<ExerciseRepository> {
+    // The built-in names of every shipped language, not only the current one, so the duplicate
+    // check and the import do not depend on the UI language.
+    single(localizedBuiltInNames) {
         val context = androidContext().applicationContext
-        // Reserve the built-in names of every shipped language, not only the current one, so
-        // the duplicate check does not depend on the UI language at creation time.
-        val reservedNames by lazy {
-            BuiltInExerciseNames.reservedNames(
+        lazy {
+            BuiltInExerciseNames.canonicalNamesByLocalizedName(
                 BuiltInExerciseNames.shippedLanguages.map { language ->
                     val configuration = Configuration(context.resources.configuration).apply { setLocale(language) }
                     ResourcesUiStrings(context.createConfigurationContext(configuration).resources)
                 }
             )
         }
-        ExerciseRepositoryImpl(get()) { reservedNames }
     }
+    single<ExerciseRepository> {
+        val names = get<Lazy<Map<String, String>>>(localizedBuiltInNames)
+        ExerciseRepositoryImpl(get()) { names.value.keys }
+    }
+    // One instance for all three: the backup and progression repositories tell it about changes.
+    single { HighestCountedSetId(get()) }
     single<WorkoutRepository> {
         val appPreferencesRepository = get<AppPreferencesRepository>()
         WorkoutRepositoryImpl(
@@ -134,7 +144,8 @@ val appModule = module {
             // Set intentions are persisted through the readiness store inside the
             // same Room transaction as the set itself.
             get<ReadinessRepository>(),
-            get<TrainingMaxRepositoryImpl>()
+            get<TrainingMaxRepositoryImpl>(),
+            highestCountedSetId = get()
         ) {
             // Captured at session start so history keeps the deload context that was
             // in effect back then, instead of re-deriving it from the current switch.
@@ -153,7 +164,7 @@ val appModule = module {
     single<TrainingMaxRepository> { get<TrainingMaxRepositoryImpl>() }
     single { WorkoutStartFlowFactory(get(), get(), get(), get(), get()) }
     single { ProgressionEngine() }
-    single<ProgressionRepository> { ProgressionRepositoryImpl(get(), get(), get(), get(), get(), get()) }
+    single<ProgressionRepository> { ProgressionRepositoryImpl(get(), get(), get(), get(), get(), get(), highestCountedSetId = get()) }
     single<GamificationRepository> { GamificationRepositoryImpl(get(), get(), get(), get(), get()) }
     single<ReadinessRepository> { ReadinessRepositoryImpl(get(), get(), get()) }
     single<ReadinessProjectionSource> { ReadinessProjectionSourceImpl(get(), get()) }
@@ -191,7 +202,8 @@ val appModule = module {
             progressionDao = get(),
             readinessDataDao = get(),
             trainingMaxDao = get(),
-            buildInfo = get()
+            buildInfo = get(),
+            highestCountedSetId = get()
         )
     }
 
@@ -201,6 +213,7 @@ val appModule = module {
     viewModelOf(::WorkoutDetailViewModel)
     viewModelOf(::ExerciseStatsViewModel)
     viewModelOf(::PlanEditorViewModel)
+    viewModelOf(::MetaPlanEditorViewModel)
     viewModelOf(::ProgressionReviewViewModel)
 
     // ViewModels WITHOUT SavedStateHandle — viewModelOf() for consistency
@@ -210,9 +223,11 @@ val appModule = module {
     viewModelOf(::AchievementsViewModel)
     viewModelOf(::TrainingPlanListViewModel)
     viewModelOf(::MetaPlanListViewModel)
-    viewModelOf(::MetaPlanEditorViewModel)
     viewModelOf(::PlanTemplatePreviewViewModel)
     viewModelOf(::SettingsViewModel)
-    viewModel { ForeignImportViewModel(get(), get(), get()) }
+    viewModel {
+        val names = get<Lazy<Map<String, String>>>(localizedBuiltInNames)
+        ForeignImportViewModel(get(), get(), get(), localizedBuiltInNames = { names.value })
+    }
     viewModelOf(::OnboardingViewModel)
 }

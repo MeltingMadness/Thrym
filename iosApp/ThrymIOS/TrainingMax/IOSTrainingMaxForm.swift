@@ -280,6 +280,11 @@ struct IOSTrainingMaxFields: View {
 }
 
 extension IOSTrainingMaxDraft {
+    /// Whether leaving the form would lose something the user typed.
+    var hasTypedInput: Bool {
+        !(valueText.isEmpty || showsOffer) || !weightText.isEmpty || !repsText.isEmpty
+    }
+
     /// The first field to fill in when the value is missing.
     var missingField: IOSTrainingMaxFields.Field {
         switch mode {
@@ -295,6 +300,8 @@ struct IOSTrainingMaxSheetFrame<Content: View>: View {
     let title: String
     let actionTitle: String
     let isWorking: Bool
+    /// "Abbrechen" and swiping down then ask first.
+    var hasChanges = false
     let error: String?
     let focus: FocusState<IOSTrainingMaxFields.Field?>.Binding
     let onCancel: () -> Void
@@ -329,10 +336,8 @@ struct IOSTrainingMaxSheetFrame<Content: View>: View {
             .thrymScreenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: hasChanges, isBusy: isWorking, onDismiss: onCancel)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", action: onCancel).disabled(isWorking).thrymToolbarDismiss()
-                }
                 ToolbarItemGroup(placement: .keyboard) {
                     if focus.wrappedValue != nil {
                         Spacer()
@@ -362,7 +367,6 @@ struct IOSTrainingMaxSheetFrame<Content: View>: View {
                 }
             }
         }
-        .interactiveDismissDisabled(isWorking)
     }
 }
 
@@ -416,6 +420,7 @@ struct IOSTrainingMaxSheet: View {
             title: String(localized: "Trainingsmaximum"),
             actionTitle: String(localized: "Speichern"),
             isWorking: isSaving,
+            hasChanges: drafts.contains(where: \.hasTypedInput),
             error: error,
             focus: $focus,
             onCancel: { dismiss() },

@@ -325,6 +325,26 @@ class SharedReadinessProjectionTest {
     }
 
     @Test
+    fun `soreness alone does not mark a muscle as planned`() {
+        val assessment = assess(
+            payload(
+                planExercises = listOf(planExercise()),
+                readinessData = readinessData(
+                    checkIns = listOf(
+                        ReadinessCheckIn(
+                            localDate = LocalDate.parse("2026-09-11"),
+                            muscleSoreness = mapOf(MuscleGroup.WADEN to 4),
+                        ),
+                    ),
+                ),
+            ),
+            selectedPlanId = 1L,
+        )
+        assertEquals(4, assessment.muscleGroups.single { it.muscleGroup == "WADEN" }.soreness)
+        assertEquals(listOf("BRUST"), assessment.muscleGroups.filter { it.plannedToday }.map { it.muscleGroup })
+    }
+
+    @Test
     fun `two slots of one exercise stay two rows and are reported as a merge`() {
         val assessment = assess(
             payload(

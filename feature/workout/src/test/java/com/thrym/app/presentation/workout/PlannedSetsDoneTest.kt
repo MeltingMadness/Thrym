@@ -63,6 +63,20 @@ class PlannedSetsDoneTest {
     }
 
     @Test
+    fun `a backoff set counts toward the target, a warm-up and a drop set do not`() {
+        val slots = listOf(PlannedSet(kind = "WARMUP"), PlannedSet(), PlannedSet(), PlannedSet(kind = "BACKOFF"))
+        fun completed(vararg logged: SetType) = planned(1, slots, *logged).completedTargetSets()
+        val work = arrayOf(SetType.WARMUP, SetType.NORMAL, SetType.FAILURE)
+        assertEquals(0, completed(SetType.WARMUP))
+        assertEquals(2, completed(*work))
+        assertEquals(3, completed(*work, SetType.BACKOFF))
+        assertEquals(3, completed(*work, SetType.NORMAL))
+        assertEquals(4, completed(*work, SetType.BACKOFF, SetType.NORMAL, SetType.DROP_SET))
+        // Without set targets only work sets count.
+        assertEquals(1, planned(1, sets = 2, SetType.NORMAL, SetType.BACKOFF).completedTargetSets())
+    }
+
+    @Test
     fun `a set without reps fills no slot`() {
         val row = planned(1, sets = 1).copy(sets = listOf(set(SetType.NORMAL, reps = 0)))
         assertFalse(listOf(row).allPlannedSetsDone())

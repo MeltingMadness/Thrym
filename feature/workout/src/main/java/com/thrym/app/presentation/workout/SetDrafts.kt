@@ -63,13 +63,18 @@ internal fun ExerciseWithSets.weightHintKg(): Double? =
 
 // Three fields for the next set: the model set of the previous workout (same set, else its
 // last), else this workout's last set, else [fallbackKg] in "mid". Plan targets stay totals.
+// A warm-up or backoff [slot] starts from its own kind, else from its own weight, and with
+// percentages every set from [fallbackKg].
 private fun ExerciseWithSets.loadPrefill(
     fallbackKg: Double,
     assistance: Boolean,
-    assumedSets: List<LoadSample> = emptyList()
+    assumedSets: List<LoadSample> = emptyList(),
+    slot: PlannedSet? = null
 ): LoadPrefill? =
     if (usesLoadDistribution && !assistance) {
-        loadDistributionPrefill(loggedSets, previousSession?.sets.orEmpty(), fallbackKg, assumedSets)
+        loadDistributionPrefill(
+            loggedSets, previousSession?.sets.orEmpty(), fallbackKg, assumedSets, slot?.kind ?: SetType.NORMAL.name, usesPercent
+        )
     } else {
         null
     }
@@ -103,7 +108,7 @@ internal fun ExerciseWithSets.planSlotDraft(
         },
         // The "3+" of a set with as many reps as possible is added where it is shown.
         repsPlaceholder = if (slot.amrap) null else targetRepsText(),
-        loadPrefill = loadPrefill(prefill.weightKg, entry.assistance, assumedSets),
+        loadPrefill = loadPrefill(prefill.weightKg, entry.assistance, assumedSets, slot),
         weightSource = prefill.source,
         goal = slot.goal()
     )
@@ -143,7 +148,7 @@ private fun ExerciseWithSets.replacementSlotDraft(
             else -> (lastWorkSet?.reps ?: slot.reps).toString()
         },
         repsPlaceholder = slot.reps.toString(),
-        loadPrefill = loadPrefill(prefill?.weightKg ?: 0.0, entry.assistance, assumedSets),
+        loadPrefill = loadPrefill(prefill?.weightKg ?: 0.0, entry.assistance, assumedSets, slot),
         weightSource = prefill?.source
     )
 }
@@ -177,9 +182,9 @@ internal fun ExerciseWithSets.planSlotValueSource(draft: SetDraft): Int? = when 
     }
 }
 
-/** A set beyond the plan. */
+/** A set beyond the plan. A warm-up, drop or backoff set says nothing about the next work set. */
 internal fun ExerciseWithSets.extraSetDraft(unitSystem: UnitSystem): SetDraft {
-    val last = loggedSets.lastOrNull()
+    val last = loggedSets.lastOrNull { it.setType.isCountedWorkSet }
     val category = exercise.category.name
     val prefillKg = last?.weightKg ?: weightHintKg()
     val entry = weightEntry(category, prefillKg, weightHintKg(), unitSystem)
@@ -189,13 +194,13 @@ internal fun ExerciseWithSets.extraSetDraft(unitSystem: UnitSystem): SetDraft {
         prefillKg = prefillKg?.let { SetLoad.usableKg(category, it) },
         reps = (last?.reps ?: target?.reps)?.toString().orEmpty(),
         repsPlaceholder = targetRepsText(),
-        loadPrefill = loadPrefill(target?.weightKg ?: 0.0, entry.assistance)
+        loadPrefill = loadPrefill(prefillKg ?: 0.0, entry.assistance)
     )
 }
 
-/** The next set of an exercise without a plan. */
+/** The next set of an exercise without a plan: from its last work set, else from the last workout. */
 internal fun ExerciseWithSets.freeSetDraft(unitSystem: UnitSystem): SetDraft {
-    val last = loggedSets.lastOrNull()
+    val last = loggedSets.lastOrNull { it.setType.isCountedWorkSet }
     val category = exercise.category.name
     val prefillKg = last?.weightKg ?: previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg)
         ?.let { SetLoad.prefillKg(category, it) }

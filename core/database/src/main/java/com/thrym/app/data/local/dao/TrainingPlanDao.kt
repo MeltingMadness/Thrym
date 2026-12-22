@@ -7,8 +7,10 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.thrym.app.data.local.entity.PlanExerciseEntity
+import com.thrym.app.data.local.entity.PlanWithExercises
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.error.PlanApplyException
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 
@@ -23,6 +25,9 @@ interface TrainingPlanDao {
 
     @Query("SELECT * FROM workout_sessions WHERE id = :sessionId")
     suspend fun sessionForApply(sessionId: Long): com.thrym.app.data.local.entity.WorkoutSessionEntity?
+
+    @Query("SELECT * FROM progression_suggestions WHERE sourceSessionId = :sessionId AND status = 'ACCEPTED'")
+    suspend fun acceptedSuggestionsForApply(sessionId: Long): List<com.thrym.app.data.local.entity.ProgressionSuggestionEntity>
 
     @Update
     suspend fun updateExercise(exercise: PlanExerciseEntity)
@@ -39,6 +44,7 @@ interface TrainingPlanDao {
         if (targets.isEmpty()) {
             throw PlanApplyException(PlanApplyException.Reason.NO_PLAN, "Session $sessionId has no plan targets")
         }
+        val accepted = acceptedSuggestionsForApply(sessionId)
         val updates = targets.mapNotNull { target ->
             // A replaced slot was not trained as planned; skipped before the comparison with the
             // plan, so it never fails as missing or changed.
@@ -49,26 +55,41 @@ interface TrainingPlanDao {
             if (recorded.isEmpty() || !com.thrym.shared.plans.PlannedSets.takesPerformedValues(targetSets)) {
                 return@mapNotNull null
             }
-            val plan = getPlanExerciseAt(target.planId, target.exerciseId, target.orderIndex)
-                ?: throw PlanApplyException(
-                    PlanApplyException.Reason.PLAN_EXERCISE_MISSING,
-                    "Plan exercise for target ${target.id} no longer exists"
-                )
-            if (!(plan.targetSets == target.target.sets && plan.targetReps == target.target.reps &&
-                plan.targetWeightKg == target.target.weightKg && plan.setTargetsJson == target.setTargetsJson &&
-                plan.progression == target.progression && plan.supersetGroupId == target.supersetGroupId)) {
-                throw PlanApplyException(
-                    PlanApplyException.Reason.PLAN_CHANGED,
-                    "Plan exercise for target ${target.id} changed since the workout"
-                )
-            }
             val original = targetSets.ifEmpty {
                 List(target.target.sets) { com.thrym.shared.plans.PlannedSet(reps = target.target.reps, weightKg = target.target.weightKg) }
             }
             val merged = com.thrym.shared.plans.PlannedSets.mergePerformed(original, recorded.map {
                 com.thrym.shared.plans.PlannedSet(it.setType, it.reps, it.weightKg)
             })
+            // Nothing to take over, so it does not matter whether the plan changed.
             if (merged == original) return@mapNotNull null
+            val plan = getPlanExerciseAt(target.planId, target.exerciseId, target.orderIndex)
+                ?: throw PlanApplyException(
+                    PlanApplyException.Reason.PLAN_EXERCISE_MISSING,
+                    "Plan exercise for target ${target.id} no longer exists"
+                )
+            val planTarget = com.thrym.app.data.local.entity.ProgressionTargetColumns(plan.targetSets, plan.targetReps, plan.targetWeightKg)
+            val sameSettings = plan.setTargetsJson == target.setTargetsJson &&
+                plan.progression == target.progression &&
+                com.thrym.shared.plans.SupersetGroups.sameKind(plan.supersetGroupId, target.supersetGroupId)
+            // The accepted coach step of this workout already answers the performed sets.
+            if (sameSettings && accepted.any { it.sourceTargetSnapshotId == target.id && it.finalTarget == planTarget }) {
+                return@mapNotNull null
+            }
+            if (!sameSettings || planTarget != target.target) {
+                throw PlanApplyException(
+                    PlanApplyException.Reason.PLAN_CHANGED,
+                    "Plan exercise for target ${target.id} changed since the workout"
+                )
+            }
+            // A logged set has no upper limit for its reps, a plan has one. A backup with a plan
+            // above it could not be imported.
+            if (!com.thrym.shared.plans.PlannedSets.valid(merged)) {
+                throw PlanApplyException(
+                    PlanApplyException.Reason.VALUES_OUT_OF_RANGE,
+                    "Performed sets of target ${target.id} are no valid plan targets"
+                )
+            }
             val work = merged.filter { it.kind != "WARMUP" }
             plan.copy(setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(merged), targetSets = work.size,
                 targetReps = work.first().reps, targetWeightKg = work.first().weightKg,
@@ -77,8 +98,13 @@ interface TrainingPlanDao {
         updates.forEach { updateExercise(it) }
     }
 
+    /**
+     * Emits for changes of the plans and of their exercises: an accepted progression or a swapped
+     * exercise writes only `plan_exercises`.
+     */
+    @Transaction
     @Query("SELECT * FROM training_plans ORDER BY createdAt DESC")
-    fun getAllPlans(): Flow<List<TrainingPlanEntity>>
+    fun observePlansWithExercises(): Flow<List<PlanWithExercises>>
 
     @Query("SELECT * FROM training_plans ORDER BY id ASC")
     suspend fun getAllPlansList(): List<TrainingPlanEntity>
@@ -167,13 +193,21 @@ interface TrainingPlanDao {
     @Query("UPDATE workout_sessions SET planId = NULL WHERE planId = :planId")
     suspend fun detachSessionsFromPlan(planId: Long)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE endTime IS NULL AND planId = :planId)")
+    suspend fun isUsedByRunningWorkout(planId: Long): Boolean
+
     /**
      * Atomically detaches referencing workout sessions before deleting the plan.
-     * Sessions keep their own data and simply lose the plan reference, which keeps
-     * the database and backups valid even for an active session.
+     * Finished sessions keep their own data and simply lose the plan reference.
+     *
+     * The plan of the running workout stays: its plan targets would be deleted along, and every
+     * exercise without a set would vanish from the workout.
      */
     @Transaction
     suspend fun deletePlanAndDetachSessions(planId: Long) {
+        if (isUsedByRunningWorkout(planId)) {
+            throw PlanInUseException("Training plan $planId is used by the running workout")
+        }
         detachSessionsFromPlan(planId)
         deletePlan(planId)
     }

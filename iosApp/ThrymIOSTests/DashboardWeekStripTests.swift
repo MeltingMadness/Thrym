@@ -24,6 +24,21 @@ final class DashboardWeekStripTests: XCTestCase {
         XCTAssertEqual(days.filter(\.isToday).map { Calendar.current.component(.day, from: $0.date) }, [26])
     }
 
+    func testWeekIsTheSameWithABuddhistOrJapaneseDeviceCalendar() {
+        let completed = ILWorkoutSession(id: 1, startTime: millis(date(22)), endTime: millis(date(22, hour: 19)))
+        let expected = IOSDashboardWeekDay.week(
+            startingAt: "2026-09-21", sessions: [completed], now: date(26), calendar: Calendar(identifier: .gregorian)
+        )
+        XCTAssertEqual(expected.filter(\.trained).count, 1)
+
+        for identifier in [Calendar.Identifier.buddhist, .japanese] {
+            let days = IOSDashboardWeekDay.week(
+                startingAt: "2026-09-21", sessions: [completed], now: date(26), calendar: Calendar(identifier: identifier)
+            )
+            XCTAssertEqual(days, expected, "\(identifier)")
+        }
+    }
+
     func testInvalidWeekStartGivesNoDays() {
         XCTAssertTrue(IOSDashboardWeekDay.week(startingAt: "", sessions: []).isEmpty)
     }

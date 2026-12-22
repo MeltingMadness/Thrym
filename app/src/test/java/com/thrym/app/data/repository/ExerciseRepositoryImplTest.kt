@@ -168,6 +168,47 @@ class ExerciseRepositoryImplTest {
     }
 
     @Test
+    fun `deleteCustomExercise refuses an archived exercise that is still in use`() = runTest {
+        // It is already in the archive: archiving it again would do nothing, without a word.
+        coEvery { exerciseDao.getExerciseById(7L) } returns customEntity(id = 7L, name = "Bankdrücken").copy(isArchived = true)
+        coEvery { exerciseDao.isExerciseReferenced(7L) } returns true
+
+        val error = assertFailsWith<ExerciseValidationException> { repository.deleteCustomExercise(7L) }
+
+        assertEquals(ExerciseValidationException.Reason.ARCHIVED_IN_USE, error.reason)
+        coVerify(exactly = 0) { exerciseDao.archiveCustomExercise(any()) }
+        coVerify(exactly = 0) { exerciseDao.deleteCustomExercise(any()) }
+
+        coEvery { exerciseDao.isExerciseReferenced(7L) } returns false
+        repository.deleteCustomExercise(7L)
+        coVerify(exactly = 1) { exerciseDao.deleteCustomExercise(7L) }
+    }
+
+    @Test
+    fun `reactivateExercise brings back an archived built-in although its name is reserved`() = runTest {
+        // Archived on iOS and imported with a backup; Android cannot create it anew.
+        val localized = ExerciseRepositoryImpl(exerciseDao) { listOf("Beinpresse", "Leg Press") }
+        val legPress = customEntity(id = 30L, name = "Beinpresse").copy(isCustom = false, isArchived = true)
+        coEvery { exerciseDao.getExerciseById(30L) } returns legPress
+        coEvery { exerciseDao.getActiveExerciseNames(excludeId = 30L) } returns listOf("Kreuzheben")
+
+        localized.reactivateExercise(30L)
+
+        coVerify(exactly = 1) { exerciseDao.reactivateExercise(30L) }
+    }
+
+    @Test
+    fun `reactivateExercise refuses a name an active exercise has taken`() = runTest {
+        coEvery { exerciseDao.getExerciseById(31L) } returns customEntity(id = 31L, name = "Bankdrücken eng").copy(isArchived = true)
+        coEvery { exerciseDao.getActiveExerciseNames(excludeId = 31L) } returns listOf("BANKDRÜCKEN ENG")
+
+        val error = assertFailsWith<ExerciseValidationException> { repository.reactivateExercise(31L) }
+
+        assertEquals(ExerciseValidationException.Reason.DUPLICATE_NAME, error.reason)
+        coVerify(exactly = 0) { exerciseDao.reactivateExercise(any()) }
+    }
+
+    @Test
     fun `validation failures carry a reason the UI can localize`() = runTest {
         coEvery { exerciseDao.getActiveExerciseNames(excludeId = null) } returns listOf("Bankdrücken")
         coEvery { exerciseDao.getExerciseById(7L) } returns customEntity(id = 7L, name = "Bankdrücken").copy(isCustom = false)
@@ -230,5 +271,15 @@ class ExerciseRepositoryImplTest {
         localized.updateCustomExercise(customExercise(name = "Deadlift", id = 5L).copy(notes = "Pause unten"))
 
         coVerify(exactly = 1) { exerciseDao.updateExercise(match { it.name == "Deadlift" && it.notes == "Pause unten" }) }
+    }
+
+    @Test
+    fun `updateCustomExercise keeps a namesake from an import editable`() = runTest {
+        coEvery { exerciseDao.getExerciseById(5L) } returns customEntity(id = 5L, name = "Foo")
+        coEvery { exerciseDao.getActiveExerciseNames(excludeId = 5L) } returns listOf("Foo")
+
+        repository.updateCustomExercise(customExercise(name = "Foo", id = 5L).copy(notes = "neu"))
+
+        coVerify(exactly = 1) { exerciseDao.updateExercise(match { it.notes == "neu" }) }
     }
 }

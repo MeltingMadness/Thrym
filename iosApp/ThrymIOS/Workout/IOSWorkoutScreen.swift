@@ -80,12 +80,21 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     /// workout, else its last one, else the last one of this workout. A plan target or
     /// coach weight (`defaultWeightKg`) only fills "Ladung Mitte" when there is no model set; it is
     /// never spread over the three positions.
-    var defaultLoadParts: ILLoadParts {
-        // The weight of a percentage is fixed; an earlier workout had another one.
-        if usesPercent {
-            return IOSLoadDistribution.prefill(currentSets: [], previousSets: [], fallbackTotalKg: defaultWeightKg)
-        }
-        return IOSLoadDistribution.prefill(currentSets: sets, previousSets: previousSets, fallbackTotalKg: defaultWeightKg)
+    var defaultLoadParts: ILLoadParts { ILLoadParts(loadPrefill.parts) }
+
+    /// The three weights come from the previous workout, not from the plan or this workout.
+    var takesLoadFromLastWorkout: Bool {
+        [LoadPrefillSource.previousSameSet, .previousLastSet].contains(loadPrefill.source)
+    }
+
+    private var loadPrefill: LoadPrefill {
+        IOSLoadDistribution.prefillWithSource(
+            currentSets: sets,
+            previousSets: previousSets,
+            fallbackTotalKg: defaultWeightKg,
+            slotKind: nextPlannedSet?.kind ?? "NORMAL",
+            usesPercent: usesPercent
+        )
     }
 
     var loggingSlots: [ILPlannedSet] {
@@ -215,8 +224,12 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) })
     }
 
-    var completedNormalSets: Int {
-        sets.filter { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }.count
+    /// Progress of the detailed card toward `displayTarget.sets`, which counts every planned slot but
+    /// the warm-ups: the work sets, plus the sets that fill another such slot, e.g. a back-off set.
+    var completedTargetSets: Int {
+        let slots = zip(loggingSlots, matchedSlots).filter { $0.0.kind != "WARMUP" }.compactMap(\.1)
+        let workSets = sets.indices.filter { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType(sets[$0])) }
+        return Set(slots).union(workSets).count
     }
 
     var remainingPlannedSets: Int? {
@@ -248,6 +261,9 @@ extension Array where Element == IOSWorkoutExerciseRow {
         }
     }
 
+    /// Exercises with a logged set, as the history counts them: one with two cards counts once.
+    var trainedExerciseCount: Int { Set(filter { $0.sets.contains(where: \.isLogged) }.map(\.exercise.id)).count }
+
     /// True once a workout with planned sets has none open; same rule as Android's
     /// `allPlannedSetsDone()`. A free workout never is. Ad-hoc rows, extra, drop and
     /// unplanned warm-up sets change nothing, a planned warm-up slot must be filled, and a
@@ -275,7 +291,8 @@ struct IOSWorkoutScreen: View {
     @EnvironmentObject private var settings: IOSSettingsViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @SceneStorage("thrym.workout.completedSessionID") private var completedSessionID = 0
+    /// The workout (`instanceKey`) whose completion screen is open; empty without one.
+    @SceneStorage("thrym.workout.completedSession") private var completedSession = ""
     @State private var isFinishing = false
     @State private var showingExercisePicker = false
     @State private var showingNotes = false
@@ -290,6 +307,9 @@ struct IOSWorkoutScreen: View {
     /// Android's `Map<WorkoutExerciseKey, RestTimerUi>` so supersets can count
     /// down independently.
     @State private var restTimers: [String: IOSWorkoutRestTimer] = [:]
+    /// The workout (`instanceKey`) whose stored rest timers are loaded. Until then no timer says
+    /// nothing about its rests, so the lock screen waits.
+    @State private var restoredTimersSession: String?
     /// Liquid Glass pause screen: the row whose rest it shows, nil while closed.
     /// Only a timer start (`startRestTimer`) or a tap on a dock row sets it, so
     /// restoring timers after the view is rebuilt never reopens the pause.
@@ -303,6 +323,8 @@ struct IOSWorkoutScreen: View {
     @State private var deletedSet: ILWorkoutSet?
     /// Number of the deleted set on its card, where cardio blocks are counted by position.
     @State private var deletedBlockNumber: Int?
+    /// The number the row showed.
+    @State private var deletedSetNumber: Int?
     @State private var deletedIntention: ILSetIntention = .unknown
     @State private var undoToken: UUID?
     @State private var isRestoringSet = false
@@ -342,7 +364,7 @@ struct IOSWorkoutScreen: View {
                             if let deletedBlockNumber {
                                 Text("Block \(deletedBlockNumber) gelöscht")
                             } else {
-                                Text("Satz \(deletedSet.setNumber) gelöscht")
+                                Text("Satz \(deletedSetNumber ?? deletedSet.setNumber) gelöscht")
                             }
                             Spacer()
                             Button("Rückgängig", action: undoDeleteSet)
@@ -370,7 +392,7 @@ struct IOSWorkoutScreen: View {
             .navigationTitle(screenTitle)
             .navigationBarTitleDisplayMode(.inline)
             // A running Liquid Glass workout shows its own head instead of the bar.
-            .toolbar(appearance == .liquidGlass && (activeSession != nil || completedSessionID != 0) ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(appearance == .liquidGlass && (activeSession != nil || !completedSession.isEmpty) ? .hidden : .automatic, for: .navigationBar)
             .sheet(isPresented: $showingExercisePicker) {
                 exercisePickerSheet
             }
@@ -414,7 +436,7 @@ struct IOSWorkoutScreen: View {
                         .interactiveDismissDisabled(isFinishing)
                 }
             }
-            .task(id: activeSession?.id) {
+            .task(id: activeSession?.instanceKey) {
                 await restorePresentationState()
             }
             .onChange(of: settings.state.deloadMode) { _, _ in reconcileRestTimerAfterTargetChange() }
@@ -422,7 +444,7 @@ struct IOSWorkoutScreen: View {
             // on other tabs the end notification shows instead.
             .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true, part: .screen) }
             .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false, part: .screen) }
-            .onChange(of: activeSession?.id) { _, _ in
+            .onChange(of: activeSession?.instanceKey) { _, _ in
                 deletedSet = nil
                 undoToken = nil
                 addedFocusRowID = nil
@@ -430,6 +452,7 @@ struct IOSWorkoutScreen: View {
                 entryDrafts.removeAll()
             }
             .onChange(of: usesSimpleLogging) { _, _ in entryDrafts.removeAll() }
+            .onChange(of: store.exerciseDeletions) { _, _ in forgetDeletedExercises() }
     }
 
     /// Keeping the data branch separate from the sheet/lifecycle modifiers makes each
@@ -438,9 +461,9 @@ struct IOSWorkoutScreen: View {
     @ViewBuilder
     private var screenContent: some View {
         if let data {
-            if data.activeSession == nil, let session = data.workoutSessions.first(where: { $0.id == Int64(completedSessionID) && $0.endTime != nil }) {
+            if data.activeSession == nil, let session = data.workoutSessions.first(where: { $0.instanceKey == completedSession && $0.endTime != nil }) {
                 IOSWorkoutCompletionScreen(session: session, rows: exerciseLayout(session: session, data: data).rows, unitSystem: settings.state.unitSystem,
-                    onClose: closeCompletion)
+                    tapGuard: logTapGuard, onClose: closeCompletion)
             } else if let session = data.activeSession {
                 activeWorkout(session: session, data: data)
             } else {
@@ -568,11 +591,14 @@ struct IOSWorkoutScreen: View {
     private func restorePresentationState() async {
         guard let activeSession else {
             adHocExerciseIDs = []
+            // Unreadable data says nothing about the workout: its added exercises stay stored.
+            if data != nil { IOSWorkoutAddedExercisePersistence.clear() }
             restTimers = [:]
+            restoredTimersSession = nil
             IOSWorkoutRestTimerPersistence.clear()
             // The completion screen keeps the order of the workout it shows.
-            if completedSessionID != 0,
-               let completed = data?.workoutSessions.first(where: { $0.id == Int64(completedSessionID) && $0.endTime != nil }) {
+            if !completedSession.isEmpty,
+               let completed = data?.workoutSessions.first(where: { $0.instanceKey == completedSession && $0.endTime != nil }) {
                 exerciseOrder = IOSWorkoutExerciseOrderPersistence.load(for: completed)
             } else {
                 exerciseOrder = nil
@@ -584,10 +610,10 @@ struct IOSWorkoutScreen: View {
         // A new workout ends the completion screen of the previous one. Loading the new
         // workout's order removes the stored order of that screen, so it must not come back,
         // for example after the new workout is discarded.
-        if completedSessionID != 0, completedSessionID != Int(activeSession.id) {
-            completedSessionID = 0
+        if !completedSession.isEmpty, completedSession != activeSession.instanceKey {
+            completedSession = ""
         }
-        loadAdHocExercises(for: activeSession.id)
+        adHocExerciseIDs = IOSWorkoutAddedExercisePersistence.load(for: activeSession)
         exerciseOrder = IOSWorkoutExerciseOrderPersistence.load(for: activeSession)
         if let data {
             restoreRestTimers(for: activeSession, data: data)
@@ -595,6 +621,7 @@ struct IOSWorkoutScreen: View {
             restTimers = [:]
             IOSWorkoutRestTimerPersistence.clear()
         }
+        restoredTimersSession = activeSession.instanceKey
     }
 
     private var unavailableView: some View {
@@ -714,6 +741,7 @@ struct IOSWorkoutScreen: View {
             }
             .padding(.top, 8)
         }
+        .environment(\.workoutScrollProxy, proxy)
         .scrollDismissesKeyboard(.interactively)
         .modifier(IOSWorkoutHeadTimeVisibility(isHidden: $headTimeHidden))
         .overlay(alignment: .top) {
@@ -859,7 +887,7 @@ struct IOSWorkoutScreen: View {
         }
         // The rest on the lock screen and in the Dynamic Island follows every timer change.
         .onChange(of: lockScreenSignature(rows: rows), initial: true) { _, _ in
-            syncLockScreen(sessionID: session.id, rows: rows)
+            syncLockScreen(session: session, rows: rows)
         }
     }
 
@@ -915,9 +943,7 @@ struct IOSWorkoutScreen: View {
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
         let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
         // A's sets before a swap count toward the workout like every other set.
-        let volume = rows.reduce(0.0) { total, row in
-            total + row.sessionSets.reduce(0.0) { $0 + $1.volumeKg }
-        }
+        let volume = rows.flatMap(\.sessionSets).workVolumeKg
         let summaryRows = rows.forSummary
         let cardio = IOSCardioSummary(
             sets: summaryRows.flatMap(\.sets), exercises: summaryRows.map(\.exercise), unitSystem: settings.state.unitSystem
@@ -1094,6 +1120,7 @@ struct IOSWorkoutScreen: View {
     private func chipAction(for row: IOSWorkoutExerciseRow) -> ((IOSWorkoutAlternativeChip) -> Void)? {
         guard let targetID = row.target?.id, !row.alternativeChips.isEmpty else { return nil }
         return { chip in
+            guard logTapGuard.accept() else { return }
             replace(targetID: targetID, exerciseID: chip.isOriginal ? nil : chip.exercise.id, countsForHistory: chip.isOriginal ? nil : true)
         }
     }
@@ -1134,18 +1161,14 @@ struct IOSWorkoutScreen: View {
                 return
             }
             store.errorMessage = nil
+            // The chips have just changed places under the finger.
+            logTapGuard.block()
             if let exerciseID {
-                let addedKey = "adhoc-\(exerciseID)"
                 if adHocExerciseIDs.contains(exerciseID) {
                     adHocExerciseIDs.removeAll { $0 == exerciseID }
-                    saveAdHocExercises(for: session.id)
+                    IOSWorkoutAddedExercisePersistence.save(adHocExerciseIDs, for: session)
                 }
-                if var order = exerciseOrder, order.contains(addedKey) {
-                    order.removeAll { $0 == addedKey }
-                    exerciseOrder = order
-                    IOSWorkoutExerciseOrderPersistence.save(order, for: session)
-                }
-                dismissRestTimer(rowKey: addedKey)
+                forgetAddedCard(exerciseID: exerciseID, session: session)
             }
             let rowID = "target-\(targetID)"
             entryDrafts.remove(rowID: rowID, sessionID: session.id)
@@ -1154,6 +1177,29 @@ struct IOSWorkoutScreen: View {
                let row = exerciseRows(session: session, data: data).first(where: { $0.id == rowID }) {
                 announce([row.spokenTitle])
             }
+        }
+    }
+
+    /// Drops the place in the order, the rest and the typed values of an added exercise that has no card of its own any more.
+    private func forgetAddedCard(exerciseID: Int64, session: ILWorkoutSession) {
+        let addedKey = "adhoc-\(exerciseID)"
+        if var order = exerciseOrder, order.contains(addedKey) {
+            order.removeAll { $0 == addedKey }
+            exerciseOrder = order
+            IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+        }
+        dismissRestTimer(rowKey: addedKey)
+        // The id of a deleted exercise is given out again.
+        entryDrafts.remove(rowID: addedKey, sessionID: session.id)
+    }
+
+    /// `IOSTrainingStore.deleteExercise` took the exercise out of the stored list already.
+    private func forgetDeletedExercises() {
+        guard let session = activeSession else { return }
+        let before = adHocExerciseIDs
+        adHocExerciseIDs = IOSWorkoutAddedExercisePersistence.load(for: session)
+        for exerciseID in before where !adHocExerciseIDs.contains(exerciseID) {
+            forgetAddedCard(exerciseID: exerciseID, session: session)
         }
     }
 
@@ -1577,7 +1623,7 @@ struct IOSWorkoutScreen: View {
         let change = IOSWorkoutExerciseLayout.adding(exercises.map(\.id), to: adHocExerciseIDs)
         if !change.appended.isEmpty {
             adHocExerciseIDs.append(contentsOf: change.appended)
-            saveAdHocExercises(for: session.id)
+            IOSWorkoutAddedExercisePersistence.save(adHocExerciseIDs, for: session)
             // Without a stored order the default order already lists ad-hoc exercises as added.
             if var order = exerciseOrder {
                 order.append(contentsOf: change.appended.map { "adhoc-\($0)" }.filter { !order.contains($0) })
@@ -1776,6 +1822,7 @@ struct IOSWorkoutScreen: View {
         guard !store.isBusy, !isRestoringSet else { return }
         let intention = store.intention(forSetId: set.id)
         let blockNumber = set.cardio == nil ? nil : blockNumber(of: set)
+        let setNumber = usesSimpleLogging ? simpleRowNumber(of: set) : set.setNumber
         Task {
             let success = await store.command("set.delete", fields: ["id": set.id])
             if !success {
@@ -1784,6 +1831,7 @@ struct IOSWorkoutScreen: View {
                 store.errorMessage = nil
                 deletedSet = set
                 deletedBlockNumber = blockNumber
+                deletedSetNumber = setNumber
                 deletedIntention = intention
                 undoToken = UUID()
             }
@@ -1795,6 +1843,12 @@ struct IOSWorkoutScreen: View {
         guard let session = activeSession, let data else { return nil }
         let row = exerciseRows(session: session, data: data).first { $0.id == iosWorkoutRestTimerRowKey(for: set) }
         return row?.sets.firstIndex { $0.id == set.id }.map { $0 + 1 } ?? set.setNumber
+    }
+
+    /// The number the table of the simple view shows for a set.
+    private func simpleRowNumber(of set: ILWorkoutSet) -> Int? {
+        guard let session = activeSession, let data else { return nil }
+        return exerciseRows(session: session, data: data).lazy.compactMap { $0.tableNumber(of: set) }.first
     }
 
     private func undoDeleteSet() {
@@ -1833,13 +1887,19 @@ struct IOSWorkoutScreen: View {
             defer { isFinishing = false }
             let success = await store.finishWorkout(sessionID: session.id, decisions: decisions)
             if success {
-                completedSessionID = Int(session.id)
-                // The completion screen lists the exercises in this order. The store
-                // observer can publish the finished session first, and the restore that
-                // follows would then drop the order before `completedSessionID` is set.
-                exerciseOrder = order
-                if let order {
-                    IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+                if store.data?.workoutSessions.contains(where: { $0.id == session.id }) == true {
+                    completedSession = session.instanceKey
+                    // The completion screen lists the exercises in this order. The store
+                    // observer can publish the finished session first, and the restore that
+                    // follows would then drop the order before `completedSession` is set.
+                    exerciseOrder = order
+                    if let order {
+                        IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+                    }
+                } else {
+                    // Without a single set the store discards the workout: there is no summary.
+                    exerciseOrder = nil
+                    IOSWorkoutExerciseOrderPersistence.clear()
                 }
                 showingFinishConfirmation = false
                 store.errorMessage = nil
@@ -1847,7 +1907,9 @@ struct IOSWorkoutScreen: View {
                 IOSWorkoutRestTimerPersistence.clear(sessionID: session.id)
                 IOSRestTimerLockScreen.shared.reconcile(activeSessionID: nil)
                 adHocExerciseIDs = []
-                UserDefaults.standard.removeObject(forKey: adHocKey(for: session.id))
+                IOSWorkoutAddedExercisePersistence.clear()
+                // The completion screen has a button where "Beenden" was.
+                logTapGuard.block()
             } else {
                 localErrorMessage = store.errorMessage ?? String(localized: "Training konnte nicht beendet werden.")
             }
@@ -1866,7 +1928,7 @@ struct IOSWorkoutScreen: View {
                 exerciseOrder = nil
                 IOSWorkoutExerciseOrderPersistence.clear()
                 adHocExerciseIDs = []
-                UserDefaults.standard.removeObject(forKey: adHocKey(for: session.id))
+                IOSWorkoutAddedExercisePersistence.clear()
             } else {
                 localErrorMessage = store.errorMessage ?? String(localized: "Training konnte nicht verworfen werden.")
             }
@@ -1874,7 +1936,8 @@ struct IOSWorkoutScreen: View {
     }
 
     private func closeCompletion() {
-        completedSessionID = 0
+        guard logTapGuard.isOpen() else { return }
+        completedSession = ""
         exerciseOrder = nil
         IOSWorkoutExerciseOrderPersistence.clear()
     }
@@ -1976,17 +2039,18 @@ struct IOSWorkoutScreen: View {
             let row = rows.first { $0.id == timer.rowKey }
             return "\(timer.rowKey)|\(timer.startedAtEpochMillis)|\(timer.durationSeconds)|\(row?.exercise.displayName ?? "")|\(row?.nextSetNumber ?? 0)"
         }
-        return "\(settings.state.lockScreenRestTimerEnabled);" + timers.joined(separator: ";")
+        return "\(restoredTimersSession ?? "");\(settings.state.lockScreenRestTimerEnabled);" + timers.joined(separator: ";")
     }
 
-    private func syncLockScreen(sessionID: Int64, rows: [IOSWorkoutExerciseRow]) {
+    private func syncLockScreen(session: ILWorkoutSession, rows: [IOSWorkoutExerciseRow]) {
+        guard restoredTimersSession == session.instanceKey else { return }
         let candidates = IOSRestTimerLockScreen.candidates(
             timers: Array(restTimers.values),
             exerciseName: { key in rows.first { $0.id == key }?.exercise.displayName },
             nextSetNumber: { key in rows.first { $0.id == key }?.nextSetNumber ?? 1 }
         )
         IOSRestTimerLockScreen.shared.sync(
-            sessionID: sessionID,
+            sessionID: session.id,
             candidates: candidates,
             enabled: settings.state.lockScreenRestTimerEnabled
         )
@@ -2013,17 +2077,7 @@ struct IOSWorkoutScreen: View {
     private func restoreRestTimers(for session: ILWorkoutSession, data: ILTrainingData) {
         let rows = exerciseRows(session: session, data: data)
         let persisted = IOSWorkoutRestTimerPersistence.load(sessionID: session.id)
-        let validRowIDs = Set(rows.map(\.id))
-        let validTimers = persisted.filter { rowKey, timer in
-            guard timer.sessionID == session.id, validRowIDs.contains(rowKey) else { return false }
-            guard let row = rows.first(where: { $0.id == rowKey }) else { return false }
-            guard let remaining = row.remainingPlannedSets else {
-                // Ad-hoc rows have no fixed final set and keep their timer until
-                // the user dismisses it.
-                return row.target == nil
-            }
-            return remaining > 0
-        }
+        let validTimers = IOSWorkoutRestTimerPersistence.restorable(persisted, for: session, rows: rows)
         restTimers = validTimers
         IOSWorkoutRestTimerPersistence.saveAll(Array(validTimers.values))
     }
@@ -2036,24 +2090,6 @@ struct IOSWorkoutScreen: View {
         }
         restoreRestTimers(for: session, data: data)
     }
-
-    private func adHocKey(for sessionID: Int64) -> String {
-        "thrym.workout.adhocExercises.\(sessionID)"
-    }
-
-    private func loadAdHocExercises(for sessionID: Int64) {
-        let raw = UserDefaults.standard.string(forKey: adHocKey(for: sessionID)) ?? ""
-        adHocExerciseIDs = raw
-            .split(separator: ",")
-            .compactMap { Int64($0) }
-    }
-
-    private func saveAdHocExercises(for sessionID: Int64) {
-        UserDefaults.standard.set(
-            adHocExerciseIDs.map(String.init).joined(separator: ","),
-            forKey: adHocKey(for: sessionID)
-        )
-    }
 }
 
 /// A scroll to one exercise card; a new token repeats a jump to the same card.
@@ -2064,9 +2100,57 @@ struct IOSWorkoutCardScrollRequest: Equatable {
     static func cardID(_ rowID: String) -> String { "card-\(rowID)" }
     /// The set entry of a card, the target of the superset jump.
     static func entryID(_ rowID: String) -> String { "entry-\(rowID)" }
+    /// The set entry with the room the bar above the keyboard needs, see `IOSWorkoutKeyboardClearance`.
+    static func keyboardEntryID(_ rowID: String) -> String { "keyboard-entry-\(rowID)" }
 
     /// The superset jump: one calm glide (Android uses the same 550 ms ease in and out).
     static let supersetAnimation = Animation.easeInOut(duration: 0.55)
+}
+
+extension EnvironmentValues {
+    /// Scrolls the running workout; nil outside of it.
+    @Entry var workoutScrollProxy: ScrollViewProxy?
+}
+
+/// Lifts the whole entry above the keyboard once a field in it has the focus. The system only
+/// lifts the field, and from iOS 26 the bar with "Fertig" floats over the content: it covered the
+/// button that logs. The scroll is minimal, so an entry in full view does not move.
+struct IOSWorkoutKeyboardClearance: ViewModifier {
+    let rowID: String
+    let isFocused: Bool
+
+    /// Height of the floating bar and a little air.
+    nonisolated static let barHeight: CGFloat = 60
+    /// Status bar and Dynamic Island.
+    nonisolated static let topInset: CGFloat = 62
+
+    @Environment(\.workoutScrollProxy) private var proxy
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.thrymTheme) private var theme
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .background {
+                Color.clear
+                    .id(IOSWorkoutCardScrollRequest.keyboardEntryID(rowID))
+                    .padding(.bottom, -Self.barHeight)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+                guard isFocused, let proxy,
+                      let keyboard = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                      Self.fits(height: height, keyboardTop: keyboard.minY) else { return }
+                withAnimation(reduceMotion || theme.reducedMotion ? nil : .snappy) {
+                    proxy.scrollTo(IOSWorkoutCardScrollRequest.keyboardEntryID(rowID))
+                }
+            }
+    }
+
+    /// An entry too tall for the room above the keyboard stays where the system put its field.
+    nonisolated static func fits(height: CGFloat, keyboardTop: CGFloat) -> Bool {
+        height + barHeight <= keyboardTop - topInset
+    }
 }
 
 /// Simple view: ends a tap that has done its job and keeps the block that opens in sight. The
@@ -2245,11 +2329,8 @@ private struct IOSWorkoutNotesSheet: View {
             .padding()
             .navigationTitle("Notizen")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: notes != initialNotes) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                        .thrymToolbarDismiss()
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") {
                         onSave(notes.trimmingCharacters(in: .whitespacesAndNewlines))

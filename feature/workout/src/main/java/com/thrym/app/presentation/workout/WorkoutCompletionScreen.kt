@@ -50,7 +50,6 @@ import androidx.compose.runtime.saveable.Saver
 import com.thrym.shared.workout.RecordSetInput
 import com.thrym.shared.workout.ReplacementDecisionInput
 import com.thrym.shared.workout.SessionRecords
-import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import org.koin.compose.koinInject
@@ -63,11 +62,40 @@ internal fun ExerciseWithSets.openSlotCount(): Int {
     return PlannedSets.matchedIndices(slots, sets.filter { it.isLogged }.map { it.setType.name }).count { it == null }
 }
 
+/**
+ * Progress toward the sets of the plan target, which count every planned slot but the warm-ups: the
+ * work sets, plus the sets that fill another such slot, e.g. a backoff set. Same as on iOS.
+ */
+internal fun ExerciseWithSets.completedTargetSets(): Int {
+    val kinds = loggedSets.map { it.setType }
+    val slots = planTarget?.loggingSlots().orEmpty()
+    val filled = PlannedSets.matchedIndices(slots, kinds.map { it.name })
+        .filterIndexed { index, match -> match != null && slots[index].isWorkSet }
+    return (filled + kinds.indices.filter { kinds[it].isCountedWorkSet }).distinct().size
+}
+
 /** Percentages, weeks and cardio stay in the plan as they are, so there is nothing to take over for them. */
 // A replaced slot was done with another exercise: its sets say nothing about the planned one.
 private val ExerciseWithSets.takesPerformedValues: Boolean
     get() = replaced == null && !exercise.category.isCardio &&
         PlannedSets.takesPerformedValues((originalPlanTarget ?: planTarget)?.setTargets.orEmpty())
+
+/** A planned set (counted from 0) whose performed values would change the plan. */
+internal class PerformedPlanChange(val index: Int, val planned: PlannedSet, val performed: WorkoutSet)
+
+/** What "Satzwerte übernehmen" would change in the plan for this exercise. */
+internal fun ExerciseWithSets.performedPlanChanges(): List<PerformedPlanChange> {
+    val slots = (originalPlanTarget ?: planTarget)?.loggingSlots() ?: return emptyList()
+    val recorded = sets.filter { it.reps > 0 }
+    return PlannedSets.matchedIndices(slots, recorded.map { it.setType.name }).mapIndexedNotNull { index, match ->
+        val performed = recorded[match ?: return@mapIndexedNotNull null]
+        val taken = PlannedSets.withPerformedValues(
+            slots[index],
+            PlannedSet(performed.setType.name, performed.reps, performed.weightKg)
+        )
+        PerformedPlanChange(index, slots[index], performed).takeIf { taken != slots[index] }
+    }
+}
 
 /**
  * True when the workout has planned sets and none of them is open. A free workout has no last
@@ -360,7 +388,7 @@ internal fun List<ExerciseWithSets>.workoutFigures(unitSystem: UnitSystem): Work
     val cardio = cardioSummary(map { it.exercise to it.sets }, unitSystem)
     if (cardio?.isOnlyCardio == true) return WorkoutFigures(strings.cardioFigures(cardio), cardioNote = null)
     val volume = WeightFormatting.formatVolume(
-        flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) },
+        flatMap { it.sets }.distinctBy { it.id }.workVolumeKg(),
         unitSystem
     )
     return WorkoutFigures(
@@ -378,12 +406,12 @@ internal fun CardioNote(note: PlannedSetsLine, modifier: Modifier = Modifier) {
     )
 }
 
-/** The logged sets of an exercise for the summary; the blocks of a cardio exercise count by their place. */
+/** The logged sets of an exercise for the summary, counted by their place: the stored numbers have gaps after a deletion. */
 @Composable
 internal fun ExerciseWithSets.summaryLines(unitSystem: UnitSystem): List<SummarySetLine> {
     val strings = rememberUiStrings()
     return loggedSets.mapIndexed { index, set ->
-        val block = set.cardio ?: return@mapIndexed summarySetLine(set, unitSystem, exercise.tracksAddedLoad)
+        val block = set.cardio ?: return@mapIndexed summarySetLine(set, index + 1, unitSystem, exercise.tracksAddedLoad)
         val result = strings.cardioResult(block, cardioProfile, unitSystem)
         val number = stringResource(R.string.cardio_block_n, index + 1)
         SummarySetLine("$number · ${result.text}", "$number, ${result.description}")
@@ -400,23 +428,23 @@ private fun WorkoutPlanChangesSheet(sessionId: Long, rows: List<ExerciseWithSets
     val scope = rememberCoroutineScope()
     val planChangeFailedText = stringResource(R.string.workout_plan_changes_error)
     val strings = rememberUiStrings()
+    // Null until loaded, so a row the coach has already adjusted never flashes up.
+    val coachAdjusted by produceState<Set<Long>?>(null, sessionId) { value = repository.coachAdjustedTargetIds(sessionId) }
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.workout_plan_changes_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.workout_plan_changes_intro))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                rows.filter { it.planTarget != null && it.takesPerformedValues }.forEach { row ->
-                    val slots = (row.originalPlanTarget ?: row.planTarget)!!.loggingSlots()
-                    val recorded = row.sets.filter { it.reps > 0 }
-                    PlannedSets.matchedIndices(slots, recorded.map { it.setType.name }).forEachIndexed { index, match ->
-                        val today = match?.let { recorded[it] }
-                        if (today != null && (today.reps != slots[index].reps || today.weightKg != slots[index].weightKg)) {
-                            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                                Text(stringResource(R.string.workout_plan_changes_set_title, row.exercise.localizedName(), index + 1), style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(R.string.workout_plan_changes_plan_line, plainLoadText(slots[index].weightKg, unitSystem), slots[index].reps))
-                                Text(stringResource(R.string.workout_plan_changes_today_line, plainLoadText(today.weightKg, unitSystem), today.reps), color = MaterialTheme.accentText)
-                            } }
-                        }
+                val adjusted = coachAdjusted
+                rows.filter { row ->
+                    row.planTarget != null && row.takesPerformedValues && adjusted != null && row.planTarget.id !in adjusted
+                }.forEach { row ->
+                    row.performedPlanChanges().forEach { change ->
+                        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+                            Text(stringResource(R.string.workout_plan_changes_set_title, row.exercise.localizedName(), change.index + 1), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.workout_plan_changes_plan_line, plainLoadText(change.planned.weightKg, unitSystem), change.planned.reps))
+                            Text(stringResource(R.string.workout_plan_changes_today_line, plainLoadText(change.performed.weightKg, unitSystem), change.performed.reps), color = MaterialTheme.accentText)
+                        } }
                     }
                 }
                 val options = listOf(
@@ -476,16 +504,16 @@ internal data class SummarySetLine(val text: String, val description: String?) {
 
 /** "Set 1 · 50 kg (20 · 20 · 10) × 10 reps"; spoken with the three positions written out. */
 @Composable
-internal fun summarySetLine(set: WorkoutSet, unitSystem: UnitSystem, addedLoad: Boolean): SummarySetLine {
+internal fun summarySetLine(set: WorkoutSet, number: Int, unitSystem: UnitSystem, addedLoad: Boolean): SummarySetLine {
     val text = pluralStringResource(
         R.plurals.workout_summary_set_line,
         set.reps,
-        set.setNumber,
+        number,
         setLoadTextWithDistribution(set, unitSystem, addedLoad),
         set.reps
     )
     val description = setLoadContentDescription(set, unitSystem, addedLoad)?.let { load ->
-        pluralStringResource(R.plurals.workout_summary_set_line, set.reps, set.setNumber, load, set.reps)
+        pluralStringResource(R.plurals.workout_summary_set_line, set.reps, number, load, set.reps)
     }
     return SummarySetLine(text, description)
 }

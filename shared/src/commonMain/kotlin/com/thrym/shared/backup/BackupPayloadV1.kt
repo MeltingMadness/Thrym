@@ -416,3 +416,16 @@ data class BackupMetaPlanSkip(
 fun BackupProgressionConfig.forCurrentPlan(): BackupProgressionConfig =
     if (scheme in setOf("LINEAR", "DOUBLE", "TOTAL_REPS", "RPE_RIR") && ruleRevision == 1)
         copy(ruleRevision = 2) else this
+
+/**
+ * The id for the next new workout set. Decided progression results keep the ids of their counted
+ * sets after such a set was deleted, so these ids stay taken: reused by another set, they would
+ * point at a set of a different target and the whole state would be invalid.
+ */
+fun BackupPayloadV1.nextWorkoutSetId(): Long {
+    val highestSet = workoutSets.maxOfOrNull { it.id } ?: 0L
+    val highestCounted = progressionSuggestions.flatMap { it.countedSetIds }.maxOrNull() ?: 0L
+    val highest = maxOf(highestSet, highestCounted)
+    require(highest < Long.MAX_VALUE) { "No free id remains" }
+    return highest + 1L
+}

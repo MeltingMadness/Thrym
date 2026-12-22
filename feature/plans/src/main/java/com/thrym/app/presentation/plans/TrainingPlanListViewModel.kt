@@ -13,19 +13,18 @@ import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.toMetaPlanMembers
 import com.thrym.app.presentation.common.toUserMessage
+import com.thrym.app.presentation.common.userMessageOrNull
 import com.thrym.app.presentation.trainingmax.WorkoutStartFlowFactory
 import com.thrym.shared.plans.MetaPlanMembership
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.util.AppLogger
+import com.thrym.app.domain.util.CurrentDay
+import com.thrym.app.domain.util.daysAgo
 import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -63,6 +62,9 @@ class TrainingPlanListViewModel(
     private val strings: UiStrings
 ) : ViewModel() {
 
+    /** The day "3 days ago" counts from; the screen refreshes it. */
+    val currentDay = CurrentDay()
+
     /** Asks for what a plan with percentages needs before its start; see `WorkoutStartSheet`. */
     val workoutStart = workoutStartFlowFactory.create(viewModelScope)
 
@@ -89,8 +91,9 @@ class TrainingPlanListViewModel(
                 planRepository.getAllPlans(),
                 exerciseRepository.getAllExercises(),
                 workoutRepository.observeLastSessionPerPlan(),
-                metaTrainingPlanRepository.getAllMetaPlans()
-            ) { plans, exercises, lastSessions, metaPlans ->
+                metaTrainingPlanRepository.getAllMetaPlans(),
+                currentDay.today
+            ) { plans, exercises, lastSessions, metaPlans, today ->
                 val exerciseById = exercises.associateBy { it.id }
                 val lastStartByPlanId = lastSessions.associateBy({ it.planId }, { it.lastStartTime })
                 val memberPlanIds = MetaPlanMembership.memberPlanIds(
@@ -100,7 +103,7 @@ class TrainingPlanListViewModel(
                     PlanListItem(
                         plan = plan,
                         exercises = plan.exercises.map { exerciseById[it.exerciseId] },
-                        lastDoneDaysAgo = lastStartByPlanId[plan.id]?.toDaysAgo()
+                        lastDoneDaysAgo = lastStartByPlanId[plan.id]?.daysAgo(today)
                     )
                 }
                 Triple(freePlans, memberPlanIds.size, PlanCategories.names(plans.map { it.category }))
@@ -122,7 +125,8 @@ class TrainingPlanListViewModel(
                 planRepository.deletePlan(planId)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    error = e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_delete), strings)
+                    error = e.userMessageOrNull(strings)
+                        ?: e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_delete), strings)
                 )
             }
         }
@@ -178,9 +182,3 @@ class TrainingPlanListViewModel(
         _uiState.value = _uiState.value.copy(error = null)
     }
 }
-
-/** Calendar days from this point in time (epoch millis) until today. */
-internal fun Long.toDaysAgo(): Long = ChronoUnit.DAYS.between(
-    Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate(),
-    LocalDate.now()
-)

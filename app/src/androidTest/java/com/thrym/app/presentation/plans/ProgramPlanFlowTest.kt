@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -266,6 +267,42 @@ class ProgramPlanFlowTest {
             assertEquals(ProgressionScheme.TM_CYCLE, it.progressionConfig.scheme)
         }
         await(hasText(text(PlansR.string.training_max_week_of_cycle, 1, 3, 1)))
+    }
+
+    /** Turning the device creates the activity anew; the view model and the saved state are what is left. */
+    @Test
+    fun editor_keepsTheOpenSetsWhenTheDeviceIsTurned() {
+        val planId = runBlocking {
+            val press = exercises.addCustomExercise(
+                Exercise(name = "Prozent-Testübung", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.LANGHANTEL)
+            )
+            plans.savePlan(
+                TrainingPlan(
+                    name = PLAN,
+                    exercises = listOf(
+                        PlanExercise(exerciseId = press, exerciseName = "", orderIndex = 0, targetSets = 2, targetReps = 5, targetWeightKg = 60.0)
+                    )
+                )
+            )
+        }
+        val restoration = StateRestorationTester(ui)
+        restoration.setContent {
+            ThrymTheme { ThrymNavHost(rememberNavController(), startDestination = Screen.TrainingPlanList.route) }
+        }
+        // A free plan has no menu button; a tap on its card opens the editor.
+        tap(hasText(PLAN) and hasClickAction())
+        await(hasContentDescription(text(R.string.plan_editor_save_cd)))
+        openSets(PlansR.string.plan_targets_individual)
+        type("set_targets_load_2", "72.5")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        await(hasTestTag("set_targets_load_2"))
+        ui.onNodeWithTag("set_targets_load_2").performScrollTo().assertTextContains("72.5")
+        tap(hasTestTag(APPLY))
+        waitOrDump { !exists(hasTestTag(APPLY)) }
+        savePlan()
+        assertEquals(listOf(60.0, 72.5), stored(planId).setTargets.map { it.weightKg })
     }
 
     private fun stored(planId: Long) = runBlocking { plans.getPlanById(planId) }!!.exercises.single()

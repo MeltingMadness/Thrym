@@ -385,6 +385,13 @@ class MetaPlanListViewModelTest {
         val after = vm.uiState.value.items.first { it.metaPlan.id == metaId }
         assertEquals(planAId, after.nextWorkout?.plan?.id)
         assertEquals(listOf(3L, 1L, null), after.workouts.map { it.lastDoneDaysAgo })
+
+        val tomorrow = LocalDate.now().plusDays(1)
+        vm.currentDay.clock = { tomorrow }
+        vm.currentDay.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val nextDay = vm.uiState.value.items.first { it.metaPlan.id == metaId }
+        assertEquals(listOf(4L, 2L, null), nextDay.workouts.map { it.lastDoneDaysAgo })
         assertEquals(2, workoutRepo.getAllCompletedSessionsList().size)
     }
 
@@ -572,8 +579,19 @@ class MetaPlanListViewModelTest {
             isActive = false
         )
         assertTrue(metaPlanRepo.skipCurrentSubPlan(programId, dayTwo))
+        // Later, but in the deload: it does not count for the week, so the plan stays skipped.
+        workoutRepo.addSession(
+            WorkoutSession(
+                id = 2L, startTime = start.plusHours(1), endTime = start.plusHours(3), durationSeconds = 7200,
+                planId = dayTwo, metaPlanId = programId, isDeload = true
+            ),
+            isActive = false
+        )
         trainingMaxRepo.programs.value = listOf(
-            ProgramStatus(metaPlanId = programId, cycle = 4, week = 2, weekCount = 3, donePlanIds = listOf(dayOne, dayTwo))
+            ProgramStatus(
+                metaPlanId = programId, cycle = 4, week = 2, weekCount = 3,
+                donePlanIds = listOf(dayOne, dayTwo), skippedPlanIds = listOf(dayTwo)
+            )
         )
         trainingMaxRepo.trainingMaxes.value = listOf(BackupTrainingMax(1, 1L, 100.0, 1_000), BackupTrainingMax(2, 1L, 105.0, 2_000))
         trainingMaxRepo.suggestions.value = listOf(suggestion(1L, programId), suggestion(1L, programId + 100), suggestion(99L, null))

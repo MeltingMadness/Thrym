@@ -67,8 +67,8 @@ interface AppPreferencesRepository {
 
     /**
      * The XP sum this device celebrated last (see `GamificationEngine.celebration`). It is no
-     * setting and not part of the backup; `null` means nothing was celebrated yet or a backup was
-     * just imported.
+     * setting and not part of the backup; `null` means nothing was celebrated yet, a backup was
+     * just imported or the data was reset.
      */
     suspend fun readCelebratedXp(): Long? = null
 

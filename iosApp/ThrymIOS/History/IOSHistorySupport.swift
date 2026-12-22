@@ -120,4 +120,40 @@ extension ILWorkoutSet {
     /// too, although it has no reps.
     var iosVisibleInHistory: Bool { isLogged || iosIsFailure }
     var iosCountsAsWorkSet: Bool { !iosIsWarmup && iosVisibleInHistory }
+
+    /// The repetitions typed for this set in the history; nil when they are not valid. Only a
+    /// failed attempt has 0: any other set would vanish from the history and could not be
+    /// corrected or deleted any more.
+    func iosCorrectedReps(_ text: String) -> Int? {
+        guard let reps = Int(text), reps > 0 || (reps == 0 && iosIsFailure) else { return nil }
+        return reps
+    }
+}
+
+/// The sets of one exercise in the details of a workout, in the order they were trained.
+struct IOSHistoryExerciseGroup: Identifiable, Equatable {
+    let exerciseID: Int64
+    let sets: [ILWorkoutSet]
+
+    var id: Int64 { exerciseID }
+
+    /// Exercises follow their first set, as on Android; the ids only separate equal times.
+    static func groups(of sets: [ILWorkoutSet]) -> [IOSHistoryExerciseGroup] {
+        Dictionary(grouping: sets, by: \.exerciseId)
+            .map { exerciseID, sets in
+                (start: sets.map(\.completedAt).min() ?? 0, group: IOSHistoryExerciseGroup(
+                    exerciseID: exerciseID,
+                    sets: sets.sorted { ($0.setNumber, $0.completedAt) < ($1.setNumber, $1.completedAt) }
+                ))
+            }
+            .sorted { ($0.start, $0.group.exerciseID) < ($1.start, $1.group.exerciseID) }
+            .map(\.group)
+    }
+}
+
+enum IOSHistoryPlanFilter {
+    /// The plan the list is filtered by. A deleted plan is in no menu any more, so its filter is off.
+    static func active(_ selectedPlanID: Int64?, plans: [ILTrainingPlan]) -> Int64? {
+        selectedPlanID.flatMap { id in plans.contains { $0.id == id } ? id : nil }
+    }
 }

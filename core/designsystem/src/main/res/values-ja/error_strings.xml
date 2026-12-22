@@ -11,6 +11,7 @@
     <string name="error_exercise_too_many_secondary">補助の筋群は最大 3 つまでです</string>
     <string name="error_exercise_primary_also_secondary">主な筋群を補助の筋群にすることはできません</string>
     <string name="error_exercise_cardio_category_locked">この種目を使うセットやプランがある間は、筋力と有酸素を切り替えられません</string>
+    <string name="error_exercise_archived_in_use">この種目を使うトレーニングやプランがあるため、アーカイブに残ります</string>
     <string name="error_intensity_rpe_range">RPE は %1$d〜%2$d の範囲で入力してください</string>
     <string name="error_intensity_rir_range">RIR は %1$d〜%2$d の範囲で入力してください</string>
     <string name="error_plan_apply_session_not_found">トレーニングが見つかりません</string>
@@ -18,6 +19,8 @@
     <string name="error_plan_apply_no_plan">このトレーニングにはプランがありません</string>
     <string name="error_plan_apply_plan_exercise_missing">プランが変更されました。エディタで確認してください。</string>
     <string name="error_plan_apply_plan_changed">トレーニング後にプランが変更されました。エディタで確認してください。</string>
+    <string name="error_plan_apply_values_out_of_range">プランの1セットは最大1000回です。履歴でトレーニングを修正してください。</string>
+    <string name="error_plan_in_use">進行中のトレーニングがこのプランを使用しています。先に終了すると、プランを削除できます。</string>
     <string name="error_program_missing_training_max">このトレーニングに必要なトレーニングマックスが未設定です</string>
     <string name="error_program_no_external_load">自重種目とアシスト種目では、トレーニングマックスの割合を使えません</string>
     <string name="error_program_choose_program">このプランは複数のプログラムに含まれています。メタプランから開始してください。</string>

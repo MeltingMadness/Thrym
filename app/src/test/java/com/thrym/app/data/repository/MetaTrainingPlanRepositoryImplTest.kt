@@ -6,6 +6,7 @@ import com.thrym.app.data.local.dao.LastMetaPlanRotationEventRow
 import com.thrym.app.data.local.entity.MetaPlanItemEntity
 import com.thrym.app.data.local.entity.MetaPlanSkipEntity
 import com.thrym.app.data.local.entity.MetaTrainingPlanEntity
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.model.MetaPlanRotationEvent
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.test.assertFailsWith
 
 class MetaTrainingPlanRepositoryImplTest {
 
@@ -60,6 +62,25 @@ class MetaTrainingPlanRepositoryImplTest {
             dao.operationOrder
         )
         assertEquals(setOf(2L), dao.metaPlans.keys)
+    }
+
+    @Test
+    fun `deleteMetaPlan with plans refuses while the running workout uses one of them`() = runTest {
+        val dao = FakeMetaTrainingPlanDao().apply {
+            metaPlans[1L] = MetaTrainingPlanEntity(id = 1L, name = "Push Pull", createdAt = 1L)
+            itemsByMetaPlan[1L] = mutableListOf(
+                MetaPlanItemEntity(id = 1L, metaPlanId = 1L, trainingPlanId = 10L, orderIndex = 0)
+            )
+            runningPlanId = 10L
+        }
+        val repository = MetaTrainingPlanRepositoryImpl(dao)
+
+        assertFailsWith<PlanInUseException> { repository.deleteMetaPlan(1L, deletePlans = true) }
+        assertEquals(emptyList<String>(), dao.operationOrder)
+
+        // Its plans stay in this case, so the running workout loses nothing.
+        repository.deleteMetaPlan(1L)
+        assertEquals(listOf("atomic:1", "detach:1", "delete:1"), dao.operationOrder)
     }
 
     @Test
@@ -293,6 +314,9 @@ class MetaTrainingPlanRepositoryImplTest {
         override suspend fun detachSessionsFromMetaPlan(metaPlanId: Long) {
             operationOrder += "detach:$metaPlanId"
         }
+
+        var runningPlanId: Long? = null
+        override suspend fun arePlansUsedByRunningWorkout(planIds: List<Long>): Boolean = runningPlanId in planIds
 
         override suspend fun detachSessionsFromPlans(planIds: List<Long>) {
             operationOrder += "detachPlans:$planIds"

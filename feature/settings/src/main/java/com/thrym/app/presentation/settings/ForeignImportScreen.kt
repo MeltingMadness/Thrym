@@ -73,7 +73,6 @@ fun ForeignImportReviewScreen(
 ) {
     val review = state.review ?: return
     val dims = thrymDimens
-    var pickerForKey by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = !state.isBusy) { viewModel.cancel() }
 
@@ -140,7 +139,7 @@ fun ForeignImportReviewScreen(
                     MappingRow(
                         row = row,
                         enabled = !state.isBusy,
-                        onChoose = { pickerForKey = row.key },
+                        onChoose = { viewModel.openPicker(row.key) },
                         onNew = { viewModel.startNewExercise(row.key) },
                         onKeep = { viewModel.confirmSuggestion(row.key) }
                     )
@@ -149,30 +148,23 @@ fun ForeignImportReviewScreen(
         }
     }
 
-    ExerciseAssignmentOverlays(
-        state = state,
-        viewModel = viewModel,
-        pickerForKey = pickerForKey,
-        onPickerDismiss = { pickerForKey = null }
-    )
+    ExerciseAssignmentOverlays(state = state, viewModel = viewModel)
 }
 
 /**
- * The exercise picker for the row [pickerForKey] and the "new custom exercise" dialog of the open
+ * The exercise picker for the row that is being assigned and the "new custom exercise" dialog of the open
  * review, shared by the workout and the plan review.
  */
 @Composable
 internal fun ExerciseAssignmentOverlays(
     state: ForeignImportUiState,
-    viewModel: ForeignImportViewModel,
-    pickerForKey: String?,
-    onPickerDismiss: () -> Unit
+    viewModel: ForeignImportViewModel
 ) {
     // Imported sets have repetitions and weight, so they never go to a cardio exercise; plans may.
     val offersCardio = state.review == null
-    pickerForKey?.let { key ->
+    state.pickerForKey?.let { key ->
         ExercisePickerSheet(
-            onDismiss = onPickerDismiss,
+            onDismiss = viewModel::dismissPicker,
             onExerciseSelected = { exercise -> viewModel.chooseExisting(key, exercise.id) },
             singleSelection = true,
             offersCardio = offersCardio

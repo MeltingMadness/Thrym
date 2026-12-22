@@ -87,6 +87,8 @@ import com.thrym.app.presentation.theme.semanticText
 
 @Composable
 internal fun ExerciseCard(
+    /** What is entered in the workout and not saved yet, for both views. */
+    entries: SetEntries,
     exerciseWithSets: ExerciseWithSets,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
@@ -108,14 +110,13 @@ internal fun ExerciseCard(
     setBadges: Map<Long, SessionSetBadge> = emptyMap(),
     onLogSet: (Int, Double, SetType, String, Long, SetIntention?, LoadParts?) -> Unit,
     onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
-    onDeleteSet: (Long) -> Unit,
+    onDeleteSet: (Long, Int) -> Unit,
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls? = null,
     /** Applied to the input of the next planned set, the target of the superset jump. */
     nextSetEntryModifier: Modifier = Modifier,
     /** Set in the simple workout view, which draws the open exercise as [SimpleExerciseCard]. */
     simpleTapGuard: LogTapGuard? = null,
-    simpleDrafts: SimpleSetDrafts = SimpleSetDrafts(),
     /** What a cardio exercise needs instead of the set input, see [CardioExerciseCard]. */
     cardio: CardioCardInput,
     /** Set on plan slots: the menu entry "Replace exercise" and the alternative chips. */
@@ -142,7 +143,7 @@ internal fun ExerciseCard(
         return
     }
     if (simpleTapGuard != null) {
-        // Its own place in the composition: switching the view drops every value not yet logged.
+        // Values not yet logged stay with the view they were entered in.
         SimpleExerciseCard(
             exerciseWithSets = exerciseWithSets,
             intensitySystem = intensitySystem,
@@ -154,7 +155,7 @@ internal fun ExerciseCard(
             setIntentions = setIntentions,
             setBadges = setBadges,
             tapGuard = simpleTapGuard,
-            drafts = simpleDrafts,
+            entries = entries,
             onLogSet = onLogSet,
             onUpdateSet = onUpdateSet,
             onDeleteSet = onDeleteSet,
@@ -185,7 +186,6 @@ internal fun ExerciseCard(
     }
     var showPreviousSession by remember(exerciseWithSets.key) { mutableStateOf(false) }
     val loggedSets = exerciseWithSets.loggedSets
-    val completedWorkSets = loggedSets.count { (it.setType == SetType.NORMAL || it.setType == SetType.FAILURE) }
     val slots = planTarget?.loggingSlots().orEmpty()
     val targetSetCount = slots.size
 
@@ -271,7 +271,7 @@ internal fun ExerciseCard(
                         color = MaterialTheme.semanticText.success
                     )
                 }
-                if (expanded && !usesPercent && completedWorkSets >= planTarget.target.sets) {
+                if (expanded && !usesPercent && exerciseWithSets.completedTargetSets() >= planTarget.target.sets) {
                     Text(
                         text = stringResource(id = R.string.workout_target_completed),
                         style = MaterialTheme.typography.bodySmall,
@@ -310,6 +310,7 @@ internal fun ExerciseCard(
                         val matchingSet = matched[setIndex - 1]?.let { loggedSets[it] }
                         if (matchingSet != null) {
                             LoggedSetRow(
+                                entries = entries,
                                 set = matchingSet,
                                 badge = setBadges[matchingSet.id],
                                 displayNumber = setIndex,
@@ -341,6 +342,7 @@ internal fun ExerciseCard(
                                     )
                                 }
                                 ActiveSetCockpitCard(
+                                    typed = entries.of("${exerciseWithSets.entryKey}-slot-$setIndex-${slot.kind}", unitSystem),
                                     setNumber = setIndex,
                                     setType = slot.slotSetType(),
                                     isExtraOrAdHoc = false,
@@ -349,6 +351,7 @@ internal fun ExerciseCard(
                                     valueSource = exerciseWithSets.planSlotValueSource(draft)?.let { stringResource(it) },
                                     coachRecommendation = nextSetRecommendation,
                                     defaultWeight = entry.text,
+                                    defaultWeightKg = draft.prefillKg,
                                     weightPlaceholder = entry.placeholder,
                                     defaultReps = draft.reps,
                                     repsPlaceholder = draft.repsPlaceholder,
@@ -386,6 +389,7 @@ internal fun ExerciseCard(
 
                     loggedSets.filterIndexed { index, _ -> index !in matched.filterNotNull() }.forEach { set ->
                         LoggedSetRow(
+                            entries = entries,
                             set = set,
                             badge = setBadges[set.id],
                             intention = setIntentions[set.id],
@@ -408,18 +412,21 @@ internal fun ExerciseCard(
 
                     Spacer(modifier = Modifier.height(dims.spacingXs))
 
-                    var showExtraInput by remember { mutableStateOf(false) }
+                    val extraRow = "${exerciseWithSets.entryKey}-extra"
+                    val showExtraInput = entries.isOpen(extraRow)
                     AnimatedVisibility(visible = showExtraInput) {
-                        val nextExtraSetNumber = loggedSets.size + 1
+                        val nextExtraSetNumber = exerciseWithSets.nextStoredSetNumber()
                         val draft = exerciseWithSets.extraSetDraft(unitSystem)
                         val entry = draft.entry
                         ActiveSetCockpitCard(
+                            typed = entries.of(extraRow, unitSystem),
                             setNumber = nextExtraSetNumber,
                             setType = if (defaultWarmupFlag) SetType.WARMUP else SetType.NORMAL,
                             isExtraOrAdHoc = true,
                             isEditMode = false,
                             coachHint = null,
                             defaultWeight = entry.text,
+                            defaultWeightKg = draft.prefillKg,
                             weightPlaceholder = entry.placeholder,
                             defaultReps = draft.reps,
                             repsPlaceholder = draft.repsPlaceholder,
@@ -439,11 +446,11 @@ internal fun ExerciseCard(
                             haptic = haptic,
                             intentionFailed = setIntentionsFailed,
                             onLog = onLogSet,
-                            onCancelEdit = { showExtraInput = false }
+                            onCancelEdit = { entries.close(extraRow) }
                         )
                     }
                     if (!showExtraInput) {
-                        TextButton(onClick = { showExtraInput = true }, colors = ThrymInteractiveColors.textButton()) {
+                        TextButton(onClick = { entries.open(extraRow) }, colors = ThrymInteractiveColors.textButton()) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(stringResource(id = R.string.workout_add_extra_set))
@@ -452,6 +459,7 @@ internal fun ExerciseCard(
                 } else {
                     loggedSets.forEach { set ->
                         LoggedSetRow(
+                            entries = entries,
                             set = set,
                             badge = setBadges[set.id],
                             intention = setIntentions[set.id],
@@ -474,16 +482,18 @@ internal fun ExerciseCard(
 
                     Spacer(modifier = Modifier.height(dims.spacingXs))
 
-                    val nextSetNumber = loggedSets.size + 1
+                    val nextSetNumber = exerciseWithSets.nextStoredSetNumber()
                     val draft = exerciseWithSets.freeSetDraft(unitSystem)
                     val entry = draft.entry
                     ActiveSetCockpitCard(
+                        typed = entries.of("${exerciseWithSets.entryKey}-free-$nextSetNumber", unitSystem),
                         setNumber = nextSetNumber,
                         setType = if (defaultWarmupFlag) SetType.WARMUP else SetType.NORMAL,
                         isExtraOrAdHoc = true,
                         isEditMode = false,
                         coachHint = null,
                         defaultWeight = entry.text,
+                        defaultWeightKg = draft.prefillKg,
                         weightPlaceholder = entry.placeholder,
                         defaultReps = draft.reps,
                         repsPlaceholder = draft.repsPlaceholder,

@@ -26,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,6 +113,32 @@ data class ExerciseForm(
     )
 
     companion object {
+        /** Keeps the typed values over rotation and process death. */
+        val Saver: Saver<ExerciseForm, Any> = listSaver(
+            save = { form ->
+                listOf(
+                    form.name,
+                    form.primaryMuscleGroup.name,
+                    ArrayList(form.secondaryMuscleGroups.map { it.name }),
+                    form.category.name,
+                    form.notes,
+                    ArrayList(form.legacyGroups.map { it.name }),
+                    form.loadDistribution
+                )
+            },
+            restore = { saved ->
+                ExerciseForm(
+                    name = saved[0] as String,
+                    primaryMuscleGroup = MuscleGroup.valueOf(saved[1] as String),
+                    secondaryMuscleGroups = (saved[2] as List<*>).mapTo(LinkedHashSet()) { MuscleGroup.valueOf(it as String) },
+                    category = ExerciseCategory.valueOf(saved[3] as String),
+                    notes = saved[4] as String,
+                    legacyGroups = (saved[5] as List<*>).mapTo(LinkedHashSet()) { MuscleGroup.valueOf(it as String) },
+                    loadDistribution = saved[6] as Boolean
+                )
+            }
+        )
+
         /** A blank form; [name] prefills the name, e.g. with a search term that found nothing. */
         fun new(name: String = ""): ExerciseForm = ExerciseForm(name = name.trim())
 
@@ -189,9 +217,10 @@ fun ExerciseEditorDialog(
                     }
                     return@Column
                 }
+                val name = rememberTypedText(form.name) { onFormChange(form.copy(name = it)) }
                 ThrymTextField(
-                    value = form.name,
-                    onValueChange = { onFormChange(form.copy(name = it)) },
+                    value = name.text,
+                    onValueChange = name::type,
                     label = { Text(stringResource(id = R.string.exercises_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -277,9 +306,10 @@ fun ExerciseEditorDialog(
                     )
                 }
 
+                val notes = rememberTypedText(form.notes) { onFormChange(form.copy(notes = it)) }
                 ThrymTextField(
-                    value = form.notes,
-                    onValueChange = { onFormChange(form.copy(notes = it)) },
+                    value = notes.text,
+                    onValueChange = notes::type,
                     label = { Text(stringResource(id = R.string.exercises_notes_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,

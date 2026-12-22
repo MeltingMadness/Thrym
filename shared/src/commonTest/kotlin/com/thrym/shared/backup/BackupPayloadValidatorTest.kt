@@ -1,5 +1,6 @@
 package com.thrym.shared.backup
 
+import com.thrym.shared.store.SharedStateStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -385,6 +386,47 @@ class BackupPayloadValidatorTest {
         ).forEach { broken ->
             assertFalse(BackupPayloadValidator.validate(broken, CURRENT_SCHEMA_VERSION).isValid)
         }
+    }
+
+    @Test
+    fun `a decided suggestion may name an evidence id that another set took over`() {
+        // Android gave the id of a deleted counted set to a new set after an import on a new
+        // device. Files written in that state must stay importable.
+        val valid = validPayloadWithProgression()
+        val reusedByAFreeSet = valid.copy(
+            workoutSets = valid.workoutSets.map { it.copy(planTargetSnapshotId = null) }
+        )
+        val reusedByAWarmup = valid.copy(
+            workoutSets = valid.workoutSets.map { it.copy(planTargetSnapshotId = null, isWarmup = true, setType = "WARMUP") }
+        )
+        listOf(reusedByAFreeSet, reusedByAWarmup).forEach { reused ->
+            val decided = reused.copy(
+                progressionSuggestions = reused.progressionSuggestions.map {
+                    it.copy(status = "REJECTED", decidedAtEpochMillis = it.createdAtEpochMillis)
+                }
+            )
+
+            assertEquals(emptyList(), BackupPayloadValidator.validate(decided, CURRENT_SCHEMA_VERSION).errors)
+            assertFalse(BackupPayloadValidator.validate(reused, CURRENT_SCHEMA_VERSION).isValid)
+        }
+    }
+
+    @Test
+    fun `a stored decision dated before its suggestion is moved to the creation when read`() {
+        // Android stored such rows after the clock was set back, and wrote them into backups.
+        val valid = validPayloadWithProgression()
+        val suggestion = valid.progressionSuggestions.single()
+        val decidedEarly = valid.copy(
+            progressionSuggestions = listOf(
+                suggestion.copy(status = "REJECTED", decidedAtEpochMillis = suggestion.createdAtEpochMillis - 1_000L)
+            )
+        )
+
+        val read = SharedStateStore.decodeAndUpgradeForPreview(
+            json.encodeToString(BackupPayloadV1.serializer(), decidedEarly)
+        )
+
+        assertEquals(suggestion.createdAtEpochMillis, read.progressionSuggestions.single().decidedAtEpochMillis)
     }
 
     @Test

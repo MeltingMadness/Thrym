@@ -3,7 +3,6 @@ package com.thrym.app.data.repository
 import com.thrym.app.data.local.dao.MetaTrainingPlanDao
 import com.thrym.app.data.local.entity.MetaPlanItemEntity
 import com.thrym.app.data.local.entity.MetaTrainingPlanEntity
-import com.thrym.app.data.local.entity.EpochConverter
 import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MetaPlanRotationEvent
@@ -11,7 +10,6 @@ import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.LocalDateTime
 
 class MetaTrainingPlanRepositoryImpl(
     private val metaTrainingPlanDao: MetaTrainingPlanDao,
@@ -60,7 +58,7 @@ class MetaTrainingPlanRepositoryImpl(
     }
 
     override suspend fun saveMetaPlan(plan: MetaTrainingPlan): Long {
-        val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
+        val nowEpochMillis = System.currentTimeMillis()
 
         val category = PlanCategories.resolve(
             plan.category,
@@ -116,7 +114,7 @@ class MetaTrainingPlanRepositoryImpl(
         metaTrainingPlanDao.skipCurrentSubPlanIfCurrent(
             metaPlanId = metaPlanId,
             expectedTrainingPlanId = expectedTrainingPlanId,
-            skippedAt = EpochConverter.toLong(LocalDateTime.now())
+            skippedAt = System.currentTimeMillis()
         )
     }
 

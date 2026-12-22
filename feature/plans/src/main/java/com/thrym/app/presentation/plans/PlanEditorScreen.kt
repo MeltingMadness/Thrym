@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.plans
 
+import com.thrym.app.presentation.common.rememberTypedText
 import com.thrym.feature.plans.R as UxR
 import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.tracksAddedLoad
@@ -51,8 +52,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -192,9 +195,10 @@ fun PlanEditorScreen(
         ) {
             item {
                 Spacer(modifier = Modifier.height(dims.spacing2))
+                val name = rememberTypedText(state.planName, viewModel::updatePlanName)
                 com.thrym.app.presentation.common.ThrymTextField(
-                    value = state.planName,
-                    onValueChange = viewModel::updatePlanName,
+                    value = name.text,
+                    onValueChange = name::type,
                     label = { Text(stringResource(id = R.string.plan_editor_name_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
@@ -237,9 +241,9 @@ fun PlanEditorScreen(
                         viewModel.validateTargetInput(index, field)
                     },
                     onOpenProgression = { viewModel.openProgressionEditor(index) },
-                    onSetTargetsChange = { viewModel.updateSetTargets(index, it) },
+                    onUseSimpleTargets = { viewModel.updateSetTargets(index, emptyList()) },
+                    onOpenSetTargets = { viewModel.openSetTargets(index) },
                     references = state.referenceExercises,
-                    onReferenceChosen = viewModel::rememberReference,
                     globalRest = state.globalRest,
                     onRestChange = { viewModel.updateRestSeconds(index, it) },
                     onCardioHasTargetChange = { viewModel.setCardioHasTarget(index, it) },
@@ -256,32 +260,49 @@ fun PlanEditorScreen(
         if (state.showExercisePicker) {
             ExercisePickerSheet(
                 onDismiss = viewModel::dismissExercisePicker,
-                onExerciseSelected = { exercise ->
-                    viewModel.addExercise(exercise)
-                },
+                onExerciseSelected = { viewModel.addExercises(listOf(it)) },
                 allowCreateCustomExercise = true,
-                onCreationError = viewModel::onPickerError
+                onCreationError = viewModel::onPickerError,
+                onExercisesSelected = viewModel::addExercises
             )
         }
 
         state.alternativePickerFor?.let { index ->
             state.exercises.getOrNull(index)?.let { row ->
-                // Multi-selection: all picked exercises arrive in one update.
-                ExercisePickerSheet(
-                    onDismiss = viewModel::dismissAlternativePicker,
-                    onExerciseSelected = { viewModel.addAlternatives(index, listOf(it)) },
-                    allowCreateCustomExercise = true,
-                    onCreationError = viewModel::onPickerError,
-                    isOffered = row::offersAsAlternative,
-                    offersCardio = row.exercise.category.isCardio,
-                    onExercisesSelected = { viewModel.addAlternatives(index, it) },
-                    // A new exercise starts as the kind of the plan exercise, like when replacing in the workout.
-                    newExerciseForm = { name ->
-                        ExerciseForm.new(name).copy(
-                            category = row.exercise.category,
-                            primaryMuscleGroup = row.exercise.primaryMuscleGroup
-                        )
-                    }
+                // Its own saved selection and form per row.
+                key(index) {
+                    // Multi-selection: all picked exercises arrive in one update.
+                    ExercisePickerSheet(
+                        onDismiss = viewModel::dismissAlternativePicker,
+                        onExerciseSelected = { viewModel.addAlternatives(index, listOf(it)) },
+                        allowCreateCustomExercise = true,
+                        onCreationError = viewModel::onPickerError,
+                        isOffered = row::offersAsAlternative,
+                        offersCardio = row.exercise.category.isCardio,
+                        onExercisesSelected = { viewModel.addAlternatives(index, it) },
+                        // A new exercise starts as the kind of the plan exercise, like when replacing in the workout.
+                        newExerciseForm = { name ->
+                            ExerciseForm.new(name).copy(
+                                category = row.exercise.category,
+                                primaryMuscleGroup = row.exercise.primaryMuscleGroup
+                            )
+                        }
+                    )
+                }
+            }
+        }
+
+        state.setTargetsEditor?.let { editor ->
+            state.exercises.getOrNull(editor.exerciseIndex)?.let { row ->
+                IndividualSetTargetsSheet(
+                    exercise = row.exercise,
+                    editor = editor,
+                    references = state.referenceExercises,
+                    onReferenceChosen = viewModel::rememberReference,
+                    onChange = viewModel::updateSetTargetsDraft,
+                    onSelectWeek = viewModel::selectSetTargetsWeek,
+                    onDismiss = viewModel::dismissSetTargets,
+                    onApply = viewModel::applySetTargets
                 )
             }
         }
@@ -305,6 +326,7 @@ fun PlanEditorScreen(
                     TextButton(
                         onClick = {
                             showDiscardDialog = false
+                            viewModel.discardChanges()
                             onBack()
                         },
                         colors = ThrymInteractiveColors.textButton()
@@ -339,9 +361,9 @@ private fun PlanExerciseCard(
     targetInputErrors: Set<PlanExerciseNumericField>,
     onTargetInputFocusLost: (PlanExerciseNumericField) -> Unit,
     onOpenProgression: () -> Unit,
-    onSetTargetsChange: (List<com.thrym.shared.plans.PlannedSet>) -> Unit,
+    onUseSimpleTargets: () -> Unit,
+    onOpenSetTargets: () -> Unit,
     references: Map<Long, Exercise>,
-    onReferenceChosen: (Exercise) -> Unit,
     globalRest: GlobalRestUi,
     onRestChange: (Int?) -> Unit,
     onCardioHasTargetChange: (Boolean) -> Unit,
@@ -351,14 +373,7 @@ private fun PlanExerciseCard(
     onRemoveAlternative: (Long) -> Unit
 ) {
     val dims = thrymDimens
-    var showSetTargets by remember { mutableStateOf(false) }
     var showRestPicker by remember { mutableStateOf(false) }
-    if (showSetTargets) {
-        IndividualSetTargetsSheet(item, references, onReferenceChosen, onDismiss = { showSetTargets = false }, onApply = {
-            onSetTargetsChange(it)
-            showSetTargets = false
-        })
-    }
     if (showRestPicker) {
         PlanRestTimeSheet(
             exerciseName = item.exercise.localizedName(),
@@ -480,8 +495,8 @@ private fun PlanExerciseCard(
                 )
             } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = item.planExercise.setTargets.isEmpty(), onClick = { onSetTargetsChange(emptyList()) }, label = { Text(stringResource(UxR.string.plan_targets_simple)) }, colors = ThrymInteractiveColors.filterChip())
-                FilterChip(selected = item.planExercise.setTargets.isNotEmpty(), onClick = { showSetTargets = true }, label = { Text(stringResource(UxR.string.plan_targets_individual)) }, colors = ThrymInteractiveColors.filterChip())
+                FilterChip(selected = item.planExercise.setTargets.isEmpty(), onClick = onUseSimpleTargets, label = { Text(stringResource(UxR.string.plan_targets_simple)) }, colors = ThrymInteractiveColors.filterChip())
+                FilterChip(selected = item.planExercise.setTargets.isNotEmpty(), onClick = onOpenSetTargets, label = { Text(stringResource(UxR.string.plan_targets_individual)) }, colors = ThrymInteractiveColors.filterChip())
             }
             if (item.planExercise.setTargets.isEmpty()) {
             Row(
@@ -540,7 +555,7 @@ private fun PlanExerciseCard(
 
             } else {
                 IndividualTargetsSummary(item, references)
-                TextButton(onClick = { showSetTargets = true }, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
+                TextButton(onClick = onOpenSetTargets, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(UxR.string.plan_targets_edit)) }
                 if (!item.canChooseProgression) {
                     Text(stringResource(UxR.string.plan_targets_manual_hint), style = MaterialTheme.typography.bodySmall)
                 }
@@ -662,7 +677,7 @@ private fun ProgressionEditorSheet(
     onApply: () -> Unit
 ) {
     val dims = thrymDimens
-    var showDetails by remember(draft.exerciseIndex) { mutableStateOf(false) }
+    var showDetails by rememberSaveable(draft.exerciseIndex) { mutableStateOf(false) }
     LaunchedEffect(draft.errors) {
         if (draft.errors.isNotEmpty()) showDetails = true
     }

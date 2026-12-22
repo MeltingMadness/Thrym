@@ -2,6 +2,8 @@ package com.thrym.app.data.repository
 
 import com.thrym.shared.progression.isProgressionWorkSet
 
+import com.thrym.shared.backup.suggestionDecisionTime
+import com.thrym.shared.plans.SupersetGroups
 import com.thrym.shared.progression.ProgressionAutoApply
 import com.thrym.shared.workout.SetLoad
 import com.thrym.app.data.db.TransactionRunner
@@ -13,6 +15,7 @@ import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.ProgressionSuggestionEntity
 import com.thrym.app.data.local.entity.ProgressionTargetColumns
 import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
+import com.thrym.app.data.local.entity.WorkoutSetEntity
 import com.thrym.app.domain.model.PreviousProgressionOutcome
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionContext
@@ -48,7 +51,8 @@ class ProgressionRepositoryImpl(
     private val trainingPlanDao: TrainingPlanDao,
     private val engine: ProgressionEngine,
     private val transactionRunner: TransactionRunner,
-    private val nowEpochMillis: () -> Long = System::currentTimeMillis
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+    private val highestCountedSetId: HighestCountedSetId? = null
 ) : ProgressionRepository {
     private val mapper = ProgressionEntityMapper()
 
@@ -103,7 +107,7 @@ class ProgressionRepositoryImpl(
             progressionDao.updateSuggestion(
                 row.copy(
                     status = ProgressionSuggestionStatus.STALE.name,
-                    decidedAtEpochMillis = nowEpochMillis()
+                    decidedAtEpochMillis = decisionTime(row)
                 )
             )
         }
@@ -160,7 +164,7 @@ class ProgressionRepositoryImpl(
                 progressionDao.updateSuggestion(
                     row.copy(
                         status = ProgressionSuggestionStatus.STALE.name,
-                        decidedAtEpochMillis = nowEpochMillis()
+                        decidedAtEpochMillis = decisionTime(row)
                     )
                 )
             }
@@ -178,7 +182,7 @@ class ProgressionRepositoryImpl(
                 progressionDao.updateSuggestion(
                     row.copy(
                         status = ProgressionSuggestionStatus.STALE.name,
-                        decidedAtEpochMillis = nowEpochMillis()
+                        decidedAtEpochMillis = decisionTime(row)
                     )
                 )
             }
@@ -215,7 +219,7 @@ class ProgressionRepositoryImpl(
                     status = ProgressionSuggestionStatus.ACCEPTED.name,
                     wasEdited = finalTarget != proposedTarget,
                     finalTarget = ProgressionTargetColumns.fromDomain(finalTarget),
-                    decidedAtEpochMillis = nowEpochMillis()
+                    decidedAtEpochMillis = decisionTime(row)
                 )
             )
             // Once the newest row is accepted, older pending rows for that
@@ -232,7 +236,7 @@ class ProgressionRepositoryImpl(
                     progressionDao.updateSuggestion(
                         candidate.copy(
                             status = ProgressionSuggestionStatus.STALE.name,
-                            decidedAtEpochMillis = nowEpochMillis()
+                            decidedAtEpochMillis = decisionTime(candidate)
                         )
                     )
                 }
@@ -251,10 +255,13 @@ class ProgressionRepositoryImpl(
         progressionDao.updateSuggestion(
             row.copy(
                 status = ProgressionSuggestionStatus.REJECTED.name,
-                decidedAtEpochMillis = nowEpochMillis()
+                decidedAtEpochMillis = decisionTime(row)
             )
         )
     }
+
+    private fun decisionTime(row: ProgressionSuggestionEntity): Long =
+        suggestionDecisionTime(nowEpochMillis(), row.createdAtEpochMillis)
 
     /** Called only inside the same transaction as generation or a user decision. */
     private suspend fun expireOutdatedHistory() {
@@ -262,7 +269,7 @@ class ProgressionRepositoryImpl(
         pending.filter { hasOutdatedHistory(it, pending) }.forEach { row ->
             progressionDao.updateSuggestion(row.copy(
                 status = ProgressionSuggestionStatus.STALE.name,
-                decidedAtEpochMillis = nowEpochMillis()
+                decidedAtEpochMillis = decisionTime(row)
             ))
         }
     }
@@ -409,6 +416,7 @@ class ProgressionRepositoryImpl(
                                 createdAtEpochMillis = nowEpochMillis()
                             )
                         )
+                        highestCountedSetId?.invalidate()
                         if (insertedId > 0L) insertedCount += 1
                     }
                 }
@@ -702,10 +710,18 @@ class ProgressionRepositoryImpl(
             setDao.getSetsByIds(allIds).associateBy { it.id }
         }
         return rowsWithIds.mapNotNull { (row, expectedIds) ->
-            val countedSets = expectedIds.mapNotNull { id -> setsById[id]?.toDomain() }
+            // Behind the id of a deleted set there may be another set by now. For a decided row
+            // that is a deleted set, as in the backup validator; a pending row is skipped.
+            val countedSets = expectedIds.mapNotNull { id -> setsById[id] }
+                .filter { set -> row.status == ProgressionSuggestionStatus.PENDING.name || set.isEvidenceOf(row) }
+                .map { it.toDomain() }
             runCatching { mapper.toDomain(row, countedSets) }.getOrNull()
         }
     }
+
+    private fun WorkoutSetEntity.isEvidenceOf(row: ProgressionSuggestionEntity): Boolean =
+        sessionId == row.sourceSessionId && exerciseId == row.exerciseId &&
+            planTargetSnapshotId == row.sourceTargetSnapshotId
 
     private fun ProgressionSuggestionEntity.hasExactDuplicatedSource(
         target: WorkoutPlanTargetEntity
@@ -724,7 +740,7 @@ class ProgressionRepositoryImpl(
         planId == source.planId &&
             exerciseId == source.exerciseId &&
             orderIndex == source.orderIndex &&
-            supersetGroupId == source.supersetGroupId &&
+            SupersetGroups.sameKind(supersetGroupId, source.supersetGroupId) &&
             targetSets == source.sourceTarget.sets &&
             targetReps == source.sourceTarget.reps &&
             targetWeightKg == source.sourceTarget.weightKg &&

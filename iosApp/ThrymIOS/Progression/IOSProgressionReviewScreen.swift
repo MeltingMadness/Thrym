@@ -227,7 +227,8 @@ struct IOSProgressionReviewScreen: View {
         let ids = Set(suggestion.countedSetIds)
         guard !ids.isEmpty else { return [] }
         return data.workoutSets
-            .filter { ids.contains($0.id) }
+            // Behind the id of a deleted set there may be another set by now.
+            .filter { ids.contains($0.id) && $0.planTargetSnapshotId == suggestion.sourceTargetSnapshotId }
             .sorted {
                 if $0.setNumber != $1.setNumber { return $0.setNumber < $1.setNumber }
                 return $0.completedAt < $1.completedAt
@@ -617,6 +618,8 @@ private struct IOSProgressionEditSheet: View {
     let onAccept: (ILProgressionTarget) -> Void
     let onCancel: () -> Void
 
+    /// Sets, reps and weight as prefilled.
+    private let initialTexts: [String]
     @State private var setsText: String
     @State private var repsText: String
     @State private var weightText: String
@@ -629,9 +632,10 @@ private struct IOSProgressionEditSheet: View {
         self.onAccept = onAccept
         self.onCancel = onCancel
         let target = suggestion.suggestedTarget ?? suggestion.sourceTarget
-        _setsText = State(initialValue: "\(target.sets)")
-        _repsText = State(initialValue: "\(target.reps)")
-        _weightText = State(initialValue: IOSWeightEntry.text(kilograms: target.weightKg, unitSystem: unitSystem))
+        initialTexts = ["\(target.sets)", "\(target.reps)", IOSWeightEntry.text(kilograms: target.weightKg, unitSystem: unitSystem)]
+        _setsText = State(initialValue: initialTexts[0])
+        _repsText = State(initialValue: initialTexts[1])
+        _weightText = State(initialValue: initialTexts[2])
         weightEntry = IOSWeightEntry(category: exercise?.category ?? "", prefilledKg: target.weightKg)
     }
 
@@ -657,12 +661,8 @@ private struct IOSProgressionEditSheet: View {
             }
             .navigationTitle("Ziel bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: [setsText, repsText, weightText] != initialTexts, isBusy: isWorking, onDismiss: onCancel)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", action: onCancel)
-                        .thrymToolbarDismiss()
-                        .disabled(isWorking)
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Übernehmen", action: save)
                         .disabled(isWorking)
@@ -680,7 +680,7 @@ private struct IOSProgressionEditSheet: View {
             errorMessage = String(localized: "Gib eine positive Wiederholungszahl ein.")
             return
         }
-        guard let weightKg = weightEntry.kilograms(entered: IOSNumber.parse(weightText), unitSystem: unitSystem) else {
+        guard let weightKg = weightEntry.kilograms(text: weightText, unitSystem: unitSystem) else {
             errorMessage = String(localized: "Gib ein gültiges Gewicht ein.")
             return
         }

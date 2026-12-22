@@ -52,6 +52,7 @@ struct RootView: View {
                 _ = await training.markActiveSessionDeload()
             }
             if training.data != nil {
+                await training.repairMisfiledCheckIns()
                 await training.command("progression.generate")
             }
         }

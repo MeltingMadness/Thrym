@@ -50,6 +50,14 @@ class HistorySetInputTest {
         assertEquals(45.36, result.input.weightKg, 0.01)
     }
 
+    /** The repository refuses such a set; the dialog has to name the field instead of a failed save. */
+    @Test
+    fun `0 Wiederholungen sind eine ungueltige Wiederholungszahl`() {
+        assertEquals(HistorySetInputResult.InvalidReps, parse(reps = "0"))
+        assertEquals(HistorySetInputResult.InvalidReps, parse(reps = "-1"))
+        assertEquals(1, (parse(reps = "1") as HistorySetInputResult.Valid).input.reps)
+    }
+
     @Test
     fun `Unterstuetzung wird ohne Vorzeichen eingegeben und negativ gespeichert`() {
         val result = parse(weight = "20", assistance = true) as HistorySetInputResult.Valid
@@ -142,6 +150,18 @@ class HistorySetInputTest {
             set = set,
             locale = Locale.GERMANY
         ) as HistorySetInputResult.Valid
+    }
+
+    @Test
+    fun `unveraendertes Gewicht behaelt in Pfund seine exakten Kilogramm`() {
+        fun weightKg(text: String, set: WorkoutSet, assistance: Boolean = false) = (parseHistorySetInput(
+            weightText = text, repsText = "12", intensityText = "", unitSystem = UnitSystem.IMPERIAL,
+            intensitySystem = IntensitySystem.OFF, currentRpe = null, set = set, assistance = assistance, locale = Locale.GERMANY
+        ) as HistorySetInputResult.Valid).input.weightKg
+
+        assertEquals(80.0, weightKg("176,37", storedSet(weightKg = 80.0)), 0.0)
+        assertEquals(-20.0, weightKg("44,09", storedSet(weightKg = -20.0), assistance = true), 0.0)
+        assertEquals(81.65, weightKg("180", storedSet(weightKg = 80.0)), 0.01)
     }
 
     @Test

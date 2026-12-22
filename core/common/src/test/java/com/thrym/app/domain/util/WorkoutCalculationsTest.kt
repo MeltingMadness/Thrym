@@ -2,6 +2,7 @@ package com.thrym.app.domain.util
 
 import com.thrym.app.domain.model.UnitSystem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.Locale
 
@@ -200,5 +201,17 @@ class WorkoutCalculationsTest {
             assertEquals(0.0, WorkoutCalculations.calculateE1RM(weightKg, 1), 0.0)
             assertEquals(0.0, WorkoutCalculations.calculateBrzycki1RM(weightKg, 8), 0.0)
         }
+    }
+
+    @Test
+    fun `an input field that still shows its prefill keeps the exact weight`() {
+        // 80 kg are 176.36981 lb, 61.235 kg show as "61.2".
+        assertEquals(80.0, WeightFormatting.enteredWeightKg("176.4", "176.4", 80.0, UnitSystem.IMPERIAL)!!, 0.0)
+        assertEquals(61.235, WeightFormatting.enteredWeightKg("61.2", "61.2", 61.235, UnitSystem.METRIC)!!, 0.0)
+        assertEquals(20.0, WeightFormatting.enteredWeightKg("44.1", "44.1", -20.0, UnitSystem.IMPERIAL)!!, 0.0)
+        // Typed, or without a known weight behind the text.
+        assertEquals(81.647, WeightFormatting.enteredWeightKg("180", "176.4", 80.0, UnitSystem.IMPERIAL)!!, 0.001)
+        assertEquals(0.0, WeightFormatting.enteredWeightKg("0", "0", null, UnitSystem.METRIC)!!, 0.0)
+        assertNull(WeightFormatting.enteredWeightKg("", "176.4", 80.0, UnitSystem.IMPERIAL))
     }
 }

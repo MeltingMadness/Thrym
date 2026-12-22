@@ -22,7 +22,8 @@ class ExerciseValidationException(
         NOTES_TOO_LONG,
         TOO_MANY_SECONDARY_GROUPS,
         PRIMARY_ALSO_SECONDARY,
-        CARDIO_CATEGORY_LOCKED
+        CARDIO_CATEGORY_LOCKED,
+        ARCHIVED_IN_USE
     }
 
     companion object {
@@ -51,6 +52,10 @@ class PlanApplyException(
         SESSION_NOT_FINISHED,
         NO_PLAN,
         PLAN_EXERCISE_MISSING,
-        PLAN_CHANGED
+        PLAN_CHANGED,
+        VALUES_OUT_OF_RANGE
     }
 }
+
+/** A plan cannot be deleted while the running workout uses it (TrainingPlanDao, MetaTrainingPlanDao). */
+class PlanInUseException(message: String) : IllegalStateException(message)

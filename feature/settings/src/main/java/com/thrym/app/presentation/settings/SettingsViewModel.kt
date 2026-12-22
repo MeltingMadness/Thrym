@@ -358,7 +358,10 @@ class SettingsViewModel(
         viewModelScope.launch {
             showResetDialog.value = false
             runBusyAction(
-                action = { backupRepository.resetUserData() },
+                action = {
+                    backupRepository.resetUserData()
+                    appPreferencesRepository.writeCelebratedXp(null)
+                },
                 successMessageRes = com.thrym.core.designsystem.R.string.settings_msg_data_reset
             )
         }

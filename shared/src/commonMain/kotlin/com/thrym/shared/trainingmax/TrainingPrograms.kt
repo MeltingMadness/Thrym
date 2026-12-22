@@ -42,6 +42,8 @@ data class ProgramStatus(
     val week: Int,
     val weekCount: Int,
     val donePlanIds: List<Long>,
+    /** Those of [donePlanIds] that were last skipped and not trained. */
+    val skippedPlanIds: List<Long> = emptyList(),
 )
 
 /**
@@ -141,13 +143,16 @@ object TrainingPrograms {
         val exercises = data.programExercises(planIds)
         if (!ProgramWeeks.isProgram(exercises)) return@mapNotNull null
         val weekCount = ProgramWeeks.weekCount(exercises)
-        val done = ProgramWeeks.donePlanIds(metaPlan.programPosition, data.eventsOf(metaPlan.id))
+        val events = data.eventsOf(metaPlan.id)
+        val done = ProgramWeeks.donePlanIds(metaPlan.programPosition, events)
+        val skipped = ProgramWeeks.skippedPlanIds(metaPlan.programPosition, events)
         ProgramStatus(
             metaPlanId = metaPlan.id,
             cycle = metaPlan.programCycle,
             week = ProgramWeeks.currentWeek(metaPlan.programPosition, weekCount),
             weekCount = weekCount,
             donePlanIds = planIds.filter { it in done },
+            skippedPlanIds = planIds.filter { it in skipped },
         )
     }
 

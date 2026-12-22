@@ -67,9 +67,9 @@ extension IOSWorkoutExerciseRow {
     }
 
     /// Where the open block keeps what was typed. Without its number: deleting an earlier block
-    /// renumbers it. A unit that changes what a field means is a new entry.
+    /// renumbers it. Another exercise in the slot, or a unit that changes what a field means, is a new entry.
     func cardioEntryID(sessionID: Int64, unitSystem: String) -> String {
-        "\(sessionID)-\(id)-cardio-\(unitSystem)"
+        "\(sessionID)-\(id)-\(exercise.id)-cardio-\(unitSystem)"
     }
 
     /// The set a block is saved as.
@@ -434,6 +434,7 @@ private struct IOSWorkoutCardioBlockEntry: View {
         }
         .accessibilityElement(children: .contain)
         .modifier(IOSCardioKeyboardBar(focus: $focus, isInterval: entry.draft.isInterval))
+        .modifier(IOSWorkoutKeyboardClearance(rowID: row.id, isFocused: focus != nil))
         // A corrected earlier block may change the start of this one; typed values stay.
         .onChange(of: row.cardioPrefill) { _, prefill in entry = entry.restored(prefill: prefill) }
         .onChange(of: entry) { _, entry in drafts.cardio[entryID] = entry }

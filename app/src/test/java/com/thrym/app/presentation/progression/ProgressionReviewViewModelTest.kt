@@ -807,6 +807,10 @@ private class FakeExerciseRepository : ExerciseRepository {
         exercises.value = exercises.value.filterNot { it.id == id }
     }
 
+    override suspend fun reactivateExercise(id: Long) {
+        exercises.value = exercises.value.map { if (it.id == id) it.copy(isArchived = false) else it }
+    }
+
     override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {
         exercises.value = exercises.value.map { if (it.id == id) it.copy(loadDistribution = enabled) else it }
     }

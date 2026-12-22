@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,6 +54,20 @@ class ForeignPlanImportSessionTest {
     private fun assertValid(merged: BackupPayloadV1) {
         val result = BackupPayloadValidator.validate(merged, CURRENT_BACKUP_SCHEMA_VERSION)
         assertTrue(result.isValid, result.errors.joinToString())
+    }
+
+    @Test
+    fun aNewExerciseCannotTakeTheNameOfABuiltInOneInAnotherAppLanguage() {
+        val names = mapOf("Développé couché (barre)" to "Bankdrücken (Langhantel)")
+        val review = ForeignPlanImportReview(
+            ForeignPlanImportSession(payload(), parsed(), localizedBuiltInNames = names).rebasedOn(payload()),
+        )
+        val row = review.rows().first()
+        val draft = assertNotNull(review.newExerciseDraft(row.key))
+        assertEquals(
+            NewExerciseNameProblem.TAKEN,
+            review.setNewExercise(row.key, draft.copy(name = "Développé couché (barre)")),
+        )
     }
 
     @Test

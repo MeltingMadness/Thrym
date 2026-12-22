@@ -97,6 +97,7 @@ class ExerciseSwapStoreTest {
         val plan = store.planWith(row(A), row(C))
         val finished = store.startPlan(plan)
         val finishedTarget = store.target(finished, 0)
+        store.addSet(slotSet(finished, finishedTarget))
         store.finishWorkout(finished)
         val session = store.startPlan(plan)
         val first = store.target(session, 0)
@@ -307,6 +308,7 @@ class ExerciseSwapStoreTest {
             val target = store.target(session, 0)
             store.replaceExercise(session, target.id, B, true)
 
+            store.addSet(freeSet(session, B))
             store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REMEMBER_AS_ALTERNATIVE)))
 
             assertEquals(after, store.snapshot().planExercises.single().alternativeExerciseIds)
@@ -328,6 +330,7 @@ class ExerciseSwapStoreTest {
         store.replaceExercise(session, first.id, B, true)
         store.replaceExercise(session, second.id, D, true)
 
+        store.addSet(freeSet(session, B))
         store.finishWorkout(
             session,
             listOf(ReplacementDecisionInput(first.id, REPLACE_IN_PLAN), ReplacementDecisionInput(second.id, REPLACE_IN_PLAN)),
@@ -357,6 +360,7 @@ class ExerciseSwapStoreTest {
         store.replaceExercise(session, target.id, B, true)
         val before = store.snapshot().planExercises
 
+        store.addSet(freeSet(session, B))
         store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, KEEP_PLAN)))
 
         assertEquals(before, store.snapshot().planExercises)
@@ -375,32 +379,20 @@ class ExerciseSwapStoreTest {
             store.saveTrainingPlan(BackupTrainingPlan(plan, "Push", 0L), listOf(row(C)))
             val changed = store.snapshot().planExercises
 
+            store.addSet(freeSet(session, B))
             store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REMEMBER_AS_ALTERNATIVE)))
 
             assertEquals(changed, store.snapshot().planExercises)
             assertNotNull(store.session(session).endTime)
         }
-        // (b) The plan was deleted during the workout.
-        run {
-            val store = store()
-            val plan = store.planWith()
-            val session = store.startPlan(plan)
-            val target = store.target(session, 0)
-            store.replaceExercise(session, target.id, B, true)
-            store.deleteTrainingPlan(plan)
-
-            store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REPLACE_IN_PLAN)))
-
-            assertNotNull(store.session(session).endTime)
-            assertTrue(store.snapshot().planExercises.isEmpty())
-        }
-        // (c) A slot that is not replaced and a target that does not exist.
+        // (b) A slot that is not replaced and a target that does not exist.
         run {
             val store = store()
             val session = store.startPlan(store.planWith(row(A), row(C)))
             store.replaceExercise(session, store.target(session, 0).id, B, true)
             val before = store.snapshot().planExercises
 
+            store.addSet(freeSet(session, B))
             store.finishWorkout(
                 session,
                 listOf(
@@ -411,7 +403,7 @@ class ExerciseSwapStoreTest {
 
             assertEquals(before, store.snapshot().planExercises)
         }
-        // (d) A percentage slot keeps its exercise.
+        // (c) A percentage slot keeps its exercise.
         run {
             val store = store()
             store.setTrainingMaxes(mapOf(A to 100.0))
@@ -424,6 +416,7 @@ class ExerciseSwapStoreTest {
             store.replaceExercise(session, target.id, B, true)
             val before = store.snapshot().planExercises
 
+            store.addSet(freeSet(session, B))
             store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REPLACE_IN_PLAN)))
 
             assertEquals(before, store.snapshot().planExercises)
@@ -437,6 +430,7 @@ class ExerciseSwapStoreTest {
         val session = store.startPlan(store.planWith())
         val target = store.target(session, 0)
         store.replaceExercise(session, target.id, B, true)
+        store.addSet(freeSet(session, B))
         store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, KEEP_PLAN)))
         val finished = store.snapshot()
 

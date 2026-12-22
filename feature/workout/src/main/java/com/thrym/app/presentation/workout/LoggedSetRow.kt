@@ -24,10 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -65,6 +62,8 @@ import com.thrym.app.presentation.theme.semanticText
 
 @Composable
 internal fun LoggedSetRow(
+    /** Keeps an open correction and its values. */
+    entries: SetEntries,
     set: com.thrym.app.domain.model.WorkoutSet,
     /** Record marker of the set, "PR" or a reached mark; null without a record. */
     badge: SessionSetBadge? = null,
@@ -91,14 +90,21 @@ internal fun LoggedSetRow(
     isUpdating: Boolean,
     updateSuccessCount: Int,
     onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
-    onDeleteSet: (Long) -> Unit,
+    /** With the number this row shows. */
+    onDeleteSet: (Long, Int) -> Unit,
     haptic: com.thrym.app.presentation.common.HapticFeedbackHelper,
     /** Simple workout view: a table row, and a correction without type, intention and plates. */
     simple: SimpleSetInput? = null
 ) {
     val dims = thrymDimens
     val tracksIntensity = intensitySystem != com.thrym.app.domain.model.IntensitySystem.OFF
-    var isEditing by remember(set.id) { mutableStateOf(false) }
+    // The simple view corrects fewer values, so a correction does not move from view to view.
+    val entryRow = if (simple == null) "set-${set.id}" else simple.rowKey
+    val isEditing = entries.isOpen(entryRow)
+    val startEditing = {
+        entries.open(entryRow)
+        haptic.confirm()
+    }
     val weightText = remember(set.id, set.weightKg, unitSystem) {
         formatWeightValue(set.weightKg, unitSystem)
     }
@@ -110,8 +116,8 @@ internal fun LoggedSetRow(
     }
 
     LaunchedEffect(updateSuccessCount) {
-        if (updateSuccessCount > 0 && isEditing) {
-            isEditing = false
+        if (isEditing && isCorrectionStored(entries.of(entryRow, unitSystem).correctionsBefore, updateSuccessCount)) {
+            entries.close(entryRow)
             haptic.confirm()
         }
     }
@@ -120,11 +126,13 @@ internal fun LoggedSetRow(
         val assistance = SetLoad.entersAssistance(category, set.weightKg)
         val showsLoadFields = (loadDistribution && !assistance) || set.loadParts != null
         ActiveSetCockpitCard(
+            typed = entries.of(entryRow, unitSystem),
             setNumber = displayNumber,
             setType = set.setType,
             isExtraOrAdHoc = false,
             isEditMode = true,
             defaultWeight = weightText,
+            defaultWeightKg = set.weightKg,
             weightPlaceholder = weightText,
             defaultReps = set.reps.toString(),
             repsPlaceholder = set.reps.toString(),
@@ -151,13 +159,14 @@ internal fun LoggedSetRow(
                 // No parts from the three fields: they stayed as prefilled on a set without
                 // distribution, so its total stays exactly as stored.
                 val total = if (showsLoadFields && loadParts == null) set.weightKg else weightKg
+                entries.of(entryRow, unitSystem).correctionsBefore = updateSuccessCount
                 onUpdateSet(set.id, reps, total, intensityStr, chosenIntention, loadParts)
             },
-            onCancelEdit = { isEditing = false },
+            onCancelEdit = { entries.close(entryRow) },
             onDelete = {
                 haptic.reject()
-                isEditing = false
-                onDeleteSet(set.id)
+                entries.close(entryRow)
+                onDeleteSet(set.id, displayNumber)
             },
             simple = simple
         )
@@ -171,10 +180,7 @@ internal fun LoggedSetRow(
             addedLoad = addedLoad,
             onEdit = {
                 // The second tap of a double tap on the check lands here.
-                if (simple.tapGuard.isSettled(SystemClock.uptimeMillis())) {
-                    isEditing = true
-                    haptic.confirm()
-                }
+                if (simple.tapGuard.isSettled(SystemClock.uptimeMillis())) startEditing()
             }
         )
     } else {
@@ -182,10 +188,7 @@ internal fun LoggedSetRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = dims.spacingXs)
-                .clickable(onClickLabel = stringResource(R.string.workout_edit_set_action)) {
-                    isEditing = true
-                    haptic.confirm()
-                },
+                .clickable(onClickLabel = stringResource(R.string.workout_edit_set_action), onClick = startEditing),
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f))

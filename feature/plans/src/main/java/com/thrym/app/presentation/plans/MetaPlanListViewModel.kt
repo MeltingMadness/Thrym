@@ -18,6 +18,8 @@ import com.thrym.app.domain.repository.TrainingMaxRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
+import com.thrym.app.domain.util.CurrentDay
+import com.thrym.app.domain.util.daysAgo
 import com.thrym.app.domain.util.resolveMetaPlanRotation
 import com.thrym.app.domain.util.toMetaPlanMembers
 import com.thrym.shared.plans.MetaPlanMembership
@@ -74,6 +76,9 @@ class MetaPlanListViewModel(
     private val strings: UiStrings
 ) : ViewModel() {
 
+    /** The day "3 days ago" counts from; the screen refreshes it. */
+    val currentDay = CurrentDay()
+
     /** Asks for what a program needs before its start; see `WorkoutStartSheet`. */
     val workoutStart = workoutStartFlowFactory.create(viewModelScope)
 
@@ -93,11 +98,11 @@ class MetaPlanListViewModel(
         viewModelScope.launch {
             combine(
                 trainingPlanRepository.getAllPlans(),
-                workoutRepository.observeLastSessionPerPlan(),
+                combine(workoutRepository.observeLastSessionPerPlan(), currentDay.today, ::Pair),
                 metaTrainingPlanRepository.observeLastRotationEventPerMetaPlanSubPlan(),
                 metaTrainingPlanRepository.getAllMetaPlans(),
                 programs.observeData()
-            ) { plans, lastSessions, rotationEvents, metaPlans, programData ->
+            ) { plans, (lastSessions, today), rotationEvents, metaPlans, programData ->
                 val plansById = plans.associateBy { it.id }
                 val lastStartByPlanId = lastSessions.associateBy({ it.planId }, { it.lastStartTime })
                 val members = metaPlans.toMetaPlanMembers(plansById.keys)
@@ -109,7 +114,7 @@ class MetaPlanListViewModel(
                     val nextPlanId = resolveMetaPlanRotation(planIds, lastEventAtByPlanId).firstOrNull()
                     val memberPlans = planIds.mapNotNull(plansById::get)
                     val program = programData.programOf(metaPlan.id, memberPlans)
-                    val donePlanIds = programData.statuses.find { it.metaPlanId == metaPlan.id }?.donePlanIds.orEmpty()
+                    val status = programData.statuses.find { it.metaPlanId == metaPlan.id }
 
                     MetaPlanListItemUi(
                         metaPlan = metaPlan,
@@ -119,12 +124,11 @@ class MetaPlanListViewModel(
                                 plan = plan,
                                 title = MetaPlanNames.subPlanTitle(plan.name, metaPlan.name),
                                 isNext = plan.id == nextPlanId,
-                                lastDoneDaysAgo = lastStart?.toDaysAgo(),
+                                lastDoneDaysAgo = lastStart?.daysAgo(today),
                                 weekState = when {
                                     program?.week == null -> null
-                                    plan.id !in donePlanIds -> ProgramWorkoutState.OPEN
-                                    // Skipping is an event of the rotation, but no workout.
-                                    (lastEventAtByPlanId[plan.id] ?: 0L) > (lastStart ?: 0L) -> ProgramWorkoutState.SKIPPED
+                                    status == null || plan.id !in status.donePlanIds -> ProgramWorkoutState.OPEN
+                                    plan.id in status.skippedPlanIds -> ProgramWorkoutState.SKIPPED
                                     else -> ProgramWorkoutState.DONE
                                 }
                             )

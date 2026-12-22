@@ -534,10 +534,10 @@ extension ILTrainingTrendAssessment {
 }
 
 /// The caller's local calendar date in the wire format the shared readiness contract
-/// expects. The core deliberately has no clock, so "today" is always supplied here.
+/// expects: Gregorian, whatever calendar the device shows. The core deliberately has no clock, so "today" is always supplied here.
 func ilCurrentLocalDate(_ now: Date = Date(), calendar: Calendar = .current) -> String {
     let formatter = DateFormatter()
-    formatter.calendar = calendar
+    formatter.calendar = calendar.ilGregorian
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.timeZone = calendar.timeZone
     formatter.dateFormat = "yyyy-MM-dd"

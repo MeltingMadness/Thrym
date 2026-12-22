@@ -3,6 +3,7 @@ package com.thrym.app.presentation.common
 import com.thrym.app.domain.error.ExerciseValidationException
 import com.thrym.app.domain.error.IntensityRangeException
 import com.thrym.app.domain.error.PlanApplyException
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.MuscleGroup
@@ -48,6 +49,10 @@ class LocalizedTextTest {
         assertEquals(
             TestUiStrings.get(R.string.error_plan_apply_plan_changed),
             PlanApplyException(PlanApplyException.Reason.PLAN_CHANGED, "dev text").userMessageOrNull(TestUiStrings)
+        )
+        assertEquals(
+            TestUiStrings.get(R.string.error_plan_in_use),
+            PlanInUseException("dev text").toUserDetail(TestUiStrings)
         )
         assertEquals("schon lokalisiert", UserMessageException("schon lokalisiert").toUserDetail(TestUiStrings))
     }

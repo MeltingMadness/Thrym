@@ -5,11 +5,13 @@ enum IOSDashboardOpenItem: Equatable {
 }
 
 enum IOSDashboardLayout {
-    static func openItems(pendingProgressions: Int, deloadSuggested: Bool, deloadActive: Bool,
+    /// Only the mode in the settings says whether a deload is active: `deloadActive` of the trend
+    /// means that the last evaluated workout was one, and stays true after the mode is off.
+    static func openItems(pendingProgressions: Int, deloadSuggested: Bool,
                           activeDeloadMode: String, hasTrend: Bool, hasComeback: Bool) -> [IOSDashboardOpenItem] {
         var items: [IOSDashboardOpenItem] = []
         if pendingProgressions > 0 { items.append(.progression) }
-        if hasTrend && (deloadSuggested || deloadActive || activeDeloadMode != "NONE") { items.append(.deload) }
+        if hasTrend && (deloadSuggested || activeDeloadMode != "NONE") { items.append(.deload) }
         if hasComeback { items.append(.comeback) }
         return items
     }
@@ -87,7 +89,7 @@ struct IOSDashboardOpenCard: View {
                         row(symbol: "arrow.up.right.circle.fill", title: String(localized: "Progression prüfen"),
                             detail: String(localized: "\(pendingProgressions) Vorschläge warten"), action: onProgression)
                     case .deload:
-                        let active = activeMode != "NONE" || (trend?.deloadActive ?? false)
+                        let active = activeMode != "NONE"
                         row(symbol: "exclamationmark.triangle.fill",
                             title: active ? String(localized: "Deload aktiv") : String(localized: "Deload vorgeschlagen"),
                             detail: active ? String(localized: "Anzeige angepasst") : String(localized: "Wiederholte Verschlechterung erkannt"),

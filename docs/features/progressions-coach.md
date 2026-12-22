@@ -2,7 +2,7 @@
 
 Der Coach schlägt nach einem planbasierten Workout neue Zielwerte pro Planübung vor. **Ohne deine Zustimmung ändert er einen Plan nicht.** Erst wenn du einen Vorschlag bestätigst, wird der Plan angepasst.
 
-**Steigerungen automatisch übernehmen** (Einstellungen → Training, Standard aus): Ist die Einstellung an, übernimmt die App direkt nach dem Beenden eines Trainings die sicheren Steigerungen dieses Trainings in den Plan, als hättest du sie unverändert bestätigt. Sicher sind nur Vorschläge (`PROPOSE_CHANGE`) mit den Gründen `REP_TARGET_ADVANCED`, `LOAD_ADVANCED`, `TOTAL_REPS_COMPLETED` und `RPE_WITHIN_TARGET` (`ProgressionAutoApply` in `:shared`). Backoffs, wiederholte Ziele, abweichende Lasten und Hinweise warten weiter unter „Progression prüfen“. Pro Planposition wird höchstens ein Vorschlag übernommen; ein inzwischen geänderter Plan macht ihn wie bei einer Bestätigung `STALE`. Android liest die Einstellung im `ActiveWorkoutViewModel`, iOS gibt sie mit dem Befehl `workout.finish` an `ProgressionLifecycle.autoApplySafeIncreases`.
+**Steigerungen automatisch übernehmen** (Einstellungen → Training, Standard aus): Ist die Einstellung an, übernimmt die App direkt nach dem Beenden eines Trainings die sicheren Steigerungen dieses Trainings in den Plan, als hättest du sie unverändert bestätigt. Sicher sind nur Vorschläge (`PROPOSE_CHANGE`) mit den Gründen `REP_TARGET_ADVANCED`, `LOAD_ADVANCED`, `TOTAL_REPS_COMPLETED` und `RPE_WITHIN_TARGET` (`ProgressionAutoApply` in `:shared`), deren Ziel über dem Planziel liegt: mehr Gewicht oder bei gleichem Gewicht mehr Wiederholungen. Rechnet der Coach nach einem leichteren Training vom bewegten Gewicht aus und landet darunter, wartet der Vorschlag. Backoffs, wiederholte Ziele, abweichende Lasten und Hinweise warten weiter unter „Progression prüfen“. Pro Planposition wird höchstens ein Vorschlag übernommen; ein inzwischen geänderter Plan macht ihn wie bei einer Bestätigung `STALE`. Android liest die Einstellung im `ActiveWorkoutViewModel`, iOS gibt sie mit dem Befehl `workout.finish` an `ProgressionLifecycle.autoApplySafeIncreases`.
 
 Fachliche Grundlage: [`../research/2026-08-08-progression-schemes.md`](../research/2026-08-08-progression-schemes.md).
 
@@ -72,7 +72,7 @@ Bei **RPE/RIR** gilt die Prüfreihenfolge:
 
 ## Rundung
 
-Gerechnet wird in der Einheit, in der die Schrittweite konfiguriert wurde (kg oder lb). Gespeichert wird immer in kg.
+Gerechnet wird in der Einheit, in der die Schrittweite konfiguriert wurde (kg oder lb). Gespeichert wird immer in kg. Der Plan-Editor zeigt Zielgewichte gerundet an; ein nicht bearbeitetes behält beim Speichern seinen exakten Wert, sonst würden offene Vorschläge `STALE` und die Vergleichsserie bräche ab.
 
 - **Steigerung:** trainiertes Gewicht + genau eine konfigurierte Schrittweite. Die Gewichtsreihe bleibt relativ zur trainierten Last, beispielsweise 4 → 5,5 → 7 kg bei 1,5 kg Schrittweite.
 - **Backoff:** Die gewünschte prozentuale Reduktion wird in ganze Schritte umgerechnet und auf die nächste Schrittzahl gerundet (bei Gleichstand aufwärts). Mindestens ein Schritt wird vom trainierten Gewicht abgezogen, aber nie unter 0 (`BACKOFF_FLOOR_REACHED`). Es wird nicht auf ein absolutes Raster ab 0 gerundet.
@@ -95,6 +95,10 @@ Wird ein Kraftsatz eines abgeschlossenen Trainings im Verlauf korrigiert oder ge
 `PENDING` (offen) · `INFORMATIONAL` (Hinweis) · `ACCEPTED` · `REJECTED` · `STALE`
 
 Nur `PENDING` zählt für den Dashboard-Hinweis.
+
+Der Zeitpunkt einer Entscheidung liegt nie vor dem des Vorschlags, auch wenn die Geräteuhr dazwischen zurückgestellt wurde (`suggestionDecisionTime` in `:shared`, auf beiden Plattformen).
+
+Ein Ergebnis nennt die IDs seiner gewerteten Sätze auch dann noch, wenn sie im Verlauf gelöscht wurden. Neue Sätze bekommen deshalb nie eine ID, die ein Ergebnis noch nennt. Steht hinter einer solchen ID trotzdem ein fremder Satz (andere Session, Übung oder Planvorgabe), zählt er bei entschiedenen Ergebnissen als gelöscht.
 
 ## Code
 
@@ -121,7 +125,7 @@ Eine Planübung kann statt `targetSets × targetReps @ Gewicht` eine Liste einze
 
 Sätze mit festem Gewicht bleiben bewusst beim manuellen Schema: Top-Satz und leichtere Backoff-Sätze bilden unterschiedliche Ziele, die ein gemeinsamer Gewichtsschritt nicht passend beschreibt. Ein mit `FAILURE` protokollierter Satz erfüllt dabei eine normale Satzposition; ein expliziter `BACKOFF` seine Backoff-Position. Ältere als `NORMAL` gespeicherte Backoff-Sätze bleiben zuordenbar. Für Sätze in Prozent vom Trainingsmaximum gibt es zwei eigene Regeln, siehe [Trainingsmaximum](trainingsmaximum.md).
 
-Nach dem Workout bietet die Zusammenfassung „Planänderungen prüfen“ an. Dort lassen sich die **tatsächlich absolvierten** Satzwerte ausdrücklich als neue Vorgaben übernehmen („Satzwerte übernehmen“) oder der Plan bleibt unverändert. Offene, nicht absolvierte Vorgaben bleiben erhalten. Hat sich der Plan seit dem Workout-Start geändert, wird die Übernahme abgelehnt.
+Nach dem Workout bietet die Zusammenfassung „Planänderungen prüfen“ an. Dort lassen sich die **tatsächlich absolvierten** Satzwerte ausdrücklich als neue Vorgaben übernehmen („Satzwerte übernehmen“) oder der Plan bleibt unverändert. Offene, nicht absolvierte Vorgaben bleiben erhalten. Hast du eine abweichend trainierte Übung seit dem Workout-Start im Plan geändert, wird die Übernahme abgelehnt. Das gilt auch, wenn ein übernommener Satz mehr als 1000 Wiederholungen hätte (`PlannedSets.valid`); die Meldung verweist dann auf die Korrektur im Verlauf. Übungen, die wie geplant trainiert wurden, bleiben außen vor. Gewichte gelten dabei bis 0,1 kg Unterschied als gleich (`PlannedSets.loadDiffers`), weil in lb eingegebene Werte den geplanten kg-Wert knapp verfehlen. Hat der Coach eine Übung aus diesem Training schon im Plan gesteigert (von selbst oder von dir bestätigt), bleibt sein Schritt stehen, und die übrigen Übungen werden trotzdem übernommen.
 
 ## Plattformen
 

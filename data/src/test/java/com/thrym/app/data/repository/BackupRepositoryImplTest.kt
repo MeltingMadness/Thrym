@@ -4,6 +4,7 @@ import android.net.Uri
 import com.thrym.app.data.backup.BackupConcurrentModificationException
 import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.BackupHashMismatchException
+import com.thrym.app.data.backup.BackupPayloadValidator
 import com.thrym.app.data.backup.BackupSchemaTooNewException
 import com.thrym.app.data.backup.RecoveryBackupStore
 import com.thrym.app.data.backup.sha256Hex
@@ -1082,6 +1083,29 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `import and reset make new sets ask again for the highest counted set id`() {
+        val harness = Harness()
+        harness.stubSnapshotReads()
+        harness.stubMutations()
+        harness.documentIo.bytes = json.encodeToString(
+            BackupPayloadV1.serializer(),
+            validProgressionPayload()
+        ).encodeToByteArray()
+        coEvery { harness.progressionDao.getCountedSetIdsJson() } returns emptyList()
+        runBlocking {
+            assertEquals(0L, harness.highestCountedSetId.get())
+
+            coEvery { harness.progressionDao.getCountedSetIdsJson() } returns listOf("[20,21,22]")
+            harness.repository.importBackup(URI, harness.repository.previewImport(URI).sha256)
+            assertEquals(22L, harness.highestCountedSetId.get())
+
+            coEvery { harness.progressionDao.getCountedSetIdsJson() } returns emptyList()
+            harness.repository.resetUserData()
+            assertEquals(0L, harness.highestCountedSetId.get())
+        }
+    }
+
+    @Test
     fun `reset deletes user data and custom exercises in one transaction without wiping the catalog`() {
         val harness = Harness()
         harness.stubMutations()
@@ -1166,6 +1190,82 @@ class BackupRepositoryImplTest {
         notes = notes,
         isArchived = isArchived,
     )
+
+    /**
+     * The rows of a device that gave the id of a deleted counted set (20) to a new set, which
+     * could happen after an import on a new device.
+     */
+    @Test
+    fun `export whose counted set id belongs to another set can be imported again`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(1L, "Bankdruecken", "BRUST", "TRIZEPS", "LANGHANTEL", false),
+            session = WorkoutSessionEntity(
+                id = 10L, startTime = 1000L, endTime = 2000L, durationSeconds = 1L, name = "Push",
+                notes = "", planId = 5L, metaPlanId = null
+            ),
+            sets = listOf(progressionSetEntities().single().copy(planTargetSnapshotId = null, completedAt = 1900L)),
+            trainingPlan = progressionPlanEntity(),
+            planExercise = progressionPlanExerciseEntity(),
+            target = progressionTargetEntity(),
+            suggestion = acceptedEditedProgressionSuggestionEntity()
+        )
+        runBlocking { harness.repository.exportBackup(URI) }
+        harness.documentIo.bytes = requireNotNull(harness.documentIo.writtenBytes)
+
+        val preview = runBlocking { harness.repository.previewImport(URI) }
+
+        assertEquals(emptyList<String>(), preview.validationErrors)
+    }
+
+    @Test
+    fun `a stored decision dated before its suggestion is exported and backed up as valid`() {
+        // Older versions stored the bare clock time, which can lie before the creation.
+        val harness = Harness()
+        val suggestion = acceptedEditedProgressionSuggestionEntity()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(1L, "Bankdruecken", "BRUST", "TRIZEPS", "LANGHANTEL", false),
+            session = WorkoutSessionEntity(
+                id = 10L, startTime = 1000L, endTime = 2000L, durationSeconds = 1L, name = "Push",
+                notes = "", planId = 5L, metaPlanId = null
+            ),
+            sets = progressionSetEntities(),
+            trainingPlan = progressionPlanEntity(),
+            planExercise = progressionPlanExerciseEntity(),
+            target = progressionTargetEntity(),
+            suggestion = suggestion.copy(decidedAtEpochMillis = suggestion.createdAtEpochMillis - 1_000L)
+        )
+
+        val exported = runBlocking { harness.repository.currentPayload() }
+
+        assertEquals(suggestion.createdAtEpochMillis, exported.progressionSuggestions.single().decidedAtEpochMillis)
+        assertEquals(
+            emptyList<String>(),
+            BackupPayloadValidator.validate(exported, CURRENT_BACKUP_SCHEMA_VERSION).errors
+        )
+    }
+
+    @Test
+    fun `a backup with a decision dated before its suggestion can be imported`() {
+        val harness = Harness()
+        val valid = validProgressionPayload()
+        val suggestion = valid.progressionSuggestions.single()
+        harness.documentIo.bytes = json.encodeToString(
+            BackupPayloadV1.serializer(),
+            valid.copy(
+                progressionSuggestions = listOf(
+                    suggestion.copy(
+                        status = "REJECTED",
+                        decidedAtEpochMillis = suggestion.createdAtEpochMillis - 1_000L
+                    )
+                )
+            )
+        ).encodeToByteArray()
+
+        val preview = runBlocking { harness.repository.previewImport(URI) }
+
+        assertEquals(emptyList<String>(), preview.validationErrors)
+    }
 
     private fun validPayload(): BackupPayloadV1 = BackupPayloadV1(
         formatVersion = 1,
@@ -1411,6 +1511,7 @@ class BackupRepositoryImplTest {
             private set
         var currentProgressionSuggestions = emptyList<ProgressionSuggestionEntity>()
             private set
+        val highestCountedSetId = HighestCountedSetId(progressionDao)
         val repository = BackupRepositoryImpl(
             transactionRunner = transactionRunner,
             documentIo = documentIo,
@@ -1424,7 +1525,8 @@ class BackupRepositoryImplTest {
             progressionDao = progressionDao,
             readinessDataDao = readinessDataDao,
             trainingMaxDao = trainingMaxDao,
-            buildInfo = BuildInfo(versionName = "1.0", versionCode = 1)
+            buildInfo = BuildInfo(versionName = "1.0", versionCode = 1),
+            highestCountedSetId = highestCountedSetId
         )
 
         init {

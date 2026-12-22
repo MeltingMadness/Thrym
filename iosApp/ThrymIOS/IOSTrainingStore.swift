@@ -74,6 +74,8 @@ final class IOSTrainingStore {
     var historyMode: IOSHistoryMode = .trainings
     /// Grows each time History has to return to its root, e.g. to drop an open workout detail.
     private(set) var historyRootRequest = 0
+    /// Grows with each deleted exercise; the workout screen then reads its added exercises again.
+    private(set) var exerciseDeletions = 0
     /// A start that first has to ask for a program, a week or training maxes.
     var startRequest: IOSWorkoutStartRequest?
     /// What was raised automatically for a workout, by session id; the completion screen names it.
@@ -313,6 +315,17 @@ final class IOSTrainingStore {
         catch { errorMessage = error.localizedDescription; return false }
     }
 
+    /// Deletes a custom exercise; the store refuses while anything refers to it. It does not know
+    /// the exercises added to the running workout, so the id leaves them here, before the next new
+    /// exercise can get it.
+    @discardableResult
+    func deleteExercise(id: Int64) async -> Bool {
+        guard await command("exercise.delete", fields: ["id": id]) else { return false }
+        IOSWorkoutAddedExercisePersistence.remove(exerciseID: id)
+        exerciseDeletions &+= 1
+        return true
+    }
+
     /// Switch "Lastverteilung" of any exercise, built-in or custom, without touching its
     /// other fields. Turning it off keeps the distributions already stored on sets.
     @discardableResult
@@ -389,9 +402,12 @@ final class IOSTrainingStore {
             autoApplyProgression: autoApplyProgression
         )
         let before = data?.trainingMaxes ?? []
+        let isNew = data?.activeSession == nil
         let success = await command("workout.start", fields: fields)
         if success {
             selectedTab = 1
+            // A discarded workout frees its id for the next one.
+            if isNew, let id = data?.activeSession?.id { automaticTrainingMaxes[id] = nil }
             if let id = data?.activeSession?.id { noteAutomaticTrainingMaxes(sessionID: id, before: before) }
         }
         return success

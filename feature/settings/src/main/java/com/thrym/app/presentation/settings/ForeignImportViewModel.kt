@@ -70,12 +70,16 @@ data class ForeignImportExerciseDraft(
     val nameProblem: NewExerciseNameProblem? = null
 )
 
-/** At most one of [review] (workouts) and [planReview] (plans) is open. */
+/**
+ * At most one of [review] (workouts) and [planReview] (plans) is open. [pickerForKey] is the row
+ * the exercise picker is open for; like the review it survives a rotation and ends with it.
+ */
 data class ForeignImportUiState(
     val isBusy: Boolean = false,
     val review: ForeignImportReviewUi? = null,
     val planReview: ForeignPlanImportReviewUi? = null,
-    val draft: ForeignImportExerciseDraft? = null
+    val draft: ForeignImportExerciseDraft? = null,
+    val pickerForKey: String? = null
 )
 
 sealed interface ForeignImportEvent {
@@ -103,6 +107,11 @@ class ForeignImportViewModel(
     private val backupRepository: BackupRepository,
     private val appPreferencesRepository: AppPreferencesRepository,
     private val progressionRepository: ProgressionRepository,
+    /**
+     * Names of the built-in exercises in every app language with their stored names: such an
+     * exercise is matched to the built-in one, and no new exercise may take the name.
+     */
+    private val localizedBuiltInNames: () -> Map<String, String> = { emptyMap() },
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val clock: () -> Long = { System.currentTimeMillis() }
@@ -132,8 +141,10 @@ class ForeignImportViewModel(
                 withContext(computeDispatcher) {
                     when (val parsed = ForeignImport.parse(bytes, zone)) {
                         is ForeignImportResult.Failure -> parsed
-                        is ForeignImportResult.Success -> ForeignImportSession(current, parsed.import, zone, assistedNameSuffix)
-                        is ForeignImportResult.PlansSuccess -> ForeignPlanImportSession(current, parsed.import, assistedNameSuffix)
+                        is ForeignImportResult.Success ->
+                            ForeignImportSession(current, parsed.import, zone, assistedNameSuffix, localizedBuiltInNames())
+                        is ForeignImportResult.PlansSuccess ->
+                            ForeignPlanImportSession(current, parsed.import, assistedNameSuffix, localizedBuiltInNames())
                     }
                 }
             }
@@ -165,6 +176,15 @@ class ForeignImportViewModel(
     fun togglePlan(index: Int) {
         if (_uiState.value.isBusy) return
         if (planReview?.togglePlan(index) == true) refresh()
+    }
+
+    /** Opens the exercise picker for the row [key]. */
+    fun openPicker(key: String) {
+        _uiState.update { it.copy(pickerForKey = key) }
+    }
+
+    fun dismissPicker() {
+        _uiState.update { it.copy(pickerForKey = null) }
     }
 
     /** Assigns an existing exercise (from the exercise picker) to the row [key]. */

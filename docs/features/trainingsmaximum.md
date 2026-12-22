@@ -57,7 +57,7 @@ Alle Regeln sind reine Funktionen in `shared/src/commonMain/kotlin/com/thrym/sha
 - Eine Woche hat keine feste Länge. Sie ist fertig, wenn jeder verschiedene Plan darin trainiert oder übersprungen wurde. Es zählen beendete Trainings, die aus diesem Programm gestartet wurden, aber keine im Deload. Steht ein Plan zweimal im Meta-Plan, genügt ein Training.
 - Nach der letzten Woche beginnt Woche 1 des nächsten Zyklus. Wird der letzte offene Plan gelöscht, ist die Woche ebenfalls fertig.
 - Die neue Woche beginnt jetzt, aber nie vor dem letzten Ereignis: Wird „Überspringen“ mit einer Zeit in der Zukunft gespeichert, zählt es nicht auch noch für die neue Woche. Ein Training zählt ab dem Wochenbeginn, ein Überspringen erst danach.
-- „Woche ändern“ bleibt im selben Zyklus und führt deshalb zu keinem Vorschlag.
+- „Woche ändern“ bleibt im selben Zyklus und führt deshalb zu keinem Vorschlag. Eine so ausgelassene Woche gilt am Zyklusende nicht als geschafft.
 - Gehört ein Plan zu mehreren Programmen, zählt jedes für sich. Ein Plan mit Wochen ohne Programm fragt nach der Woche; vorgewählt ist die nach dem letzten Training.
 
 ### Neues Trainingsmaximum (`TrainingMaxSuggestions`)
@@ -73,9 +73,11 @@ Vorschläge werden nicht gespeichert, sondern aus den Daten berechnet. Korrigier
 | Alle Mindestzahlen geschafft | ein Schritt mehr (in den Vorlagen 2,5 kg / 5 lb für Bank und Schulter, 5 kg / 10 lb für Kniebeuge und Kreuzheben) |
 | In einer Woche verfehlt | unverändert |
 | In mindestens `stallThreshold` Wochen verfehlt (Standard 2) | 10 % weniger |
-| Steuernder Satz fehlt oder war zu leicht, eine Woche wurde übersprungen, oder es gab kein Training | Nachfrage, vorgewählt ist „Unverändert“ |
+| Steuernder Satz fehlt oder war zu leicht, eine Woche wurde übersprungen oder ausgelassen, oder es gab kein Training | Nachfrage, vorgewählt ist „Unverändert“ |
 
 Eine Woche gilt für eine Übung als übersprungen, wenn darin ein Plan mit ihr übersprungen wurde und sie auch in keinem anderen Plan trainiert wurde. Überspringen speichert keine Woche. Zu welcher es gehört, ergibt sich deshalb aus der Reihenfolge der Trainings und der übersprungenen Pläne (`ProgramWeeks.pastWeeks`); im Zweifel wird nachgefragt.
+
+Eine Woche gilt als ausgelassen, wenn sie in der Reihenfolge der trainierten Wochen fehlt (`ProgramWeeks.leavesOutAWeek`): weil „Woche ändern“ über sie hinwegging oder ihr Training gelöscht wurde. Die erste trainierte Woche darf jede sein, wer zu einer früheren Woche zurückgeht, lässt keine aus, und eine übersprungene Woche lässt sich bis zur letzten Woche des Zyklus nachholen.
 
 Haben mehrere Karten derselben Übung verschiedene Regeln, gilt die vorsichtigste: kleinster Schritt, kleinste Rücknahme, höchste Schwelle.
 
@@ -124,23 +126,24 @@ Sonst gilt für Übungen mit Prozentsätzen:
 - Im Kopf der Übung steht „Woche 2 · TM 90 kg“, am aktiven Satz „90 % von 90 kg“, bei AMRAP mit Ziel: „80 kg × 3+ · 90 % von 90 kg“. Darunter erklärt ein Satz das Plus.
 - Das Wiederholungsfeld eines AMRAP-Satzes ist leer und zeigt „3+“ als Platzhalter. „+“ beginnt bei der Mindestzahl. Der Haken ohne Eingabe oder mit 0 speichert nicht, sondern setzt den Cursor ins Feld und sagt, was fehlt. Die Mindestzahl kommt aus `PlannedSet.reps`, nie aus dem Platzhaltertext.
 - Android: Ist die Tastatur offen, verschwindet die Pausenleiste (Liquid Glass), und die ganze Satzzeile rückt über die Tastatur. Die Pause läuft weiter. Reicht die Breite der Leiste nicht, trägt ihr Knopf statt „Überspringen“ ein Symbol.
+- iOS: Beim Tippen in ein Feld rückt die ganze Satzzeile samt Haken über die Tastatur und die Leiste mit „Fertig“ (`IOSWorkoutKeyboardClearance`, auch für den Cardio-Block). Ist die Zeile dafür zu hoch, bleibt nur das Feld sichtbar.
 - „Letzte Sätze“ zeigt bei Prozentkarten nur Sätze derselben Planposition, weil das Gewicht sonst aus einer anderen Karte stammt.
 - Steht dieselbe Übung auf zwei Karten, heißen sie „Teil 1 von 2“ und „Teil 2 von 2“.
 - Im Deload gilt `TrainingMaxTargets.forDeload`.
 - Statt „Ziel erreicht“ steht bei fertigen Prozentkarten „Erledigt“ (Android). iOS zeigt wie bei allen Übungen „Alle geplanten Sätze bestätigt“.
 
-**Abschluss.** Die Karte „Neues Trainingsmaximum“ nennt je Übung Änderung und Grund („Kniebeuge 127,5 → 130 kg · 3 Wdh. im 1+-Satz“) mit „Übernehmen“, „Anpassen“, „Unverändert“ und „Später“. Fehlt ein Topsatz, stehen alle drei Möglichkeiten zur Wahl und die Zeile nennt nur den bisherigen Wert. „Alle übernehmen“ gibt es ab zwei übernehmbaren Vorschlägen; Übungen, bei denen du selbst wählen musst, bleiben dabei offen. Am Ende eines Zyklus heißt die Karte „Zyklus 1 abgeschlossen“, darunter steht „Neues Trainingsmaximum“, und sie enthält alle Übungen des Programms. Gezeigt werden Vorschläge aus diesem Training und aus seinem Programm. „Später“ lässt sie offen; stammt das Training aus einem Meta-Plan, nennt die Karte ihn als Fundstelle, sonst sagt sie, dass Thrym nach dem nächsten Training mit diesen Übungen neu prüft. Automatisch Übernommenes wird genannt; diese Nennung wird nicht gespeichert.
+**Abschluss.** Die Karte „Neues Trainingsmaximum“ nennt je Übung Änderung und Grund („Kniebeuge 127,5 → 130 kg · 3 Wdh. im 1+-Satz“) mit „Übernehmen“, „Anpassen“, „Unverändert“ und „Später“. Fehlt ein Topsatz, stehen alle drei Möglichkeiten zur Wahl und die Zeile nennt nur den bisherigen Wert. „Alle übernehmen“ gibt es ab zwei übernehmbaren Vorschlägen; Übungen, bei denen du selbst wählen musst, bleiben dabei offen. Am Ende eines Zyklus heißt die Karte „Zyklus 1 abgeschlossen“, darunter steht „Neues Trainingsmaximum“, und sie enthält alle Übungen des Programms. Gezeigt werden Vorschläge aus diesem Training und, wenn es einen Zyklus beendet hat, die des Zyklus. Spätere Trainings zeigen sie nicht noch einmal; sie warten am Meta-Plan. „Später“ lässt sie offen; stammt das Training aus einem Meta-Plan, nennt die Karte ihn als Fundstelle, sonst sagt sie, dass Thrym nach dem nächsten Training mit diesen Übungen neu prüft. Automatisch Übernommenes wird genannt; diese Nennung wird nicht gespeichert.
 
 **Meta-Plan-Karte.** Ein Meta-Plan ist ein Programm, sobald ein Plan darin mit Prozentsätzen oder Wochen rechnet. Alle anderen sehen aus wie bisher.
 
-- Der Kopf nennt bei Programmen mit Wochen „Woche 2 von 3 · Zyklus 4“. Aufgeklappt stehen darunter „1 von 3 Workouts erledigt“ und je Workout ein Zeichen für erledigt, übersprungen oder offen. Übersprungene zählen für die Woche als erledigt.
+- Der Kopf nennt bei Programmen mit Wochen „Woche 2 von 3 · Zyklus 4“. Aufgeklappt stehen darunter „1 von 3 Workouts erledigt“ und je Workout ein Zeichen für erledigt, übersprungen oder offen. Übersprungene zählen für die Woche als erledigt. Ein übersprungenes Workout bleibt übersprungen, bis es in diesem Programm trainiert wird; ein Deload oder ein Training aus einem anderen Meta-Plan ändert daran nichts.
 - Offene Vorschläge stehen als Zeile unter dem Kopf („4 Vorschläge fürs Trainingsmaximum“). Ein Tipp öffnet dieselbe Karte wie im Abschluss. Gezählt werden die Vorschläge dieses Programms und die nach dem Topsatz für seine Übungen.
 - Menü **„Trainingsmaxima“:** je Übung der aktuelle Wert, welche Übungen sich nach ihr richten, und die letzten fünf Werte mit Datum. Ändern läuft über dasselbe Feld wie beim Start; Abbrechen führt ohne Speichern zur Liste zurück.
 - Menü **„Woche ändern“** (nur mit Wochen): Die gewählte Woche beginnt von vorn, alle Workouts sind wieder offen. Zyklus und Verlauf bleiben. Geschrieben wird erst mit dem Knopf.
 
 **Startseite.** Die Startkarte (Android: Liquid Glass) nennt bei Programmen statt „8 × 5“ die Zahl der Arbeitssätze und den schwersten Satz der aktuellen Programmwoche: „8 Sätze · 3+ × 90 %“.
 
-**Plan-Editor.** „Einzelne Sätze“ öffnet das Blatt „Satzvorgaben“. Neues steht hinter „Erweitert“; was die Sätze schon nutzen, ist auch ohne den Abschnitt zu sehen.
+**Plan-Editor.** „Einzelne Sätze“ öffnet das Blatt „Satzvorgaben“. Neues steht hinter „Erweitert“; was die Sätze schon nutzen, ist auch ohne den Abschnitt zu sehen. Eingaben im offenen Blatt überstehen das Drehen des Geräts.
 
 - **Gewicht:** „Festes Gewicht“ oder „Prozent vom Trainingsmaximum“, für alle Sätze der Übung zugleich. Bei Körpergewicht und Unterstützung fehlt die Wahl. „Andere Übung“ wählt die Bezugsübung.
 - **„So viele Wiederholungen wie möglich“** je Arbeitssatz; die Zahl ist dann das Minimum und trägt ein Plus.

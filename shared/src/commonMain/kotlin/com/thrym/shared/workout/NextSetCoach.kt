@@ -1,6 +1,8 @@
 package com.thrym.shared.workout
 
 import com.thrym.shared.backup.NORMAL_SET_TYPE
+import com.thrym.shared.progression.CURRENT_PROGRESSION_RULE_REVISION
+import com.thrym.shared.progression.isProgressionWorkSet
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -64,7 +66,7 @@ object SharedNextSetCoach {
     const val DEFAULT_BACKOFF_PERCENT = 10.0
 
     /**
-     * Selects the latest normal set and computes its next-set recommendation.
+     * Selects the latest work set (normal or to failure) and computes its next-set recommendation.
      *
      * Sets are ordered by set number, completion timestamp, ordering token, and id. This is
      * deterministic for Android Room rows and for backup/iOS rows that share a set number.
@@ -76,7 +78,7 @@ object SharedNextSetCoach {
     ): NextSetCoachResult? {
         val last = sets
             .asSequence()
-            .filter { it.setType == NORMAL_SET_TYPE }
+            .filter { isProgressionWorkSet(it.setType, CURRENT_PROGRESSION_RULE_REVISION) }
             .sortedWith(
                 compareBy<NextSetCoachSet> { it.setNumber }
                     .thenBy { it.completedAtEpochMillis }

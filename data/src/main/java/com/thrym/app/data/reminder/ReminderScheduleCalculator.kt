@@ -8,6 +8,28 @@ import java.time.ZoneId
 
 object ReminderScheduleCalculator {
 
+    /** WorkManager may run late, for example in Doze. */
+    private val MAX_DELAY: Duration = Duration.ofHours(3)
+
+    /**
+     * Whether a reminder belongs to [now]: its local time has come, at most [MAX_DELAY] ago.
+     *
+     * The delay of the running work was planned in real time. After a flight to another time zone,
+     * or when the phone was off, it ends at some other local time; the next delay corrects that.
+     * A reminder shortly before midnight can still be due on the next day.
+     */
+    fun isDue(
+        now: LocalDateTime,
+        config: ReminderConfig,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Boolean {
+        val nowInstant = now.atZone(zoneId).toInstant()
+        return listOf(now.toLocalDate(), now.toLocalDate().minusDays(1)).any { date ->
+            val target = date.atTime(config.hour, config.minute).atZone(zoneId).toInstant()
+            date.dayOfWeek in config.daysOfWeek && Duration.between(target, nowInstant) in Duration.ZERO..MAX_DELAY
+        }
+    }
+
     /**
      * Computes the real elapsed time until the next configured reminder.
      *

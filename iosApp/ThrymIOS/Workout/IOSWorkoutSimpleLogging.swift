@@ -72,6 +72,14 @@ extension IOSWorkoutExerciseRow {
     /// Number of the active line; `nextSetNumber` would count extra sets too.
     var activeTableNumber: Int? { tableRows.first(where: \.isActive)?.number }
 
+    /// Number the table shows for a logged set; the stored one has gaps after a deletion.
+    func tableNumber(of set: ILWorkoutSet) -> Int? {
+        tableRows.first { row in
+            if case .logged(let logged) = row.state { return logged.id == set.id }
+            return false
+        }?.number
+    }
+
     private func loggedRow(_ set: ILWorkoutSet, number: Int) -> IOSWorkoutTableRow {
         IOSWorkoutTableRow(id: "set-\(set.id)", number: number, type: resolvedIOSWorkoutSetType(set), state: .logged(set))
     }
@@ -91,8 +99,11 @@ extension IOSWorkoutExerciseRow {
                 ? SetLoad.shared.usableKg(category: exercise.category, weightKg: slot.weightKg)?.doubleValue ?? 0
                 : defaultWeightKg
             let reps = isReplacement ? replacementReps(for: slot) : individual ? slot.reps : targetReps
-            if usesLoadDistribution, !usesPercent {
-                let parts = IOSLoadDistribution.prefill(currentSets: assumed, previousSets: previousSets, fallbackTotalKg: weight)
+            if usesLoadDistribution {
+                let parts = IOSLoadDistribution.prefill(
+                    currentSets: assumed, previousSets: previousSets, fallbackTotalKg: weight,
+                    slotKind: slot.kind, usesPercent: usesPercent
+                )
                 weight = parts.totalKg
                 assumed.append(ILWorkoutSet(
                     setNumber: (assumed.map(\.setNumber).max() ?? 0) + 1,
@@ -118,17 +129,17 @@ extension IOSWorkoutExerciseRow {
     }
 }
 
-/// The values the active line starts with, as field texts.
+/// The values the open entry starts with, as field texts.
 struct IOSWorkoutSimplePrefill: Equatable {
     let weight: String
     let loads: IOSLoadPartsInput
     let reps: String
 
-    init(row: IOSWorkoutExerciseRow, unitSystem: String) {
-        let kilograms = row.defaultWeightKg
-        weight = row.knowsNoReplacementWeight || (kilograms == 0 && row.needsEnteredWeight)
+    /// The detailed view shows a 0 kg prefill, the active line asks for the weight then.
+    init(row: IOSWorkoutExerciseRow, unitSystem: String, isDetailed: Bool = false) {
+        weight = !isDetailed && row.defaultWeightKg == 0 && row.needsEnteredWeight
             ? ""
-            : IOSWeightEntry.text(kilograms: kilograms, unitSystem: unitSystem)
+            : row.entryWeightText(unitSystem: unitSystem)
         loads = row.usesLoadDistribution
             ? IOSLoadPartsInput(parts: row.defaultLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()
@@ -212,9 +223,10 @@ final class IOSWorkoutEntryDrafts {
         cardio = cardio.filter { !$0.key.hasPrefix(prefix) }
     }
 
-    /// Identity of an active line: another set, or a field that changes its meaning, is a new one.
+    /// Identity of an open entry: another exercise in the slot, another set, or a field that changes
+    /// its meaning, is a new one.
     nonisolated static func entryID(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String) -> String {
-        "\(sessionID)-\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)"
+        "\(sessionID)-\(row.id)-\(row.exercise.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)"
     }
 }
 
@@ -268,6 +280,13 @@ final class IOSWorkoutLogTapGuard {
 
     func block(now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         blockedUntil = now + Self.settleSeconds
+    }
+
+    /// Takes a tap: the second one of a double tap is refused.
+    func accept(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard isOpen(now: now) else { return false }
+        block(now: now)
+        return true
     }
 
     func isOpen(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {

@@ -495,16 +495,19 @@ class IosTrainingFeature {
                 // Parsed before anything is written, so a broken decision leaves the workout running.
                 val decisions = command.optionalReplacementDecisions("replacementDecisions")
                 activeStore.finishWorkout(sessionId, decisions)
-                val lifecycle = ProgressionLifecycle(activeStore)
-                lifecycle.generateForFinishedSession(sessionId)
-                // A plan row with a new exercise outdates the open suggestions for the old one.
-                if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
-                    lifecycle.reconcileOutstandingSuggestions()
-                }
-                // The settings live in the iOS settings, so the app passes them with the command.
-                if (command.optionalBool("autoApplyProgression") == true) {
-                    lifecycle.autoApplySafeIncreases(sessionId)
-                    activeStore.applyAutomaticTrainingMaxIncreases(command.optionalUnitSystem("unitSystem"))
+                // A workout without sets was discarded: nothing to evaluate or take over.
+                if (activeStore.snapshot().workoutSessions.any { it.id == sessionId }) {
+                    val lifecycle = ProgressionLifecycle(activeStore)
+                    lifecycle.generateForFinishedSession(sessionId)
+                    // A plan row with a new exercise outdates the open suggestions for the old one.
+                    if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
+                        lifecycle.reconcileOutstandingSuggestions()
+                    }
+                    // The settings live in the iOS settings, so the app passes them with the command.
+                    if (command.optionalBool("autoApplyProgression") == true) {
+                        lifecycle.autoApplySafeIncreases(sessionId)
+                        activeStore.applyAutomaticTrainingMaxIncreases(command.optionalUnitSystem("unitSystem"))
+                    }
                 }
             }
 
@@ -796,7 +799,7 @@ object IosTrainingStore {
 
     init {
         try {
-            store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
+            store = openStore()
             mutableStore.value = store
         } catch (error: Throwable) {
             // Do not seed or overwrite a corrupt/unreadable file. The error remains visible to
@@ -804,6 +807,12 @@ object IosTrainingStore {
             loadError = error.message ?: "Trainingsdaten konnten nicht geladen werden."
         }
     }
+
+    private fun openStore() = SharedStateStore(
+        persistence,
+        appVersion = currentBuildInfo().versionName,
+        catalogVersionStore = IosCatalogVersionStore,
+    )
 
     fun current(): SharedStateStore? = store
 
@@ -849,7 +858,7 @@ object IosTrainingStore {
         val candidate = SharedStateStore(staging)
         candidate.importJson(serialized)
         persistence.writeAtomically(requireNotNull(staging.value))
-        store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
+        store = openStore()
         mutableStore.value = store
         loadError = null
     }

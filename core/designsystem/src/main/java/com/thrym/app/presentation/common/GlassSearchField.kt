@@ -36,6 +36,7 @@ fun GlassSearchField(
     clearLabel: String,
     modifier: Modifier = Modifier
 ) {
+    val typed = rememberTypedText(query, onQueryChange)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -48,12 +49,12 @@ fun GlassSearchField(
     ) {
         Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) {
+            if (typed.text.isEmpty()) {
                 Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = typed.text,
+                onValueChange = typed::type,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -62,8 +63,8 @@ fun GlassSearchField(
                     .semantics { contentDescription = placeholder }
             )
         }
-        if (query.isNotEmpty()) {
-            IconButton(onClick = { onQueryChange("") }) {
+        if (typed.text.isNotEmpty()) {
+            IconButton(onClick = { typed.type("") }) {
                 Icon(Icons.Default.Close, contentDescription = clearLabel)
             }
         } else {

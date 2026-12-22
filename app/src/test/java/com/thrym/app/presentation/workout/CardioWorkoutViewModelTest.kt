@@ -112,7 +112,7 @@ class CardioWorkoutViewModelTest {
 
         vm.deleteSet(stored.id)
         assertTrue(sets().isEmpty())
-        vm.undoDeleteSet()
+        vm.undoDeleteSet(stored.id)
         assertEquals(stored.copy(id = sets().single().id), sets().single())
     }
 

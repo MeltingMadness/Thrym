@@ -8,6 +8,10 @@ interface TrainingPlanRepository {
     suspend fun getPlanById(id: Long): TrainingPlan?
     suspend fun savePlan(plan: TrainingPlan): Long
     suspend fun applyPerformedSetTargets(sessionId: Long) { error("Applying performed sets is not supported") }
+
+    /** Plan targets of a workout whose coach step is accepted; [applyPerformedSetTargets] leaves them alone. */
+    suspend fun coachAdjustedTargetIds(sessionId: Long): Set<Long> = emptySet()
+
     suspend fun deletePlan(planId: Long)
 
     /**

@@ -23,6 +23,7 @@ struct IOSExerciseLibraryScreen: View {
     @State private var editor: IOSExerciseEditorPresentation?
     @State private var pendingDelete: ILExercise?
     @State private var isWorking = false
+    @State private var showNameTaken = false
 
     private var exercises: [ILExercise] {
         let all = store.data?.exercises ?? []
@@ -33,17 +34,10 @@ struct IOSExerciseLibraryScreen: View {
         case .all: filtered = all
         }
         let groupFiltered = groupFilter.map { filtered.filter($0.contains) } ?? filtered
-        guard !searchText.isEmpty else {
-            return groupFiltered.sortedByDisplayName()
-        }
-        return groupFiltered
-            .filter {
-                $0.nameMatches(searchText) ||
-                    $0.primaryMuscleGroupDisplayName.localizedCaseInsensitiveContains(searchText) ||
-                    $0.categoryDisplayName.localizedCaseInsensitiveContains(searchText)
-            }
-            .sortedByDisplayName()
+        return groupFiltered.filter { $0.librarySearchMatches(searchText) }.sortedByDisplayName()
     }
+
+    private var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         NavigationStack {
@@ -86,11 +80,11 @@ struct IOSExerciseLibraryScreen: View {
                     if exercises.isEmpty {
                         ContentUnavailableView {
                             Label(
-                                searchText.isEmpty ? String(localized: "Keine Übungen") : String(localized: "Keine Treffer"),
-                                systemImage: searchText.isEmpty ? "figure.strengthtraining.traditional" : "magnifyingglass"
+                                isSearching ? String(localized: "Keine Treffer") : String(localized: "Keine Übungen"),
+                                systemImage: isSearching ? "magnifyingglass" : "figure.strengthtraining.traditional"
                             )
                         } description: {
-                            Text(searchText.isEmpty ? String(localized: "Erstelle eine eigene Übung oder importiere Trainingsdaten.") : String(localized: "Passe Suche oder Filter an."))
+                            Text(isSearching ? String(localized: "Passe Suche oder Filter an.") : String(localized: "Erstelle eine eigene Übung oder importiere Trainingsdaten."))
                         } actions: {
                             // A search that finds nothing is the moment an exercise is missing.
                             if let term = IOSExerciseCreation.offeredName(searchText: searchText, hasResults: false) {
@@ -132,6 +126,9 @@ struct IOSExerciseLibraryScreen: View {
                 IOSExerciseEditorScreen(exercise: destination.exercise, initialName: destination.initialName)
             }
         }
+        .alert("Eine Übung mit diesem Namen gibt es schon.", isPresented: $showNameTaken) {
+            Button("OK", role: .cancel) {}
+        }
         .confirmationDialog(
             pendingDelete.map { String(localized: "\($0.displayName) löschen?") } ?? String(localized: "Übung löschen?"),
             isPresented: Binding(
@@ -157,6 +154,10 @@ struct IOSExerciseLibraryScreen: View {
         defer { isWorking = false }
         var updated = exercise
         updated.isArchived.toggle()
+        guard !IOSExerciseCreation.isNameTaken(saving: updated, in: store.data?.exercises ?? []) else {
+            showNameTaken = true
+            return
+        }
         _ = await store.saveExercise(updated)
     }
 
@@ -164,7 +165,7 @@ struct IOSExerciseLibraryScreen: View {
         guard exercise.isCustom, !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
-        _ = await store.command("exercise.delete", fields: ["id": exercise.id])
+        _ = await store.deleteExercise(id: exercise.id)
     }
 }
 

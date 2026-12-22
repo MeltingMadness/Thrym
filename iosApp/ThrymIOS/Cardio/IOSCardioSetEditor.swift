@@ -29,6 +29,7 @@ struct IOSCardioSetEditor: View {
     @FocusState private var focus: CardioField?
 
     private let format: IOSCardioFormat
+    private let initialDraft: IOSCardioDraft
 
     init(
         context: IOSCardioSetEditorContext,
@@ -40,7 +41,8 @@ struct IOSCardioSetEditor: View {
         self.onDelete = onDelete
         let format = IOSCardioFormat(exercise: context.exercise, unitSystem: context.unitSystem)
         self.format = format
-        _draft = State(initialValue: context.stored?.cardio.map { IOSCardioDraft(block: $0, format: format) } ?? context.prefill)
+        initialDraft = context.stored?.cardio.map { IOSCardioDraft(block: $0, format: format) } ?? context.prefill
+        _draft = State(initialValue: initialDraft)
         _rpe = State(initialValue: context.stored?.rpe)
     }
 
@@ -87,12 +89,12 @@ struct IOSCardioSetEditor: View {
             .thrymScreenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: draft != initialDraft || rpe != context.stored?.rpe, isBusy: isSaving) { dismiss() }
             .toolbar {
                 // Between two text buttons the title would be cut off.
                 ToolbarItem(placement: .principal) {
                     Text(title).font(.geist(.headline)).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isSaving ? String(localized: "Speichern …") : String(localized: "Speichern")) { Task { await save() } }
                         .disabled(isSaving)
@@ -100,7 +102,6 @@ struct IOSCardioSetEditor: View {
             }
             .modifier(IOSCardioKeyboardBar(focus: $focus, isInterval: draft.isInterval))
         }
-        .interactiveDismissDisabled(isSaving)
     }
 
     private func save() async {

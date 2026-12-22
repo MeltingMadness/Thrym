@@ -32,6 +32,30 @@ import com.thrym.app.presentation.theme.thrymDimens
 import com.thrym.app.presentation.theme.semantic
 import com.thrym.app.presentation.theme.semanticText
 import com.thrym.core.designsystem.R
+import java.util.Locale
+
+/** Plates of one size on one side: "2", stamped "20 kg", which are "44.1 lb" each. */
+internal data class PlateGroup(val count: Int, val stamped: String, val converted: String)
+
+/**
+ * The plates of one side by name, for a reader whose weights are not in kg. The plates themselves
+ * always are kg plates (see the choices in the settings), so a bare "20" next to weights in lb
+ * would pass for a 20 lb plate. Empty in kg, where the numbers on the plates say it all.
+ */
+internal fun plateGroups(
+    platesPerSide: List<Double>,
+    unitSystem: UnitSystem,
+    locale: Locale = Locale.getDefault()
+): List<PlateGroup> {
+    if (unitSystem == UnitSystem.METRIC) return emptyList()
+    return platesPerSide.groupBy { it }.map { (plateKg, plates) ->
+        PlateGroup(
+            count = plates.size,
+            stamped = WeightFormatting.formatWeight(plateKg, UnitSystem.METRIC, locale),
+            converted = WeightFormatting.formatWeight(plateKg, unitSystem, locale)
+        )
+    }
+}
 
 @Composable
 fun PlateVisualizer(
@@ -134,7 +158,7 @@ fun PlateVisualizer(
 
                 // Loaded Plates on sleeve
                 result.platesPerSide.forEach { plate ->
-                    PlateBlock(weightKg = plate)
+                    PlateBlock(weightKg = plate, showsNumber = unitSystem == UnitSystem.METRIC)
                 }
 
                 // Remaining barbell sleeve bar
@@ -151,6 +175,16 @@ fun PlateVisualizer(
                         .width(3.dp)
                         .height(14.dp)
                         .background(Color(0xFF64748B), shape = RoundedCornerShape(1.dp))
+                )
+            }
+
+            val groups = plateGroups(result.platesPerSide, unitSystem)
+            if (groups.isNotEmpty()) {
+                Text(
+                    text = groups.map { stringResource(R.string.workout_plate_calc_plates, it.count, it.stamped, it.converted) }
+                        .joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -180,7 +214,7 @@ fun PlateVisualizer(
 }
 
 @Composable
-private fun PlateBlock(weightKg: Double) {
+private fun PlateBlock(weightKg: Double, showsNumber: Boolean) {
     val plateColor = PlateColors.forWeight(weightKg)
     val textColor = PlateColors.onPlateColor(weightKg)
 
@@ -215,7 +249,7 @@ private fun PlateBlock(weightKg: Double) {
         contentAlignment = Alignment.Center
     ) {
         // Only draw a 9 sp label where the plate can hold its one or two digits.
-        if (weightKg >= 4.9 && (labelText.length == 1 || (labelText.length == 2 && widthDp >= 12.dp))) {
+        if (showsNumber && weightKg >= 4.9 && (labelText.length == 1 || (labelText.length == 2 && widthDp >= 12.dp))) {
             Text(
                 text = labelText,
                 color = textColor,

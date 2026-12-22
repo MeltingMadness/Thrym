@@ -8,16 +8,20 @@ import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPayloadValidator
 import com.thrym.shared.backup.BackupPlanExercise
 import com.thrym.shared.backup.BackupProgressionConfig
+import com.thrym.shared.backup.BackupProgressionTarget
 import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.forCurrentPlan
+import com.thrym.shared.backup.nextWorkoutSetId
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
+import com.thrym.shared.backup.suggestionDecisionTime
+import com.thrym.shared.backup.withDecisionsAfterCreation
 import com.thrym.shared.cardio.CardioPlan
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
@@ -26,6 +30,7 @@ import com.thrym.shared.plans.MetaPlanMember
 import com.thrym.shared.plans.MetaPlanMembership
 import com.thrym.shared.plans.PlanCategories
 import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.plans.SupersetGroups
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataValidator
@@ -40,6 +45,7 @@ import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SessionRecords
 import com.thrym.shared.workout.SetContent
 import com.thrym.shared.workout.SetLoad
+import com.thrym.shared.workout.SetNumbers
 import com.thrym.shared.workout.isStrengthSet
 import com.thrym.shared.workout.withConsistentLoadDistributions
 import kotlinx.datetime.LocalDate
@@ -103,6 +109,10 @@ private fun BackupPayloadV1.metaRotation(metaPlanId: Long, now: Long): MetaRotat
         lastEventAtByPlanId = lastEventAtByPlanId,
     )
 }
+
+/** A plan leaves with its plan targets, which the running workout still needs. */
+private fun BackupPayloadV1.checkNotUsedByRunningWorkout(planIds: Set<Long>) =
+    check(workoutSessions.none { it.endTime == null && it.planId in planIds }) { PLAN_IN_USE_MESSAGE }
 
 /**
  * The graph without [planIds]. Sessions and sets stay and only lose their link to the plan; the
@@ -226,6 +236,8 @@ internal const val NEWER_SCHEMA_MESSAGE =
     "Diese Daten stammen aus einer neueren App-Version. Aktualisiere die App, um sie zu verwenden."
 internal const val CARDIO_CATEGORY_LOCKED_MESSAGE =
     "Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt."
+internal const val PLAN_IN_USE_MESSAGE =
+    "Dein laufendes Training nutzt diesen Plan. Beende es zuerst, dann kannst du den Plan löschen."
 
 private fun Long.incrementIfSafe(): Long =
     if (this == Long.MAX_VALUE) Long.MAX_VALUE else this + 1L
@@ -263,7 +275,7 @@ private object SharedBackupPayloadCodec {
             json.decodeFromString<BackupPayloadV1>(serialized)
         }.getOrElse { error ->
             throw IllegalArgumentException("Malformed workout state", error)
-        }.withConsistentLoadDistributions()
+        }.withConsistentLoadDistributions().withDecisionsAfterCreation()
         validateOrThrow(decoded)
         // Older iOS builds stored a single rep's e1RM by plain Epley. The repair is idempotent, so
         // the local state is repaired and written once on the next launch, an IronLog backup when
@@ -381,7 +393,8 @@ data class RecoverySnapshot(
 class SharedStateStore(
     private val persistence: SharedStatePersistence,
     seedExercises: List<BackupExercise> = DefaultExerciseCatalog.exercises(),
-    private val appVersion: String = "0.1.0",
+    /** Written into exports only. Empty means unknown; the app must pass its version. */
+    private val appVersion: String = "",
     private val nowEpochMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val catalogVersionStore: BuiltInCatalogVersionStore? = null,
 ) {
@@ -619,6 +632,7 @@ class SharedStateStore(
             current.trainingPlans.first { it.id == plan.id }.createdAt
         }
         val usedPlanExerciseIds = current.planExercises.map { it.id }.toMutableSet()
+        val supersetGroups = SupersetGroups.normalized(exercises.map { it.supersetGroupId })
         val normalizedExercises = exercises.mapIndexed { index, exercise ->
             require(exercise.exerciseId in current.exercises.map { it.id }) {
                 "Plan exercise references missing exercise ${exercise.exerciseId}"
@@ -648,6 +662,7 @@ class SharedStateStore(
                 id = exerciseId,
                 planId = planId,
                 orderIndex = index,
+                supersetGroupId = supersetGroups[index],
                 setTargets = PlannedSets.withoutOwnReference(
                     CardioPlan.fittingSetTargets(isCardio, exercise.setTargets),
                     exercise.exerciseId,
@@ -727,17 +742,29 @@ class SharedStateStore(
         val updates = targets.filter { it.replacementExerciseId == null && PlannedSets.takesPerformedValues(it.setTargets) }.mapNotNull { target ->
             val recorded = current.workoutSets.filter { it.planTargetSnapshotId == target.id && it.reps > 0 }.sortedWith(compareBy({ it.setNumber }, { it.id }))
             if (recorded.isEmpty()) return@mapNotNull null
-            val plan = current.planExercises.firstOrNull { it.planId == target.planId && it.exerciseId == target.exerciseId && it.orderIndex == target.orderIndex }
-                ?: error("Plan wurde geändert. Bitte im Editor prüfen.")
-            check(plan.targetSets == target.target.sets && plan.targetReps == target.target.reps && plan.targetWeightKg == target.target.weightKg &&
-                plan.setTargets == target.setTargets && plan.progression == target.progression && plan.supersetGroupId == target.supersetGroupId) {
-                "Plan wurde seit dem Training geändert. Bitte im Editor prüfen."
-            }
             val original = target.setTargets.ifEmpty { List(target.target.sets) { com.thrym.shared.plans.PlannedSet(reps = target.target.reps, weightKg = target.target.weightKg) } }
             val merged = com.thrym.shared.plans.PlannedSets.mergePerformed(original, recorded.map {
                 com.thrym.shared.plans.PlannedSet(it.setType ?: if (it.isWarmup == true) "WARMUP" else "NORMAL", it.reps, it.weightKg)
             })
+            // Nothing to take over, so it does not matter whether the plan changed.
             if (merged == original) return@mapNotNull null
+            val plan = current.planExercises.firstOrNull { it.planId == target.planId && it.exerciseId == target.exerciseId && it.orderIndex == target.orderIndex }
+                ?: error("Plan wurde geändert. Bitte im Editor prüfen.")
+            val planTarget = BackupProgressionTarget(plan.targetSets, plan.targetReps, plan.targetWeightKg)
+            val sameSettings = plan.setTargets == target.setTargets && plan.progression == target.progression &&
+                SupersetGroups.sameKind(plan.supersetGroupId, target.supersetGroupId)
+            // The accepted coach step of this workout already answers the performed sets.
+            val coachStepApplied = current.progressionSuggestions.any {
+                it.sourceTargetSnapshotId == target.id && it.status == "ACCEPTED" && it.finalTarget == planTarget
+            }
+            if (sameSettings && coachStepApplied) return@mapNotNull null
+            check(sameSettings && planTarget == target.target) {
+                "Plan wurde seit dem Training geändert. Bitte im Editor prüfen."
+            }
+            // A logged set has no upper limit for its reps, a plan has one.
+            check(PlannedSets.valid(merged)) {
+                "Ein Satz im Plan darf höchstens 1000 Wiederholungen haben. Bitte korrigiere das Training im Verlauf."
+            }
             val work = merged.filter { it.kind != "WARMUP" }
             plan.copy(setTargets = merged, targetSets = work.size, targetReps = work.first().reps, targetWeightKg = work.first().weightKg,
                 progression = com.thrym.shared.backup.BackupProgressionConfig())
@@ -745,11 +772,18 @@ class SharedStateStore(
         persistAndPublish(current.copy(planExercises = current.planExercises.map { updates[it.id] ?: it }))
     }
 
+    /**
+     * Deletes a plan; its finished workouts stay in the history without the link to it.
+     *
+     * The plan of the running workout stays: its plan targets would be deleted along, and every
+     * exercise without a set would vanish from the workout.
+     */
     suspend fun deleteTrainingPlan(planId: Long) = mutex.withLock {
         val current = snapshot()
         require(current.trainingPlans.any { it.id == planId }) {
             "Training plan $planId does not exist"
         }
+        current.checkNotUsedByRunningWorkout(setOf(planId))
         persistAndPublish(current.withoutTrainingPlans(setOf(planId)).withAdvancedWeeks())
     }
 
@@ -828,6 +862,7 @@ class SharedStateStore(
         } else {
             emptySet()
         }
+        current.checkNotUsedByRunningWorkout(planIdsToDelete)
         val remaining = current.withoutTrainingPlans(planIdsToDelete)
         persistAndPublish(
             remaining.copy(
@@ -987,7 +1022,7 @@ class SharedStateStore(
                 exerciseId = exercise.exerciseId,
                 orderIndex = exercise.orderIndex,
                 supersetGroupId = exercise.supersetGroupId,
-                target = com.thrym.shared.backup.BackupProgressionTarget(
+                target = BackupProgressionTarget(
                     sets = exercise.targetSets,
                     reps = exercise.targetReps,
                     weightKg = exercise.targetWeightKg,
@@ -1089,6 +1124,9 @@ class SharedStateStore(
      * Finishing is idempotent; a retry cannot move the completion timestamp and ignores its
      * [decisions]. The decisions for replaced slots change the current plan in the same write,
      * see [withReplacementDecisions].
+     *
+     * A workout without a single set is discarded, as on Android: it must not count for the
+     * weekly goal, the rotation of a meta-plan or the week of a program.
      */
     suspend fun finishWorkout(
         sessionId: Long,
@@ -1098,6 +1136,10 @@ class SharedStateStore(
         val session = current.workoutSessions.firstOrNull { it.id == sessionId }
             ?: return@withLock
         if (session.endTime != null) return@withLock
+        if (current.workoutSets.none { it.sessionId == sessionId }) {
+            persistAndPublish(removeSession(current, sessionId))
+            return@withLock
+        }
         val end = nowEpochMillis().coerceAtLeast(session.startTime)
         val duration = ((end - session.startTime) / 1_000L).coerceAtLeast(0L)
         val updated = current.copy(
@@ -1231,6 +1273,8 @@ class SharedStateStore(
      * the flag of a set brought back by undo. When the first free set of an exercise that
      * currently replaces a slot gets another flag than the slot's answer, the slot follows it in
      * the same write, so every exercise keeps one flag per workout.
+     *
+     * A set number that is already taken gives way to the next free one, see [SetNumbers.freeNumber].
      */
     suspend fun addSet(
         set: BackupWorkoutSet,
@@ -1261,9 +1305,17 @@ class SharedStateStore(
         } else {
             current
         }
-        val id = nextId(current.workoutSets.map { it.id })
+        val id = current.nextWorkoutSetId()
+        val setNumber = SetNumbers.freeNumber(
+            wanted = set.setNumber,
+            taken = current.workoutSets.filter {
+                it.sessionId == set.sessionId && it.exerciseId == set.exerciseId &&
+                    it.planTargetSnapshotId == set.planTargetSnapshotId
+            }.map { it.setNumber },
+        )
         val updated = withTarget.copy(
-            workoutSets = current.workoutSets + set.copy(id = id, excludedFromExerciseHistory = excluded),
+            workoutSets = current.workoutSets +
+                set.copy(id = id, setNumber = setNumber, excludedFromExerciseHistory = excluded),
             readinessData = current.readinessData.withIntention(id, intention, note = ""),
         )
         persistAndPublish(rebuildPersonalRecords(updated, setOf(set.exerciseId)))
@@ -1463,7 +1515,7 @@ class SharedStateStore(
         state: BackupPayloadV1,
         sessionId: Long,
     ): BackupPayloadV1 {
-        val decisionTime = nowEpochMillis().coerceAtLeast(0L)
+        val decisionTime = nowEpochMillis()
         return state.copy(
             progressionSuggestions = state.progressionSuggestions.map { suggestion ->
                 if (suggestion.sourceSessionId == sessionId &&
@@ -1471,7 +1523,7 @@ class SharedStateStore(
                 ) {
                     suggestion.copy(
                         status = PROGRESSION_STATUS_STALE,
-                        decidedAtEpochMillis = maxOf(decisionTime, suggestion.createdAtEpochMillis),
+                        decidedAtEpochMillis = suggestionDecisionTime(decisionTime, suggestion.createdAtEpochMillis),
                     )
                 } else {
                     suggestion

@@ -108,6 +108,8 @@ struct IOSWorkoutCompletionScreen: View {
     let session: ILWorkoutSession
     let rows: [IOSWorkoutExerciseRow]
     let unitSystem: String
+    /// The workout's guard: a double tap on "Beenden" must not reach the buttons here.
+    let tapGuard: IOSWorkoutLogTapGuard
     let onClose: () -> Void
     @State private var showPlanChanges = false
     @State private var editPlan = false
@@ -119,11 +121,11 @@ struct IOSWorkoutCompletionScreen: View {
     /// Round marks of this workout per exercise and its facts (number, weekly goal, jubilee, comeback).
     @State private var marks: [Int64: [StrengthMark]] = [:]
     @State private var facts: CompletionFacts?
-    /// The workout whose records already played the success haptic, so a rebuilt or
+    /// The workout (`instanceKey`) whose records already played the success haptic, so a rebuilt or
     /// restored screen does not celebrate twice.
-    @SceneStorage("thrym.workout.recordsCelebratedSessionID") private var recordsCelebratedSessionID = 0
-    /// The workout whose celebration already played, so it shows once.
-    @SceneStorage("thrym.workout.celebratedSessionID") private var celebratedSessionID = 0
+    @SceneStorage("thrym.workout.recordsCelebratedSession") private var recordsCelebratedSession = ""
+    /// The workout (`instanceKey`) whose celebration already played, so it shows once.
+    @SceneStorage("thrym.workout.celebratedSession") private var celebratedSession = ""
     /// Whether the records, marks and facts are computed; until then the celebration waits.
     @State private var loaded = false
     @State private var highlights = CompletionHighlightSelection(shown: [], more: 0)
@@ -137,7 +139,7 @@ struct IOSWorkoutCompletionScreen: View {
     /// A replaced slot shows A with its sets before the swap, then B (`forSummary`).
     private var summaryRows: [IOSWorkoutExerciseRow] { rows.forSummary }
     private var showsCelebration: Bool { settings.state.gamificationEnabled && (xpCelebration != nil || !highlights.isEmpty) }
-    private var celebrating: Bool { celebratedSessionID != Int(session.id) && (!loaded || showsCelebration) }
+    private var celebrating: Bool { celebratedSession != session.instanceKey && (!loaded || showsCelebration) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -175,10 +177,13 @@ struct IOSWorkoutCompletionScreen: View {
                     IOSWorkoutRecords.highlightText($0, summary: recordSummary, facts: facts, unitSystem: unitSystem)
                 },
                 more: Int(highlights.more),
-                unitSystem: unitSystem
+                unitSystem: unitSystem,
+                tapGuard: tapGuard
             ) {
-                recordsCelebratedSessionID = Int(session.id)
-                celebratedSessionID = Int(session.id)
+                // The summary has "Fertig" where the celebration's button was.
+                tapGuard.block()
+                recordsCelebratedSession = session.instanceKey
+                celebratedSession = session.instanceKey
             }
         } else {
             // A blank page until the data is there, so the summary does not flash first.
@@ -204,13 +209,13 @@ struct IOSWorkoutCompletionScreen: View {
         )
         facts = IOSRecognition.completionFacts(sessionID: session.id, sessions: data.workoutSessions, settings: settings.state)
         highlights = IOSWorkoutRecords.highlights(summary: summary, marks: marks, facts: facts)
-        if settings.state.gamificationEnabled, xpCelebration == nil, celebratedSessionID != Int(session.id) {
+        if settings.state.gamificationEnabled, xpCelebration == nil, celebratedSession != session.instanceKey {
             xpCelebration = IOSGamification.celebrate(sessionID: session.id, data: data, settings: settings.state)
         }
         // The celebration plays its own haptic.
-        if summary.recordCount > 0, recordsCelebratedSessionID != Int(session.id),
-           celebratedSessionID == Int(session.id) || !showsCelebration {
-            recordsCelebratedSessionID = Int(session.id)
+        if summary.recordCount > 0, recordsCelebratedSession != session.instanceKey,
+           celebratedSession == session.instanceKey || !showsCelebration {
+            recordsCelebratedSession = session.instanceKey
             let feedback = UINotificationFeedbackGenerator()
             feedback.prepare()
             feedback.notificationOccurred(.success)
@@ -249,9 +254,10 @@ struct IOSWorkoutCompletionScreen: View {
     /// Liquid Glass: "Geschafft.", three lenses, the record board on tinted glass,
     /// the logged sets and "Fertig" as the bright main action.
     private var glassBody: some View {
-        let volume = sets.reduce(0) { $0 + $1.volumeKg }
+        let volume = sets.workVolumeKg
         let volumeText = ilVolumeText(volume.rounded(), unitSystem: unitSystem)
         let trained = summaryRows.filter { row in row.sets.contains(where: \.isLogged) }
+        let trainedCount = summaryRows.trainedExerciseCount
         return ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 6) {
@@ -291,7 +297,7 @@ struct IOSWorkoutCompletionScreen: View {
                     }
                     // Time and distance fill the row already.
                     if cardio?.isOnlyCardio != true || cardio?.figures.count == 1 {
-                        lens("\(trained.count)", unit: trained.count == 1 ? String(localized: "Übung (Anzahl)", comment: "Unit under the exercise count, like min and kg") : String(localized: "Übungen (Anzahl)", comment: "Unit under the exercise count, like min and kg"), label: String(localized: "Übungen"))
+                        lens("\(trainedCount)", unit: trainedCount == 1 ? String(localized: "Übung (Anzahl)", comment: "Unit under the exercise count, like min and kg") : String(localized: "Übungen (Anzahl)", comment: "Unit under the exercise count, like min and kg"), label: String(localized: "Übungen"))
                     }
                 }
                 if let cardio, !cardio.isOnlyCardio {
@@ -398,7 +404,7 @@ struct IOSWorkoutCompletionScreen: View {
                     metric(String(localized: "Sätze"), "\(sets.count)")
                 }
                 if cardio?.isOnlyCardio != true {
-                    metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.reduce(0) { $0 + $1.volumeKg }, unitSystem: unitSystem))
+                    metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.workVolumeKg, unitSystem: unitSystem))
                 }
                 if let cardio {
                     HStack(spacing: 12) {
@@ -448,12 +454,17 @@ struct IOSWorkoutCompletionScreen: View {
             return Text(verbatim: "\(name) · \(line.unbroken)")
                 .accessibilityLabel(Text(verbatim: "\(name), \(line.spoken)"))
         }
-        let addedLoad = exercise.tracksAddedLoad
-        let visible = String(localized: "Satz \(set.setNumber) · \(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
+        let line = Self.setLineText(set, number: number, addedLoad: exercise.tracksAddedLoad, unitSystem: unitSystem)
+        return Text(verbatim: line.visible).accessibilityLabel(Text(verbatim: line.spoken))
+    }
+
+    /// `number` is the place among the logged sets; the stored number has gaps after a deletion.
+    static func setLineText(_ set: ILWorkoutSet, number: Int, addedLoad: Bool, unitSystem: String) -> (visible: String, spoken: String) {
+        let visible = String(localized: "Satz \(number) · \(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
         let spoken = set.loadParts == nil
             ? visible
-            : String(localized: "Satz \(set.setNumber) · \(iosSetValueAccessibilityText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
-        return Text(verbatim: visible).accessibilityLabel(Text(verbatim: spoken))
+            : String(localized: "Satz \(number) · \(iosSetValueAccessibilityText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
+        return (visible, spoken)
     }
 
     private func metric(_ title: String, _ value: String, spoken: String? = nil) -> some View {
@@ -524,7 +535,13 @@ private struct IOSWorkoutPlanChangesSheet: View {
         iosPlainLoadText(kilograms) { iosWorkoutDisplayWeight(kilograms: $0, unitSystem: unitSystem) }
     }
     private var changes: [IOSWorkoutPlanChange] {
-        rows.filter(\.takesPerformedValues).flatMap(changes(in:))
+        // The coach has already adjusted these to the workout; the store leaves them alone.
+        let coachAdjusted = Set((store.data?.progressionSuggestions ?? [])
+            .filter { $0.status == "ACCEPTED" }
+            .map(\.sourceTargetSnapshotId))
+        return rows.filter { row in
+            row.takesPerformedValues && !(row.target.map { coachAdjusted.contains($0.id) } ?? false)
+        }.flatMap(changes(in:))
     }
     private func changes(in row: IOSWorkoutExerciseRow) -> [IOSWorkoutPlanChange] {
         guard let target = row.target else { return [] }
@@ -540,7 +557,7 @@ private struct IOSWorkoutPlanChangesSheet: View {
             let set = row.sets[match]
             // The reps of an open-ended set are its minimum and stay in the plan.
             let repsChanged = !slot.amrap && set.reps != slot.reps
-            guard repsChanged || set.weightKg != slot.weightKg else { continue }
+            guard repsChanged || PlannedSets.shared.loadDiffers(plannedKg: slot.weightKg, performedKg: set.weightKg) else { continue }
             let planReps = IOSTrainingMaxText.reps(slot.reps, amrap: slot.amrap)
             result.append(IOSWorkoutPlanChange(
                 id: "\(row.id)-\(index)",

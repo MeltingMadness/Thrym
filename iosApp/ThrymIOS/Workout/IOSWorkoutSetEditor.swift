@@ -46,6 +46,8 @@ struct IOSWorkoutSetEditor: View {
     private let initialLoadParts: ILLoadParts
     /// Whether `weightText` is a load or the support; fixed by the prefilled weight.
     private let weightEntry: IOSWeightEntry
+    /// The exact kg behind the prefilled weight; the field shows them rounded, in the user's unit.
+    private let initialWeightKg: Double
     @State private var intensityText: String
     @State private var setType: IOSWorkoutSetType
     @State private var intention: ILSetIntention
@@ -55,6 +57,21 @@ struct IOSWorkoutSetEditor: View {
     /// The fields as prefilled; see `IOSWorkoutSimpleCorrection.value`.
     @State private var initialWeightText = ""
     @State private var initialIntensityText = ""
+    /// All fields as prefilled, to ask before entries are lost; nil until then.
+    @State private var initialEntry: Entry?
+
+    private struct Entry: Equatable {
+        let weight: String
+        let load: IOSLoadPartsInput
+        let reps: String
+        let intensity: String
+        let setType: IOSWorkoutSetType
+        let intention: ILSetIntention
+    }
+
+    private var entry: Entry {
+        Entry(weight: weightText, load: loadInput, reps: repsText, intensity: intensityText, setType: setType, intention: intention)
+    }
 
     init(
         context: IOSWorkoutSetEditorContext,
@@ -67,6 +84,7 @@ struct IOSWorkoutSetEditor: View {
 
         let existing = context.existingSet
         let initialWeight = existing?.weightKg ?? context.suggestedWeightKg ?? context.row.defaultWeightKg
+        initialWeightKg = initialWeight
         weightEntry = IOSWeightEntry(category: context.row.exercise.category, prefilledKg: initialWeight)
         _repsText = State(initialValue: existing.map { String($0.reps) } ??
             (context.row.amrapMinimum == nil ? String(max(1, context.row.targetReps)) : ""))
@@ -216,9 +234,7 @@ struct IOSWorkoutSetEditor: View {
                                     .thrymSecondaryText()
                             }
                             .multilineTextAlignment(isSimpleCorrection ? .trailing : .leading)
-                            Text(intensitySystem == "RIR"
-                                 ? String(localized: "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht.")
-                                 : String(localized: "RPE 10 entspricht maximaler Anstrengung."))
+                            Text(iosWorkoutIntensityHint(intensitySystem))
                                 .font(.geist(.caption))
                                 .thrymSecondaryText()
                         }
@@ -261,11 +277,8 @@ struct IOSWorkoutSetEditor: View {
             .navigationTitle(isEditing ? String(localized: "Satz bearbeiten") : String(localized: "Satz hinzufügen"))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { applyEnvironmentDefaults() }
+            .editorDismissal(hasChanges: initialEntry.map { $0 != entry } ?? false, isBusy: isSaving) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                        .thrymToolbarDismiss()
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isSaving ? String(localized: "Speichern …") : String(localized: "Speichern")) {
                         Task { await save() }
@@ -305,15 +318,12 @@ struct IOSWorkoutSetEditor: View {
         let loadParts = usesLoadDistribution
             ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: initialLoadInput, original: initialLoadParts)
             : nil
-        let enteredKg = weightEntry.kilograms(entered: iosWorkoutParseDecimal(weightText), unitSystem: unitSystem)
-        let plainKg = isSimpleCorrection
-            ? IOSWorkoutSimpleCorrection.value(
-                stored: context.existingSet?.weightKg,
-                text: weightText,
-                initialText: initialWeightText,
-                entered: { enteredKg }
-            )
-            : enteredKg
+        let plainKg = IOSWorkoutSimpleCorrection.value(
+            stored: initialWeightKg,
+            text: weightText,
+            initialText: initialWeightText,
+            entered: { weightEntry.kilograms(entered: iosWorkoutParseDecimal(weightText), unitSystem: unitSystem) }
+        )
         let weightKg = usesLoadDistribution ? loadParts?.totalKg : plainKg
         guard let weightKg, weightKg.isFinite else {
             errorMessage = String(localized: "Bitte gib ein gültiges Gewicht ein.")
@@ -380,11 +390,7 @@ struct IOSWorkoutSetEditor: View {
         guard !didApplyEnvironmentDefaults else { return }
         didApplyEnvironmentDefaults = true
 
-        if let kilograms = iosWorkoutParseDecimal(weightText) {
-            weightText = IOSNumber.format(
-                iosWorkoutWeightInInputUnit(kilograms: kilograms, unitSystem: unitSystem)
-            )
-        }
+        weightText = IOSWeightEntry.text(kilograms: initialWeightKg, unitSystem: unitSystem)
 
         if usesLoadDistribution {
             loadInput = IOSLoadPartsInput(parts: initialLoadParts, unitSystem: unitSystem)
@@ -400,5 +406,6 @@ struct IOSWorkoutSetEditor: View {
         }
         initialWeightText = weightText
         initialIntensityText = intensityText
+        initialEntry = entry
     }
 }

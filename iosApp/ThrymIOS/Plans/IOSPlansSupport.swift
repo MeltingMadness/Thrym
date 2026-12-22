@@ -59,6 +59,8 @@ struct IOSProgressionDraft: Equatable {
     /// The stored step as the fields show it. Left untouched it is stored exactly: converting it
     /// to the other unit and back would change it.
     private var storedStep: StoredStep?
+    /// False while Min-Reps and Max-Reps are only defaults nobody has seen.
+    private var hasRepRange: Bool
 
     private struct StoredStep: Equatable {
         let text: String
@@ -87,6 +89,7 @@ struct IOSProgressionDraft: Equatable {
         if let kg = record.incrementKg, let value = record.incrementValue, let unit = record.incrementUnit {
             storedStep = StoredStep(text: stepValue, unit: stepUnit, value: value, valueUnit: unit, kilograms: kg)
         }
+        hasRepRange = record.minReps != nil || record.maxReps != nil
         if let value = record.minReps { minReps = String(value) }
         if let value = record.maxReps { maxReps = String(value) }
         if let value = record.targetTotalReps { totalReps = String(value) }
@@ -97,8 +100,14 @@ struct IOSProgressionDraft: Equatable {
         backoffPercent = IOSNumber.format(record.backoffPercent)
     }
 
-    /// Changes the rule. The first step of a training max is one that plates allow in this unit.
-    mutating func choose(_ scheme: IOSProgressionScheme) {
+    /// Changes the rule. The first step of a training max is one that plates allow in this unit;
+    /// the first rep range of a double progression starts at the target, as on Android.
+    mutating func choose(_ scheme: IOSProgressionScheme, targetReps: Int? = nil) {
+        if scheme == .double, !hasRepRange, let targetReps, targetReps > 0 {
+            minReps = String(targetReps)
+            maxReps = String(targetReps + 2)
+            hasRepRange = true
+        }
         if self.scheme == .manual, scheme.isTrainingMax, storedStep == nil,
            IOSWeight.isImperial(stepUnit), stepValue == IOSNumber.format(2.5) {
             stepValue = IOSNumber.format(5)
@@ -107,7 +116,15 @@ struct IOSProgressionDraft: Equatable {
         unsupportedScheme = nil
     }
 
-    func validatedConfig() -> Result<ILProgressionConfig, IOSProgressionValidationError> {
+    /// Whether something else would be saved. Fields that only another rule uses do not count.
+    func hasChanges(since initial: IOSProgressionDraft) -> Bool {
+        guard self != initial else { return false }
+        guard case .success(let config) = validatedConfig(), case .success(let stored) = initial.validatedConfig() else { return true }
+        return config != stored
+    }
+
+    /// `targetReps` are those of the exercise; a double progression needs them in its range.
+    func validatedConfig(targetReps: Int? = nil) -> Result<ILProgressionConfig, IOSProgressionValidationError> {
         if let unsupportedScheme {
             return .failure(.init(String(localized: "Unbekanntes Progressionsschema \(unsupportedScheme); bitte zuerst manuell auswählen.")))
         }
@@ -146,6 +163,9 @@ struct IOSProgressionDraft: Equatable {
             guard let min = IOSNumber.parseInt(minReps), min > 0,
                   let max = IOSNumber.parseInt(maxReps), max >= min else {
                 return .failure(.init(String(localized: "Min-/Max-Reps sind für die Doppelprogression ungültig.")))
+            }
+            if let targetReps, !(min...max).contains(targetReps) {
+                return .failure(.init(String(localized: "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen.")))
             }
             config.minReps = min
             config.maxReps = max
@@ -228,7 +248,9 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
 
     /// The target weight to store, support as a negative weight; nil for invalid input.
     func targetWeightKg(unitSystem: String) -> Double? {
-        weightEntry.kilograms(entered: targetWeightValue, unitSystem: unitSystem)
+        targetWeightValue == 0
+            ? weightEntry.kilograms(entered: 0, unitSystem: unitSystem)
+            : weightEntry.kilograms(text: targetWeight, unitSystem: unitSystem)
     }
 
     init(exerciseID: Int64, category: String = "", unitSystem: String) {
@@ -353,7 +375,7 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
         guard let weightKg = targetWeightKg(unitSystem: unitSystem) else {
             return .failure(.init(message: String(localized: "Das Gewicht ist ungültig.")))
         }
-        switch progression.validatedConfig() {
+        switch progression.validatedConfig(targetReps: reps) {
         case .failure(let validation):
             return .failure(.init(message: "\(exerciseName): \(validation.message)"))
         case .success(let config):
@@ -363,6 +385,19 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
             record.setTargets = setTargets
             record.progression = config
             return .success(record)
+        }
+    }
+}
+
+extension [IOSPlanExerciseDraft] {
+    /// The superset groups as they are saved: at least two neighbours each, numbered in the order
+    /// of the plan. Run it after every change of the rows, so that the labels never promise more.
+    mutating func normalizeSupersets() {
+        let groups = IosSupersetGroups.shared.normalized(groupIds: map { row in
+            KotlinInt(value: row.supersetGroupID.map(Int32.init(clamping:)) ?? IosSupersetGroups.shared.NONE)
+        })
+        for (index, group) in zip(indices, groups) {
+            self[index].supersetGroupID = group.int32Value == IosSupersetGroups.shared.NONE ? nil : group.intValue
         }
     }
 }

@@ -3,7 +3,6 @@ package com.thrym.app.data.repository
 import com.thrym.app.data.backup.BackupPayloadV1
 import com.thrym.app.data.db.TransactionRunner
 import com.thrym.app.data.local.ThrymDatabase
-import com.thrym.app.data.local.entity.EpochConverter
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.repository.TrainingMaxRepository
@@ -22,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import java.time.LocalDateTime
 import com.thrym.shared.model.UnitSystem as SharedUnitSystem
 
 /**
@@ -36,7 +34,7 @@ class TrainingMaxRepositoryImpl(
     private val unitSystem: Flow<UnitSystem>,
     /** "Steigerungen automatisch übernehmen", see [startPlan]. */
     private val autoApplyIncreases: Flow<Boolean> = flowOf(false),
-    private val now: () -> Long = { EpochConverter.toLong(LocalDateTime.now()) }
+    private val now: () -> Long = System::currentTimeMillis
 ) : TrainingMaxRepository {
     private val exerciseDao = database.exerciseDao()
     private val sessionDao = database.workoutSessionDao()

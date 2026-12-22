@@ -119,8 +119,8 @@ fun SettingsScreen(
     val dims = thrymDimens
     val recoveryBackup = state.recoveryBackup
 
-    var incidentSummary by remember { mutableStateOf("") }
-    var incidentDetails by remember { mutableStateOf("") }
+    var incidentSummary by rememberSaveable { mutableStateOf("") }
+    var incidentDetails by rememberSaveable { mutableStateOf("") }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")

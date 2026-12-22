@@ -58,7 +58,11 @@ class ExerciseRepositoryImpl(
                 isArchived = existing.isArchived
             )
         )
-        validateUniqueName(name = sanitized.name, excludeId = sanitized.id, previousName = existing.name)
+        // An unchanged name is no reason to refuse other changes: a namesake can come from an
+        // import, and a name can become that of a built-in exercise (in any language) later.
+        if (!isSameName(existing.name, sanitized.name)) {
+            validateUniqueName(name = sanitized.name, excludeId = sanitized.id)
+        }
         // Strength and cardio sets carry different values, so the switch is only open before use.
         val wasCardio = SetLoad.isCardio(existing.category)
         if (wasCardio != sanitized.category.isCardio && isUsed(sanitized.id)) {
@@ -73,10 +77,23 @@ class ExerciseRepositoryImpl(
         if (!existing.isCustom) fail(Reason.NOT_CUSTOM_DELETE, "Only custom exercises can be deleted")
 
         if (isUsed(id)) {
+            if (existing.isArchived) fail(Reason.ARCHIVED_IN_USE, "Archived exercise $id is still in use")
             exerciseDao.archiveCustomExercise(id)
         } else {
             exerciseDao.deleteCustomExercise(id)
         }
+    }
+
+    override suspend fun reactivateExercise(id: Long) {
+        val existing = exerciseDao.getExerciseById(id)
+            ?: fail(Reason.NOT_FOUND, "Exercise $id not found")
+        if (!existing.isArchived) return
+        // Only the active exercises count, not the reserved names: a built-in has one of those itself.
+        val name = existing.name.trim().lowercase()
+        if (exerciseDao.getActiveExerciseNames(excludeId = id).any { it.trim().lowercase() == name }) {
+            fail(Reason.DUPLICATE_NAME, "An active exercise with this name already exists")
+        }
+        exerciseDao.reactivateExercise(id)
     }
 
     override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {
@@ -91,18 +108,17 @@ class ExerciseRepositoryImpl(
             exerciseDao.getSetTargetsWithExerciseReference()
                 .any { id in PlannedSets.referencedExerciseIds(PlannedSets.decode(it)) }
 
-    private suspend fun validateUniqueName(name: String, excludeId: Long?, previousName: String? = null) {
+    private suspend fun validateUniqueName(name: String, excludeId: Long?) {
         // SQLite lower()/NOCASE fold only ASCII, so umlaut variants like
         // "BANKDRÜCKEN" vs "Bankdrücken" are compared unicode-aware in Kotlin.
         // The DAO therefore returns all active candidate names for comparison.
-        val normalized = name.trim().lowercase()
-        // A custom exercise created before its name became a translated built-in name
-        // (or in another language) keeps working as long as it is not renamed.
-        val reservedNames = if (previousName?.trim()?.lowercase() == normalized) emptyList() else localizedBuiltInNames()
-        val hasDuplicate = (exerciseDao.getActiveExerciseNames(excludeId = excludeId) + reservedNames)
-            .any { it.trim().lowercase() == normalized }
+        val hasDuplicate = (exerciseDao.getActiveExerciseNames(excludeId = excludeId) + localizedBuiltInNames())
+            .any { isSameName(it, name) }
         if (hasDuplicate) fail(Reason.DUPLICATE_NAME, "An active exercise with this name already exists")
     }
+
+    private fun isSameName(first: String, second: String): Boolean =
+        first.trim().lowercase() == second.trim().lowercase()
 
     private fun sanitizeAndValidate(exercise: Exercise): Exercise {
         val name = exercise.name.trim()

@@ -43,12 +43,15 @@ import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.progression.ProgressionSchemes
 import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.SetLoad
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 enum class ProgressionField {
     STEP,
@@ -75,6 +78,7 @@ fun progressionFieldForValidationPath(path: String): ProgressionField? = when (p
     else -> null
 }
 
+@Serializable
 data class ProgressionEditorUi(
     val exerciseIndex: Int,
     val scheme: ProgressionScheme,
@@ -92,8 +96,10 @@ data class ProgressionEditorUi(
     val isForPercentTargets: Boolean = false,
     /** See [PlanExerciseUi.allowsTrainingMaxSchemes]. */
     val allowsTrainingMaxSchemes: Boolean = false,
+    @Serializable(with = WeightStepSerializer::class)
     val originalStep: WeightStep? = null,
     val stepWasEdited: Boolean = false,
+    @Transient
     val errors: Map<ProgressionField, String> = emptyMap()
 )
 
@@ -184,6 +190,7 @@ data class PlanEditorUiState(
     val error: String? = null,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
     val progressionEditor: ProgressionEditorUi? = null,
+    val setTargetsEditor: SetTargetsEditorUi? = null,
     val isSaving: Boolean = false,
     val hasUnsavedChanges: Boolean = false,
     val targetInputErrors: Map<Int, Set<PlanExerciseNumericField>> = emptyMap(),
@@ -208,7 +215,7 @@ enum class PlanExerciseNumericField {
 }
 
 class PlanEditorViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val planRepository: TrainingPlanRepository,
     private val exerciseRepository: ExerciseRepository,
     private val metaPlanRepository: MetaTrainingPlanRepository,
@@ -222,13 +229,104 @@ class PlanEditorViewModel(
     private val _uiState = MutableStateFlow(PlanEditorUiState())
     val uiState: StateFlow<PlanEditorUiState> = _uiState
 
+    private var draftJob: Job? = null
+
     init {
         observeUnitSystem()
         observeGlobalRest()
         observeCategories()
-        if (isEditMode) {
-            loadPlan()
+        val draft = savedStateHandle.readEditorDraft<PlanEditorDraft>(DRAFT_KEY)
+        if (draft != null) {
+            restoreDraft(draft)
+        } else {
+            keepDraft()
+            if (isEditMode) loadPlan()
         }
+    }
+
+    /** From now on unsaved input survives the end of the process. */
+    private fun keepDraft() {
+        draftJob = viewModelScope.launch {
+            _uiState.map { it.toDraft() }
+                .distinctUntilChanged()
+                .collect { savedStateHandle.writeEditorDraft(DRAFT_KEY, it) }
+        }
+    }
+
+    /** The user leaves without saving: nothing may bring the input back. */
+    fun discardChanges() {
+        draftJob?.cancel()
+        savedStateHandle.remove<ByteArray>(DRAFT_KEY)
+    }
+
+    /** The stored draft stays untouched until it is back on the screen, see [keepDraft]. */
+    private fun restoreDraft(draft: PlanEditorDraft) {
+        _uiState.value = _uiState.value.copy(isLoading = true, planName = draft.name, category = draft.category)
+        viewModelScope.launch {
+            try {
+                if (isEditMode && planRepository.getPlanById(planId) == null) {
+                    _uiState.value = _uiState.value.copy(isLoading = false, notFound = true)
+                    keepDraft()
+                    return@launch
+                }
+                val exercises = draft.exercises.map { resolveExercise(it.exerciseId) }
+                val references = exerciseRepository.getExercisesByIds(
+                    (draft.exercises.flatMap { PlannedSets.referencedExerciseIds(it.setTargets) } +
+                        draft.setTargetsEditor?.draft?.referenceIds.orEmpty()).distinct()
+                )
+                val alternatives = exerciseRepository.getExercisesByIds(
+                    draft.exercises.flatMap { it.alternativeExerciseIds }.distinct()
+                )
+                val isInMetaPlan = isEditMode && isInMetaPlan()
+                val current = _uiState.value
+                _uiState.value = current.copy(
+                    referenceExercises = references.associateBy { it.id },
+                    alternativeExercises = alternatives.associateBy { it.id },
+                    isInMetaPlan = isInMetaPlan,
+                    exercises = normalizeExercises(
+                        draft.exercises.mapIndexed { index, row -> restoredExerciseUi(row, exercises[index], index, current.unitSystem) }
+                    ),
+                    progressionEditor = draft.progressionEditor,
+                    setTargetsEditor = draft.setTargetsEditor,
+                    hasUnsavedChanges = draft.hasUnsavedChanges,
+                    isLoading = false
+                )
+                keepDraft()
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = strings.get(UxR.string.plan_load_failed, e.toUserDetail(strings))
+                )
+            }
+        }
+    }
+
+    private fun restoredExerciseUi(
+        row: PlanExerciseDraft,
+        exercise: Exercise,
+        index: Int,
+        unitSystem: UnitSystem
+    ): PlanExerciseUi {
+        val planExercise = row.toPlanExercise(exercise, index)
+        if (row.cardio != null) {
+            return PlanExerciseUi(
+                planExercise = planExercise,
+                exercise = exercise,
+                targetSetsInput = row.setsInput,
+                targetRepsInput = row.repsInput,
+                targetWeightInputUnit = row.cardio.unitSystem,
+                cardio = row.cardio.toUi()
+            )
+        }
+        val restored = createPlanExerciseUi(planExercise, exercise, unitSystem)
+            .copy(targetSetsInput = row.setsInput, targetRepsInput = row.repsInput)
+        val typed = row.typedWeight ?: return restored
+        return restored.copy(
+            targetWeightInput = typed.text,
+            targetWeightInputUnit = typed.unitSystem,
+            targetWeightIsAssistance = typed.isAssistance,
+            targetWeightInputDirty = true
+        )
     }
 
     private fun observeUnitSystem() {
@@ -293,13 +391,7 @@ class PlanEditorViewModel(
                 val plan = planRepository.getPlanById(planId)
                 if (plan != null) {
                     val exerciseUis = plan.exercises.map { pe ->
-                        val exercise = exerciseRepository.getExerciseById(pe.exerciseId)
-                        val resolvedExercise = exercise ?: Exercise(
-                                id = pe.exerciseId,
-                                name = strings.get(UxR.string.plan_unknown_exercise),
-                                primaryMuscleGroup = com.thrym.app.domain.model.MuscleGroup.BRUST,
-                                category = com.thrym.app.domain.model.ExerciseCategory.LANGHANTEL
-                            )
+                        val resolvedExercise = resolveExercise(pe.exerciseId)
                         createPlanExerciseUi(
                             planExercise = pe.copy(exerciseName = resolvedExercise.name),
                             exercise = resolvedExercise,
@@ -314,9 +406,7 @@ class PlanEditorViewModel(
                     val alternatives = exerciseRepository.getExercisesByIds(
                         plan.exercises.flatMap { it.alternativeExerciseIds }.distinct()
                     )
-                    val isInMetaPlan = planId in MetaPlanMembership.memberPlanIds(
-                        metaPlanRepository.getAllMetaPlans().first().toMetaPlanMembers(setOf(planId))
-                    )
+                    val isInMetaPlan = isInMetaPlan()
                     _uiState.value = _uiState.value.copy(
                         referenceExercises = references.associateBy { it.id },
                         alternativeExercises = alternatives.associateBy { it.id },
@@ -347,6 +437,18 @@ class PlanEditorViewModel(
         }
     }
 
+    private suspend fun resolveExercise(id: Long): Exercise =
+        exerciseRepository.getExerciseById(id) ?: Exercise(
+            id = id,
+            name = strings.get(UxR.string.plan_unknown_exercise),
+            primaryMuscleGroup = com.thrym.app.domain.model.MuscleGroup.BRUST,
+            category = com.thrym.app.domain.model.ExerciseCategory.LANGHANTEL
+        )
+
+    private suspend fun isInMetaPlan(): Boolean = planId in MetaPlanMembership.memberPlanIds(
+        metaPlanRepository.getAllMetaPlans().first().toMetaPlanMembers(setOf(planId))
+    )
+
     fun updatePlanName(name: String) {
         val current = _uiState.value
         if (current.isSaving || current.isSaved || current.planName == name) return
@@ -372,6 +474,16 @@ class PlanEditorViewModel(
 
     fun dismissExercisePicker() {
         _uiState.value = _uiState.value.copy(showExercisePicker = false)
+    }
+
+    /**
+     * Appends the [exercises] ticked in the picker in their order and closes it. The picker stays
+     * on screen until the next frame, so a double tap on its button arrives twice: only the call
+     * that finds it open counts. The same exercise may be added again with a new selection.
+     */
+    fun addExercises(exercises: List<Exercise>) {
+        if (!_uiState.value.showExercisePicker) return
+        exercises.forEach(::addExercise)
     }
 
     fun addExercise(exercise: Exercise) {
@@ -782,6 +894,47 @@ class PlanEditorViewModel(
         _uiState.value = _uiState.value.copy(
             referenceExercises = _uiState.value.referenceExercises + (exercise.id to exercise)
         )
+    }
+
+    /** Opens the form for the individual sets. It lives here, so that turning the device keeps every entry. */
+    fun openSetTargets(index: Int) {
+        val current = _uiState.value
+        if (current.isSaving || current.isSaved) return
+        val row = current.exercises.getOrNull(index)?.takeIf { it.cardio == null } ?: return
+        _uiState.value = current.copy(
+            setTargetsEditor = SetTargetsEditorUi(index, row.setTargetsDraft(strings.locale), row.targetWeightInputUnit)
+        )
+    }
+
+    fun updateSetTargetsDraft(change: (SetTargetsDraft) -> SetTargetsDraft) =
+        updateSetTargetsEditor { it.copy(draft = change(it.draft), problem = null) }
+
+    /** Another week is no change to the sets, so a problem stays named. */
+    fun selectSetTargetsWeek(week: Int) = updateSetTargetsEditor { it.copy(draft = it.draft.copy(selectedWeek = week)) }
+
+    fun dismissSetTargets() {
+        _uiState.value = _uiState.value.copy(setTargetsEditor = null)
+    }
+
+    /** Takes the sets over into the plan draft, or names the first problem and shows its week. */
+    fun applySetTargets() {
+        val editor = _uiState.value.setTargetsEditor ?: return
+        val row = _uiState.value.exercises.getOrNull(editor.exerciseIndex) ?: return
+        when (val result = editor.draft.toTargets(row.exercise.id, editor.unitSystem)) {
+            is SetTargetsResult.Valid -> {
+                updateSetTargets(editor.exerciseIndex, result.sets)
+                dismissSetTargets()
+            }
+            is SetTargetsResult.Invalid -> updateSetTargetsEditor {
+                val week = result.week?.takeIf { _ -> it.draft.weekCount > 1 } ?: it.draft.selectedWeek
+                it.copy(draft = it.draft.copy(selectedWeek = week), problem = result)
+            }
+        }
+    }
+
+    private fun updateSetTargetsEditor(change: (SetTargetsEditorUi) -> SetTargetsEditorUi) {
+        val current = _uiState.value
+        _uiState.value = current.copy(setTargetsEditor = change(current.setTargetsEditor ?: return))
     }
 
     fun updateSetTargets(index: Int, targets: List<com.thrym.shared.plans.PlannedSet>) {
@@ -1239,7 +1392,10 @@ class PlanEditorViewModel(
             if (item.planExercise.setTargets.isNotEmpty()) return@mapIndexed item
             val sets = parsePositiveTargetInt(item.targetSetsInput)
             val reps = parsePositiveTargetInt(item.targetRepsInput)
-            val weight = if (item.targetWeightInput.isBlank()) {
+            val weight = if (!item.targetWeightInputDirty) {
+                // The prefill is rounded for display. Reading it back would change an untouched target.
+                item.planExercise.targetWeightKg
+            } else if (item.targetWeightInput.isBlank()) {
                 0.0
             } else {
                 parseNonNegativeDecimal(item.targetWeightInput)?.let { item.targetWeightKgFor(it) }
@@ -1394,5 +1550,6 @@ class PlanEditorViewModel(
     private companion object {
         const val DEFAULT_SETS = 3
         const val DEFAULT_REPS = 10
+        const val DRAFT_KEY = "planEditorDraft"
     }
 }

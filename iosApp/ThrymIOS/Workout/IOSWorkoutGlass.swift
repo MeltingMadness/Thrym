@@ -329,7 +329,9 @@ struct IOSWorkoutRestCompletionWatcher: View {
                 guard let deadline = timer.deadlineEpochMillis else { return }
                 let delay = max(0, deadline - Int64(Date().timeIntervalSince1970 * 1_000))
                 if delay > 0 {
-                    do { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000) } catch { return }
+                    // The continuous clock goes on while the phone sleeps; `sleep(nanoseconds:)` stands
+                    // still then before iOS 26.
+                    do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
                 }
                 completeIfElapsed()
             }
@@ -342,6 +344,14 @@ struct IOSWorkoutRestCompletionWatcher: View {
         guard timer.isCountdown, timer.hasElapsed, !didComplete else { return }
         didComplete = true
         onComplete()
+    }
+}
+
+extension IOSWorkoutRestTimer {
+    /// What VoiceOver reads for the time on the pause screen.
+    func spokenTime(seconds: Int) -> String {
+        let time = Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+        return isCountdown ? String(localized: "Noch \(time)") : time
     }
 }
 
@@ -376,9 +386,14 @@ struct IOSWorkoutGlassRestDock: View {
                                 .trim(from: 0, to: fraction)
                                 .stroke(glassTeal, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
+                            // The ring does not grow, so its time stops growing before it is cut off.
                             Text(pauseClock(seconds))
                                 .font(.geist(size: 15, weight: .bold))
                                 .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                                .padding(.horizontal, 6)
                         }
                         .frame(width: 56, height: 56)
                         VStack(alignment: .leading, spacing: 2) {
@@ -401,6 +416,8 @@ struct IOSWorkoutGlassRestDock: View {
                 Button(action: onSkip) {
                     Text("Überspringen")
                         .font(.geist(.subheadline, weight: .heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(dark ? glassInk : .white)
                         .padding(.horizontal, 18)
                         .frame(minHeight: 48)
@@ -410,6 +427,8 @@ struct IOSWorkoutGlassRestDock: View {
                 .accessibilityLabel("Pause für \(exerciseName) überspringen")
             }
             .padding(8)
+            // One floating row: beyond this size name and button have no room side by side.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .liquidGlass(.strong, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
         }
     }
@@ -583,7 +602,7 @@ struct IOSWorkoutGlassPauseScreen<Notice: View>: View {
                 .liquidGlass(.strong, in: Circle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Pause")
-                .accessibilityValue("Noch \(Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds], width: .wide)))")
+                .accessibilityValue(timer.spokenTime(seconds: seconds))
 
                 if timer.isCountdown {
                     HStack(spacing: 12) {

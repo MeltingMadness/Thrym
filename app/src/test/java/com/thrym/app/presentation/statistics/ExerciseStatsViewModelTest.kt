@@ -446,4 +446,40 @@ class ExerciseStatsViewModelTest {
         assertEquals(1L, stats.bestPace?.sessionId)
         assertTrue(state.chartData.isEmpty() && state.recentSets.isEmpty() && !state.isLoading)
     }
+
+    @Test
+    fun `an exercise relative to bodyweight has no 1RM and no volume`() = runTest {
+        // The stored weight is only the added load, so both would say nothing about the exercise.
+        val base = LocalDateTime.of(2026, 1, 1, 10, 0)
+        listOf(ExerciseCategory.EIGENGEWICHT, ExerciseCategory.ASSISTIERT, ExerciseCategory.LANGHANTEL).forEachIndexed { index, category ->
+            val exerciseId = index + 1L
+            exerciseRepo.addExercise(
+                Exercise(id = exerciseId, name = "Übung $exerciseId", primaryMuscleGroup = MuscleGroup.RUECKEN, category = category)
+            )
+            listOf(8, 12).forEachIndexed { day, reps ->
+                val setId = exerciseId * 10 + day
+                statisticsRepo.addExerciseSet(
+                    WorkoutSet(
+                        id = setId, sessionId = setId, exerciseId = exerciseId, setNumber = 1, reps = reps,
+                        weightKg = 0.0, setType = SetType.NORMAL, completedAt = base.plusDays(day * 3L)
+                    )
+                )
+                statisticsRepo.markSessionCompleted(setId)
+            }
+        }
+        suspend fun state(exerciseId: Long): ExerciseStatsUiState {
+            val vm = createViewModel(exerciseId)
+            testDispatcher.scheduler.advanceUntilIdle()
+            return vm.uiState.value
+        }
+
+        listOf(1L, 2L).forEach { exerciseId ->
+            val state = state(exerciseId)
+            assertEquals(2, state.chartData.size)
+            assertEquals(null, state.e1rmProgression)
+            assertEquals(listOf(ChartMetric.WEIGHT), state.metrics)
+        }
+        assertNotNull(state(3L).e1rmProgression)
+        assertEquals(ChartMetric.entries, state(3L).metrics)
+    }
 }

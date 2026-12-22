@@ -1,5 +1,6 @@
 package com.thrym.shared.plans
 
+import com.thrym.shared.progression.progressionWeightsDiffer
 import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.SetLoad
 import kotlinx.serialization.EncodeDefault
@@ -75,15 +76,26 @@ object PlannedSets {
         sets.none { it.percent != null || it.week != null || it.cardio != null }
 
     /**
+     * Whether another load than planned was lifted. Weights are the same within the tolerance of the
+     * progression: a load logged in lb misses the planned kg by a rounding error.
+     */
+    fun loadDiffers(plannedKg: Double, performedKg: Double): Boolean =
+        progressionWeightsDiffer(plannedKg, performedKg)
+
+    /** What [planned] becomes in the plan once [performed] is taken over. */
+    fun withPerformedValues(planned: PlannedSet, performed: PlannedSet): PlannedSet = planned.copy(
+        reps = if (planned.amrap) planned.reps else performed.reps,
+        weightKg = if (loadDiffers(planned.weightKg, performed.weightKg)) performed.weightKg else planned.weightKg
+    )
+
+    /**
      * Only performed slots change; unperformed slots and their order stay intact. An AMRAP set keeps
      * its reps, because they are the minimum and not what was reached.
      */
     fun mergePerformed(targets: List<PlannedSet>, recorded: List<PlannedSet>): List<PlannedSet> =
         matchedIndices(targets, recorded.map { it.kind }).mapIndexed { index, recordedIndex ->
             val original = targets[index]
-            recordedIndex?.let {
-                original.copy(reps = if (original.amrap) original.reps else recorded[it].reps, weightKg = recorded[it].weightKg)
-            } ?: original
+            recordedIndex?.let { withPerformedValues(original, recorded[it]) } ?: original
         }
 
     /** Whether [sets] may be stored in a plan. A started workout has its own rules: [validInWorkout]. */

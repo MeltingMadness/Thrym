@@ -11,6 +11,7 @@
     <string name="error_exercise_too_many_secondary">Se permiten como máximo tres grupos musculares secundarios</string>
     <string name="error_exercise_primary_also_secondary">El grupo muscular principal no puede ser también secundario</string>
     <string name="error_exercise_cardio_category_locked">No puedes cambiar entre fuerza y cardio mientras haya series o planes con este ejercicio</string>
+    <string name="error_exercise_archived_in_use">todavía se usa en entrenamientos o planes y sigue archivado</string>
     <string name="error_intensity_rpe_range">El RPE debe estar entre %1$d y %2$d</string>
     <string name="error_intensity_rir_range">El RIR debe estar entre %1$d y %2$d</string>
     <string name="error_plan_apply_session_not_found">No se encontró el entrenamiento</string>
@@ -18,6 +19,8 @@
     <string name="error_plan_apply_no_plan">Este entrenamiento no tiene plan</string>
     <string name="error_plan_apply_plan_exercise_missing">El plan ha cambiado. Revísalo en el editor.</string>
     <string name="error_plan_apply_plan_changed">El plan cambió después del entrenamiento. Revísalo en el editor.</string>
+    <string name="error_plan_apply_values_out_of_range">Una serie del plan puede tener como máximo 1000 repeticiones. Corrige el entrenamiento en el historial.</string>
+    <string name="error_plan_in_use">Tu entrenamiento en curso usa este plan. Termínalo primero y luego podrás eliminar el plan.</string>
     <string name="error_program_missing_training_max">Falta un máximo de entrenamiento para este entrenamiento</string>
     <string name="error_program_no_external_load">Los porcentajes del máximo de entrenamiento no sirven para ejercicios con peso corporal o asistidos</string>
     <string name="error_program_choose_program">Este plan pertenece a varios programas. Inícialo desde el metaplan.</string>

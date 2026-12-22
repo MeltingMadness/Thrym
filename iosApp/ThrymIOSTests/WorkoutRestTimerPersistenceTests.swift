@@ -62,6 +62,28 @@ final class WorkoutRestTimerPersistenceTests: XCTestCase {
         XCTAssertEqual(afterRemoval["target-2"], second)
     }
 
+    /// After an import the next workout can get the id of the replaced one; its rests stay behind.
+    func testTimersOfAnEarlierWorkoutWithTheSameIDAreNotRestored() {
+        func timer(_ rowKey: String, startedAt seconds: TimeInterval, session: Int64 = 7) -> IOSWorkoutRestTimer {
+            .make(sessionID: session, rowKey: rowKey, durationSeconds: 0, now: Date(timeIntervalSince1970: seconds))
+        }
+        func row(_ id: String) -> IOSWorkoutExerciseRow {
+            IOSWorkoutExerciseRow(id: id, exercise: ILExercise(id: 1), target: nil, displayTarget: nil, sets: [],
+                previousWorkWeightKg: nil, nextSetRecommendation: nil)
+        }
+        let session = ILWorkoutSession(id: 7, startTime: 2_000_000)
+        let persisted = [
+            "adhoc-1": timer("adhoc-1", startedAt: 1_990),
+            "adhoc-2": timer("adhoc-2", startedAt: 2_010),
+            "adhoc-3": timer("adhoc-3", startedAt: 2_010),
+            "adhoc-4": timer("adhoc-4", startedAt: 2_010, session: 8),
+        ]
+        let restored = IOSWorkoutRestTimerPersistence.restorable(
+            persisted, for: session, rows: [row("adhoc-1"), row("adhoc-2"), row("adhoc-4")]
+        )
+        XCTAssertEqual(restored.keys.sorted(), ["adhoc-2"])
+    }
+
     func testCountdownDeadlineSurvivesReloadAndKeepsOtherSessionRows() throws {
         let sessionID: Int64 = 63
         let otherSessionID: Int64 = 64

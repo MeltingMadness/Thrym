@@ -11,6 +11,7 @@ import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.shared.cardio.CardioPlan
 import com.thrym.shared.plans.PlanCategories
 import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.plans.SupersetGroups
 import com.thrym.shared.progression.ProgressionSchemes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,28 +23,18 @@ class TrainingPlanRepositoryImpl(
     private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null
 ) : TrainingPlanRepository {
 
-    override fun getAllPlans(): Flow<List<TrainingPlan>> {
-        return trainingPlanDao.getAllPlans().map { plans ->
-            plans.map { planEntity ->
-                val exercises = normalizePlanExercises(
-                    trainingPlanDao.getExercisesForPlan(planEntity.id).map { it.toDomain() }
-                ).map { normalized ->
-                    PlanExerciseEntity.fromDomain(planId = planEntity.id, exercise = normalized)
-                }
-                planEntity.toDomain(exercises)
-            }
+    override fun getAllPlans(): Flow<List<TrainingPlan>> =
+        trainingPlanDao.observePlansWithExercises().map { rows ->
+            rows.map { it.plan.withExercises(it.orderedExercises()) }
         }
-    }
 
-    override suspend fun getPlanById(id: Long): TrainingPlan? {
-        val entity = trainingPlanDao.getPlanById(id) ?: return null
-        val exercises = normalizePlanExercises(
-            trainingPlanDao.getExercisesForPlan(id).map { it.toDomain() }
-        ).map { normalized ->
-            PlanExerciseEntity.fromDomain(planId = id, exercise = normalized)
-        }
-        return entity.toDomain(exercises)
-    }
+    override suspend fun getPlanById(id: Long): TrainingPlan? =
+        trainingPlanDao.getPlanById(id)?.withExercises(trainingPlanDao.getExercisesForPlan(id))
+
+    private fun TrainingPlanEntity.withExercises(exercises: List<PlanExerciseEntity>): TrainingPlan = toDomain(
+        normalizePlanExercises(exercises.map { it.toDomain() })
+            .map { normalized -> PlanExerciseEntity.fromDomain(planId = id, exercise = normalized) }
+    )
 
     override suspend fun savePlan(plan: TrainingPlan): Long {
         val cardioIds = trainingPlanDao.getCardioExerciseIds().toSet()
@@ -106,6 +97,9 @@ class TrainingPlanRepositoryImpl(
 
     override suspend fun applyPerformedSetTargets(sessionId: Long) = trainingPlanDao.applyPerformedSetTargets(sessionId)
 
+    override suspend fun coachAdjustedTargetIds(sessionId: Long): Set<Long> =
+        trainingPlanDao.acceptedSuggestionsForApply(sessionId).mapTo(mutableSetOf()) { it.sourceTargetSnapshotId }
+
     override suspend fun deletePlan(planId: Long) {
         trainingMaxRepository.advancingWeeksIfPresent { trainingPlanDao.deletePlanAndDetachSessions(planId) }
     }
@@ -125,58 +119,9 @@ class TrainingPlanRepositoryImpl(
     )
 
     private fun normalizePlanExercises(exercises: List<PlanExercise>): List<PlanExercise> {
-        if (exercises.isEmpty()) return emptyList()
-
-        val reindexed = exercises
-            .mapIndexed { index, exercise -> exercise.copy(orderIndex = index) }
-            .toMutableList()
-
-        // Collapse singleton runs and split non-contiguous reused group IDs into separate runs.
-        var cursor = 0
-        while (cursor < reindexed.size) {
-            val runGroupId = reindexed[cursor].supersetGroupId
-            if (runGroupId == null) {
-                cursor++
-                continue
-            }
-            var endExclusive = cursor + 1
-            while (
-                endExclusive < reindexed.size &&
-                reindexed[endExclusive].supersetGroupId == runGroupId
-            ) {
-                endExclusive++
-            }
-            if (endExclusive - cursor < 2) {
-                for (index in cursor until endExclusive) {
-                    reindexed[index] = reindexed[index].copy(supersetGroupId = null)
-                }
-            }
-            cursor = endExclusive
+        val groups = SupersetGroups.normalized(exercises.map { it.supersetGroupId })
+        return exercises.mapIndexed { index, exercise ->
+            exercise.copy(orderIndex = index, supersetGroupId = groups[index])
         }
-
-        // Reassign visible runs to compact IDs (S1..Sn).
-        var nextGroupId = 1
-        cursor = 0
-        while (cursor < reindexed.size) {
-            val runGroupId = reindexed[cursor].supersetGroupId
-            if (runGroupId == null) {
-                cursor++
-                continue
-            }
-            var endExclusive = cursor + 1
-            while (
-                endExclusive < reindexed.size &&
-                reindexed[endExclusive].supersetGroupId == runGroupId
-            ) {
-                endExclusive++
-            }
-            val normalizedGroupId = nextGroupId++
-            for (index in cursor until endExclusive) {
-                reindexed[index] = reindexed[index].copy(supersetGroupId = normalizedGroupId)
-            }
-            cursor = endExclusive
-        }
-
-        return reindexed
     }
 }

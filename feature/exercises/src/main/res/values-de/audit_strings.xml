@@ -2,4 +2,10 @@
     <string name="exercises_load_failed">Übungen konnten nicht geladen werden: %1$s</string>
     <string name="exercises_save_failed">Übung konnte nicht gespeichert werden: %1$s</string>
     <string name="exercises_delete_failed">Übung konnte nicht gelöscht werden: %1$s</string>
+    <string name="exercises_archive_filter_active">Aktiv</string>
+    <string name="exercises_archive_filter_archived">Archiv</string>
+    <string name="exercises_reactivate">Wieder aktivieren</string>
+    <string name="exercises_reactivate_failed">Übung konnte nicht wieder aktiviert werden: %1$s</string>
+    <string name="exercises_show_archived">Im Archiv anzeigen</string>
+    <string name="exercises_show_active">Aktive Übungen anzeigen</string>
 </resources>

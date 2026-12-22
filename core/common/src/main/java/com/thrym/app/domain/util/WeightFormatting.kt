@@ -120,6 +120,17 @@ object WeightFormatting {
     fun convertToKg(displayValue: Double, unitSystem: UnitSystem): Double =
         if (unitSystem == UnitSystem.IMPERIAL) displayValue / KG_TO_LB else displayValue
 
+    /**
+     * Weight of an input field in kg, without a sign; null if it holds no number. The prefilled text
+     * is rounded: while the field still shows [prefillText], its weight is exactly [prefillKg].
+     */
+    fun enteredWeightKg(text: String, prefillText: String, prefillKg: Double?, unitSystem: UnitSystem): Double? =
+        if (prefillKg != null && text == prefillText) {
+            abs(prefillKg)
+        } else {
+            parseInputNumber(text)?.let { convertToKg(it, unitSystem) }
+        }
+
     fun unitLabel(unitSystem: UnitSystem): String =
         if (unitSystem == UnitSystem.IMPERIAL) "lb" else "kg"
 }

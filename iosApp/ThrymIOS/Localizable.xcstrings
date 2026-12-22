@@ -19106,54 +19106,54 @@
       },
       "shouldTranslate": false
     },
-    "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht.": {
+    "0 bedeutet bis zum Versagen; 9 bedeutet sehr leicht.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht."
+            "value": "0 bedeutet bis zum Versagen; 9 bedeutet sehr leicht."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 means to failure; 10 means very easy."
+            "value": "0 means to failure; 9 means very easy."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 significa al fallo; 10 significa muy fácil."
+            "value": "0 significa al fallo; 9 significa muy fácil."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 signifie jusqu'à l'échec ; 10 signifie très facile."
+            "value": "0 signifie jusqu'à l'échec ; 9 signifie très facile."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 は限界まで、10 はとても楽という意味です。"
+            "value": "0 は限界まで、9 はとても楽という意味です。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 significa até a falha; 10 significa muito fácil."
+            "value": "0 significa até a falha; 9 significa muito fácil."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 — до отказа; 10 — очень легко."
+            "value": "0 — до отказа; 9 — очень легко."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 表示力竭；10 表示非常轻松。"
+            "value": "0 表示力竭；9 表示非常轻松。"
           }
         }
       }
@@ -31930,6 +31930,60 @@
         }
       }
     },
+    "Dein laufendes Training nutzt diesen Plan. Beende es zuerst, dann kannst du den Plan löschen.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein laufendes Training nutzt diesen Plan. Beende es zuerst, dann kannst du den Plan löschen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your current workout uses this plan. Finish it first, then you can delete the plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu entrenamiento en curso usa este plan. Termínalo primero y luego podrás eliminar el plan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta séance en cours utilise ce plan. Termine-la d’abord, puis tu pourras supprimer le plan."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進行中のトレーニングがこのプランを使用しています。先に終了すると、プランを削除できます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu treino em andamento usa este plano. Termine-o primeiro para depois excluir o plano."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая тренировка использует этот план. Сначала заверши её, потом план можно будет удалить."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前训练正在使用此计划。请先结束训练，再删除计划。"
+          }
+        }
+      }
+    },
     "Deine Daten bleiben auf deinem Gerät": {
       "localizations": {
         "de": {
@@ -32238,6 +32292,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "你现有的数据会保留。保存前 Thrym 会创建一个恢复点。"
+          }
+        }
+      }
+    },
+    "Deine Änderungen gehen verloren, wenn du den Editor verlässt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderungen gehen verloren, wenn du den Editor verlässt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your changes will be lost if you leave the editor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perderás los cambios si sales del editor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes modifications seront perdues si tu quittes l’éditeur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エディタを離れると変更は失われます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suas alterações serão perdidas se você sair do editor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения будут потеряны, если выйти из редактора."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开编辑器后，你的更改将丢失。"
           }
         }
       }
@@ -35843,6 +35949,58 @@
         }
       }
     },
+    "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The target reps must be between min reps and max reps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las repeticiones objetivo deben estar entre las repeticiones mínimas y máximas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les répétitions cibles doivent être comprises entre les répétitions min et max."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標回数は最低回数から最大回数までにしてください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As repetições-alvo devem estar entre as repetições mínimas e máximas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевое число повторений должно быть между минимумом и максимумом."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标次数须在最少次数与最多次数之间。"
+          }
+        }
+      }
+    },
     "Die eingetragene Zahl ist dann das Minimum. Im Training steht sie mit einem Plus, etwa 3+.": {
       "localizations": {
         "de": {
@@ -38981,6 +39139,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "加号（如 5+）表示：至少完成该次数，然后在动作标准的前提下尽量多做。"
+          }
+        }
+      }
+    },
+    "Ein Satz im Plan darf höchstens 1000 Wiederholungen haben. Bitte korrigiere das Training im Verlauf.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Satz im Plan darf höchstens 1000 Wiederholungen haben. Bitte korrigiere das Training im Verlauf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A set in a plan can have at most 1000 reps. Please correct the workout in the history."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una serie del plan puede tener como máximo 1000 repeticiones. Corrige el entrenamiento en el historial."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une série du plan peut avoir au maximum 1000 répétitions. Corrige la séance dans l'historique."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プランの1セットは最大1000回です。履歴でトレーニングを修正してください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma série do plano pode ter no máximo 1000 repetições. Corrija o treino no histórico."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В подходе плана может быть не больше 1000 повторений. Исправь тренировку в истории."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计划中的一组最多 1000 次。请在历史记录中更正此训练。"
           }
         }
       }
@@ -64092,58 +64304,6 @@
         }
       }
     },
-    "Passe Suche oder Zeitraum an.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passe Suche oder Zeitraum an."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjust your search or time range."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajusta la búsqueda o el periodo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifie ta recherche ou la période."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "検索または期間を変更してください。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajuste a busca ou o período."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Измени поиск или период."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "调整搜索或时间范围。"
-          }
-        }
-      }
-    },
     "Pause": {
       "localizations": {
         "de": {
@@ -86096,6 +86256,58 @@
         }
       }
     },
+    "Weiter bearbeiten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep editing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir editando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer à modifier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集を続ける"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar editando"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить редактирование"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续编辑"
+          }
+        }
+      }
+    },
     "Weiter trainieren": {
       "localizations": {
         "de": {
@@ -96616,6 +96828,58 @@
         }
       },
       "shouldTranslate": false
+    },
+    "Änderungen verwerfen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen verwerfen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard changes?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descartar cambios?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner les modifications ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更を破棄しますか？"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar alterações?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменить изменения?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃更改？"
+          }
+        }
+      }
     },
     "Öffnet den Plan": {
       "localizations": {
