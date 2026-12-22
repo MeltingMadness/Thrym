@@ -94,9 +94,12 @@ final class IOSFolderBackup {
             .flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
     }
 
-    func start() {
+    /// Called in `ThrymApp.init`, which iOS may run ahead of time after a restart, before the first
+    /// unlock. The settings cannot be read then and the folder would look as if it was never
+    /// chosen, so `shared` is only created when it is needed.
+    static func start(_ backup: @escaping @MainActor @Sendable () -> IOSFolderBackup = { shared }) {
         IosFolderBackupSource.shared.watch {
-            Task { @MainActor in self.backUp() }
+            Task { @MainActor in backup().backUp() }
         }
     }
 

@@ -440,8 +440,13 @@ final class FolderBackupTests: XCTestCase {
     /// `IosTrainingStore.onWorkoutFinished` up to a file that "Backup importieren" accepts.
     func testAFinishedWorkoutEndsUpInTheFolder() async throws {
         let backup = IOSFolderBackup(defaults: defaults, directory: root.appending(path: "App"), source: .trainingData)
-        backup.start()
-        defer { IOSFolderBackup.shared.start() }
+        var isRead = false
+        IOSFolderBackup.start {
+            isRead = true
+            return backup
+        }
+        defer { IOSFolderBackup.start() }
+        XCTAssertFalse(isRead, "Before the first unlock the settings would seem empty")
         let store = IOSTrainingStore()
         await store.reload()
         if let active = store.data?.activeSession {
