@@ -535,9 +535,11 @@ class App:
     def pick(self, name):
         """Open the file in the system file picker, from the Downloads root if needed."""
         deadline = time.monotonic() + 90
+        opened = False
         while time.monotonic() < deadline:
             # The picker loads in steps and may swallow a tap, so look again after each one.
             nodes = self.device.screen()
+            opened = opened or find(nodes, package="documentsui") is not None
             menu = find(nodes, resource_id="id/drawer_roots", package="documentsui")
             node = (
                 find(nodes, label=name, package="documentsui")
@@ -547,8 +549,8 @@ class App:
             if node:
                 self.device.tap(node)
                 time.sleep(1)
-            elif find(nodes, package=PACKAGE):
-                return
+            elif opened and find(nodes, package=PACKAGE):
+                return  # only then the file is chosen; before, the picker is still starting
             self.device.check_no_crash()
         raise Failed(f"cannot open {name} in the file picker")
 
@@ -738,6 +740,34 @@ def _selftest():
         raise AssertionError("an unknown string must fail")
     except Failed:
         pass
+
+    # A slow picker leaves the app on the screen for a while. The file must still be chosen.
+    def window(package, text):
+        return parse_screen(
+            f'<hierarchy><node package="{package}" text="{text}" bounds="[0,0][50,50]"/></hierarchy>'
+        )
+
+    class SlowPicker:
+        def __init__(self):
+            self.screens = [
+                window(PACKAGE, "Import backup"),
+                window("com.android.documentsui", IMPORT_NAME),
+                window(PACKAGE, "Import backup?"),
+            ]
+            self.tapped = []
+
+        def screen(self):
+            return self.screens.pop(0)
+
+        def tap(self, node):
+            self.tapped.append(node.text)
+
+        def check_no_crash(self):
+            pass
+
+    slow = SlowPicker()
+    App(slow, None, {}).pick(IMPORT_NAME)
+    assert slow.tapped == [IMPORT_NAME], "gave up before the file picker was there"
     print("release-start: selftest OK")
 
 
