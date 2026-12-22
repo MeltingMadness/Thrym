@@ -338,6 +338,40 @@ class TrainingProgramStoreTest {
     }
 
     @Test
+    fun aWeekLeftOutWithChangeWeekIsNoCompletedCycle() = runTest {
+        val plan = plan("Kniebeuge", planExercise(SQUAT, wave, cycleRule))
+        val program = metaPlan("5-3-1", plan)
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0))
+        train(plan, program)
+        store.setProgramWeek(program, 3)
+        train(plan, program)
+
+        assertEquals(2, position(program).cycle)
+        assertEquals(TrainingMaxReason.TOP_SET_MISSING, open().single().reason)
+        assertEquals(emptyMap(), store.applyAutomaticTrainingMaxIncreases(UnitSystem.METRIC))
+    }
+
+    @Test
+    fun aDeletedWorkoutLeavesItsWeekOut() = runTest {
+        val (squatDay, benchDay, program) = waveProgram()
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to 55.0))
+        val squats = (1..3).map {
+            val squat = train(squatDay, program)
+            train(benchDay, program)
+            squat
+        }
+        fun reasons() = open().associate { it.exerciseId to it.reason }
+        assertEquals(setOf(TrainingMaxReason.CYCLE_COMPLETED), reasons().values.toSet())
+
+        // The bench was done in every week.
+        store.deleteSession(squats[1])
+        val squatAsks = mapOf(SQUAT to TrainingMaxReason.TOP_SET_MISSING, BENCH to TrainingMaxReason.CYCLE_COMPLETED)
+        assertEquals(squatAsks, reasons())
+        store.deleteSession(squats[2])
+        assertEquals(squatAsks, reasons())
+    }
+
+    @Test
     fun aStartTakesOverTheIncreasesOfACycleThatEndedWithASkip() = runTest {
         // Squat on both days, so a skipped second day leaves no week without it.
         val first = plan("Tag 1", planExercise(SQUAT, wave, cycleRule))

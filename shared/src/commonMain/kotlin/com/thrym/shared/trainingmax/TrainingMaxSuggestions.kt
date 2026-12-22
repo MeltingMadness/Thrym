@@ -48,8 +48,8 @@ enum class TrainingMaxReason {
     WEEKS_MISSED,
 
     /**
-     * A controlling set is missing or was too light, a week was skipped, or there was no workout: the
-     * user has to say.
+     * A controlling set is missing or was too light, a week was skipped or left out, or there was no
+     * workout: the user has to say.
      */
     TOP_SET_MISSING,
 
@@ -114,7 +114,7 @@ object TrainingMaxSuggestions {
      *
      * Open means: the program is past its first cycle and the training max is older than the
      * current cycle. What counts are the workouts of this program in between, and the skips: a week
-     * in which the exercise was only skipped is not done.
+     * in which the exercise was only skipped is not done, nor is one that was left out.
      */
     fun afterCycle(
         metaPlanId: Long,
@@ -129,6 +129,7 @@ object TrainingMaxSuggestions {
         val cycleStartedAt = position.cycleStartedAt
         if (position.cycle <= 1 || cycleStartedAt == null) return emptyList()
         val weekNumbers = cards.filter { it.metaPlanId == metaPlanId }.associate { it.startTime to it.weekNumber }
+        val weekCount = ProgramWeeks.weekCount(exercises)
         // A skip that completed the cycle has the very time at which the new one began.
         val weeks = ProgramWeeks.pastWeeks(
             planIds = planIds,
@@ -153,12 +154,19 @@ object TrainingMaxSuggestions {
                     week.any { it.isSkip && it.planId in exercisePlanIds && it.at > latest.recordedAt } &&
                         week.none { !it.isSkip && it.at in countedAt }
                 }
+                val hasLeftOutWeek = ProgramWeeks.leavesOutAWeek(
+                    weeks = weeks.filter { week -> week.any { it.planId in exercisePlanIds } },
+                    planIds = planIds,
+                    weekCount = weekCount,
+                    since = latest.recordedAt,
+                    weekNumber = { if (it.isSkip) null else weekNumbers[it.at] },
+                )
                 val rules = exerciseCards.map { it.progression }
                 val missedWeeks = missedWeeks(counted)
                 val reason = when {
                     missedWeeks >= rules.maxOf { it.stallThreshold } -> TrainingMaxReason.WEEKS_MISSED
                     missedWeeks > 0 -> TrainingMaxReason.WEEK_MISSED
-                    counted.isEmpty() || hasSkippedWeek || counted.any { resultOf(it) == null } ->
+                    counted.isEmpty() || hasSkippedWeek || hasLeftOutWeek || counted.any { resultOf(it) == null } ->
                         TrainingMaxReason.TOP_SET_MISSING
                     else -> TrainingMaxReason.CYCLE_COMPLETED
                 }
