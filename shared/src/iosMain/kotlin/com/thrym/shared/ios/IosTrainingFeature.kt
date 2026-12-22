@@ -852,6 +852,8 @@ object IosTrainingStore {
 
     internal suspend fun restore(fileName: String) {
         vault.restore(fileName)
+        // Otherwise the workouts that came back are in no file of the folder until the next one.
+        IosFolderBackupSource.notifyDue()
         catchUpProgression()
     }
 

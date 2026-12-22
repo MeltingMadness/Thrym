@@ -108,14 +108,17 @@ class AutomaticFolderBackup(
             // Shows at once after moving to a new device, not only after the next workout.
             !folder.hasPermission(choice.folder) ->
                 record(choice, Outcome.Failed(FolderBackupFailure.NO_PERMISSION))
-            prefs.failure() != null ||
-                FolderBackupPolicy.isCatchUpDue(prefs[LAST_SUCCESS], newestChangeMillis(prefs)) ->
+            prefs.failure() != null || isCatchUpDue(prefs) ->
                 currentWorker()?.request()
         }
     }
 
-    private suspend fun newestChangeMillis(prefs: Preferences): Long? =
-        newestWorkoutEndMillis()?.let { maxOf(it, prefs[CHANGED_AT] ?: it) }
+    private suspend fun isCatchUpDue(prefs: Preferences): Boolean {
+        val newestWorkout = newestWorkoutEndMillis() ?: return false
+        return listOfNotNull(newestWorkout, prefs[CHANGED_AT]).any { changedAt ->
+            FolderBackupPolicy.isCatchUpDue(prefs[LAST_SUCCESS], changedAt, now())
+        }
+    }
 
     override fun chooseFolder(folderUri: String) = change {
         try {

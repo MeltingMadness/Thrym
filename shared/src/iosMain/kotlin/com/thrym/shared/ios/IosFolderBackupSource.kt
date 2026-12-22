@@ -7,7 +7,7 @@ package com.thrym.shared.ios
 object IosFolderBackupSource {
     private var onDue: () -> Unit = {}
 
-    /** [onDue] is called after a finished workout or an import is on disk. It must not block. */
+    /** [onDue] is called after a finished workout, an import or a restored copy is on disk. It must not block. */
     fun watch(onDue: () -> Unit) {
         this.onDue = onDue
     }

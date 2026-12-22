@@ -60,9 +60,15 @@ class FolderBackupPolicyTest {
 
     @Test
     fun catchUpIsDueUntilTheNewestWorkoutIsInTheFolder() {
-        assertFalse(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = null, newestWorkoutEndMillis = null))
-        assertTrue(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = null, newestWorkoutEndMillis = 5L))
-        assertTrue(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = 4L, newestWorkoutEndMillis = 5L))
-        assertFalse(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = 6L, newestWorkoutEndMillis = 5L))
+        assertFalse(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = null, newestWorkoutEndMillis = null, nowMillis = 9L))
+        assertTrue(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = null, newestWorkoutEndMillis = 5L, nowMillis = 9L))
+        assertTrue(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = 4L, newestWorkoutEndMillis = 5L, nowMillis = 9L))
+        assertFalse(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = 6L, newestWorkoutEndMillis = 5L, nowMillis = 9L))
+    }
+
+    @Test
+    fun aWorkoutThatEndsInTheFutureIsNotSavedAgainAtEveryStart() {
+        assertTrue(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = null, newestWorkoutEndMillis = 50L, nowMillis = 9L))
+        assertFalse(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = 8L, newestWorkoutEndMillis = 50L, nowMillis = 9L))
     }
 }

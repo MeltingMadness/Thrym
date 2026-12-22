@@ -49,8 +49,14 @@ final class RecoveryBridgeTests: XCTestCase {
         let copy = try XCTUnwrap(feature.safetyCopies()?.first { $0.kind == "BEFORE_CHANGE" })
         XCTAssertEqual(Int(copy.workoutCount), baseline.workoutSessions.count)
 
+        let folderBackupIsDue = expectation(description: "Ordner-Sicherung nach dem Wiederherstellen angestoßen")
+        folderBackupIsDue.assertForOverFulfill = false
+        IosFolderBackupSource.shared.watch { folderBackupIsDue.fulfill() }
+        defer { IOSFolderBackup.start() }
+
         let restored = await restore(copy, using: feature)
         XCTAssertTrue(restored.success, restored.error ?? "Restore muss erfolgreich sein")
+        await fulfillment(of: [folderBackupIsDue], timeout: 5)
 
         let restoredDocument = try await exportDocument(from: feature)
         let restoredData = try JSONDecoder().decode(

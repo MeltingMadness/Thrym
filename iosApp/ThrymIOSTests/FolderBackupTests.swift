@@ -334,7 +334,7 @@ final class FolderBackupTests: XCTestCase {
         backup.catchUp()
         XCTAssertFalse(backup.isRunning)
 
-        source.newestEnd = Int64(Date().timeIntervalSince1970 * 1_000) + 1
+        source.newestEnd = try XCTUnwrap(backup.state.lastSuccessMillis) + 1
         let restarted = makeBackup()
         restarted.catchUp()
         XCTAssertTrue(restarted.isRunning)

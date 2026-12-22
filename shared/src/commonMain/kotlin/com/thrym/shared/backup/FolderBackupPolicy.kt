@@ -31,9 +31,13 @@ object FolderBackupPolicy {
     /**
      * Whether a finished workout is not in the folder yet, for example because the app was closed
      * or the folder was not reachable. Asked when the app starts.
+     *
+     * An imported workout may end in the future. No backup would ever be newer, so it does not
+     * count, otherwise every start would write one more file and push out the older ones.
      */
-    fun isCatchUpDue(lastSuccessMillis: Long?, newestWorkoutEndMillis: Long?): Boolean =
-        newestWorkoutEndMillis != null && (lastSuccessMillis == null || lastSuccessMillis < newestWorkoutEndMillis)
+    fun isCatchUpDue(lastSuccessMillis: Long?, newestWorkoutEndMillis: Long?, nowMillis: Long): Boolean =
+        newestWorkoutEndMillis != null &&
+            (lastSuccessMillis == null || newestWorkoutEndMillis in (lastSuccessMillis + 1)..nowMillis)
 
     fun isDeviceTag(value: String): Boolean = DEVICE_TAG.matches(value)
 

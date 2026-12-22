@@ -6,7 +6,7 @@ import UIKit
 /// The automatic backup into a folder the user picked once.
 ///
 /// Every backup is a new file that is read back before old ones go (`IOSFolderBackupWriter`). It is
-/// written after each finished workout and import, right after the folder was picked, and when the
+/// written after each finished workout, import and restored copy, right after the folder was picked, and when the
 /// app opens if something is not in the folder yet. Nothing here can fail a workout or an import.
 @MainActor
 @Observable
@@ -144,7 +144,8 @@ final class IOSFolderBackup {
         }
         let isDue = FolderBackupPolicy.shared.isCatchUpDue(
             lastSuccessMillis: (state.isPending ? nil : state.lastSuccessMillis).map { KotlinLong(longLong: $0) },
-            newestWorkoutEndMillis: source.newestWorkoutEndMillis().map { KotlinLong(longLong: $0) }
+            newestWorkoutEndMillis: source.newestWorkoutEndMillis().map { KotlinLong(longLong: $0) },
+            nowMillis: Int64(Date().timeIntervalSince1970 * 1_000)
         )
         if isDue { backUp() }
     }
