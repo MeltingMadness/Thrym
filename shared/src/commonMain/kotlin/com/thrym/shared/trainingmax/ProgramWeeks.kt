@@ -104,6 +104,15 @@ object ProgramWeeks {
         return events.filter { it.isInWeekFrom(weekStartedAt) }.mapTo(mutableSetOf()) { it.planId }
     }
 
+    /** Those of [donePlanIds] whose last event in the current week is a skip. */
+    fun skippedPlanIds(position: ProgramPosition, events: List<ProgramEvent>): Set<Long> {
+        val weekStartedAt = position.weekStartedAt ?: return emptySet()
+        return events.filter { it.isInWeekFrom(weekStartedAt) }
+            .groupBy { it.planId }
+            .filterValues { ofPlan -> ofPlan.maxWith(compareBy({ it.at }, { !it.isSkip })).isSkip }
+            .keys
+    }
+
     /**
      * [events] split into the weeks they happened in, as [advance] went through them: a week ends
      * with the event that completes [planIds]. Past weeks are not stored and the plans may have

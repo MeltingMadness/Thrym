@@ -187,6 +187,25 @@ class TrainingProgramStoreTest {
     }
 
     @Test
+    fun aSkippedPlanStaysSkippedAfterWorkoutsThatDoNotCount() = runTest {
+        val (squatDay, _, program) = waveProgram()
+        val other = metaPlan("Anderes Programm", squatDay)
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to 55.0))
+        tick()
+        assertTrue(store.skipMetaPlan(program, squatDay))
+        fun status() = TrainingPrograms.statuses(data).single { it.metaPlanId == program }.let { it.donePlanIds to it.skippedPlanIds }
+        val skipped = listOf(squatDay) to listOf(squatDay)
+
+        train(squatDay, program, isDeload = true)
+        assertEquals(skipped, status())
+        train(squatDay, other)
+        assertEquals(skipped, status())
+        // Trained in the program after all.
+        train(squatDay, program)
+        assertEquals(listOf(squatDay) to emptyList(), status())
+    }
+
+    @Test
     fun deletingTheLastOpenPlanFinishesTheWeek() = runTest {
         val (squatDay, benchDay, program) = waveProgram()
         store.setTrainingMaxes(mapOf(SQUAT to 90.0))

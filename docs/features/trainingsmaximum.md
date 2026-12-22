@@ -135,7 +135,7 @@ Sonst gilt für Übungen mit Prozentsätzen:
 
 **Meta-Plan-Karte.** Ein Meta-Plan ist ein Programm, sobald ein Plan darin mit Prozentsätzen oder Wochen rechnet. Alle anderen sehen aus wie bisher.
 
-- Der Kopf nennt bei Programmen mit Wochen „Woche 2 von 3 · Zyklus 4“. Aufgeklappt stehen darunter „1 von 3 Workouts erledigt“ und je Workout ein Zeichen für erledigt, übersprungen oder offen. Übersprungene zählen für die Woche als erledigt.
+- Der Kopf nennt bei Programmen mit Wochen „Woche 2 von 3 · Zyklus 4“. Aufgeklappt stehen darunter „1 von 3 Workouts erledigt“ und je Workout ein Zeichen für erledigt, übersprungen oder offen. Übersprungene zählen für die Woche als erledigt. Ein übersprungenes Workout bleibt übersprungen, bis es in diesem Programm trainiert wird; ein Deload oder ein Training aus einem anderen Meta-Plan ändert daran nichts.
 - Offene Vorschläge stehen als Zeile unter dem Kopf („4 Vorschläge fürs Trainingsmaximum“). Ein Tipp öffnet dieselbe Karte wie im Abschluss. Gezählt werden die Vorschläge dieses Programms und die nach dem Topsatz für seine Übungen.
 - Menü **„Trainingsmaxima“:** je Übung der aktuelle Wert, welche Übungen sich nach ihr richten, und die letzten fünf Werte mit Datum. Ändern läuft über dasselbe Feld wie beim Start; Abbrechen führt ohne Speichern zur Liste zurück.
 - Menü **„Woche ändern“** (nur mit Wochen): Die gewählte Woche beginnt von vorn, alle Workouts sind wieder offen. Zyklus und Verlauf bleiben. Geschrieben wird erst mit dem Knopf.
