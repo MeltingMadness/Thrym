@@ -329,6 +329,35 @@ class ExerciseLibraryViewModelTest {
     }
 
     @Test
+    fun `deleting an archived exercise that is still in use says why it stays`() = runTest {
+        exerciseRepository.addExercise(
+            Exercise(
+                id = 7L,
+                name = "Rudern",
+                primaryMuscleGroup = MuscleGroup.RUECKEN,
+                category = ExerciseCategory.LANGHANTEL,
+                isCustom = true,
+                isArchived = true
+            )
+        )
+        exerciseRepository.markReferenced(7L)
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+
+        viewModel.deleteCustomExercise(7L)
+        advanceUntilIdle()
+
+        assertEquals(
+            com.thrym.app.fakes.TestUiStrings.get(
+                com.thrym.feature.exercises.R.string.exercises_delete_failed,
+                com.thrym.app.fakes.TestUiStrings.get(com.thrym.core.designsystem.R.string.error_exercise_archived_in_use)
+            ),
+            viewModel.uiState.value.error
+        )
+        assertNotNull(exerciseRepository.getExerciseById(7L))
+    }
+
+    @Test
     fun `deleteCustomExercise archives a referenced exercise instead of removing it`() = runTest {
         exerciseRepository.addExercise(
             Exercise(

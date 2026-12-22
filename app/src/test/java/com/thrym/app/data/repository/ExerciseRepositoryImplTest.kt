@@ -168,6 +168,23 @@ class ExerciseRepositoryImplTest {
     }
 
     @Test
+    fun `deleteCustomExercise refuses an archived exercise that is still in use`() = runTest {
+        // It is already in the archive: archiving it again would do nothing, without a word.
+        coEvery { exerciseDao.getExerciseById(7L) } returns customEntity(id = 7L, name = "Bankdrücken").copy(isArchived = true)
+        coEvery { exerciseDao.isExerciseReferenced(7L) } returns true
+
+        val error = assertFailsWith<ExerciseValidationException> { repository.deleteCustomExercise(7L) }
+
+        assertEquals(ExerciseValidationException.Reason.ARCHIVED_IN_USE, error.reason)
+        coVerify(exactly = 0) { exerciseDao.archiveCustomExercise(any()) }
+        coVerify(exactly = 0) { exerciseDao.deleteCustomExercise(any()) }
+
+        coEvery { exerciseDao.isExerciseReferenced(7L) } returns false
+        repository.deleteCustomExercise(7L)
+        coVerify(exactly = 1) { exerciseDao.deleteCustomExercise(7L) }
+    }
+
+    @Test
     fun `reactivateExercise brings back an archived built-in although its name is reserved`() = runTest {
         // Archived on iOS and imported with a backup; Android cannot create it anew.
         val localized = ExerciseRepositoryImpl(exerciseDao) { listOf("Beinpresse", "Leg Press") }

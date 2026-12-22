@@ -73,6 +73,7 @@ class ExerciseRepositoryImpl(
         if (!existing.isCustom) fail(Reason.NOT_CUSTOM_DELETE, "Only custom exercises can be deleted")
 
         if (isUsed(id)) {
+            if (existing.isArchived) fail(Reason.ARCHIVED_IN_USE, "Archived exercise $id is still in use")
             exerciseDao.archiveCustomExercise(id)
         } else {
             exerciseDao.deleteCustomExercise(id)

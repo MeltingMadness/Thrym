@@ -22,7 +22,8 @@ class ExerciseValidationException(
         NOTES_TOO_LONG,
         TOO_MANY_SECONDARY_GROUPS,
         PRIMARY_ALSO_SECONDARY,
-        CARDIO_CATEGORY_LOCKED
+        CARDIO_CATEGORY_LOCKED,
+        ARCHIVED_IN_USE
     }
 
     companion object {

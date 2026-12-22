@@ -11,6 +11,7 @@
     <string name="error_exercise_too_many_secondary">Trois groupes musculaires secondaires au maximum</string>
     <string name="error_exercise_primary_also_secondary">Le groupe musculaire principal ne peut pas être aussi secondaire</string>
     <string name="error_exercise_cardio_category_locked">Impossible de passer de la force au cardio ou inversement tant que des séries ou des plans utilisent cet exercice</string>
+    <string name="error_exercise_archived_in_use">des séances ou des plans l’utilisent encore, il reste archivé</string>
     <string name="error_intensity_rpe_range">Le RPE doit être compris entre %1$d et %2$d</string>
     <string name="error_intensity_rir_range">Le RIR doit être compris entre %1$d et %2$d</string>
     <string name="error_plan_apply_session_not_found">Séance introuvable</string>

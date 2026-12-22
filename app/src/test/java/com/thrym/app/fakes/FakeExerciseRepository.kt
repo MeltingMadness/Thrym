@@ -1,5 +1,6 @@
 package com.thrym.app.fakes
 
+import com.thrym.app.domain.error.ExerciseValidationException
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.repository.ExerciseRepository
@@ -85,6 +86,9 @@ class FakeExerciseRepository : ExerciseRepository {
 
     override suspend fun deleteCustomExercise(id: Long) {
         deleteErrorToThrow?.let { throw it }
+        if (id in referencedExerciseIds && exercises.value.any { it.id == id && it.isArchived }) {
+            throw ExerciseValidationException(ExerciseValidationException.Reason.ARCHIVED_IN_USE, "dev text")
+        }
         exercises.value = exercises.value.mapNotNull { current ->
             if (current.id != id) return@mapNotNull current
             if (!current.isCustom) return@mapNotNull current

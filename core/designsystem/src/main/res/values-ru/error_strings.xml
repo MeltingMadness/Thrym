@@ -11,6 +11,7 @@
     <string name="error_exercise_too_many_secondary">Допускается не более трёх второстепенных групп мышц</string>
     <string name="error_exercise_primary_also_secondary">Основная группа мышц не может быть одновременно второстепенной</string>
     <string name="error_exercise_cardio_category_locked">Нельзя переключаться между силовым и кардио, пока есть подходы или планы с этим упражнением</string>
+    <string name="error_exercise_archived_in_use">оно ещё используется в тренировках или планах и остаётся в архиве</string>
     <string name="error_intensity_rpe_range">RPE должен быть от %1$d до %2$d</string>
     <string name="error_intensity_rir_range">RIR должен быть от %1$d до %2$d</string>
     <string name="error_plan_apply_session_not_found">Тренировка не найдена</string>
