@@ -1227,7 +1227,7 @@ class SharedStateStore(
         persistAndPublish(
             current.copy(
                 workoutSessions = current.workoutSessions.map {
-                    if (it.id == session.id) it.copy(name = session.name, notes = session.notes) else it
+                    if (it.id == session.id) it.copy(name = session.name, notes = session.notes.trim()) else it
                 },
             ),
         )

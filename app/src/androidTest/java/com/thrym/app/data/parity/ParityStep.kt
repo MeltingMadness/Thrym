@@ -58,7 +58,12 @@ enum class ParityStepKind(val weight: Int) {
 /** An action with what has to come of it. */
 data class PlannedAction(val action: ParityAction, val mustBeRefused: Boolean = false)
 
-/** Draws the action of a step that changes the stored data, null if there is nothing to do it with. */
+/**
+ * Draws the action of a step that changes the stored data, null if there is nothing to do it with.
+ *
+ * Rows that are already gone are never the target: iOS refuses that with an error, Android does
+ * nothing. Neither changes any data, and no screen offers it.
+ */
 class ParityActionGenerator(
     private val state: BackupPayloadV1,
     private val random: Random,
@@ -102,7 +107,7 @@ class ParityActionGenerator(
             ?.let { ParityAction.ApplyPerformedSets(it.id).plan() }
         ParityStepKind.CANCEL -> active?.let { ParityAction.CancelWorkout(it.id).plan() }
         ParityStepKind.EDIT_NOTES -> state.workoutSessions.pick()
-            ?.let { ParityAction.EditNotes(it.id, listOf("", "Notiz", "Zeile 1\nZeile 2").pick()!!).plan() }
+            ?.let { ParityAction.EditNotes(it.id, listOf("", "  ", " Notiz\n", "Zeile 1\nZeile 2").pick()!!).plan() }
         ParityStepKind.DELETE_SESSION -> finished.pick()?.let { ParityAction.DeleteSession(it.id).plan() }
         ParityStepKind.ACCEPT -> accept()
         ParityStepKind.REJECT -> state.progressionSuggestions.filter { it.status == "PENDING" }.pick()
@@ -250,7 +255,8 @@ class ParityActionGenerator(
     }
 
     private fun start(): PlannedAction? {
-        if (active != null) return null
+        // During a workout nothing new starts; that is tried only now and then.
+        if (active != null && !chance(5)) return null
         val week = random.nextInt(1, 4).takeIf { chance(15) }
         val meta = state.metaTrainingPlans.pick()?.takeIf { chance(50) }
         if (meta != null) {

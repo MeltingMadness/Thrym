@@ -228,6 +228,10 @@ private class SequenceRunner(
         firstDifference(expected, state)?.let {
             if (mustBeRefused) return "$name was refused but changed ${it.replace("Android", "before").replace("iOS", "after")}"
         }
+        if (onAndroid is ParityAction.StartWorkout && before.workoutSessions.any { it.endTime == null }) {
+            // Not the same on purpose: Android opens the running workout, iOS names it as the reason.
+            return firstDifference(before, state)?.let { "$name changed data during a workout: $it" }
+        }
         if ((androidAnswer == null) != (iosAnswer == null)) return "$name, only one refuses: $answers"
         return null
     }

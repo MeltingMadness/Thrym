@@ -441,6 +441,16 @@ class SharedStateStoreTest {
     }
 
     @Test
+    fun notesAreStoredWithoutTheSpaceAroundThem() = runTest {
+        val store = newStore(MemoryPersistence())
+        store.startWorkout(name = "History")
+
+        store.updateSession(store.snapshot().workoutSessions.single().copy(notes = " Line 1\nLine 2 \n"))
+
+        assertEquals("Line 1\nLine 2", store.snapshot().workoutSessions.single().notes)
+    }
+
+    @Test
     fun rpeStaysOnItsScaleButAnImportedValueSurvivesAnEdit() = runTest {
         val store = newStore(MemoryPersistence())
         val session = store.startWorkout(name = "History")
