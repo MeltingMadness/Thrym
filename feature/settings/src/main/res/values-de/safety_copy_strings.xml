@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_copy_before_change">Vor dem Ersetzen oder Löschen von Daten</string>
+    <string name="safety_copy_before_upgrade">Nach einem App-Update</string>
+    <string name="safety_copy_daily">Nach einem Training</string>
+    <string name="safety_copy_restore">Wiederherstellen</string>
+    <plurals name="safety_copy_workouts">
+        <item quantity="one">%1$d Training</item>
+        <item quantity="other">%1$d Trainings</item>
+    </plurals>
+    <string name="settings_error_safety_copy_failed">Das interne Sicherheitsbackup konnte nicht angelegt werden. Es wurde nichts geändert. Gib etwas Speicher frei und versuche es erneut.</string>
+    <string name="settings_error_safety_copy_unavailable">Dieses Sicherheitsbackup ist beschädigt oder nicht mehr vorhanden. Es wurde nichts geändert. Wähle ein anderes.</string>
+</resources>

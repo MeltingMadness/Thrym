@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_copy_before_change">Antes de substituir ou excluir dados</string>
+    <string name="safety_copy_before_upgrade">Depois de uma atualização do app</string>
+    <string name="safety_copy_daily">Depois de um treino</string>
+    <string name="safety_copy_restore">Restaurar</string>
+    <plurals name="safety_copy_workouts">
+        <item quantity="one">%1$d treino</item>
+        <item quantity="many">%1$d treinos</item>
+        <item quantity="other">%1$d treinos</item>
+    </plurals>
+    <string name="settings_error_safety_copy_failed">Não foi possível criar o backup de segurança interno. Nada foi alterado. Libere espaço e tente de novo.</string>
+    <string name="settings_error_safety_copy_unavailable">Este backup de segurança está danificado ou não existe mais. Nada foi alterado. Escolha outro.</string>
+</resources>

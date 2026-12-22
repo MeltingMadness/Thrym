@@ -336,13 +336,11 @@
     <string name="settings_reminder_days_title">Dias da semana</string>
     <string name="settings_backup_export">Exportar backup</string>
     <string name="settings_backup_import">Importar backup</string>
-    <string name="settings_backup_recovery_restore">Restaurar último backup de segurança</string>
-    <string name="settings_recovery_backup_available">Backup de segurança interno de %1$s disponível</string>
     <string name="settings_recovery_backup_none">Nenhum backup de segurança interno disponível.</string>
     <string name="settings_data_reset">Redefinir dados do usuário</string>
     <string name="settings_build_info">Versão %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">Redefinir dados do usuário?</string>
-    <string name="settings_reset_dialog_text">Todas as sessões, séries, planos, recordes pessoais e exercícios próprios serão excluídos. O catálogo de exercícios integrado é mantido.</string>
+    <string name="settings_reset_dialog_text">Todas as sessões, séries, planos, recordes pessoais e exercícios próprios serão excluídos. O catálogo de exercícios integrado é mantido. Antes, é criado um backup de segurança interno verificado, que você pode restaurar aqui nas configurações.</string>
     <string name="settings_reset_dialog_confirm">Redefinir</string>
     <string name="settings_reset_dialog_cancel">Cancelar</string>
     <string name="settings_import_dialog_title">Importar backup?</string>
@@ -353,7 +351,7 @@
     <string name="settings_import_dialog_invalid_header">Não é possível importar este backup:</string>
     <string name="settings_import_dialog_confirm">Importar</string>
     <string name="settings_import_dialog_cancel">Cancelar</string>
-    <string name="settings_recovery_dialog_title">Restaurar último backup de segurança?</string>
+    <string name="settings_recovery_dialog_title">Restaurar este backup de segurança?</string>
     <string name="settings_recovery_dialog_text">Todos os dados de treino atuais serão substituídos pelo estado de %1$s. Antes, é criado um backup de segurança interno verificado dos seus dados atuais.</string>
     <string name="settings_recovery_dialog_confirm">Restaurar</string>
     <string name="settings_recovery_dialog_cancel">Cancelar</string>

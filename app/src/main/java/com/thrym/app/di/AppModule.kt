@@ -6,6 +6,7 @@ import com.thrym.app.BuildConfig
 import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.ContentResolverBackupDocumentIo
 import com.thrym.app.data.backup.FileRecoveryBackupStore
+import com.thrym.app.data.backup.FinishedWorkoutBackup
 import com.thrym.app.data.backup.RecoveryBackupStore
 import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
 import com.thrym.app.data.catalog.SharedPreferencesCatalogVersionStore
@@ -76,6 +77,9 @@ import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
 import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenPort
 import com.thrym.app.presentation.workout.lockscreen.createRestTimerLockScreen
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.koin.android.ext.koin.androidContext
@@ -141,15 +145,18 @@ val appModule = module {
     }
     // One instance for all three: the backup and progression repositories tell it about changes.
     single { HighestCountedSetId(get()) }
+    single { FinishedWorkoutBackup(get(), CoroutineScope(SupervisorJob() + Dispatchers.IO)) }
     single<WorkoutRepository> {
         val appPreferencesRepository = get<AppPreferencesRepository>()
+        val finishedWorkoutBackup = get<FinishedWorkoutBackup>()
         WorkoutRepositoryImpl(
             get(), get(), get(), get(), get(), get(),
             // Set intentions are persisted through the readiness store inside the
             // same Room transaction as the set itself.
             get<ReadinessRepository>(),
             get<TrainingMaxRepositoryImpl>(),
-            highestCountedSetId = get()
+            highestCountedSetId = get(),
+            onWorkoutFinished = finishedWorkoutBackup::onWorkoutFinished
         ) {
             // Captured at session start so history keeps the deload context that was
             // in effect back then, instead of re-deriving it from the current switch.

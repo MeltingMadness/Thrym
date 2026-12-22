@@ -376,14 +376,12 @@
 
     <string name="settings_backup_export">Export backup</string>
     <string name="settings_backup_import">Import backup</string>
-    <string name="settings_backup_recovery_restore">Restore last safety backup</string>
-    <string name="settings_recovery_backup_available">Internal safety backup from %1$s available</string>
     <string name="settings_recovery_backup_none">No internal safety backup available.</string>
     <string name="settings_data_reset">Reset user data</string>
     <string name="settings_build_info">Version %1$s (%2$d)</string>
 
     <string name="settings_reset_dialog_title">Reset user data?</string>
-    <string name="settings_reset_dialog_text">All sessions, sets, plans, personal records and custom exercises will be deleted. The built-in exercise catalog is kept.</string>
+    <string name="settings_reset_dialog_text">All sessions, sets, plans, personal records and custom exercises will be deleted. The built-in exercise catalog is kept. A verified internal safety backup is created first; you can restore it here in the settings.</string>
     <string name="settings_reset_dialog_confirm">Reset</string>
     <string name="settings_reset_dialog_cancel">Cancel</string>
 
@@ -396,7 +394,7 @@
     <string name="settings_import_dialog_confirm">Import</string>
     <string name="settings_import_dialog_cancel">Cancel</string>
 
-    <string name="settings_recovery_dialog_title">Restore last safety backup?</string>
+    <string name="settings_recovery_dialog_title">Restore this safety backup?</string>
     <string name="settings_recovery_dialog_text">All current workout data will be replaced with the state from %1$s. A verified internal safety backup of your current data is created first.</string>
     <string name="settings_recovery_dialog_confirm">Restore</string>
     <string name="settings_recovery_dialog_cancel">Cancel</string>

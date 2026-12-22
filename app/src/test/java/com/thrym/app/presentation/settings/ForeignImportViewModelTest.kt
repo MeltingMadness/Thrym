@@ -14,6 +14,7 @@ import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPayloadValidator
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
+import com.thrym.shared.backup.SafetyCopyKind
 import com.thrym.shared.importing.ExerciseImportTarget
 import com.thrym.shared.importing.ExerciseMatchConfidence
 import com.thrym.shared.importing.ForeignImportTexts
@@ -463,7 +464,9 @@ private class FakeImportRepository : BackupRepository {
     override suspend fun exportBackup(uri: Uri) = Unit
     override suspend fun previewImport(uri: Uri): BackupImportPreview = throw UnsupportedOperationException()
     override suspend fun importBackup(uri: Uri, expectedSha256: String) = Unit
-    override suspend fun latestRecovery(): RecoveryBackup? = null
-    override suspend fun restoreLatestRecovery(): RecoveryBackup? = null
+    override suspend fun safetyCopies(): List<RecoveryBackup> = emptyList()
+    override suspend fun saveSafetyCopy(kind: SafetyCopyKind): RecoveryBackup? = null
+    override suspend fun keepSafetyCopy(copy: RecoveryBackup) = Unit
+    override suspend fun restoreSafetyCopy(copy: RecoveryBackup) = Unit
     override suspend fun resetUserData() = Unit
 }

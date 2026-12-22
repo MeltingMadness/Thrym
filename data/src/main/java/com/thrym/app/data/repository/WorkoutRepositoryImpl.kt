@@ -96,6 +96,8 @@ class WorkoutRepositoryImpl(
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
     /** Must be the instance the backup and progression repositories use. Without it every set reads anew. */
     private val highestCountedSetId: HighestCountedSetId? = null,
+    /** Called after a workout was finished and stored. Must return at once and not throw. */
+    private val onWorkoutFinished: () -> Unit = {},
     /**
      * Supplies the deload mode that is active when a session starts. The app wires
      * this to the preferences store; the default keeps unit tests free of prefs.
@@ -182,12 +184,20 @@ class WorkoutRepositoryImpl(
     override suspend fun finishWorkout(
         sessionId: Long,
         decisions: List<ReplacementDecisionInput>
-    ) = trainingMaxRepository.advancingWeeksIfPresent {
+    ) {
+        val finishedNow = trainingMaxRepository.advancingWeeksIfPresent {
+            finishInTransaction(sessionId, decisions)
+        }
+        if (finishedNow) onWorkoutFinished()
+    }
+
+    /** False if there was nothing left to finish. */
+    private suspend fun finishInTransaction(sessionId: Long, decisions: List<ReplacementDecisionInput>): Boolean =
         transactionRunner.runInTransaction {
-            val session = sessionDao.getSessionById(sessionId) ?: return@runInTransaction
+            val session = sessionDao.getSessionById(sessionId) ?: return@runInTransaction false
             // Finishing is deliberately idempotent. A retry after a successful commit must not
             // move the completion timestamp or rebuild records against a different snapshot.
-            if (session.endTime != null) return@runInTransaction
+            if (session.endTime != null) return@runInTransaction false
 
             // As in SharedStateStore.finishWorkout: a clock set back never ends it before its start.
             val endTime = nowEpochMillis().coerceAtLeast(session.startTime)
@@ -203,8 +213,8 @@ class WorkoutRepositoryImpl(
             setDao.getExerciseIdsForSession(sessionId).forEach { exerciseId ->
                 recalculatePersonalRecords(exerciseId)
             }
+            true
         }
-    }
 
     /**
      * Same rules as `SharedStateStore.withReplacementDecisions`. Only the first decision per

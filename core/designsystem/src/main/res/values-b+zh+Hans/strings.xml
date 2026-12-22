@@ -332,13 +332,11 @@
     <string name="settings_reminder_days_title">星期</string>
     <string name="settings_backup_export">导出备份</string>
     <string name="settings_backup_import">导入备份</string>
-    <string name="settings_backup_recovery_restore">恢复上一次安全备份</string>
-    <string name="settings_recovery_backup_available">有 %1$s 的内部安全备份可用</string>
     <string name="settings_recovery_backup_none">没有可用的内部安全备份。</string>
     <string name="settings_data_reset">重置用户数据</string>
     <string name="settings_build_info">版本 %1$s（%2$d）</string>
     <string name="settings_reset_dialog_title">重置用户数据？</string>
-    <string name="settings_reset_dialog_text">所有训练、组、计划、个人纪录和自定义动作都将被删除。内置动作库会保留。</string>
+    <string name="settings_reset_dialog_text">所有训练、组、计划、个人纪录和自定义动作都将被删除。内置动作库会保留。会先创建一个经过验证的内部安全备份，你可以在设置中的此处恢复。</string>
     <string name="settings_reset_dialog_confirm">重置</string>
     <string name="settings_reset_dialog_cancel">取消</string>
     <string name="settings_import_dialog_title">导入备份？</string>
@@ -349,7 +347,7 @@
     <string name="settings_import_dialog_invalid_header">无法导入此备份：</string>
     <string name="settings_import_dialog_confirm">导入</string>
     <string name="settings_import_dialog_cancel">取消</string>
-    <string name="settings_recovery_dialog_title">恢复上一次安全备份？</string>
+    <string name="settings_recovery_dialog_title">恢复此安全备份？</string>
     <string name="settings_recovery_dialog_text">当前所有训练数据将被替换为 %1$s 的状态。会先为当前数据创建一个经过验证的内部安全备份。</string>
     <string name="settings_recovery_dialog_confirm">恢复</string>
     <string name="settings_recovery_dialog_cancel">取消</string>

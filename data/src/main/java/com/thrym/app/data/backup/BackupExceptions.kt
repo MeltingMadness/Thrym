@@ -20,3 +20,12 @@ class BackupSchemaTooNewException(
     "Backup schema version $backupSchemaVersion is newer than this app's " +
         "schema version $appSchemaVersion; update the app to import this backup"
 )
+
+/** The copy that has to exist before data is replaced or deleted could not be saved. */
+class SafetyCopyFailedException(cause: IOException) : IOException(
+    "The internal safety copy could not be saved; nothing was changed", cause
+)
+
+class SafetyCopyUnavailableException : IOException(
+    "The internal safety copy is damaged or gone; nothing was changed"
+)

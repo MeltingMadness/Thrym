@@ -336,13 +336,11 @@
     <string name="settings_reminder_days_title">Días de la semana</string>
     <string name="settings_backup_export">Exportar copia de seguridad</string>
     <string name="settings_backup_import">Importar copia de seguridad</string>
-    <string name="settings_backup_recovery_restore">Restaurar la última copia de seguridad interna</string>
-    <string name="settings_recovery_backup_available">Copia de seguridad interna del %1$s disponible</string>
     <string name="settings_recovery_backup_none">No hay copia de seguridad interna.</string>
     <string name="settings_data_reset">Restablecer datos de usuario</string>
     <string name="settings_build_info">Versión %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">¿Restablecer datos de usuario?</string>
-    <string name="settings_reset_dialog_text">Se eliminarán todas las sesiones, series, planes, récords personales y ejercicios propios. El catálogo de ejercicios integrado se conserva.</string>
+    <string name="settings_reset_dialog_text">Se eliminarán todas las sesiones, series, planes, récords personales y ejercicios propios. El catálogo de ejercicios integrado se conserva. Antes se crea una copia de seguridad interna verificada, que puedes restaurar aquí en los ajustes.</string>
     <string name="settings_reset_dialog_confirm">Restablecer</string>
     <string name="settings_reset_dialog_cancel">Cancelar</string>
     <string name="settings_import_dialog_title">¿Importar copia de seguridad?</string>
@@ -353,7 +351,7 @@
     <string name="settings_import_dialog_invalid_header">No se puede importar esta copia:</string>
     <string name="settings_import_dialog_confirm">Importar</string>
     <string name="settings_import_dialog_cancel">Cancelar</string>
-    <string name="settings_recovery_dialog_title">¿Restaurar la última copia de seguridad interna?</string>
+    <string name="settings_recovery_dialog_title">¿Restaurar esta copia de seguridad?</string>
     <string name="settings_recovery_dialog_text">Todos los datos de entrenamiento actuales se reemplazarán por el estado del %1$s. Antes se crea una copia de seguridad interna verificada de tus datos actuales.</string>
     <string name="settings_recovery_dialog_confirm">Restaurar</string>
     <string name="settings_recovery_dialog_cancel">Cancelar</string>

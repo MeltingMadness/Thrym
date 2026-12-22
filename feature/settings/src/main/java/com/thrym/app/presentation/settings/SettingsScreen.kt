@@ -117,7 +117,6 @@ fun SettingsScreen(
     val use24Hour = rememberIs24HourFormat()
     val snackbarHostState = remember { SnackbarHostState() }
     val dims = thrymDimens
-    val recoveryBackup = state.recoveryBackup
 
     var incidentSummary by rememberSaveable { mutableStateOf("") }
     var incidentDetails by rememberSaveable { mutableStateOf("") }
@@ -897,23 +896,14 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (recoveryBackup != null) {
-                        Text(
-                            text = stringResource(
-                                id = R.string.settings_recovery_backup_available,
-                                formatEpochMillis(recoveryBackup.timestampMillis)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(
-                            onClick = viewModel::showRecoveryRestoreDialog,
+                    state.recoveryBackups.forEach { copy ->
+                        SafetyCopyRow(
+                            copy = copy,
                             enabled = !state.isBusy,
-                            colors = ThrymInteractiveColors.textButton()
-                        ) {
-                            Text(stringResource(id = R.string.settings_backup_recovery_restore))
-                        }
-                    } else {
+                            onRestore = { viewModel.askToRestore(copy) }
+                        )
+                    }
+                    if (state.recoveryBackups.isEmpty()) {
                         Text(
                             text = stringResource(id = R.string.settings_recovery_backup_none),
                             style = MaterialTheme.typography.bodySmall,
@@ -1049,7 +1039,8 @@ fun SettingsScreen(
             )
         }
 
-        if (state.showRecoveryRestoreDialog && recoveryBackup != null) {
+        val recoveryToRestore = state.recoveryToRestore
+        if (recoveryToRestore != null) {
             AlertDialog(
                 onDismissRequest = viewModel::dismissRecoveryRestoreDialog,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1058,13 +1049,13 @@ fun SettingsScreen(
                     Text(
                         stringResource(
                             id = R.string.settings_recovery_dialog_text,
-                            formatEpochMillis(recoveryBackup.timestampMillis)
+                            formatEpochMillis(recoveryToRestore.timestampMillis)
                         )
                     )
                 },
                 confirmButton = {
                     TextButton(
-                        onClick = viewModel::restoreLatestRecovery,
+                        onClick = viewModel::restoreRecovery,
                         enabled = !state.isBusy,
                         colors = ThrymInteractiveColors.textButton()
                     ) {
@@ -1112,7 +1103,7 @@ private val FOREIGN_IMPORT_MIME_TYPES = arrayOf(
 )
 
 @Composable
-private fun formatEpochMillis(millis: Long): String =
+internal fun formatEpochMillis(millis: Long): String =
     Instant.ofEpochMilli(millis)
         .atZone(ZoneId.systemDefault())
         .format(rememberDateTimeFormatter())

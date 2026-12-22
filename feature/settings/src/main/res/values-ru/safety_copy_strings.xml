@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_copy_before_change">Перед заменой или удалением данных</string>
+    <string name="safety_copy_before_upgrade">После обновления приложения</string>
+    <string name="safety_copy_daily">После тренировки</string>
+    <string name="safety_copy_restore">Восстановить</string>
+    <plurals name="safety_copy_workouts">
+        <item quantity="one">%1$d тренировка</item>
+        <item quantity="few">%1$d тренировки</item>
+        <item quantity="many">%1$d тренировок</item>
+        <item quantity="other">%1$d тренировки</item>
+    </plurals>
+    <string name="settings_error_safety_copy_failed">Не удалось создать внутреннюю страховочную копию. Ничего не изменено. Освободи место и попробуй ещё раз.</string>
+    <string name="settings_error_safety_copy_unavailable">Эта страховочная копия повреждена или уже недоступна. Ничего не изменено. Выбери другую.</string>
+</resources>

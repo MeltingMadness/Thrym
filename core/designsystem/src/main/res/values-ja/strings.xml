@@ -332,13 +332,11 @@
     <string name="settings_reminder_days_title">曜日</string>
     <string name="settings_backup_export">バックアップを書き出す</string>
     <string name="settings_backup_import">バックアップを読み込む</string>
-    <string name="settings_backup_recovery_restore">最後の安全バックアップを復元</string>
-    <string name="settings_recovery_backup_available">%1$s の内部安全バックアップがあります</string>
     <string name="settings_recovery_backup_none">内部安全バックアップはありません。</string>
     <string name="settings_data_reset">ユーザーデータをリセット</string>
     <string name="settings_build_info">バージョン %1$s（%2$d）</string>
     <string name="settings_reset_dialog_title">ユーザーデータをリセットしますか？</string>
-    <string name="settings_reset_dialog_text">すべてのセッション、セット、プラン、自己ベスト、カスタム種目が削除されます。内蔵の種目カタログは残ります。</string>
+    <string name="settings_reset_dialog_text">すべてのセッション、セット、プラン、自己ベスト、カスタム種目が削除されます。内蔵の種目カタログは残ります。先に検証済みの内部安全バックアップを作成します。設定のこの場所から復元できます。</string>
     <string name="settings_reset_dialog_confirm">リセット</string>
     <string name="settings_reset_dialog_cancel">キャンセル</string>
     <string name="settings_import_dialog_title">バックアップを読み込みますか？</string>
@@ -349,7 +347,7 @@
     <string name="settings_import_dialog_invalid_header">このバックアップは読み込めません：</string>
     <string name="settings_import_dialog_confirm">読み込む</string>
     <string name="settings_import_dialog_cancel">キャンセル</string>
-    <string name="settings_recovery_dialog_title">最後の安全バックアップを復元しますか？</string>
+    <string name="settings_recovery_dialog_title">この安全バックアップを復元しますか？</string>
     <string name="settings_recovery_dialog_text">現在のトレーニングデータはすべて %1$s の状態に置き換えられます。先に、現在のデータの検証済み内部安全バックアップを作成します。</string>
     <string name="settings_recovery_dialog_confirm">復元</string>
     <string name="settings_recovery_dialog_cancel">キャンセル</string>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_copy_before_change">替换或删除数据之前</string>
+    <string name="safety_copy_before_upgrade">应用更新之后</string>
+    <string name="safety_copy_daily">训练之后</string>
+    <string name="safety_copy_restore">恢复</string>
+    <plurals name="safety_copy_workouts">
+        <item quantity="other">%1$d 次训练</item>
+    </plurals>
+    <string name="settings_error_safety_copy_failed">无法创建内部安全备份。未做任何更改。请释放一些存储空间后重试。</string>
+    <string name="settings_error_safety_copy_unavailable">此安全备份已损坏或不再可用。未做任何更改。请选择其他备份。</string>
+</resources>
