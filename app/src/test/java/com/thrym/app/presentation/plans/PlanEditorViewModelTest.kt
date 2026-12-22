@@ -857,6 +857,62 @@ class PlanEditorViewModelTest {
     }
 
     @Test
+    fun `the open form of the individual sets belongs to the editor until it is applied`() = runTest {
+        val planId = seedPlanExercise(ProgressionConfig.Manual(), targetWeightKg = 80.0)
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+        fun form() = vm.uiState.value.setTargetsEditor!!.draft
+
+        vm.openSetTargets(0)
+        assertEquals(List(3) { "80" }, form().rows.map { it.weight })
+        vm.updateSetTargetsDraft { it.addWarmUp("LANGHANTEL") }
+        vm.updateSetTargetsDraft { form -> form.update(0) { it.copy(weight = "") } }
+
+        // Whatever screen is attached now, for example after turning the device, gets the same entries.
+        assertEquals(listOf("", "80", "80", "80"), vm.uiState.first().setTargetsEditor!!.draft.rows.map { it.weight })
+        assertTrue("Nothing is taken over yet", vm.uiState.value.exercises.single().planExercise.setTargets.isEmpty())
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.applySetTargets()
+        assertEquals(SetTargetsProblem.VALUES, vm.uiState.value.setTargetsEditor?.problem?.problem)
+        vm.updateSetTargetsDraft { form -> form.update(0) { it.copy(weight = "40") } }
+        assertNull(vm.uiState.value.setTargetsEditor?.problem)
+        vm.applySetTargets()
+
+        assertNull(vm.uiState.value.setTargetsEditor)
+        assertEquals(listOf(40.0, 80.0, 80.0, 80.0), vm.uiState.value.exercises.single().planExercise.setTargets.map { it.weightKg })
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `closing the form of the individual sets changes nothing`() = runTest {
+        val vm = createViewModel(seedPlanExercise(ProgressionConfig.Manual(), targetWeightKg = 80.0))
+        advanceUntilIdle()
+        val before = vm.uiState.value
+
+        vm.openSetTargets(0)
+        vm.updateSetTargetsDraft { it.addWorkSet("LANGHANTEL") }
+        vm.dismissSetTargets()
+
+        assertEquals(before, vm.uiState.value)
+    }
+
+    @Test
+    fun `a rejected week is shown and its problem stays while looking at other weeks`() = runTest {
+        val vm = createViewModel(seedPlanExercise(ProgressionConfig.Manual(), targetWeightKg = 80.0))
+        advanceUntilIdle()
+        vm.openSetTargets(0)
+        vm.updateSetTargetsDraft { it.addWeek() }
+        vm.updateSetTargetsDraft { form -> form.update(0) { it.copy(reps = "x") } }
+
+        vm.applySetTargets()
+
+        assertEquals(1, vm.uiState.value.setTargetsEditor!!.draft.selectedWeek)
+        vm.selectSetTargetsWeek(2)
+        assertEquals(SetTargetsResult.Invalid(SetTargetsProblem.VALUES, 1), vm.uiState.value.setTargetsEditor!!.problem)
+    }
+
+    @Test
     fun `clean target weight draft follows a changed display unit`() = runTest {
         val planId = seedPlanExercise(
             config = ProgressionConfig.Manual(),

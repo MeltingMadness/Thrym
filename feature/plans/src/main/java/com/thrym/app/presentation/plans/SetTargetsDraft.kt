@@ -8,7 +8,7 @@ import com.thrym.shared.workout.SetLoad
 import java.util.Locale
 
 /** One row of [SetTargetsDraft], with its numbers as text so that no keystroke is lost. */
-internal data class SetDraft(
+data class SetDraft(
     val kind: String = "NORMAL",
     val weight: String = "0",
     val reps: String = "10",
@@ -29,22 +29,22 @@ internal data class SetDraft(
 }
 
 /** The [text] a stored weight was prefilled with. It is rounded, [weightKg] is not. */
-internal data class PrefilledWeight(val text: String, val weightKg: Double)
+data class PrefilledWeight(val text: String, val weightKg: Double)
 
-internal sealed interface SetTargetsResult {
+sealed interface SetTargetsResult {
     data class Valid(val sets: List<PlannedSet>) : SetTargetsResult
 
     /** [week] is the one the message names and the form should show. */
     data class Invalid(val problem: SetTargetsProblem, val week: Int? = null) : SetTargetsResult
 }
 
-internal enum class SetTargetsProblem { VALUES, PERCENT, WEEK_GAP, WEEK_EMPTY }
+enum class SetTargetsProblem { VALUES, PERCENT, WEEK_GAP, WEEK_EMPTY }
 
 /**
  * The form of the individual set targets of one exercise. [weekCount] is 0 while every week has the
  * same sets; the form then has no weeks at all.
  */
-internal data class SetTargetsDraft(
+data class SetTargetsDraft(
     val rows: List<SetDraft>,
     val weekCount: Int = 0,
     val selectedWeek: Int = 1
@@ -180,4 +180,25 @@ internal data class SetTargetsDraft(
             weekCount = sets.maxOfOrNull { it.week ?: 0 } ?: 0
         )
     }
+}
+
+/** The open form for the individual sets of one exercise. The plan draft changes only on applying it. */
+data class SetTargetsEditorUi(
+    val exerciseIndex: Int,
+    val draft: SetTargetsDraft,
+    /** The unit of the weights in [draft]. */
+    val unitSystem: UnitSystem,
+    /** What was wrong at the last attempt to apply it. */
+    val problem: SetTargetsResult.Invalid? = null
+)
+
+/** The form for this row: the stored sets, or the simple target as equal sets. */
+internal fun PlanExerciseUi.setTargetsDraft(locale: Locale): SetTargetsDraft {
+    val sets = planExercise.setTargets.ifEmpty {
+        List((targetSetsInput.toIntOrNull() ?: 3).coerceIn(1, 100)) {
+            // The stored weight follows the field while typing, without the rounding of its prefill.
+            PlannedSet(reps = targetRepsInput.toIntOrNull() ?: 10, weightKg = planExercise.targetWeightKg)
+        }
+    }
+    return SetTargetsDraft.of(sets, exercise.category.name, targetWeightInputUnit, locale)
 }

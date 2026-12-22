@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.util.WeightFormatting
-import com.thrym.app.presentation.common.currentLocale
 import com.thrym.app.presentation.common.localizedName
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.semanticText
@@ -62,7 +62,6 @@ import com.thrym.app.presentation.trainingmax.QuietText
 import com.thrym.app.presentation.workout.ExercisePickerSheet
 import com.thrym.core.designsystem.R
 import com.thrym.feature.plans.R as UxR
-import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.workout.SetLoad
 
 @Composable
@@ -81,27 +80,25 @@ internal val Exercise.hasExternalLoad: Boolean
 /**
  * The single sets of one exercise. Percentages, "as many as possible" and weeks are behind
  * "Erweitert"; what the sets already use stays visible without it. [references] are the exercises
- * the stored percentages refer to. Dismissing the sheet changes nothing.
+ * the stored percentages refer to. Dismissing the sheet changes nothing. The entries live in
+ * [editor], because the activity is created anew when the device is turned.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun IndividualSetTargetsSheet(
-    item: PlanExerciseUi,
+    exercise: Exercise,
+    editor: SetTargetsEditorUi,
     references: Map<Long, Exercise>,
     onReferenceChosen: (Exercise) -> Unit,
+    onChange: ((SetTargetsDraft) -> SetTargetsDraft) -> Unit,
+    onSelectWeek: (Int) -> Unit,
     onDismiss: () -> Unit,
-    onApply: (List<PlannedSet>) -> Unit
+    onApply: () -> Unit
 ) {
-    val unit = item.targetWeightInputUnit
-    val locale = currentLocale()
-    var draft by remember { mutableStateOf(SetTargetsDraft.of(item.startingTargets(), item.exercise.category.name, unit, locale)) }
-    var problem by remember { mutableStateOf<SetTargetsResult.Invalid?>(null) }
-    var isAdvancedOpen by remember { mutableStateOf(false) }
-    var choosesReference by remember { mutableStateOf(false) }
-    val change = { next: SetTargetsDraft ->
-        draft = next
-        problem = null
-    }
+    val unit = editor.unitSystem
+    val draft = editor.draft
+    var isAdvancedOpen by rememberSaveable { mutableStateOf(false) }
+    var choosesReference by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(20.dp)) {
@@ -116,21 +113,21 @@ internal fun IndividualSetTargetsSheet(
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.semantics { heading() }
                     )
-                    Text(item.exercise.localizedName(), style = MaterialTheme.typography.titleMedium)
+                    Text(exercise.localizedName(), style = MaterialTheme.typography.titleMedium)
                 }
                 AdvancedHeader(isAdvancedOpen, onToggle = { isAdvancedOpen = !isAdvancedOpen })
                 if (isAdvancedOpen) {
                     AdvancedOptions(
                         draft = draft,
-                        offersPercent = item.exercise.hasExternalLoad || draft.usesPercent,
+                        offersPercent = exercise.hasExternalLoad || draft.usesPercent,
                         references = references,
-                        onChange = change,
+                        onChange = onChange,
                         onChooseReference = { choosesReference = true }
                     )
                 } else if (draft.referenceIds.isNotEmpty()) {
                     QuietText(stringResource(UxR.string.training_max_preview_reference, referenceNames(draft, references)))
                 }
-                if (draft.weekCount > 1) WeekTabs(draft, onSelect = { draft = draft.copy(selectedWeek = it) })
+                if (draft.weekCount > 1) WeekTabs(draft, onSelect = onSelectWeek)
                 SetTargetsHeader(draft, WeightFormatting.unitLabel(unit))
                 draft.visibleRows.forEachIndexed { position, index ->
                     SetTargetRow(
@@ -140,21 +137,21 @@ internal fun IndividualSetTargetsSheet(
                         showsAmrapChoice = isAdvancedOpen,
                         // Only worth saying next to sets that differ by week.
                         isEveryWeek = draft.weekCount > 1 && draft.rows[index].week == null,
-                        onChange = { row -> change(draft.update(index) { row }) },
-                        onKindChange = { change(draft.setKind(index, it)) },
-                        onRemove = { change(draft.remove(index)) }
+                        onChange = { row -> onChange { it.update(index) { row } } },
+                        onKindChange = { kind -> onChange { it.setKind(index, kind) } },
+                        onRemove = { onChange { it.remove(index) } }
                     )
                 }
                 AddSetButtons(
                     enabled = draft.canAddSet,
-                    onAddWorkSet = { change(draft.addWorkSet(item.exercise.category.name)) },
-                    onAddWarmUp = { change(draft.addWarmUp(item.exercise.category.name)) }
+                    onAddWorkSet = { onChange { it.addWorkSet(exercise.category.name) } },
+                    onAddWarmUp = { onChange { it.addWarmUp(exercise.category.name) } }
                 )
                 if (!draft.usesPercent) {
                     Text(stringResource(UxR.string.plan_targets_progression_hint), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            problem?.let {
+            editor.problem?.let {
                 Text(
                     text = problemText(it),
                     color = MaterialTheme.semanticText.danger,
@@ -165,15 +162,7 @@ internal fun IndividualSetTargetsSheet(
                 )
             }
             Button(
-                onClick = {
-                    when (val result = draft.toTargets(item.exercise.id, unit)) {
-                        is SetTargetsResult.Valid -> onApply(result.sets)
-                        is SetTargetsResult.Invalid -> {
-                            result.week?.takeIf { draft.weekCount > 1 }?.let { draft = draft.copy(selectedWeek = it) }
-                            problem = result
-                        }
-                    }
-                },
+                onClick = onApply,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("set_targets_apply")
             ) { Text(stringResource(UxR.string.plan_targets_apply), textAlign = TextAlign.Center) }
         }
@@ -182,23 +171,12 @@ internal fun IndividualSetTargetsSheet(
     if (choosesReference) {
         ExercisePickerSheet(
             onDismiss = { choosesReference = false },
-            onExerciseSelected = { exercise ->
-                onReferenceChosen(exercise)
-                change(draft.useReference(exercise.id.takeIf { it != item.exercise.id }))
+            onExerciseSelected = { chosen ->
+                onReferenceChosen(chosen)
+                onChange { it.useReference(chosen.id.takeIf { id -> id != exercise.id }) }
             },
             singleSelection = true,
             isOffered = { it.hasExternalLoad }
-        )
-    }
-}
-
-/** The stored sets, or the simple target as equal sets. */
-private fun PlanExerciseUi.startingTargets(): List<PlannedSet> = planExercise.setTargets.ifEmpty {
-    List((targetSetsInput.toIntOrNull() ?: 3).coerceIn(1, 100)) {
-        PlannedSet(
-            reps = targetRepsInput.toIntOrNull() ?: 10,
-            // Follows the field while typing, without the rounding of its prefill.
-            weightKg = planExercise.targetWeightKg
         )
     }
 }
@@ -245,7 +223,7 @@ private fun AdvancedOptions(
     draft: SetTargetsDraft,
     offersPercent: Boolean,
     references: Map<Long, Exercise>,
-    onChange: (SetTargetsDraft) -> Unit,
+    onChange: ((SetTargetsDraft) -> SetTargetsDraft) -> Unit,
     onChooseReference: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -255,12 +233,12 @@ private fun AdvancedOptions(
                 OptionChip(
                     label = stringResource(UxR.string.training_max_load_fixed),
                     selected = draft.rows.none { it.usesPercent },
-                    onClick = { onChange(draft.usePercent(false)) }
+                    onClick = { onChange { it.usePercent(false) } }
                 )
                 OptionChip(
                     label = stringResource(UxR.string.training_max_load_percent),
                     selected = draft.usesPercent && draft.rows.all { it.usesPercent },
-                    onClick = { onChange(draft.usePercent(true)) }
+                    onClick = { onChange { it.usePercent(true) } }
                 )
             }
         }
@@ -271,7 +249,7 @@ private fun AdvancedOptions(
                 OptionChip(
                     label = stringResource(UxR.string.training_max_reference_own),
                     selected = draft.referenceIds.isEmpty(),
-                    onClick = { onChange(draft.useReference(null)) }
+                    onClick = { onChange { it.useReference(null) } }
                 )
                 OptionChip(
                     label = if (draft.referenceIds.isEmpty()) {
@@ -294,14 +272,14 @@ private fun AdvancedOptions(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
-                onClick = { onChange(draft.addWeek()) },
+                onClick = { onChange { it.addWeek() } },
                 enabled = draft.canAddWeek,
                 colors = ThrymInteractiveColors.textButton(),
                 modifier = Modifier.heightIn(min = 48.dp).testTag("set_targets_add_week")
             ) { Text(stringResource(UxR.string.training_max_week_add)) }
             if (draft.weekCount > 1) {
                 TextButton(
-                    onClick = { onChange(draft.removeWeek(draft.selectedWeek)) },
+                    onClick = { onChange { it.removeWeek(draft.selectedWeek) } },
                     colors = ThrymInteractiveColors.textButton(),
                     modifier = Modifier.heightIn(min = 48.dp).testTag("set_targets_remove_week")
                 ) { Text(stringResource(UxR.string.training_max_week_remove, draft.selectedWeek)) }

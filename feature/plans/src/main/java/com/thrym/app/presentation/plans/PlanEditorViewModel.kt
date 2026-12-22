@@ -184,6 +184,7 @@ data class PlanEditorUiState(
     val error: String? = null,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
     val progressionEditor: ProgressionEditorUi? = null,
+    val setTargetsEditor: SetTargetsEditorUi? = null,
     val isSaving: Boolean = false,
     val hasUnsavedChanges: Boolean = false,
     val targetInputErrors: Map<Int, Set<PlanExerciseNumericField>> = emptyMap(),
@@ -782,6 +783,47 @@ class PlanEditorViewModel(
         _uiState.value = _uiState.value.copy(
             referenceExercises = _uiState.value.referenceExercises + (exercise.id to exercise)
         )
+    }
+
+    /** Opens the form for the individual sets. It lives here, so that turning the device keeps every entry. */
+    fun openSetTargets(index: Int) {
+        val current = _uiState.value
+        if (current.isSaving || current.isSaved) return
+        val row = current.exercises.getOrNull(index)?.takeIf { it.cardio == null } ?: return
+        _uiState.value = current.copy(
+            setTargetsEditor = SetTargetsEditorUi(index, row.setTargetsDraft(strings.locale), row.targetWeightInputUnit)
+        )
+    }
+
+    fun updateSetTargetsDraft(change: (SetTargetsDraft) -> SetTargetsDraft) =
+        updateSetTargetsEditor { it.copy(draft = change(it.draft), problem = null) }
+
+    /** Another week is no change to the sets, so a problem stays named. */
+    fun selectSetTargetsWeek(week: Int) = updateSetTargetsEditor { it.copy(draft = it.draft.copy(selectedWeek = week)) }
+
+    fun dismissSetTargets() {
+        _uiState.value = _uiState.value.copy(setTargetsEditor = null)
+    }
+
+    /** Takes the sets over into the plan draft, or names the first problem and shows its week. */
+    fun applySetTargets() {
+        val editor = _uiState.value.setTargetsEditor ?: return
+        val row = _uiState.value.exercises.getOrNull(editor.exerciseIndex) ?: return
+        when (val result = editor.draft.toTargets(row.exercise.id, editor.unitSystem)) {
+            is SetTargetsResult.Valid -> {
+                updateSetTargets(editor.exerciseIndex, result.sets)
+                dismissSetTargets()
+            }
+            is SetTargetsResult.Invalid -> updateSetTargetsEditor {
+                val week = result.week?.takeIf { _ -> it.draft.weekCount > 1 } ?: it.draft.selectedWeek
+                it.copy(draft = it.draft.copy(selectedWeek = week), problem = result)
+            }
+        }
+    }
+
+    private fun updateSetTargetsEditor(change: (SetTargetsEditorUi) -> SetTargetsEditorUi) {
+        val current = _uiState.value
+        _uiState.value = current.copy(setTargetsEditor = change(current.setTargetsEditor ?: return))
     }
 
     fun updateSetTargets(index: Int, targets: List<com.thrym.shared.plans.PlannedSet>) {
