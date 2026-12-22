@@ -1,5 +1,6 @@
 package com.thrym.shared.backup
 
+import com.thrym.shared.store.SharedStateStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -408,6 +409,24 @@ class BackupPayloadValidatorTest {
             assertEquals(emptyList(), BackupPayloadValidator.validate(decided, CURRENT_SCHEMA_VERSION).errors)
             assertFalse(BackupPayloadValidator.validate(reused, CURRENT_SCHEMA_VERSION).isValid)
         }
+    }
+
+    @Test
+    fun `a stored decision dated before its suggestion is moved to the creation when read`() {
+        // Android stored such rows after the clock was set back, and wrote them into backups.
+        val valid = validPayloadWithProgression()
+        val suggestion = valid.progressionSuggestions.single()
+        val decidedEarly = valid.copy(
+            progressionSuggestions = listOf(
+                suggestion.copy(status = "REJECTED", decidedAtEpochMillis = suggestion.createdAtEpochMillis - 1_000L)
+            )
+        )
+
+        val read = SharedStateStore.decodeAndUpgradeForPreview(
+            json.encodeToString(BackupPayloadV1.serializer(), decidedEarly)
+        )
+
+        assertEquals(suggestion.createdAtEpochMillis, read.progressionSuggestions.single().decidedAtEpochMillis)
     }
 
     @Test

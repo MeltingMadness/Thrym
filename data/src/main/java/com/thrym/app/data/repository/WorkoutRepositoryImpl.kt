@@ -1,5 +1,6 @@
 package com.thrym.app.data.repository
 
+import com.thrym.shared.backup.suggestionDecisionTime
 import com.thrym.shared.cardio.CardioFigures
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadEditResult
@@ -449,7 +450,7 @@ class WorkoutRepositoryImpl(
                 progressionDao.updateSuggestion(
                     row.copy(
                         status = ProgressionSuggestionStatus.STALE.name,
-                        decidedAtEpochMillis = maxOf(now, row.createdAtEpochMillis)
+                        decidedAtEpochMillis = suggestionDecisionTime(now, row.createdAtEpochMillis)
                     )
                 )
             }

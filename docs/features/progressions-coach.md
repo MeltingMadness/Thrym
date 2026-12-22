@@ -96,6 +96,8 @@ Wird ein Kraftsatz eines abgeschlossenen Trainings im Verlauf korrigiert oder ge
 
 Nur `PENDING` zählt für den Dashboard-Hinweis.
 
+Der Zeitpunkt einer Entscheidung liegt nie vor dem des Vorschlags, auch wenn die Geräteuhr dazwischen zurückgestellt wurde (`suggestionDecisionTime` in `:shared`, auf beiden Plattformen).
+
 Ein Ergebnis nennt die IDs seiner gewerteten Sätze auch dann noch, wenn sie im Verlauf gelöscht wurden. Neue Sätze bekommen deshalb nie eine ID, die ein Ergebnis noch nennt. Steht hinter einer solchen ID trotzdem ein fremder Satz (andere Session, Übung oder Planvorgabe), zählt er bei entschiedenen Ergebnissen als gelöscht.
 
 ## Code

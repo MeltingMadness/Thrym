@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -1322,6 +1323,42 @@ class ProgressionRepositoryImplTest {
             suggestions.map { it.status }
         )
         assertEquals(listOf(7_000L, 7_000L, null), suggestions.map { it.decidedAtEpochMillis })
+    }
+
+    @Test
+    fun `a clock set back never dates a decision before the suggestion`() = runTest {
+        // Created at 6_000, the clock was corrected to 1_000 afterwards.
+        val decisions = listOf<Pair<String, suspend () -> Unit>>(
+            "reject" to { repository.rejectSuggestion(1) },
+            "accept" to { repository.acceptSuggestions(mapOf(1L to ProgressionTarget(3, 8, 102.5))) },
+            "accept after a plan edit" to {
+                planExercises[0] = planExercises[0].copy(targetWeightKg = 90.0)
+                repository.acceptSuggestions(mapOf(1L to ProgressionTarget(3, 8, 102.5)))
+            },
+            "accept after newer work" to {
+                sessions[12] = completedSession(id = 12, endTime = 2_000)
+                targetsBySession[12] = listOf(target(id = 42, sessionId = 12).copy(planId = 3))
+                setsBySession[12] = listOf(set(id = 11, sessionId = 12, snapshotId = 42))
+                repository.acceptSuggestions(mapOf(1L to ProgressionTarget(3, 8, 102.5)))
+            },
+            "expiry" to { repository.generateMissingOutcomes() },
+            "reconcile" to {
+                planExercises[0] = planExercises[0].copy(targetWeightKg = 90.0)
+                repository.reconcileOutstandingSuggestions()
+            }
+        )
+        repository = newRepository(engine, nowEpochMillis = { 1_000L })
+        decisions.forEach { (name, decide) ->
+            suggestions.clear()
+            planExercises.clear()
+            seedPending(id = 1)
+            planExercises += matchingPlanExercise()
+
+            decide()
+
+            assertNotEquals(name, ProgressionSuggestionStatus.PENDING.name, suggestions.single().status)
+            assertEquals(name, 6_000L, suggestions.single().decidedAtEpochMillis)
+        }
     }
 
     @Test

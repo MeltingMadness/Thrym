@@ -8,6 +8,7 @@ import com.thrym.shared.backup.BackupProgressionSuggestion
 import com.thrym.shared.backup.BackupProgressionTarget
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.backup.suggestionDecisionTime
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.WARMUP_SET_TYPE
@@ -132,7 +133,6 @@ class ProgressionLifecycle(
     suspend fun reconcileOutstandingSuggestions(): Set<Long> {
         val staleIds = linkedSetOf<Long>()
         store.transact { state ->
-            val now = { nowEpochMillis().coerceAtLeast(0L) }
             val updated = state.progressionSuggestions.map { suggestion ->
                 if (suggestion.status == STATUS_PENDING &&
                     (!currentPlanMatches(state, suggestion) || hasOutdatedHistory(state, suggestion))
@@ -140,7 +140,7 @@ class ProgressionLifecycle(
                     staleIds += suggestion.id
                     suggestion.copy(
                         status = STATUS_STALE,
-                        decidedAtEpochMillis = now(),
+                        decidedAtEpochMillis = decisionTime(suggestion),
                     )
                 } else {
                     suggestion
@@ -207,7 +207,7 @@ class ProgressionLifecycle(
                         if (suggestion.id in staleIds) {
                             suggestion.copy(
                                 status = STATUS_STALE,
-                                decidedAtEpochMillis = nowEpochMillis().coerceAtLeast(0L),
+                                decidedAtEpochMillis = decisionTime(suggestion),
                             )
                         } else {
                             suggestion
@@ -230,20 +230,19 @@ class ProgressionLifecycle(
             for (suggestion in selected) {
                 val finalTarget = requireNotNull(finalTargetsBySuggestionId[suggestion.id])
                 val proposedTarget = requireNotNull(suggestion.suggestedTarget)
-                val decisionTime = nowEpochMillis().coerceAtLeast(0L)
                 val updatedSuggestions = updated.progressionSuggestions.map { candidate ->
                     when {
                         candidate.id == suggestion.id -> candidate.copy(
                             status = STATUS_ACCEPTED,
                             wasEdited = finalTarget != proposedTarget,
                             finalTarget = finalTarget,
-                            decidedAtEpochMillis = decisionTime,
+                            decidedAtEpochMillis = decisionTime(candidate),
                         )
 
                         candidate.status == STATUS_PENDING &&
                             samePlanPosition(candidate, suggestion) -> candidate.copy(
                             status = STATUS_STALE,
-                            decidedAtEpochMillis = decisionTime,
+                            decidedAtEpochMillis = decisionTime(candidate),
                         )
 
                         else -> candidate
@@ -318,7 +317,7 @@ class ProgressionLifecycle(
                     if (it.id == suggestionId) {
                         it.copy(
                             status = STATUS_REJECTED,
-                            decidedAtEpochMillis = nowEpochMillis().coerceAtLeast(0L),
+                            decidedAtEpochMillis = decisionTime(it),
                         )
                     } else {
                         it
@@ -328,6 +327,9 @@ class ProgressionLifecycle(
         }
         return result
     }
+
+    private fun decisionTime(suggestion: BackupProgressionSuggestion): Long =
+        suggestionDecisionTime(nowEpochMillis(), suggestion.createdAtEpochMillis)
 
     private fun completedPlanSessions(state: BackupPayloadV1) = state.workoutSessions
         .filter { it.endTime != null && it.planId != null && it.isDeload != true }
@@ -817,7 +819,7 @@ class ProgressionLifecycle(
     private fun expireOutdatedHistory(state: BackupPayloadV1): BackupPayloadV1 = state.copy(
         progressionSuggestions = state.progressionSuggestions.map { suggestion ->
             if (suggestion.status == STATUS_PENDING && hasOutdatedHistory(state, suggestion)) {
-                suggestion.copy(status = STATUS_STALE, decidedAtEpochMillis = nowEpochMillis().coerceAtLeast(0L))
+                suggestion.copy(status = STATUS_STALE, decidedAtEpochMillis = decisionTime(suggestion))
             } else {
                 suggestion
             }

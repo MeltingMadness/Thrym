@@ -4,6 +4,7 @@ import android.net.Uri
 import com.thrym.app.data.backup.BackupConcurrentModificationException
 import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.BackupHashMismatchException
+import com.thrym.app.data.backup.BackupPayloadValidator
 import com.thrym.app.data.backup.BackupSchemaTooNewException
 import com.thrym.app.data.backup.RecoveryBackupStore
 import com.thrym.app.data.backup.sha256Hex
@@ -1188,6 +1189,55 @@ class BackupRepositoryImplTest {
         )
         runBlocking { harness.repository.exportBackup(URI) }
         harness.documentIo.bytes = requireNotNull(harness.documentIo.writtenBytes)
+
+        val preview = runBlocking { harness.repository.previewImport(URI) }
+
+        assertEquals(emptyList<String>(), preview.validationErrors)
+    }
+
+    @Test
+    fun `a stored decision dated before its suggestion is exported and backed up as valid`() {
+        // Older versions stored the bare clock time, which can lie before the creation.
+        val harness = Harness()
+        val suggestion = acceptedEditedProgressionSuggestionEntity()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(1L, "Bankdruecken", "BRUST", "TRIZEPS", "LANGHANTEL", false),
+            session = WorkoutSessionEntity(
+                id = 10L, startTime = 1000L, endTime = 2000L, durationSeconds = 1L, name = "Push",
+                notes = "", planId = 5L, metaPlanId = null
+            ),
+            sets = progressionSetEntities(),
+            trainingPlan = progressionPlanEntity(),
+            planExercise = progressionPlanExerciseEntity(),
+            target = progressionTargetEntity(),
+            suggestion = suggestion.copy(decidedAtEpochMillis = suggestion.createdAtEpochMillis - 1_000L)
+        )
+
+        val exported = runBlocking { harness.repository.currentPayload() }
+
+        assertEquals(suggestion.createdAtEpochMillis, exported.progressionSuggestions.single().decidedAtEpochMillis)
+        assertEquals(
+            emptyList<String>(),
+            BackupPayloadValidator.validate(exported, CURRENT_BACKUP_SCHEMA_VERSION).errors
+        )
+    }
+
+    @Test
+    fun `a backup with a decision dated before its suggestion can be imported`() {
+        val harness = Harness()
+        val valid = validProgressionPayload()
+        val suggestion = valid.progressionSuggestions.single()
+        harness.documentIo.bytes = json.encodeToString(
+            BackupPayloadV1.serializer(),
+            valid.copy(
+                progressionSuggestions = listOf(
+                    suggestion.copy(
+                        status = "REJECTED",
+                        decidedAtEpochMillis = suggestion.createdAtEpochMillis - 1_000L
+                    )
+                )
+            )
+        ).encodeToByteArray()
 
         val preview = runBlocking { harness.repository.previewImport(URI) }
 

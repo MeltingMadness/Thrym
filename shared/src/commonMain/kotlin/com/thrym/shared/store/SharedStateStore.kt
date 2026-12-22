@@ -20,6 +20,8 @@ import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.WARMUP_SET_TYPE
 import com.thrym.shared.backup.PersonalRecordRebuilder
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
+import com.thrym.shared.backup.suggestionDecisionTime
+import com.thrym.shared.backup.withDecisionsAfterCreation
 import com.thrym.shared.cardio.CardioPlan
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
@@ -273,7 +275,7 @@ private object SharedBackupPayloadCodec {
             json.decodeFromString<BackupPayloadV1>(serialized)
         }.getOrElse { error ->
             throw IllegalArgumentException("Malformed workout state", error)
-        }.withConsistentLoadDistributions()
+        }.withConsistentLoadDistributions().withDecisionsAfterCreation()
         validateOrThrow(decoded)
         // Older iOS builds stored a single rep's e1RM by plain Epley. The repair is idempotent, so
         // the local state is repaired and written once on the next launch, an IronLog backup when
@@ -1508,7 +1510,7 @@ class SharedStateStore(
         state: BackupPayloadV1,
         sessionId: Long,
     ): BackupPayloadV1 {
-        val decisionTime = nowEpochMillis().coerceAtLeast(0L)
+        val decisionTime = nowEpochMillis()
         return state.copy(
             progressionSuggestions = state.progressionSuggestions.map { suggestion ->
                 if (suggestion.sourceSessionId == sessionId &&
@@ -1516,7 +1518,7 @@ class SharedStateStore(
                 ) {
                     suggestion.copy(
                         status = PROGRESSION_STATUS_STALE,
-                        decidedAtEpochMillis = maxOf(decisionTime, suggestion.createdAtEpochMillis),
+                        decidedAtEpochMillis = suggestionDecisionTime(decisionTime, suggestion.createdAtEpochMillis),
                     )
                 } else {
                     suggestion

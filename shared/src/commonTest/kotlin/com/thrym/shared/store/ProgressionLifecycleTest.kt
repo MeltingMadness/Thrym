@@ -243,6 +243,80 @@ class ProgressionLifecycleTest {
         assertEquals("REJECTED", store.snapshot().progressionSuggestions.single().status)
     }
 
+    /** The clock ran ahead when the suggestion was created and was corrected before the decision. */
+    @Test
+    fun aClockSetBackNeverDatesADecisionBeforeTheSuggestion() = runTest {
+        val editPlan: suspend (SharedStateStore) -> Unit = { store ->
+            store.transact { state -> state.copy(planExercises = state.planExercises.map { it.copy(targetWeightKg = 101.0) }) }
+        }
+        val accept: suspend (SharedStateStore, ProgressionLifecycle) -> Unit = { store, lifecycle ->
+            lifecycle.acceptSuggestion(
+                store.snapshot().progressionSuggestions.single().id,
+                BackupProgressionTarget(3, 8, 102.5),
+            )
+        }
+        val decisions = mapOf<String, suspend (SharedStateStore, ProgressionLifecycle) -> Unit>(
+            "REJECTED" to { store, lifecycle ->
+                lifecycle.rejectSuggestion(store.snapshot().progressionSuggestions.single().id)
+            },
+            "ACCEPTED" to accept,
+            "STALE" to { store, lifecycle ->
+                editPlan(store)
+                accept(store, lifecycle)
+            },
+            "STALE " to { store, lifecycle ->
+                editPlan(store)
+                lifecycle.reconcileOutstandingSuggestions()
+            },
+        )
+        decisions.forEach { (status, decide) ->
+            val store = singleSessionStore()
+            var now = 9_000L
+            val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { now })
+            lifecycle.generateForFinishedSession(20L)
+            now = 8_000L
+
+            decide(store, lifecycle)
+
+            val row = store.snapshot().progressionSuggestions.single()
+            assertEquals(status.trim(), row.status)
+            assertEquals(9_000L, row.decidedAtEpochMillis)
+        }
+    }
+
+    @Test
+    fun aClockSetBackDoesNotBlockTheEvaluationOfTheNextWorkout() = runTest {
+        val store = twoSessionStore(100.0, 100.0)
+        store.transact { state ->
+            state.copy(workoutSets = state.workoutSets.map { it.copy(reps = 8) })
+        }
+        val both = store.snapshot()
+        store.transact { state ->
+            state.copy(
+                workoutSessions = state.workoutSessions.filter { it.id == 20L },
+                workoutSets = state.workoutSets.filter { it.sessionId == 20L },
+                workoutPlanTargets = state.workoutPlanTargets.filter { it.sessionId == 20L },
+            )
+        }
+        var now = 9_000L
+        val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { now })
+        lifecycle.generateForFinishedSession(20L)
+        store.transact { state ->
+            state.copy(
+                workoutSessions = both.workoutSessions,
+                workoutSets = both.workoutSets,
+                workoutPlanTargets = both.workoutPlanTargets,
+            )
+        }
+        now = 8_000L
+
+        lifecycle.generateForFinishedSession(21L)
+
+        val first = store.snapshot().progressionSuggestions.single { it.sourceSessionId == 20L }
+        assertEquals("STALE", first.status)
+        assertEquals(9_000L, first.decidedAtEpochMillis)
+    }
+
     @Test
     fun autoApplyTakesSafeIncreaseIntoPlan() = runTest {
         val store = singleSessionStore()

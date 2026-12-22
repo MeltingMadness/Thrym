@@ -2,6 +2,7 @@ package com.thrym.app.data.repository
 
 import com.thrym.shared.progression.isProgressionWorkSet
 
+import com.thrym.shared.backup.suggestionDecisionTime
 import com.thrym.shared.progression.ProgressionAutoApply
 import com.thrym.shared.workout.SetLoad
 import com.thrym.app.data.db.TransactionRunner
@@ -104,7 +105,7 @@ class ProgressionRepositoryImpl(
             progressionDao.updateSuggestion(
                 row.copy(
                     status = ProgressionSuggestionStatus.STALE.name,
-                    decidedAtEpochMillis = nowEpochMillis()
+                    decidedAtEpochMillis = decisionTime(row)
                 )
             )
         }
@@ -161,7 +162,7 @@ class ProgressionRepositoryImpl(
                 progressionDao.updateSuggestion(
                     row.copy(
                         status = ProgressionSuggestionStatus.STALE.name,
-                        decidedAtEpochMillis = nowEpochMillis()
+                        decidedAtEpochMillis = decisionTime(row)
                     )
                 )
             }
@@ -179,7 +180,7 @@ class ProgressionRepositoryImpl(
                 progressionDao.updateSuggestion(
                     row.copy(
                         status = ProgressionSuggestionStatus.STALE.name,
-                        decidedAtEpochMillis = nowEpochMillis()
+                        decidedAtEpochMillis = decisionTime(row)
                     )
                 )
             }
@@ -216,7 +217,7 @@ class ProgressionRepositoryImpl(
                     status = ProgressionSuggestionStatus.ACCEPTED.name,
                     wasEdited = finalTarget != proposedTarget,
                     finalTarget = ProgressionTargetColumns.fromDomain(finalTarget),
-                    decidedAtEpochMillis = nowEpochMillis()
+                    decidedAtEpochMillis = decisionTime(row)
                 )
             )
             // Once the newest row is accepted, older pending rows for that
@@ -233,7 +234,7 @@ class ProgressionRepositoryImpl(
                     progressionDao.updateSuggestion(
                         candidate.copy(
                             status = ProgressionSuggestionStatus.STALE.name,
-                            decidedAtEpochMillis = nowEpochMillis()
+                            decidedAtEpochMillis = decisionTime(candidate)
                         )
                     )
                 }
@@ -252,10 +253,13 @@ class ProgressionRepositoryImpl(
         progressionDao.updateSuggestion(
             row.copy(
                 status = ProgressionSuggestionStatus.REJECTED.name,
-                decidedAtEpochMillis = nowEpochMillis()
+                decidedAtEpochMillis = decisionTime(row)
             )
         )
     }
+
+    private fun decisionTime(row: ProgressionSuggestionEntity): Long =
+        suggestionDecisionTime(nowEpochMillis(), row.createdAtEpochMillis)
 
     /** Called only inside the same transaction as generation or a user decision. */
     private suspend fun expireOutdatedHistory() {
@@ -263,7 +267,7 @@ class ProgressionRepositoryImpl(
         pending.filter { hasOutdatedHistory(it, pending) }.forEach { row ->
             progressionDao.updateSuggestion(row.copy(
                 status = ProgressionSuggestionStatus.STALE.name,
-                decidedAtEpochMillis = nowEpochMillis()
+                decidedAtEpochMillis = decisionTime(row)
             ))
         }
     }
