@@ -11,6 +11,7 @@ import androidx.room.Update
 import com.thrym.app.data.local.entity.MetaPlanItemEntity
 import com.thrym.app.data.local.entity.MetaPlanSkipEntity
 import com.thrym.app.data.local.entity.MetaTrainingPlanEntity
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.util.resolveMetaPlanRotation
 import com.thrym.shared.plans.MetaPlanMember
 import com.thrym.shared.plans.MetaPlanMembership
@@ -157,6 +158,9 @@ interface MetaTrainingPlanDao {
     @Query("UPDATE workout_sessions SET planId = NULL WHERE planId IN (:planIds)")
     suspend fun detachSessionsFromPlans(planIds: List<Long>)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE endTime IS NULL AND planId IN (:planIds))")
+    suspend fun arePlansUsedByRunningWorkout(planIds: List<Long>): Boolean
+
     @Query("DELETE FROM training_plans WHERE id IN (:planIds)")
     suspend fun deletePlans(planIds: List<Long>)
 
@@ -164,7 +168,8 @@ interface MetaTrainingPlanDao {
      * Deletes the meta-plan together with the plans no other meta-plan uses. Which plans these
      * are is decided inside the transaction, so a stale dialog cannot take a plan that was added
      * to another meta-plan meanwhile. Each plan goes with the same consequences as in
-     * [TrainingPlanDao.deletePlanAndDetachSessions].
+     * [TrainingPlanDao.deletePlanAndDetachSessions]; if the running workout uses one of them,
+     * nothing is deleted.
      */
     @Transaction
     suspend fun deleteMetaPlanWithExclusivePlans(metaPlanId: Long) {
@@ -172,6 +177,9 @@ interface MetaTrainingPlanDao {
             metaPlanId = metaPlanId,
             members = getAllMetaPlanItemsList().map { MetaPlanMember(it.metaPlanId, it.trainingPlanId) }
         )
+        if (arePlansUsedByRunningWorkout(planIds)) {
+            throw PlanInUseException("A training plan of meta plan $metaPlanId is used by the running workout")
+        }
         deleteMetaPlanAndDetachSessions(metaPlanId)
         detachSessionsFromPlans(planIds)
         deletePlans(planIds)

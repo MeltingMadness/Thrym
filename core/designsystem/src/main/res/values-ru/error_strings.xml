@@ -18,6 +18,7 @@
     <string name="error_plan_apply_no_plan">У этой тренировки нет плана</string>
     <string name="error_plan_apply_plan_exercise_missing">План был изменён. Проверь его в редакторе.</string>
     <string name="error_plan_apply_plan_changed">План изменился после тренировки. Проверь его в редакторе.</string>
+    <string name="error_plan_in_use">Текущая тренировка использует этот план. Сначала заверши её, потом план можно будет удалить.</string>
     <string name="error_program_missing_training_max">Для этой тренировки не задан тренировочный максимум</string>
     <string name="error_program_no_external_load">Проценты от тренировочного максимума не подходят для упражнений с весом тела или с поддержкой</string>
     <string name="error_program_choose_program">Этот план входит в несколько программ. Начни его из метаплана.</string>

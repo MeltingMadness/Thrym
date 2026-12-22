@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.error.PlanApplyException
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.shared.plans.PlanCategories
 import kotlinx.coroutines.flow.Flow
 
@@ -177,13 +178,21 @@ interface TrainingPlanDao {
     @Query("UPDATE workout_sessions SET planId = NULL WHERE planId = :planId")
     suspend fun detachSessionsFromPlan(planId: Long)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE endTime IS NULL AND planId = :planId)")
+    suspend fun isUsedByRunningWorkout(planId: Long): Boolean
+
     /**
      * Atomically detaches referencing workout sessions before deleting the plan.
-     * Sessions keep their own data and simply lose the plan reference, which keeps
-     * the database and backups valid even for an active session.
+     * Finished sessions keep their own data and simply lose the plan reference.
+     *
+     * The plan of the running workout stays: its plan targets would be deleted along, and every
+     * exercise without a set would vanish from the workout.
      */
     @Transaction
     suspend fun deletePlanAndDetachSessions(planId: Long) {
+        if (isUsedByRunningWorkout(planId)) {
+            throw PlanInUseException("Training plan $planId is used by the running workout")
+        }
         detachSessionsFromPlan(planId)
         deletePlan(planId)
     }

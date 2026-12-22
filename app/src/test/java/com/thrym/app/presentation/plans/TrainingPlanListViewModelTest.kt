@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.plans
 
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MetaTrainingPlan
@@ -7,6 +8,7 @@ import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.fakes.FakeAppPreferencesRepository
 import com.thrym.app.fakes.FakeExerciseRepository
 import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
@@ -84,6 +86,23 @@ class TrainingPlanListViewModelTest {
 
         assertEquals(2, vm.uiState.value.plans.size)
         assertEquals(0, exerciseRepo.getExerciseByIdCallCount)
+    }
+
+    @Test
+    fun `deletePlan says why the plan of the running workout stays`() = runTest {
+        val repository = object : TrainingPlanRepository by planRepo {
+            override suspend fun deletePlan(planId: Long) = throw PlanInUseException("dev text")
+        }
+        val vm = TrainingPlanListViewModel(repository, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.deletePlan(1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            com.thrym.app.fakes.TestUiStrings.get(com.thrym.core.designsystem.R.string.error_plan_in_use),
+            vm.uiState.value.error
+        )
     }
 
     @Test

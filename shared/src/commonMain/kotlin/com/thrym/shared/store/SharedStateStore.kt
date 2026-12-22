@@ -107,6 +107,10 @@ private fun BackupPayloadV1.metaRotation(metaPlanId: Long, now: Long): MetaRotat
     )
 }
 
+/** A plan leaves with its plan targets, which the running workout still needs. */
+private fun BackupPayloadV1.checkNotUsedByRunningWorkout(planIds: Set<Long>) =
+    check(workoutSessions.none { it.endTime == null && it.planId in planIds }) { PLAN_IN_USE_MESSAGE }
+
 /**
  * The graph without [planIds]. Sessions and sets stay and only lose their link to the plan; the
  * plans' targets, progression suggestions, meta-plan items and skips go with them.
@@ -229,6 +233,8 @@ internal const val NEWER_SCHEMA_MESSAGE =
     "Diese Daten stammen aus einer neueren App-Version. Aktualisiere die App, um sie zu verwenden."
 internal const val CARDIO_CATEGORY_LOCKED_MESSAGE =
     "Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt."
+internal const val PLAN_IN_USE_MESSAGE =
+    "Dein laufendes Training nutzt diesen Plan. Beende es zuerst, dann kannst du den Plan löschen."
 
 private fun Long.incrementIfSafe(): Long =
     if (this == Long.MAX_VALUE) Long.MAX_VALUE else this + 1L
@@ -756,11 +762,18 @@ class SharedStateStore(
         persistAndPublish(current.copy(planExercises = current.planExercises.map { updates[it.id] ?: it }))
     }
 
+    /**
+     * Deletes a plan; its finished workouts stay in the history without the link to it.
+     *
+     * The plan of the running workout stays: its plan targets would be deleted along, and every
+     * exercise without a set would vanish from the workout.
+     */
     suspend fun deleteTrainingPlan(planId: Long) = mutex.withLock {
         val current = snapshot()
         require(current.trainingPlans.any { it.id == planId }) {
             "Training plan $planId does not exist"
         }
+        current.checkNotUsedByRunningWorkout(setOf(planId))
         persistAndPublish(current.withoutTrainingPlans(setOf(planId)).withAdvancedWeeks())
     }
 
@@ -839,6 +852,7 @@ class SharedStateStore(
         } else {
             emptySet()
         }
+        current.checkNotUsedByRunningWorkout(planIdsToDelete)
         val remaining = current.withoutTrainingPlans(planIdsToDelete)
         persistAndPublish(
             remaining.copy(

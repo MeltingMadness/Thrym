@@ -31930,6 +31930,60 @@
         }
       }
     },
+    "Dein laufendes Training nutzt diesen Plan. Beende es zuerst, dann kannst du den Plan löschen.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein laufendes Training nutzt diesen Plan. Beende es zuerst, dann kannst du den Plan löschen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your current workout uses this plan. Finish it first, then you can delete the plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu entrenamiento en curso usa este plan. Termínalo primero y luego podrás eliminar el plan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta séance en cours utilise ce plan. Termine-la d’abord, puis tu pourras supprimer le plan."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進行中のトレーニングがこのプランを使用しています。先に終了すると、プランを削除できます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu treino em andamento usa este plano. Termine-o primeiro para depois excluir o plano."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая тренировка использует этот план. Сначала заверши её, потом план можно будет удалить."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前训练正在使用此计划。请先结束训练，再删除计划。"
+          }
+        }
+      }
+    },
     "Deine Daten bleiben auf deinem Gerät": {
       "localizations": {
         "de": {

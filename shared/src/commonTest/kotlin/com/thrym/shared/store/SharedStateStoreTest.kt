@@ -742,6 +742,33 @@ class SharedStateStoreTest {
         assertEquals(1, after.workoutPlanTargets.size)
     }
 
+    /** Without the plan its targets would go, and with them every exercise that has no set yet. */
+    @Test
+    fun aPlanTheRunningWorkoutUsesCannotBeDeleted() = runTest {
+        val store = newStore(MemoryPersistence())
+        val push = store.savePlanWithExercise("Push")
+        val pull = store.savePlanWithExercise("Pull")
+        val meta = store.saveMeta("Split", push)
+        val session = store.startWorkout(name = "Push", planId = push)
+        val before = store.snapshot()
+
+        val messages = listOf(
+            assertFailsWith<IllegalStateException> { store.deleteTrainingPlan(push) },
+            assertFailsWith<IllegalStateException> { store.deleteMetaTrainingPlan(meta, deletePlans = true) },
+        ).map { it.message }
+
+        assertEquals(List(2) { PLAN_IN_USE_MESSAGE }, messages)
+        assertEquals(before, store.snapshot())
+        // What leaves the plan alone stays possible.
+        store.deleteTrainingPlan(pull)
+        store.deleteMetaTrainingPlan(meta)
+        assertEquals(1, store.snapshot().workoutPlanTargets.size)
+
+        store.finishWorkout(session)
+        store.deleteTrainingPlan(push)
+        assertTrue(store.snapshot().trainingPlans.isEmpty())
+    }
+
     @Test
     fun deletingAMetaPlanWithItsPlansIsOneWriteAndKeepsSharedPlansAndHistory() = runTest {
         var now = 1_000L

@@ -13,6 +13,7 @@ import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.toMetaPlanMembers
 import com.thrym.app.presentation.common.toUserMessage
+import com.thrym.app.presentation.common.userMessageOrNull
 import com.thrym.app.presentation.trainingmax.WorkoutStartFlowFactory
 import com.thrym.shared.plans.MetaPlanMembership
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -122,7 +123,8 @@ class TrainingPlanListViewModel(
                 planRepository.deletePlan(planId)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    error = e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_delete), strings)
+                    error = e.userMessageOrNull(strings)
+                        ?: e.toAppError().toUserMessage(strings.get(UxR.string.plan_action_delete), strings)
                 )
             }
         }

@@ -3,6 +3,7 @@ package com.thrym.app.data.repository
 import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.model.FailurePolicy
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.ProgressionConfig
@@ -347,7 +348,26 @@ class TrainingPlanRepositoryImplTest {
         assertTrue(dao.plans.isEmpty())
     }
 
+    @Test
+    fun `deletePlan refuses a plan the running workout uses`() = runTest {
+        val dao = FakeTrainingPlanDao().apply {
+            plans[1L] = TrainingPlanEntity(id = 1L, name = "Push", createdAt = 1L)
+            plans[2L] = TrainingPlanEntity(id = 2L, name = "Pull", createdAt = 1L)
+            runningPlanId = 1L
+        }
+        val repository = TrainingPlanRepositoryImpl(dao)
+
+        assertFailsWith<PlanInUseException> { repository.deletePlan(1L) }
+        assertEquals(setOf(1L, 2L), dao.plans.keys)
+        assertEquals(listOf("atomic:1"), dao.operationOrder)
+
+        repository.deletePlan(2L)
+        assertEquals(setOf(1L), dao.plans.keys)
+    }
+
     private class FakeTrainingPlanDao : TrainingPlanDao {
+        var runningPlanId: Long? = null
+        override suspend fun isUsedByRunningWorkout(planId: Long): Boolean = planId == runningPlanId
         override suspend fun targetsForApply(sessionId: Long): List<com.thrym.app.data.local.entity.WorkoutPlanTargetEntity> = error("Workout apply is outside this plan CRUD fake")
         override suspend fun setsForApply(sessionId: Long): List<com.thrym.app.data.local.entity.WorkoutSetEntity> = error("Workout apply is outside this plan CRUD fake")
         override suspend fun sessionForApply(sessionId: Long): com.thrym.app.data.local.entity.WorkoutSessionEntity? = error("Workout apply is outside this plan CRUD fake")

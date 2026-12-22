@@ -54,3 +54,6 @@ class PlanApplyException(
         PLAN_CHANGED
     }
 }
+
+/** A plan cannot be deleted while the running workout uses it (TrainingPlanDao, MetaTrainingPlanDao). */
+class PlanInUseException(message: String) : IllegalStateException(message)

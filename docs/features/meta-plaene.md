@@ -38,6 +38,8 @@ Beim Löschen eines Meta-Plans stehen zwei Wege zur Wahl:
 
 Der Trainingsverlauf bleibt immer erhalten; die Trainings verlieren nur den Bezug zu Plan und Meta-Plan. Beim Löschen eines einzelnen Workouts nennt der Dialog die Meta-Pläne, aus deren Rotation es verschwindet.
 
+Solange ein laufendes Training einen Plan nutzt, lässt er sich nicht löschen, auch nicht zusammen mit seinem Meta-Plan: Mit dem Plan verschwänden die Übungsziele des Trainings und damit alle Übungen ohne Satz. Die App nennt den Grund, gelöscht wird nichts (Android `PlanInUseException`, iOS `PLAN_IN_USE_MESSAGE`). „Nur Meta-Plan“ geht weiterhin.
+
 ## Rotation
 
 - Pro Workout zählt das **jüngste Ereignis**: der Start des letzten abgeschlossenen Trainings oder das letzte Überspringen.

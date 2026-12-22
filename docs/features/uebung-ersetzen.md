@@ -28,7 +28,7 @@ Der Plan ändert sich nur, wenn du beim Beenden ausdrücklich zustimmst. Verlauf
   - **Nicht ändern.**
 - Ist B im Plan schon Alternative von A, fehlt „Als Alternative merken“, und „Nicht ändern“ ist vorgewählt. Maßgeblich ist der Plan beim Beenden, nicht der Snapshot vom Start.
 - Gefragt wird nur nach dem letzten Ersatz eines Platzes. Ein Platz, der wieder A hat, hat nichts zu entscheiden.
-- Die Entscheidungen werden mit dem Abschluss in einem Schritt gespeichert: auf Android in der Transaktion von `finishWorkout`, auf iOS im Befehl `workout.finish`. **Das Beenden scheitert nie an einer Entscheidung.** Enthält `(planId, orderIndex)` nicht mehr A, weil der Plan geändert oder gelöscht wurde, oder ist B schon eingetragen, wird die Entscheidung für diesen Platz still übersprungen. Doppelte Einträge entstehen nicht.
+- Die Entscheidungen werden mit dem Abschluss in einem Schritt gespeichert: auf Android in der Transaktion von `finishWorkout`, auf iOS im Befehl `workout.finish`. **Das Beenden scheitert nie an einer Entscheidung.** Enthält `(planId, orderIndex)` nicht mehr A, weil der Plan geändert wurde, oder ist B schon eingetragen, wird die Entscheidung für diesen Platz still übersprungen. Doppelte Einträge entstehen nicht.
 
 ## Alternativen im Plan-Editor
 

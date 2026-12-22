@@ -380,21 +380,7 @@ class ExerciseSwapStoreTest {
             assertEquals(changed, store.snapshot().planExercises)
             assertNotNull(store.session(session).endTime)
         }
-        // (b) The plan was deleted during the workout.
-        run {
-            val store = store()
-            val plan = store.planWith()
-            val session = store.startPlan(plan)
-            val target = store.target(session, 0)
-            store.replaceExercise(session, target.id, B, true)
-            store.deleteTrainingPlan(plan)
-
-            store.finishWorkout(session, listOf(ReplacementDecisionInput(target.id, REPLACE_IN_PLAN)))
-
-            assertNotNull(store.session(session).endTime)
-            assertTrue(store.snapshot().planExercises.isEmpty())
-        }
-        // (c) A slot that is not replaced and a target that does not exist.
+        // (b) A slot that is not replaced and a target that does not exist.
         run {
             val store = store()
             val session = store.startPlan(store.planWith(row(A), row(C)))
@@ -411,7 +397,7 @@ class ExerciseSwapStoreTest {
 
             assertEquals(before, store.snapshot().planExercises)
         }
-        // (d) A percentage slot keeps its exercise.
+        // (c) A percentage slot keeps its exercise.
         run {
             val store = store()
             store.setTrainingMaxes(mapOf(A to 100.0))

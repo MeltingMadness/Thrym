@@ -9,11 +9,13 @@ import com.thrym.app.data.local.entity.MetaPlanItemEntity
 import com.thrym.app.data.local.entity.MetaTrainingPlanEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
+import com.thrym.app.domain.error.PlanInUseException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -227,6 +229,26 @@ class MetaPlanSkipDaoTest {
         val sessions = sessionIds.map { database.workoutSessionDao().getSessionById(it)!! }
         assertEquals(listOf(null, sharedId), sessions.map { it.planId })
         assertEquals(listOf(null, null), sessions.map { it.metaPlanId })
+    }
+
+    @Test
+    fun plansOfTheRunningWorkoutAreNotDeleted() = runBlocking {
+        val runningId = insertPlan("Push")
+        val otherId = insertPlan("Pull")
+        val metaPlanId = seedMetaPlan(runningId)
+        val session = WorkoutSessionEntity(startTime = 1000L, planId = runningId)
+        val sessionId = database.workoutSessionDao().insert(session)
+        val plans = database.trainingPlanDao()
+
+        assertThrows(PlanInUseException::class.java) { runBlocking { plans.deletePlanAndDetachSessions(runningId) } }
+        assertThrows(PlanInUseException::class.java) { runBlocking { dao.deleteMetaPlanWithExclusivePlans(metaPlanId) } }
+
+        assertEquals("Push", plans.getPlanById(runningId)?.name)
+        assertEquals(listOf(metaPlanId), dao.getAllMetaPlansList().map { it.id })
+        assertEquals(runningId, database.workoutSessionDao().getSessionById(sessionId)?.planId)
+
+        plans.deletePlanAndDetachSessions(otherId)
+        assertEquals(null, plans.getPlanById(otherId))
     }
 
     private suspend fun insertPlan(name: String): Long =

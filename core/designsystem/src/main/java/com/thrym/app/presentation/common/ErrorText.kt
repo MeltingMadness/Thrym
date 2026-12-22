@@ -3,6 +3,7 @@ package com.thrym.app.presentation.common
 import com.thrym.app.domain.error.ExerciseValidationException
 import com.thrym.app.domain.error.IntensityRangeException
 import com.thrym.app.domain.error.PlanApplyException
+import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.core.designsystem.R
 import com.thrym.shared.trainingmax.ProgramException
@@ -58,6 +59,7 @@ fun Throwable.userMessageOrNull(strings: UiStrings): String? = when (this) {
             PlanApplyException.Reason.PLAN_CHANGED -> R.string.error_plan_apply_plan_changed
         }
     )
+    is PlanInUseException -> strings.get(R.string.error_plan_in_use)
     is ProgramException -> strings.get(
         when (reason) {
             ProgramException.Reason.MISSING_TRAINING_MAX -> R.string.error_program_missing_training_max

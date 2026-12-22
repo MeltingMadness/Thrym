@@ -21,6 +21,7 @@
     <string name="error_plan_apply_no_plan">Kein Plan für dieses Training vorhanden</string>
     <string name="error_plan_apply_plan_exercise_missing">Plan wurde geändert. Bitte im Editor prüfen.</string>
     <string name="error_plan_apply_plan_changed" tools:ignore="Typos">Plan wurde seit dem Training geändert. Bitte im Editor prüfen.</string>
+    <string name="error_plan_in_use">Dein laufendes Training nutzt diesen Plan. Beende es zuerst, dann kannst du den Plan löschen.</string>
 
     <string name="error_program_missing_training_max">Für dieses Training fehlt ein Trainingsmaximum</string>
     <string name="error_program_no_external_load">Prozente vom Trainingsmaximum gehen nicht bei Übungen mit Körpergewicht oder Unterstützung</string>
