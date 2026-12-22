@@ -76,9 +76,11 @@ final class CrashReportsTests: XCTestCase {
         window.rootViewController = root
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
-        XCTAssertFalse(UIApplication.shared.isPresentingModal)
+        // Not the whole app: on a new simulator its first launch shows the onboarding.
+        XCTAssertFalse(window.isPresentingModal)
 
         root.present(UIViewController(), animated: false)
+        XCTAssertTrue(window.isPresentingModal)
         XCTAssertTrue(UIApplication.shared.isPresentingModal)
     }
 

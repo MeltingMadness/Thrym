@@ -155,6 +155,10 @@ extension UIApplication {
         connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
-            .contains { $0.rootViewController?.presentedViewController != nil }
+            .contains(where: \.isPresentingModal)
     }
+}
+
+extension UIWindow {
+    var isPresentingModal: Bool { rootViewController?.presentedViewController != nil }
 }
