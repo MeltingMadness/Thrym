@@ -34,6 +34,10 @@ Do seu jeito
 • kg ou lb, claro ou escuro, dois estilos visuais e sete esquemas de cores
 • Mais de 80 exercícios prontos, além dos seus
 • Importe treinos do Liftin, Alpha Progression e Boostcamp
+
+Tenha um backup
+• Backup automático: depois de cada treino, o Thrym salva um backup em uma pasta que você escolhe
 • Exporte e importe backups como arquivo quando quiser
+• Sem um backup fora do celular, seus treinos se perdem se você o perder
 
 O Thrym está disponível em inglês, alemão, francês, espanhol, português, russo, chinês e japonês.
