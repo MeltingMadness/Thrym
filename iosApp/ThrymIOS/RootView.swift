@@ -151,25 +151,33 @@ struct RootView: View {
         } else if training.isLoading || training.errorMessage == nil {
             ProgressView("Trainingsdaten werden geladen …")
         } else {
-            ContentUnavailableView {
-                Label("Trainingsdaten nicht verfügbar", systemImage: "externaldrive.badge.exclamationmark")
-            } description: {
-                Text(training.errorMessage ?? String(localized: "Die Trainingsdaten werden geladen."))
-                if let copy = training.loadProblem?.offeredCopy {
-                    Text("Neuester Wiederherstellungspunkt: \(copy.date.formatted(date: .abbreviated, time: .shortened)), \(ilWorkoutCountText(Int(copy.workoutCount)))")
-                }
-            } actions: {
-                if let copy = training.loadProblem?.offeredCopy {
-                    Button("Diesen Stand wiederherstellen") { Task { await training.restore(copy) } }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("restoreOfferedCopy")
-                }
-                Button("Erneut versuchen") { Task { await training.reload() } }
-                if training.loadProblem?.needsAppUpdate != true {
-                    Button("Andere Wiederherstellungspunkte und Backup") { training.selectedTab = 4 }
-                }
+            // With large text the way out must stay reachable.
+            ViewThatFits(in: .vertical) {
+                unavailableContent
+                ScrollView { unavailableContent }
             }
-            .disabled(training.isBusy)
         }
+    }
+
+    private var unavailableContent: some View {
+        ContentUnavailableView {
+            Label("Trainingsdaten nicht verfügbar", systemImage: "externaldrive.badge.exclamationmark")
+        } description: {
+            Text(training.errorMessage ?? String(localized: "Die Trainingsdaten werden geladen."))
+            if let copy = training.loadProblem?.offeredCopy {
+                Text("Neuester Wiederherstellungspunkt: \(copy.date.formatted(date: .abbreviated, time: .shortened)), \(ilWorkoutCountText(Int(copy.workoutCount)))")
+            }
+        } actions: {
+            if let copy = training.loadProblem?.offeredCopy {
+                Button("Diesen Stand wiederherstellen") { Task { await training.restore(copy) } }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("restoreOfferedCopy")
+            }
+            Button("Erneut versuchen") { Task { await training.reload() } }
+            if training.loadProblem?.needsAppUpdate != true {
+                Button("Andere Wiederherstellungspunkte und Backup") { training.selectedTab = 4 }
+            }
+        }
+        .disabled(training.isBusy)
     }
 }

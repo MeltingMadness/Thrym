@@ -831,7 +831,11 @@ object IosTrainingStore {
         lastError = null
     }
 
-    internal suspend fun reopen() = vault.reopen()
+    /** Afterwards [currentError] says how it stands now, not what an earlier rescue ran into. */
+    internal suspend fun reopen() {
+        clearError()
+        vault.reopen()
+    }
 
     internal fun copies(): List<SafetyCopy> = vault.copies()
 

@@ -36,6 +36,7 @@ struct IOSRestorePointsScreen: View {
         }
         .thrymScreenBackground()
         .navigationTitle("Wiederherstellungspunkte")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear { viewModel.refreshRestorePoints() }
         .disabled(viewModel.isBusy)
         .confirmationDialog(
