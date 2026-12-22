@@ -138,6 +138,7 @@ internal fun LoggedSetRow(
             isExtraOrAdHoc = false,
             isEditMode = true,
             defaultWeight = weightText,
+            defaultWeightKg = set.weightKg,
             weightPlaceholder = weightText,
             defaultReps = set.reps.toString(),
             repsPlaceholder = set.reps.toString(),

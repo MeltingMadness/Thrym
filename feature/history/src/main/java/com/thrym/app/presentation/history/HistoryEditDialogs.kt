@@ -106,9 +106,9 @@ internal fun parseHistorySetInput(
         loadParts != null -> loadParts.totalKg
         // The three fields stayed as prefilled on a set without distribution.
         entered != null -> set?.weightKg ?: entered.totalKg
-        else -> WeightFormatting.parseInputNumber(weightText)
+        else -> WeightFormatting.enteredWeightKg(weightText, set?.weightInputText(unitSystem, locale).orEmpty(), set?.weightKg, unitSystem)
             ?.takeIf { it.isFinite() && it >= 0.0 }
-            ?.let { SetLoad.signedWeightKg(WeightFormatting.convertToKg(it, unitSystem), assistance) }
+            ?.let { SetLoad.signedWeightKg(it, assistance) }
             ?: return HistorySetInputResult.InvalidWeight
     }
     val reps = repsText.trim().toIntOrNull()?.takeIf { it >= 0 }
@@ -133,6 +133,10 @@ internal fun parseHistorySetInput(
     )
 }
 
+/** What the single weight field starts with. */
+private fun WorkoutSet.weightInputText(unitSystem: UnitSystem, locale: Locale): String =
+    WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(SetLoad.enteredKg(weightKg), unitSystem), locale = locale)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HistorySetEditDialog(
@@ -156,10 +160,8 @@ internal fun HistorySetEditDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var weightText by rememberSaveable(set.id) {
-        mutableStateOf(WeightFormatting.formatInputNumber(WeightFormatting.convertToDisplay(SetLoad.enteredKg(set.weightKg), unitSystem)))
-    }
     val locale = currentLocale()
+    var weightText by rememberSaveable(set.id) { mutableStateOf(set.weightInputText(unitSystem, locale)) }
     var loadPartsInput by rememberSaveable(set.id, stateSaver = LoadPartsInputSaver) {
         mutableStateOf(
             LoadPartsInput.fromParts(LoadDistribution.partsOrMid(set.weightKg, set.loadParts), unitSystem, locale)

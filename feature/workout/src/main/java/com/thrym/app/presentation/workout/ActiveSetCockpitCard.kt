@@ -100,6 +100,8 @@ internal fun ActiveSetCockpitCard(
     valueSource: String? = null,
     coachRecommendation: NextSetRecommendationUi? = null,
     defaultWeight: String = "",
+    /** The weight behind [defaultWeight], which is rounded; an untouched field saves exactly this one. */
+    defaultWeightKg: Double? = null,
     weightPlaceholder: String? = null,
     defaultReps: String = "",
     repsPlaceholder: String? = null,
@@ -275,8 +277,8 @@ internal fun ActiveSetCockpitCard(
         val weightKg = if (loadDistribution) {
             enteredLoadParts?.totalKg
         } else {
-            val weightVal = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal)
-            weightVal?.let { WeightFormatting.convertToKg(it, unitSystem) }
+            WeightFormatting.enteredWeightKg(weightInput.text, initialWeight, defaultWeightKg, unitSystem)
+                ?: weightPlaceholder?.let(::parseDecimal)?.let { WeightFormatting.convertToKg(it, unitSystem) }
         }
         if (reps != null && reps > 0 && weightKg != null && weightKg >= 0 && weightKg.isFinite()) {
             val submissionId = nextSubmissionId()

@@ -33,7 +33,9 @@ import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
@@ -260,6 +262,19 @@ class DetailedWorkoutFlowTest {
         ui.onAllNodes(log).onFirst().performScrollTo().performClick()
         waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
         assertEquals(91.0, runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg }, 0.001)
+    }
+
+    @Test fun anUntouchedWeightInPoundsIsStoredExactly() {
+        val (planId, sessionId) = plannedWorkout(sets = 2)
+        runBlocking { GlobalContext.get().get<AppPreferencesRepository>().updateUnitSystem(UnitSystem.IMPERIAL) }
+        show(sessionId, planId)
+        // 80 kg are 176.37 lb.
+        await(weightField and hasText("176", substring = true))
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        await(log)
+        ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        assertEquals(80.0, runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg }, 0.0)
     }
 
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {
