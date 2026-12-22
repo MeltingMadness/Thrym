@@ -252,6 +252,7 @@ struct IOSWorkoutCompletionScreen: View {
         let volume = sets.workVolumeKg
         let volumeText = ilVolumeText(volume.rounded(), unitSystem: unitSystem)
         let trained = summaryRows.filter { row in row.sets.contains(where: \.isLogged) }
+        let trainedCount = summaryRows.trainedExerciseCount
         return ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 6) {
@@ -291,7 +292,7 @@ struct IOSWorkoutCompletionScreen: View {
                     }
                     // Time and distance fill the row already.
                     if cardio?.isOnlyCardio != true || cardio?.figures.count == 1 {
-                        lens("\(trained.count)", unit: trained.count == 1 ? String(localized: "Übung (Anzahl)", comment: "Unit under the exercise count, like min and kg") : String(localized: "Übungen (Anzahl)", comment: "Unit under the exercise count, like min and kg"), label: String(localized: "Übungen"))
+                        lens("\(trainedCount)", unit: trainedCount == 1 ? String(localized: "Übung (Anzahl)", comment: "Unit under the exercise count, like min and kg") : String(localized: "Übungen (Anzahl)", comment: "Unit under the exercise count, like min and kg"), label: String(localized: "Übungen"))
                     }
                 }
                 if let cardio, !cardio.isOnlyCardio {

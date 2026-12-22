@@ -12,6 +12,20 @@ final class WorkoutSummaryTests: XCTestCase {
         XCTAssertEqual(first.instanceKey, ILWorkoutSession(id: 3, startTime: 1_000, endTime: 5_000, name: "Push").instanceKey)
     }
 
+    /// "5/3/1 mit 5×10" has the press twice: as part 1 and as part 2.
+    func testAnExerciseWithTwoCardsCountsOnce() {
+        func row(_ id: String, exercise: Int64, sets: [ILWorkoutSet]) -> IOSWorkoutExerciseRow {
+            IOSWorkoutExerciseRow(id: id, exercise: ILExercise(id: exercise), target: nil, displayTarget: nil, sets: sets,
+                previousWorkWeightKg: nil, nextSetRecommendation: nil)
+        }
+        let logged = [ILWorkoutSet(id: 1, reps: 5, weightKg: 60, completedAt: 1)]
+        let rows = [
+            row("target-1", exercise: 1, sets: logged), row("target-2", exercise: 1, sets: logged),
+            row("target-3", exercise: 2, sets: logged), row("target-4", exercise: 3, sets: []),
+        ]
+        XCTAssertEqual(rows.trainedExerciseCount, 2)
+    }
+
     /// The running workout, the celebration and the summary show the volume the history shows later.
     func testVolumeLeavesWarmUpsOut() {
         let sets = [

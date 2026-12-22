@@ -248,6 +248,9 @@ extension Array where Element == IOSWorkoutExerciseRow {
         }
     }
 
+    /// Exercises with a logged set, as the history counts them: one with two cards counts once.
+    var trainedExerciseCount: Int { Set(filter { $0.sets.contains(where: \.isLogged) }.map(\.exercise.id)).count }
+
     /// True once a workout with planned sets has none open; same rule as Android's
     /// `allPlannedSetsDone()`. A free workout never is. Ad-hoc rows, extra, drop and
     /// unplanned warm-up sets change nothing, a planned warm-up slot must be filled, and a
