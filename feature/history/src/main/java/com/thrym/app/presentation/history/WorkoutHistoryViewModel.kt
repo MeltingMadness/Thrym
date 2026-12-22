@@ -167,7 +167,11 @@ class WorkoutHistoryViewModel(
                     }
                 }
                 .collect { plans ->
-                    _uiState.update { it.copy(plans = plans, error = null) }
+                    // Its trainings no longer belong to a deleted plan, so its filter would hide all.
+                    filter.update { current ->
+                        if (plans.any { it.id == current.planId }) current else current.copy(planId = null)
+                    }
+                    _uiState.update { it.copy(filter = filter.value, plans = plans, error = null) }
                 }
         }
     }

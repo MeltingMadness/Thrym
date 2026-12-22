@@ -2,6 +2,7 @@ package com.thrym.app.presentation.history
 
 import androidx.paging.PagingData
 import androidx.paging.map
+import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
@@ -93,17 +94,38 @@ class WorkoutHistoryViewModelDeletionTest {
 
     @Test
     fun `history filter requests plan and time predicates from the full dataset query`() = runTest {
+        val planId = planRepo.savePlan(TrainingPlan(name = "Push Tag"))
         val vm = WorkoutHistoryViewModel(workoutRepo, planRepo, strings = com.thrym.app.fakes.TestUiStrings)
 
-        vm.setPlanFilter(42L)
+        vm.setPlanFilter(planId)
         vm.setTimeRange(HistoryTimeRange.LAST_30_DAYS)
         vm.pagedWorkouts.first()
 
         val call = workoutRepo.lastPagedCompletedWorkoutSummariesFilter
         assertTrue("the filtered repository query must be invoked", call != null)
-        assertEquals(42L, call!!.first)
+        assertEquals(planId, call!!.first)
         assertTrue("a bounded time range must provide a lower bound", call.second != null)
         assertEquals(null, call.third)
+    }
+
+    @Test
+    fun `deleting the filtered plan shows all trainings again`() = runTest {
+        val planId = planRepo.savePlan(TrainingPlan(name = "Push Tag"))
+        val otherId = planRepo.savePlan(TrainingPlan(name = "Beine"))
+        val vm = WorkoutHistoryViewModel(workoutRepo, planRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { vm.pagedWorkouts.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.setPlanFilter(planId)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        planRepo.deletePlan(otherId)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(planId, vm.uiState.value.filter.planId)
+
+        planRepo.deletePlan(planId)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.filter.planId)
+        assertEquals(null, workoutRepo.lastPagedCompletedWorkoutSummariesFilter?.first)
     }
 
     @Test
