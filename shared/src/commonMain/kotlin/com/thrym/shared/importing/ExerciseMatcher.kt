@@ -47,7 +47,8 @@ data class ExerciseMatch(
  * 1. an exercise of the user with the same name (case and spacing ignored), custom or built-in;
  * 2. a built-in exercise whose German, English or alias name matches (`BuiltInExerciseNameTable`);
  * 3. the same words after normalizing (umlauts, plural, word order, equipment words);
- * 4. the app's alias table ([ForeignExerciseAliases]), certain or as a suggestion;
+ * 4. the app's alias table ([ForeignExerciseAliases]), certain or as a suggestion; an alias without
+ *    equipment also counts for a name with equipment that its exercise fits;
  * 5. the most similar exercise as a suggestion, but never across different equipment;
  * 6. otherwise a new custom exercise with guessed muscle group and category.
  *
@@ -122,19 +123,32 @@ class ExerciseMatcher(
         }
         val normalized = ExerciseNameNormalizer.normalize(name, equipment)
         candidates.firstOrNull { it.name.key == normalized.key }?.let { return certain(it.exercise) }
-        aliases[normalized.key]?.let { alias ->
-            builtInByCanonicalName[alias.canonicalName]?.let { exercise ->
-                return ExerciseMatch(
-                    ExerciseImportTarget.Existing(exercise.id),
-                    if (alias.isCertain) ExerciseMatchConfidence.CERTAIN else ExerciseMatchConfidence.SUGGESTION,
-                )
-            }
+        aliasTarget(normalized)?.let { (alias, exercise) ->
+            return ExerciseMatch(
+                ExerciseImportTarget.Existing(exercise.id),
+                if (alias.isCertain) ExerciseMatchConfidence.CERTAIN else ExerciseMatchConfidence.SUGGESTION,
+            )
         }
         val best = bestCandidate(normalized, withAssisted = namesAssistance(name))
         if (best != null && best.second >= SUGGESTION_THRESHOLD) {
             return ExerciseMatch(ExerciseImportTarget.Existing(best.first.exercise.id), ExerciseMatchConfidence.SUGGESTION)
         }
         return ExerciseMatch(newExercise(name, normalized, best, hasLoad), ExerciseMatchConfidence.NONE)
+    }
+
+    /**
+     * The alias for [normalized] with its exercise. Most aliases name no equipment ("Overhead
+     * Press"), so the name also counts without its own as long as the exercise fits that
+     * equipment. Two kinds of equipment contradict each other ("Bench Press (Barbell)" ·
+     * Dumbbell) and stay a matter of similarity. An alias with the same equipment ("Incline Bench
+     * Press (Machine)") goes first.
+     */
+    private fun aliasTarget(normalized: NormalizedExerciseName): Pair<ForeignExerciseAlias, BackupExercise>? {
+        fun lookUp(name: NormalizedExerciseName) =
+            aliases[name.key]?.let { alias -> builtInByCanonicalName[alias.canonicalName]?.let { alias to it } }
+        return lookUp(normalized)
+            ?: lookUp(normalized.copy(equipment = emptySet())).takeIf { normalized.equipment.size == 1 }
+                ?.takeIf { (_, exercise) -> fitsEquipment(exercise, normalized.equipment) }
     }
 
     /**

@@ -342,6 +342,53 @@ class ExerciseMatcherTest {
     }
 
     @Test
+    fun anAliasAlsoCountsWhenTheSourceNamesTheEquipmentSeparately() {
+        val cases = listOf(
+            listOf("Overhead Press", "Barbell", "Schulterdrücken (Langhantel)", "CERTAIN"),
+            listOf("Military Press", "Barbell", "Schulterdrücken (Langhantel)", "CERTAIN"),
+            listOf("OHP", "Barbell", "Schulterdrücken (Langhantel)", "CERTAIN"),
+            listOf("RDL", "Barbell", "Rumänisches Kreuzheben", "CERTAIN"),
+            listOf("Squat", "Barbell", "Kniebeuge (Langhantel)", "CERTAIN"),
+            listOf("Bent Over Row", "Barbell", "Langhantelrudern", "CERTAIN"),
+            listOf("Pull Up", "Bodyweight", "Klimmzug", "CERTAIN"),
+            listOf("Back Extension", "Bodyweight", "Hyperextension", "CERTAIN"),
+            listOf("Pec Deck", "Machine", "Butterfly Maschine", "CERTAIN"),
+            // A close but not identical exercise stays a suggestion.
+            listOf("Lat Pulldown", "Cable", "Latzug breit", "SUGGESTION"),
+            listOf("Leg Curl", "Machine", "Beinbeuger liegend", "SUGGESTION"),
+            listOf("Dips", "Bodyweight", "Dips (Brust)", "SUGGESTION"),
+        )
+        listOf(ForeignImportFormat.ALPHA_PROGRESSION_CSV, ForeignImportFormat.BOOSTCAMP_JSON).forEach { format ->
+            val withEquipment = ExerciseMatcher(catalog, format)
+            cases.forEach { (name, equipment, expected, confidence) ->
+                assertEquals(
+                    ExerciseMatch(ExerciseImportTarget.Existing(idOf(expected)), ExerciseMatchConfidence.valueOf(confidence)),
+                    withEquipment.match(name, equipment),
+                    "$name · $equipment ($format)",
+                )
+            }
+        }
+        // The same names with the equipment in brackets.
+        assertMatches("Overhead Press (Barbell)", "Schulterdrücken (Langhantel)", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Wadenheben (Maschine)", "Wadenheben stehend (Maschine)", ExerciseMatchConfidence.SUGGESTION)
+        assertMatches("Latzug (Kabelzug)", "Latzug breit", ExerciseMatchConfidence.SUGGESTION)
+    }
+
+    @Test
+    fun anAliasDoesNotCountForOtherEquipment() {
+        val alpha = ExerciseMatcher(catalog, ForeignImportFormat.ALPHA_PROGRESSION_CSV)
+        assertIs<ExerciseImportTarget.NewExercise>(alpha.match("RDL", "Machine").target)
+        assertIs<ExerciseImportTarget.NewExercise>(alpha.match("Overhead Press", "Cable").target)
+        // Name and equipment field contradict each other: never certain.
+        assertEquals(ExerciseMatchConfidence.SUGGESTION, alpha.match("Bench Press (Barbell)", "Dumbbell").confidence)
+        // An alias that names the equipment itself keeps its own exercise.
+        assertEquals(
+            ExerciseImportTarget.Existing(idOf("Schrägbankpresse (Maschine)")),
+            alpha.match("Incline Bench Press", "Machine").target,
+        )
+    }
+
+    @Test
     fun guessUsesTheSplitLegGroups() {
         assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Pistol Squat"))
         assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Sissy Kniebeuge"))
