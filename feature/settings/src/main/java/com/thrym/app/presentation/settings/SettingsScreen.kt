@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import com.thrym.core.designsystem.R
@@ -179,6 +180,12 @@ fun SettingsScreen(
             }
             snackbarHostState.showSnackbar(message)
         }
+    }
+
+    // The view model outlives a switch of tabs, and every finished workout adds a copy.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshRecoveryBackup()
+        onPauseOrDispose { }
     }
 
     LaunchedEffect(Unit) {

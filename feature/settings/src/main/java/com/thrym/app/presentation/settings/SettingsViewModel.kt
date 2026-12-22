@@ -459,7 +459,7 @@ class SettingsViewModel(
             }
     }
 
-    /** After the import from other apps, which saved a new recovery point. */
+    /** After something else saved a copy: the import from other apps or a finished workout. */
     fun refreshRecoveryBackup() {
         viewModelScope.launch { refreshRecoveryAvailability() }
     }
