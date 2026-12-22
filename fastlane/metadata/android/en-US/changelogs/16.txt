@@ -1,0 +1,1 @@
+Thrym is here: a free, open-source strength training log that works offline. Plan your training, log your sets and follow your progress. Your data stays on your device: no account, no ads, no tracking. If you like, Thrym saves a backup to a folder you choose after every workout. Without a backup outside your phone, your workouts are gone if you lose it.

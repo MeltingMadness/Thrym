@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="safety_copy_before_change">Перед заменой или удалением данных</string>
+    <string name="safety_copy_before_change">Перед импортом, восстановлением или сбросом</string>
     <string name="safety_copy_before_upgrade">После обновления приложения</string>
     <string name="safety_copy_daily">После тренировки или импорта</string>
     <string name="safety_copy_restore">Восстановить</string>
