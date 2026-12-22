@@ -35,7 +35,7 @@ Beim Start legt die App außerdem eine Tageskopie an, solange es noch keine Kopi
 - **Scheitert die Kopie vor einer ersetzenden Aktion, passiert die Aktion nicht.** Die App sagt, dass nichts geändert wurde.
 - **Scheitert die Tageskopie, stört das das Training nicht.** Sie läuft im Hintergrund, der Fehler steht nur im Protokoll.
 - Eine Kopie gilt erst, wenn sie gespeichert und mit gleichem Inhalt zurückgelesen ist.
-- Auch eine Kopie, die du wiederherstellst, bleibt erhalten, und der Stand davor bekommt eine eigene.
+- Eine Kopie, die du wiederherstellst, bleibt mindestens, bis das gelungen ist; danach gelten wieder die Regeln unten. Der Stand davor bekommt eine eigene Kopie.
 
 ### Wie viele
 
@@ -52,7 +52,7 @@ Tage gelten in der Zeitzone des Geräts. Aufgeräumt wird erst nach dem erfolgre
 
 Vor einer Room-Migration sichert `DatabaseSafeguard` zusätzlich die Datenbankdateien unverändert nach `files/database_copies/before-upgrade-<Zeit>/`, höchstens eine solche Kopie. Reicht der freie Speicher nicht (doppelte Größe plus 8 MB), entfällt sie und die App startet trotzdem. Diese Rohkopie ist für die Fehlersuche da und steht in keiner Liste. Die `BEFORE_UPGRADE`-Kopie in der Liste entsteht direkt nach der Migration.
 
-**iOS:** `Application Support/Thrym/safety-copy-<Zeit>-<Anlass>-<Trainings>-<Katalogversion>.json` neben `training-state.json` (`SafetyCopyArchive`, verwaltet von `TrainingDataVault`). Die `BEFORE_UPGRADE`-Kopie enthält die Bytes der alten Datei unverändert. Kann sie nicht gespeichert werden, bleibt die alte Datei stehen: Die App zeigt die Daten, jede Änderung schlägt aber fehl, bis die Kopie gelingt. Die frühere Sammeldatei `recovery-backups.json` wird beim Start in einzelne Kopien zerlegt und erst danach gelöscht.
+**iOS:** `Application Support/Thrym/safety-copy-<Zeit>-<Anlass>-<Trainings>-<Katalogversion>.json` neben `training-state.json` (`SafetyCopyArchive`, verwaltet von `TrainingDataVault`). Die `BEFORE_UPGRADE`-Kopie enthält die Bytes der alten Datei unverändert. Sie entsteht auch, wenn nur der Übungskatalog wächst oder die App beim Laden Werte repariert. Kann sie nicht gespeichert werden, bleibt die alte Datei stehen: Die App zeigt die Daten, jede Änderung schlägt aber fehl, bis die Kopie gelingt. Die frühere Sammeldatei `recovery-backups.json` wird beim Start in einzelne Kopien zerlegt und erst danach gelöscht.
 
 ### Wiederherstellen
 
@@ -70,7 +70,7 @@ Unter Einstellungen › „Automatische Sicherung“ wählst du einmal einen Ord
 - ein Import, auch aus einer anderen App
 - das Wiederherstellen einer internen Kopie
 
-Ohne beendetes Training passiert nichts. Spätere Korrekturen im Verlauf, Planänderungen und das Zurücksetzen lösen keine Sicherung aus; Korrekturen und Pläne sind in der nächsten Datei enthalten.
+Solange es kein beendetes Training gibt, passiert nichts (Android prüft beim Sichern nur, ob es überhaupt ein Training gibt; ein laufendes zählt dort mit). Spätere Korrekturen im Verlauf, Planänderungen und das Zurücksetzen lösen keine Sicherung aus; Korrekturen und Pläne sind in der nächsten Datei enthalten.
 
 ### Nachholen
 
@@ -91,7 +91,7 @@ Eine Sicherung kann weder ein Training noch einen Import scheitern lassen. Schl�
 
 ### Hinweis auf der Startseite
 
-Ab dem dritten beendeten Training weist die Startseite einmal darauf hin, dass die Trainings nur auf dem Gerät liegen, solange kein Ordner gewählt ist und kein Training läuft. „Ordner wählen“ und „Nicht jetzt“ beenden den Hinweis dauerhaft.
+Ab dem dritten beendeten Training weist die Startseite einmal darauf hin, dass die Trainings nur auf dem Gerät liegen, solange kein Ordner gewählt ist und kein Training läuft. Ein gewählter Ordner und „Nicht jetzt“ beenden den Hinweis dauerhaft. Wer die Ordnerwahl abbricht, sieht ihn weiter.
 
 ### Umsetzung
 
@@ -135,6 +135,7 @@ Eine beschädigte Datei wird **nie gelöscht**, sondern bleibt unter eigenem Nam
 
 ## Bekannte Grenzen
 
+- Einzelnes Löschen (ein Training, ein Satz, ein Plan, eine eigene Übung) legt keine Kopie an. Das gelöschte Stück steht dann höchstens noch in einer älteren Tageskopie oder einer älteren Datei im gewählten Ordner. Die Android-Beschriftung „Vor dem Ersetzen oder Löschen von Daten“ meint nur Import, Wiederherstellung und Zurücksetzen.
 - Ein Ordner auf demselben Gerät schützt nicht bei Verlust. Thrym erkennt nicht, wo ein Ordner liegt und ob eine Cloud-App ihn schon hochgeladen hat. „Zuletzt gesichert“ heißt: Die Datei ließ sich im Ordner zurücklesen.
 - Die Dateien im Ordner sind unverschlüsseltes JSON, wie jeder Export.
 - Einstellungen und Erinnerungen stehen in keinem Backup.
