@@ -60,7 +60,6 @@ import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.semanticText
 import com.thrym.app.presentation.trainingmax.QuietText
 import com.thrym.app.presentation.workout.ExercisePickerSheet
-import com.thrym.app.presentation.workout.parseDecimal
 import com.thrym.core.designsystem.R
 import com.thrym.feature.plans.R as UxR
 import com.thrym.shared.plans.PlannedSet
@@ -198,9 +197,8 @@ private fun PlanExerciseUi.startingTargets(): List<PlannedSet> = planExercise.se
     List((targetSetsInput.toIntOrNull() ?: 3).coerceIn(1, 100)) {
         PlannedSet(
             reps = targetRepsInput.toIntOrNull() ?: 10,
-            weightKg = parseDecimal(targetWeightInput)
-                ?.let { SetLoad.signedWeightKg(WeightFormatting.convertToKg(it, targetWeightInputUnit), targetWeightIsAssistance) }
-                ?: planExercise.targetWeightKg
+            // Follows the field while typing, without the rounding of its prefill.
+            weightKg = planExercise.targetWeightKg
         )
     }
 }

@@ -1239,7 +1239,10 @@ class PlanEditorViewModel(
             if (item.planExercise.setTargets.isNotEmpty()) return@mapIndexed item
             val sets = parsePositiveTargetInt(item.targetSetsInput)
             val reps = parsePositiveTargetInt(item.targetRepsInput)
-            val weight = if (item.targetWeightInput.isBlank()) {
+            val weight = if (!item.targetWeightInputDirty) {
+                // The prefill is rounded for display. Reading it back would change an untouched target.
+                item.planExercise.targetWeightKg
+            } else if (item.targetWeightInput.isBlank()) {
                 0.0
             } else {
                 parseNonNegativeDecimal(item.targetWeightInput)?.let { item.targetWeightKgFor(it) }

@@ -112,6 +112,20 @@ class SetTargetsDraftTest {
         assertEquals(20.41, sets.single().weightKg, 0.01)
     }
 
+    @Test
+    fun `an untouched weight is given back exactly as stored`() {
+        val sets = listOf(PlannedSet(reps = 5, weightKg = 100.0), PlannedSet(reps = 5, weightKg = 61.2345))
+        val form = draft(sets, UnitSystem.IMPERIAL)
+
+        assertEquals(SetTargetsResult.Valid(sets), form.targets(UnitSystem.IMPERIAL))
+        assertEquals("A copied set too", 100.0, (form.addWarmUp("LANGHANTEL").remove(0).remove(1).addWorkSet("LANGHANTEL")
+            .targets(UnitSystem.IMPERIAL) as SetTargetsResult.Valid).sets.last().weightKg, 0.0)
+
+        val typed = (form.update(0) { it.copy(weight = "225") }.targets(UnitSystem.IMPERIAL) as SetTargetsResult.Valid).sets
+        assertEquals(102.06, typed[0].weightKg, 0.01)
+        assertEquals(61.2345, typed[1].weightKg, 0.0)
+    }
+
     private companion object {
         const val OWN = 1L
         const val OTHER = 2L

@@ -14,6 +14,8 @@ internal data class SetDraft(
     val reps: String = "10",
     /** [weight] is the support, see [SetLoad]; it stays as prefilled while typing. */
     val assistance: Boolean = false,
+    /** Where [weight] comes from; it counts exactly as stored until the text changes. */
+    val prefilled: PrefilledWeight? = null,
     /** [percent] of a training max counts instead of [weight]. */
     val usesPercent: Boolean = false,
     val percent: String = "",
@@ -25,6 +27,9 @@ internal data class SetDraft(
 ) {
     val isWorkSet: Boolean get() = kind != "WARMUP"
 }
+
+/** The [text] a stored weight was prefilled with. It is rounded, [weightKg] is not. */
+internal data class PrefilledWeight(val text: String, val weightKg: Double)
 
 internal sealed interface SetTargetsResult {
     data class Valid(val sets: List<PlannedSet>) : SetTargetsResult
@@ -131,6 +136,8 @@ internal data class SetTargetsDraft(
                     ?: return SetTargetsResult.Invalid(SetTargetsProblem.PERCENT, week)
                 plain.copy(percent = percent, percentOfExerciseId = row.referenceId?.takeIf { it != ownExerciseId })
             } else {
+                val untouched = row.prefilled?.takeIf { it.text == row.weight }
+                if (untouched != null) return@map plain.copy(weightKg = untouched.weightKg)
                 val entered = WeightFormatting.parseInputNumber(row.weight)?.takeIf { it.isFinite() && it >= 0.0 }
                     ?: return SetTargetsResult.Invalid(SetTargetsProblem.VALUES, week)
                 plain.copy(weightKg = SetLoad.signedWeightKg(WeightFormatting.convertToKg(entered, unit), row.assistance))
@@ -154,11 +161,13 @@ internal data class SetTargetsDraft(
 
         fun of(sets: List<PlannedSet>, category: String, unit: UnitSystem, locale: Locale) = SetTargetsDraft(
             rows = sets.map { set ->
+                val weight = WeightFormatting.formatInputNumber(
+                    WeightFormatting.convertToDisplay(SetLoad.enteredKg(set.weightKg), unit), locale = locale
+                )
                 SetDraft(
                     kind = set.kind,
-                    weight = WeightFormatting.formatInputNumber(
-                        WeightFormatting.convertToDisplay(SetLoad.enteredKg(set.weightKg), unit), locale = locale
-                    ),
+                    weight = weight,
+                    prefilled = PrefilledWeight(weight, set.weightKg),
                     reps = set.reps.toString(),
                     assistance = SetLoad.entersAssistance(category, set.weightKg),
                     usesPercent = set.percent != null,

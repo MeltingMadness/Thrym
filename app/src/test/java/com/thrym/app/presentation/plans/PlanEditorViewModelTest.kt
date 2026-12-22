@@ -841,6 +841,22 @@ class PlanEditorViewModelTest {
     }
 
     @Test
+    fun `an untouched target weight is saved exactly as stored`() = runTest {
+        val planId = seedPlanExercise(ProgressionConfig.Manual(), targetWeightKg = 100.0)
+        preferencesRepository.updateUnitSystem(UnitSystem.IMPERIAL)
+        val vm = createViewModel(planId)
+        advanceUntilIdle()
+        assertEquals("220.5", vm.uiState.value.exercises.single().targetWeightInput.replace(',', '.'))
+
+        vm.updatePlanName("Umbenannt")
+        vm.savePlan()
+        advanceUntilIdle()
+
+        assertEquals(1, fakePlanRepo.saveCallCount)
+        assertEquals(100.0, fakePlanRepo.getPlanById(planId)!!.exercises.single().targetWeightKg, 0.0)
+    }
+
+    @Test
     fun `clean target weight draft follows a changed display unit`() = runTest {
         val planId = seedPlanExercise(
             config = ProgressionConfig.Manual(),
