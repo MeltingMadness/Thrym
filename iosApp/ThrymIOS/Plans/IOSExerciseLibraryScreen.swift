@@ -164,7 +164,7 @@ struct IOSExerciseLibraryScreen: View {
         guard exercise.isCustom, !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
-        _ = await store.command("exercise.delete", fields: ["id": exercise.id])
+        _ = await store.deleteExercise(id: exercise.id)
     }
 }
 

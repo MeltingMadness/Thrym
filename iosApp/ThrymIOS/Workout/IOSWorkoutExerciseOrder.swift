@@ -72,6 +72,12 @@ enum IOSWorkoutAddedExercisePersistence {
         store(Payload(sessionID: session.id, sessionStart: session.startTime, exerciseIDs: exerciseIDs), defaults)
     }
 
+    static func remove(exerciseID: Int64, defaults: UserDefaults = .standard) {
+        guard var payload = payload(defaults) else { return }
+        payload.exerciseIDs.removeAll { $0 == exerciseID }
+        store(payload, defaults)
+    }
+
     static func clear(defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: key)
         for legacy in defaults.dictionaryRepresentation().keys where legacy.hasPrefix(legacyKeyPrefix) {

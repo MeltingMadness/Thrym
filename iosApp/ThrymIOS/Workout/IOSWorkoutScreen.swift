@@ -441,6 +441,7 @@ struct IOSWorkoutScreen: View {
                 entryDrafts.removeAll()
             }
             .onChange(of: usesSimpleLogging) { _, _ in entryDrafts.removeAll() }
+            .onChange(of: store.exerciseDeletions) { _, _ in forgetDeletedExercises() }
     }
 
     /// Keeping the data branch separate from the sheet/lifecycle modifiers makes each
@@ -1146,17 +1147,11 @@ struct IOSWorkoutScreen: View {
             }
             store.errorMessage = nil
             if let exerciseID {
-                let addedKey = "adhoc-\(exerciseID)"
                 if adHocExerciseIDs.contains(exerciseID) {
                     adHocExerciseIDs.removeAll { $0 == exerciseID }
                     IOSWorkoutAddedExercisePersistence.save(adHocExerciseIDs, for: session)
                 }
-                if var order = exerciseOrder, order.contains(addedKey) {
-                    order.removeAll { $0 == addedKey }
-                    exerciseOrder = order
-                    IOSWorkoutExerciseOrderPersistence.save(order, for: session)
-                }
-                dismissRestTimer(rowKey: addedKey)
+                forgetAddedCard(exerciseID: exerciseID, session: session)
             }
             let rowID = "target-\(targetID)"
             entryDrafts.remove(rowID: rowID, sessionID: session.id)
@@ -1165,6 +1160,27 @@ struct IOSWorkoutScreen: View {
                let row = exerciseRows(session: session, data: data).first(where: { $0.id == rowID }) {
                 announce([row.spokenTitle])
             }
+        }
+    }
+
+    /// Drops the place in the order and the rest of an added exercise that has no card of its own any more.
+    private func forgetAddedCard(exerciseID: Int64, session: ILWorkoutSession) {
+        let addedKey = "adhoc-\(exerciseID)"
+        if var order = exerciseOrder, order.contains(addedKey) {
+            order.removeAll { $0 == addedKey }
+            exerciseOrder = order
+            IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+        }
+        dismissRestTimer(rowKey: addedKey)
+    }
+
+    /// `IOSTrainingStore.deleteExercise` took the exercise out of the stored list already.
+    private func forgetDeletedExercises() {
+        guard let session = activeSession else { return }
+        let before = adHocExerciseIDs
+        adHocExerciseIDs = IOSWorkoutAddedExercisePersistence.load(for: session)
+        for exerciseID in before where !adHocExerciseIDs.contains(exerciseID) {
+            forgetAddedCard(exerciseID: exerciseID, session: session)
         }
     }
 

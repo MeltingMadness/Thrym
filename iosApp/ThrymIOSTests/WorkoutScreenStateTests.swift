@@ -34,6 +34,29 @@ final class WorkoutScreenStateTests: XCTestCase {
         XCTAssertNil(UserDefaults.standard.string(forKey: "thrym.workout.adhocExercises.1"))
     }
 
+    /// The next new exercise gets the id of the deleted one.
+    func testADeletedExerciseLeavesTheWorkoutForGood() async throws {
+        let store = try await resetStore()
+        try await startWorkout(in: store)
+        let first = try await saveExercise("XCTest A", in: store)
+        UserDefaults.standard.set("\(first)", forKey: "thrym.workout.adhocExercises.1")
+        try await showWorkout(store)
+        XCTAssertGreaterThan(fieldCount, 0)
+
+        let deleted = await store.deleteExercise(id: first)
+        XCTAssertTrue(deleted, store.errorMessage ?? "exercise.delete failed")
+        let second = try await saveExercise("XCTest B", in: store)
+        XCTAssertEqual(second, first)
+        try await settle()
+        XCTAssertEqual(fieldCount, 0, "B was never added")
+    }
+
+    private func saveExercise(_ name: String, in store: IOSTrainingStore) async throws -> Int64 {
+        let saved = await store.saveExercise(ILExercise(name: name, category: "LANGHANTEL", isCustom: true))
+        XCTAssertTrue(saved, store.errorMessage ?? "exercise.save failed")
+        return try XCTUnwrap(store.data?.exercises.first { $0.name == name }?.id)
+    }
+
     // MARK: Helpers
 
     /// An empty store; the data the app had before comes back after the test.

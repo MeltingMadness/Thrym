@@ -403,7 +403,7 @@ struct IOSExerciseEditorScreen: View {
         guard let exercise, exercise.isCustom, !isSaving else { return }
         isSaving = true
         defer { isSaving = false }
-        if await store.command("exercise.delete", fields: ["id": exercise.id]) {
+        if await store.deleteExercise(id: exercise.id) {
             dismiss()
         } else {
             errorMessage = store.errorMessage ?? String(localized: "Die Übung konnte nicht gelöscht werden.")
