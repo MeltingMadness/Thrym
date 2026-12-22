@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,30 @@ sealed interface ExerciseFilter {
         All -> true
         Cardio -> exercise.category.isCardio
         is Muscle -> !exercise.category.isCardio && exercise.primaryMuscleGroup == group
+    }
+
+    companion object {
+        private const val SAVED_ALL = ""
+        // The name of the category and not of a muscle group, so the two cannot be mixed up.
+        private val savedCardio = ExerciseCategory.CARDIO.name
+
+        /** Keeps the chosen chip over rotation and process death. */
+        val Saver: Saver<ExerciseFilter, String> = Saver(
+            save = { filter ->
+                when (filter) {
+                    All -> SAVED_ALL
+                    Cardio -> savedCardio
+                    is Muscle -> filter.group.name
+                }
+            },
+            restore = { saved ->
+                when (saved) {
+                    SAVED_ALL -> All
+                    savedCardio -> Cardio
+                    else -> Muscle(MuscleGroup.valueOf(saved))
+                }
+            }
+        )
     }
 }
 

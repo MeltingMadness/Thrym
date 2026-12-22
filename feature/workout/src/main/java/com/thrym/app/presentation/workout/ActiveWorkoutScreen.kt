@@ -1073,22 +1073,25 @@ fun ActiveWorkoutScreen(
                 // The slot is gone (e.g. the plan changed): nothing to replace.
                 LaunchedEffect(slot) { viewModel.dismissReplacePicker() }
             } else {
-                ExercisePickerSheet(
-                    onDismiss = viewModel::dismissReplacePicker,
-                    onExerciseSelected = { viewModel.pickReplacement(slot, it) },
-                    allowCreateCustomExercise = true,
-                    onCreationError = viewModel::reportPickerError,
-                    singleSelection = true,
-                    isOffered = offer.isOffered,
-                    pinnedExerciseIds = offer.pinnedIds,
-                    // A new exercise starts as the kind of exercise the slot plans.
-                    newExerciseForm = { name ->
-                        ExerciseForm.new(name).copy(
-                            category = offer.original.category,
-                            primaryMuscleGroup = offer.original.primaryMuscleGroup
-                        )
-                    }
-                )
+                // Its own saved search and form per slot.
+                key(slot) {
+                    ExercisePickerSheet(
+                        onDismiss = viewModel::dismissReplacePicker,
+                        onExerciseSelected = { viewModel.pickReplacement(slot, it) },
+                        allowCreateCustomExercise = true,
+                        onCreationError = viewModel::reportPickerError,
+                        singleSelection = true,
+                        isOffered = offer.isOffered,
+                        pinnedExerciseIds = offer.pinnedIds,
+                        // A new exercise starts as the kind of exercise the slot plans.
+                        newExerciseForm = { name ->
+                            ExerciseForm.new(name).copy(
+                                category = offer.original.category,
+                                primaryMuscleGroup = offer.original.primaryMuscleGroup
+                            )
+                        }
+                    )
+                }
             }
         }
 

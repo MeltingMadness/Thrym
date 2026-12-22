@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +69,7 @@ fun ForeignPlanImportReviewScreen(
 ) {
     val review = state.planReview ?: return
     val dims = thrymDimens
-    var pickerForKey by remember { mutableStateOf<String?>(null) }
+    var pickerForKey by rememberSaveable { mutableStateOf<String?>(null) }
     val canImport = !state.isBusy && review.preview.selectedPlanCount > 0 && review.preview.trainingPlanCount > 0
 
     BackHandler(enabled = !state.isBusy) { viewModel.cancel() }

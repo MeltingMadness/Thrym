@@ -51,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -266,23 +267,26 @@ fun PlanEditorScreen(
 
         state.alternativePickerFor?.let { index ->
             state.exercises.getOrNull(index)?.let { row ->
-                // Multi-selection: all picked exercises arrive in one update.
-                ExercisePickerSheet(
-                    onDismiss = viewModel::dismissAlternativePicker,
-                    onExerciseSelected = { viewModel.addAlternatives(index, listOf(it)) },
-                    allowCreateCustomExercise = true,
-                    onCreationError = viewModel::onPickerError,
-                    isOffered = row::offersAsAlternative,
-                    offersCardio = row.exercise.category.isCardio,
-                    onExercisesSelected = { viewModel.addAlternatives(index, it) },
-                    // A new exercise starts as the kind of the plan exercise, like when replacing in the workout.
-                    newExerciseForm = { name ->
-                        ExerciseForm.new(name).copy(
-                            category = row.exercise.category,
-                            primaryMuscleGroup = row.exercise.primaryMuscleGroup
-                        )
-                    }
-                )
+                // Its own saved selection and form per row.
+                key(index) {
+                    // Multi-selection: all picked exercises arrive in one update.
+                    ExercisePickerSheet(
+                        onDismiss = viewModel::dismissAlternativePicker,
+                        onExerciseSelected = { viewModel.addAlternatives(index, listOf(it)) },
+                        allowCreateCustomExercise = true,
+                        onCreationError = viewModel::onPickerError,
+                        isOffered = row::offersAsAlternative,
+                        offersCardio = row.exercise.category.isCardio,
+                        onExercisesSelected = { viewModel.addAlternatives(index, it) },
+                        // A new exercise starts as the kind of the plan exercise, like when replacing in the workout.
+                        newExerciseForm = { name ->
+                            ExerciseForm.new(name).copy(
+                                category = row.exercise.category,
+                                primaryMuscleGroup = row.exercise.primaryMuscleGroup
+                            )
+                        }
+                    )
+                }
             }
         }
 

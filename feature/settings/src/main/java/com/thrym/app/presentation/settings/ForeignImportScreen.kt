@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +74,7 @@ fun ForeignImportReviewScreen(
 ) {
     val review = state.review ?: return
     val dims = thrymDimens
-    var pickerForKey by remember { mutableStateOf<String?>(null) }
+    var pickerForKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = !state.isBusy) { viewModel.cancel() }
 
