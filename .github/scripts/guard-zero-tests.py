@@ -38,6 +38,7 @@ EXPECTED_TEST_CLASSES = (
     "com.thrym.app.data.parity.StoreParityTest",
     "com.thrym.app.data.local.DatabaseSafeguardTest",
     "com.thrym.app.data.backup.SafetyCopyLifecycleTest",
+    "com.thrym.app.data.backup.FolderBackupProviderTest",
 )
 
 # Absolute floor for the total number of executed tests. Comfortably above
