@@ -162,6 +162,28 @@ class DetailedWorkoutFlowTest {
         ui.onAllNodes(weightField).onFirst().assert(hasText("85"))
     }
 
+    @Test fun aFurtherSetCanBeCancelledAndClosesOnceLogged() {
+        val (planId, sessionId) = plannedWorkout(sets = 1)
+        show(sessionId, planId)
+        val open = hasText(text(R.string.workout_add_extra_set))
+        val cancel = hasText(text(R.string.common_cancel))
+        await(open)
+        ui.onNode(open).performScrollTo().performClick()
+        waitOrDump { count(weightField) == 2 }
+        await(cancel)
+        ui.onNode(cancel).performScrollTo().performClick()
+        waitOrDump { count(weightField) == 1 && count(open) == 1 }
+
+        ui.onNode(open).performScrollTo().performClick()
+        waitOrDump { count(weightField) == 2 }
+        // The further set comes below the open planned one.
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        waitOrDump { count(log) == 2 }
+        ui.onAllNodes(log).onLast().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        waitOrDump { count(open) == 1 && count(cancel) == 0 }
+    }
+
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {
         lateinit var navigation: NavHostController
         val sessionId = runBlocking { workouts.startWorkout("Leer", null) }

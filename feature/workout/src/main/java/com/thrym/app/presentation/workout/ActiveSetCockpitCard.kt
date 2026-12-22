@@ -873,7 +873,8 @@ internal fun ActiveSetCockpitCard(
                 )
             }
 
-            if (isEditMode && (onCancelEdit != null || onDelete != null)) {
+            // A correction can be cancelled and deleted, an opened further set only cancelled.
+            if (onCancelEdit != null || onDelete != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
