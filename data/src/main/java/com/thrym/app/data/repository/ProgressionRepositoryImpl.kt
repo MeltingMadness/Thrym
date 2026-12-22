@@ -50,7 +50,8 @@ class ProgressionRepositoryImpl(
     private val trainingPlanDao: TrainingPlanDao,
     private val engine: ProgressionEngine,
     private val transactionRunner: TransactionRunner,
-    private val nowEpochMillis: () -> Long = System::currentTimeMillis
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+    private val highestCountedSetId: HighestCountedSetId? = null
 ) : ProgressionRepository {
     private val mapper = ProgressionEntityMapper()
 
@@ -414,6 +415,7 @@ class ProgressionRepositoryImpl(
                                 createdAtEpochMillis = nowEpochMillis()
                             )
                         )
+                        highestCountedSetId?.invalidate()
                         if (insertedId > 0L) insertedCount += 1
                     }
                 }

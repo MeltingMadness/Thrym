@@ -49,7 +49,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
 
 private fun SessionWithSets.toCompletedWorkoutSummary(): CompletedWorkoutSummary {
     val workSets = sets.filter { set ->
@@ -95,6 +94,8 @@ class WorkoutRepositoryImpl(
      * happens twice in autumn one hour too early, and the end before the start.
      */
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+    /** Must be the instance the backup and progression repositories use. Without it every set reads anew. */
+    private val highestCountedSetId: HighestCountedSetId? = null,
     /**
      * Supplies the deload mode that is active when a session starts. The app wires
      * this to the preferences store; the default keeps unit tests free of prefs.
@@ -343,9 +344,7 @@ class WorkoutRepositoryImpl(
      * goes above them (same rule as `nextWorkoutSetId` in `:shared`).
      */
     private suspend fun newSetId(): Long {
-        val highestCounted = progressionDao.getCountedSetIdsJson()
-            .flatMap { ids -> runCatching { Json.decodeFromString<List<Long>>(ids) }.getOrDefault(emptyList()) }
-            .maxOrNull() ?: 0L
+        val highestCounted = highestCountedSetId?.get() ?: HighestCountedSetId.read(progressionDao)
         return if (highestCounted > (setDao.getHighestSetId() ?: 0L)) highestCounted + 1L else 0L
     }
 

@@ -28,6 +28,7 @@ import com.thrym.app.data.repository.ReadinessRepositoryImpl
 import com.thrym.app.data.repository.StatisticsRepositoryImpl
 import com.thrym.app.data.repository.TrainingMaxRepositoryImpl
 import com.thrym.app.data.repository.TrainingPlanRepositoryImpl
+import com.thrym.app.data.repository.HighestCountedSetId
 import com.thrym.app.data.repository.WorkoutRepositoryImpl
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupRepository
@@ -134,6 +135,8 @@ val appModule = module {
         val names = get<Lazy<Map<String, String>>>(localizedBuiltInNames)
         ExerciseRepositoryImpl(get()) { names.value.keys }
     }
+    // One instance for all three: the backup and progression repositories tell it about changes.
+    single { HighestCountedSetId(get()) }
     single<WorkoutRepository> {
         val appPreferencesRepository = get<AppPreferencesRepository>()
         WorkoutRepositoryImpl(
@@ -141,7 +144,8 @@ val appModule = module {
             // Set intentions are persisted through the readiness store inside the
             // same Room transaction as the set itself.
             get<ReadinessRepository>(),
-            get<TrainingMaxRepositoryImpl>()
+            get<TrainingMaxRepositoryImpl>(),
+            highestCountedSetId = get()
         ) {
             // Captured at session start so history keeps the deload context that was
             // in effect back then, instead of re-deriving it from the current switch.
@@ -160,7 +164,7 @@ val appModule = module {
     single<TrainingMaxRepository> { get<TrainingMaxRepositoryImpl>() }
     single { WorkoutStartFlowFactory(get(), get(), get(), get(), get()) }
     single { ProgressionEngine() }
-    single<ProgressionRepository> { ProgressionRepositoryImpl(get(), get(), get(), get(), get(), get()) }
+    single<ProgressionRepository> { ProgressionRepositoryImpl(get(), get(), get(), get(), get(), get(), highestCountedSetId = get()) }
     single<GamificationRepository> { GamificationRepositoryImpl(get(), get(), get(), get(), get()) }
     single<ReadinessRepository> { ReadinessRepositoryImpl(get(), get(), get()) }
     single<ReadinessProjectionSource> { ReadinessProjectionSourceImpl(get(), get()) }
@@ -198,7 +202,8 @@ val appModule = module {
             progressionDao = get(),
             readinessDataDao = get(),
             trainingMaxDao = get(),
-            buildInfo = get()
+            buildInfo = get(),
+            highestCountedSetId = get()
         )
     }
 
