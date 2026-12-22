@@ -392,6 +392,7 @@ final class IOSSettingsViewModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false
+                if success.boolValue { IOSGamification.resetCelebrated() }
                 self.activeAlert = SettingsAlert(
                     title: success.boolValue ? String(localized: "Daten zurückgesetzt") : String(localized: "Reset fehlgeschlagen"),
                     message: success.boolValue ? String(localized: "Lokale Trainingsdaten wurden zurückgesetzt.") : (error.map(ilSharedMessage) ?? String(localized: "Daten konnten nicht zurückgesetzt werden."))

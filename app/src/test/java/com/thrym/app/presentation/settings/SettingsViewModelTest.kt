@@ -6,6 +6,7 @@ import com.thrym.app.data.backup.BackupSchemaTooNewException
 import com.thrym.app.domain.model.AppPreferences
 import com.thrym.app.domain.model.IncidentReport
 import com.thrym.app.domain.model.ThemeMode
+import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.BackupContentCounts
 import com.thrym.app.domain.repository.BackupImportPreview
@@ -69,14 +70,31 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): SettingsViewModel = SettingsViewModel(
-        appPreferencesRepository = preferencesRepository,
+    private fun createViewModel(
+        preferences: AppPreferencesRepository = preferencesRepository
+    ): SettingsViewModel = SettingsViewModel(
+        appPreferencesRepository = preferences,
         backupRepository = backupRepository,
         reminderScheduler = reminderScheduler,
         incidentReportRepository = NoopIncidentReportRepository(),
         buildInfo = BuildInfo("1.0-test", 1),
         progressionRepository = progressionRepository
     )
+
+    @Test
+    fun `resetUserData forgets the celebrated XP so the next level-up is celebrated`() = runTest {
+        var celebrated: Long? = 5_000L
+        val preferences = object : AppPreferencesRepository by preferencesRepository {
+            override suspend fun readCelebratedXp(): Long? = celebrated
+            override suspend fun writeCelebratedXp(xp: Long?) { celebrated = xp }
+        }
+
+        createViewModel(preferences).resetUserData()
+        advanceUntilIdle()
+
+        assertEquals(1, backupRepository.resetCalls)
+        assertNull(celebrated)
+    }
 
     @Test
     fun `updateThemeMode persists selected mode`() = runTest {
