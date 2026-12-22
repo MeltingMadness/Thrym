@@ -2,7 +2,7 @@
 <resources>
     <string name="safety_copy_before_change">Перед заменой или удалением данных</string>
     <string name="safety_copy_before_upgrade">После обновления приложения</string>
-    <string name="safety_copy_daily">После тренировки</string>
+    <string name="safety_copy_daily">После тренировки или импорта</string>
     <string name="safety_copy_restore">Восстановить</string>
     <plurals name="safety_copy_workouts">
         <item quantity="one">%1$d тренировка</item>

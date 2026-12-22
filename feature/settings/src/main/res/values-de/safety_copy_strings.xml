@@ -2,7 +2,7 @@
 <resources>
     <string name="safety_copy_before_change">Vor dem Ersetzen oder Löschen von Daten</string>
     <string name="safety_copy_before_upgrade">Nach einem App-Update</string>
-    <string name="safety_copy_daily">Nach einem Training</string>
+    <string name="safety_copy_daily">Nach einem Training oder Import</string>
     <string name="safety_copy_restore">Wiederherstellen</string>
     <plurals name="safety_copy_workouts">
         <item quantity="one">%1$d Training</item>

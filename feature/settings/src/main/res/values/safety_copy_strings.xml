@@ -2,7 +2,7 @@
 <resources>
     <string name="safety_copy_before_change">Before data was replaced or deleted</string>
     <string name="safety_copy_before_upgrade">After an app update</string>
-    <string name="safety_copy_daily">After a workout</string>
+    <string name="safety_copy_daily">After a workout or import</string>
     <string name="safety_copy_restore">Restore</string>
     <plurals name="safety_copy_workouts">
         <item quantity="one">%1$d workout</item>

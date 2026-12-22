@@ -65,7 +65,7 @@ extension IosSafetyCopy {
     var reason: String {
         switch kind {
         case "BEFORE_UPGRADE": String(localized: "Vor einem App-Update")
-        case "DAILY": String(localized: "Nach einem Training")
+        case "DAILY": String(localized: "Nach einem Training oder Import")
         default: String(localized: "Vor Import, Wiederherstellung oder Zurücksetzen")
         }
     }

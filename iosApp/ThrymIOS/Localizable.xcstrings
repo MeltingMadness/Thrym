@@ -59307,54 +59307,54 @@
         }
       }
     },
-    "Nach einem Training": {
+    "Nach einem Training oder Import": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach einem Training"
+            "value": "Nach einem Training oder Import"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After a workout"
+            "value": "After a workout or import"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Después de un entrenamiento"
+            "value": "Después de un entrenamiento o una importación"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Après une séance"
+            "value": "Après une séance ou un import"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "トレーニング後"
+            "value": "トレーニングまたはインポートの後"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Depois de um treino"
+            "value": "Depois de um treino ou de uma importação"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "После тренировки"
+            "value": "После тренировки или импорта"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "训练后"
+            "value": "训练或导入之后"
           }
         }
       }

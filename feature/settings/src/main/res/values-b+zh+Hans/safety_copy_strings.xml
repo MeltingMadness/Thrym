@@ -2,7 +2,7 @@
 <resources>
     <string name="safety_copy_before_change">替换或删除数据之前</string>
     <string name="safety_copy_before_upgrade">应用更新之后</string>
-    <string name="safety_copy_daily">训练之后</string>
+    <string name="safety_copy_daily">训练或导入之后</string>
     <string name="safety_copy_restore">恢复</string>
     <plurals name="safety_copy_workouts">
         <item quantity="other">%1$d 次训练</item>

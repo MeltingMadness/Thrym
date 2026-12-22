@@ -2,7 +2,7 @@
 <resources>
     <string name="safety_copy_before_change">データの置き換えまたは削除の前</string>
     <string name="safety_copy_before_upgrade">アプリの更新後</string>
-    <string name="safety_copy_daily">トレーニング後</string>
+    <string name="safety_copy_daily">トレーニングまたはインポートの後</string>
     <string name="safety_copy_restore">復元</string>
     <plurals name="safety_copy_workouts">
         <item quantity="other">トレーニング %1$d 回</item>
