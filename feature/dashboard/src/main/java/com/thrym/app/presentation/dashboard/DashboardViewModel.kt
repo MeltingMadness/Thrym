@@ -69,7 +69,6 @@ import com.thrym.shared.plans.MetaPlanMembership
 import com.thrym.shared.plans.MetaPlanSuggestion
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -285,6 +284,10 @@ class DashboardViewModel(
 
     @VisibleForTesting
     var todayProvider: () -> LocalDate by currentDay::clock
+
+    /** System clock of the "until now" queries; tests set a fixed time. */
+    @VisibleForTesting
+    var nowEpochMillisProvider: () -> Long = System::currentTimeMillis
     /** Plan id the current trend was projected with, so a late plan change re-projects. */
     private var projectedPlanId: Long? = null
     /** Last payload, so a filter change recomputes without reading the database again. */
@@ -856,8 +859,9 @@ class DashboardViewModel(
             var weeklyRequestId: Long? = null
             try {
                 val preferences = appPreferencesRepository.preferences.first()
-                val nowDateTime = LocalDateTime.now()
-                val now = nowDateTime.toLocalDate()
+                // The real time, not the local one: in autumn an hour happens twice.
+                val nowEpochMillis = nowEpochMillisProvider()
+                val now = EpochConverter.toLocalDateTime(nowEpochMillis).toLocalDate()
 
                 val weekAnchor = when (preferences.weekStart) {
                     WeekStart.MONDAY -> DayOfWeek.MONDAY
@@ -893,7 +897,6 @@ class DashboardViewModel(
 
                 val startOfWeek = currentWeekStart
                 val startOfWeekMillis = EpochConverter.toLong(startOfWeek.atStartOfDay())
-                val nowEpochMillis = EpochConverter.toLong(nowDateTime)
                 val workoutsThisWeek = workoutRepository.getCompletedSessionCountBetween(
                     sinceEpochMillis = startOfWeekMillis,
                     untilEpochMillis = nowEpochMillis
@@ -980,8 +983,7 @@ class DashboardViewModel(
                             !completedAt.isBefore(windowStart.atStartOfDay()) &&
                                 completedAt.isBefore(windowEndExclusive.atStartOfDay()) &&
                                 !completedAt.isBefore(weekStart.atStartOfDay()) &&
-                                completedAt.isBefore(weekEndExclusive.atStartOfDay()) &&
-                                !completedAt.isAfter(nowDateTime)
+                                completedAt.isBefore(weekEndExclusive.atStartOfDay())
                         }
                         .sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }
                     weekStart to volume
@@ -1120,7 +1122,7 @@ class DashboardViewModel(
         currentWeekStart: LocalDate
     ): DashboardWeeklyMuscleVolumeState {
         val weekEndExclusive = weekStart.plusDays(7)
-        val nowEpochMillis = System.currentTimeMillis()
+        val nowEpochMillis = nowEpochMillisProvider()
         val weekSets = statisticsRepository.getWorkSetsCompletedBetween(
             EpochConverter.toLong(weekStart.atStartOfDay()),
             nowEpochMillis
