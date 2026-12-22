@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">Thrym se cerró por un error la última vez. ¿Ver el informe?</string>
+    <string name="report_crash_message">Contiene la versión de la app, tu dispositivo y el punto del código, pero ningún dato de entrenamiento. El informe se queda en tu dispositivo hasta que lo envíes tú.</string>
+    <string name="report_view">Ver informe</string>
+    <string name="report_discard">Descartar</string>
+    <string name="report_title">Informe</string>
+    <string name="report_send">Enviar</string>
+    <string name="report_send_hint">«Enviar» abre tu app de correo con exactamente este texto, dirigido a %1$s. Solo se envía desde ahí.</string>
+    <string name="report_no_mail_app">No se encontró ninguna app de correo. Copia el texto y envíalo a %1$s.</string>
+    <string name="report_copy">Copiar texto</string>
+    <string name="report_copied">Texto copiado</string>
+    <string name="report_crash_subject">%1$s: informe de fallo</string>
+    <string name="report_problem_title">Informar de un problema</string>
+    <string name="report_problem_subject">%1$s: problema</string>
+    <string name="report_problem_summary">Resumen</string>
+    <string name="report_problem_details">Detalles (opcional)</string>
+</resources>

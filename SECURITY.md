@@ -20,14 +20,14 @@ Only you and the maintainer can see the report. You can expect a first reply wit
 
 If the **Report a vulnerability** button is missing, private reporting has been switched off by mistake. In that case, open an issue titled "Security contact request" that only asks the maintainer for a private way to reach them. Leave out every detail of the vulnerability.
 
-Please use test data only. Never send real training data, real backup files or incident reports that contain personal information. If a crafted file is needed to reproduce the issue, attach a minimal one that you made yourself.
+Please use test data only. Never send real training data, real backup files or problem reports that contain personal information. If a crafted file is needed to reproduce the issue, attach a minimal one that you made yourself.
 
 ## Scope
 
 Thrym is an offline app. It has no server, no account and no network code, and the Android app does not request the internet permission. The relevant attack surface is therefore on the device:
 
 - **Backup import:** parsing and validating a backup JSON file chosen by the user (`:shared`, `com.thrym.shared.backup`). Examples are malformed or malicious files that crash the app, corrupt data or get past the fail-closed validation, or files that use excessive resources.
-- **File sharing:** the Android `FileProvider` (`${applicationId}.fileprovider`) and the sharing of incident reports and backups. Examples are access to files outside the intended paths, or data in an incident report that it should not contain.
+- **Reports and backups that leave the app:** crash and problem reports sent through the mail app, and exported backups. An example is a crash report that contains training data.
 - **Local data at rest:** how the Room database (Android), the training state in Application Support (iOS), the internal safety backups and the settings are stored, and whether other apps can access them.
 
 Out of scope:

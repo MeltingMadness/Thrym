@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.thrym.app.crash.CrashReportPrompt
 import com.thrym.app.domain.model.AppPreferences
 import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.repository.AppPreferencesRepository
@@ -218,6 +219,10 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
+                CrashReportPrompt((application as ThrymApplication).crashReports) {
+                    // An unreadable database must not hide the report of the crash it caused.
+                    runCatching { workoutRepository.getActiveSession() }.getOrNull() != null
                 }
                 Surface(
                     modifier = Modifier.fillMaxSize(),

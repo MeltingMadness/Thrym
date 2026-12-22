@@ -26,7 +26,6 @@ interface AppPreferencesRepository {
     suspend fun updateDefaultWarmupFlag(enabled: Boolean)
     suspend fun updateKeepScreenOnDuringWorkout(enabled: Boolean)
     suspend fun updateLockScreenRestTimerEnabled(enabled: Boolean)
-    suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean)
     suspend fun updateReminderConfig(config: ReminderConfig)
     suspend fun updateIntensitySystem(intensitySystem: IntensitySystem)
     suspend fun updateShareWeightHistoryAcrossContexts(enabled: Boolean)

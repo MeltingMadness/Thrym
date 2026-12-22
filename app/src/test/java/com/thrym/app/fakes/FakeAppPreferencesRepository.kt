@@ -89,10 +89,6 @@ class FakeAppPreferencesRepository(
         state.value = state.value.copy(lockScreenRestTimerEnabled = enabled)
     }
 
-    override suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
-        state.value = state.value.copy(betaDiagnosticsOptIn = enabled)
-    }
-
     override suspend fun updateIntensitySystem(intensitySystem: IntensitySystem) {
         state.value = state.value.copy(intensitySystem = intensitySystem)
     }

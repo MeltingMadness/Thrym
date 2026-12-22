@@ -20,7 +20,6 @@ import com.thrym.app.data.reminder.ReminderSchedulerImpl
 import com.thrym.app.data.repository.BackupRepositoryImpl
 import com.thrym.app.data.repository.DeloadRepositoryImpl
 import com.thrym.app.data.repository.ExerciseRepositoryImpl
-import com.thrym.app.data.repository.IncidentReportRepositoryImpl
 import com.thrym.app.data.repository.MetaTrainingPlanRepositoryImpl
 import com.thrym.app.data.repository.GamificationRepositoryImpl
 import com.thrym.app.data.repository.PlanTemplateRepositoryImpl
@@ -37,7 +36,6 @@ import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.DatabaseCare
 import com.thrym.app.domain.repository.DeloadRepository
 import com.thrym.app.domain.repository.ExerciseRepository
-import com.thrym.app.domain.repository.IncidentReportRepository
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.repository.OnboardingRepository
 import com.thrym.app.domain.repository.GamificationRepository
@@ -199,7 +197,6 @@ val appModule = module {
     single<ReminderScheduler> { ReminderSchedulerImpl(androidContext()) }
     single { createRestTimerLockScreen(androidContext(), get()) }
     single<RestTimerLockScreenPort> { get<RestTimerLockScreen>() }
-    single<IncidentReportRepository> { IncidentReportRepositoryImpl(androidContext(), get()) }
     single<BackupRepository> {
         BackupRepositoryImpl(
             transactionRunner = get(),

@@ -2,15 +2,11 @@
 
 package com.thrym.shared.ios
 
-import com.thrym.shared.incident.IncidentDiagnostics
-import com.thrym.shared.incident.IncidentReportPayload
-import com.thrym.shared.incident.IncidentReportSanitizer
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.model.DeloadMode
 import com.thrym.shared.model.AppPreferences
 import com.thrym.shared.model.BackupBlob
 import com.thrym.shared.model.BuildInfo
-import com.thrym.shared.model.IncidentAttachment
 import com.thrym.shared.model.IntensitySystem
 import com.thrym.shared.model.ReminderConfig
 import com.thrym.shared.model.ThemeMode
@@ -21,7 +17,6 @@ import com.thrym.shared.model.WeekStart
 import com.thrym.shared.model.Weekday
 import com.thrym.shared.model.WorkoutLoggingStyle
 import com.thrym.shared.repository.SharedBackupRepository
-import com.thrym.shared.repository.SharedIncidentReportRepository
 import com.thrym.shared.settings.SettingsPreferencesController
 import com.thrym.shared.settings.SettingsPreferencesState
 import com.thrym.shared.recognition.WeeklyGoalChange
@@ -33,8 +28,6 @@ import com.thrym.shared.store.SharedStateStore
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -44,14 +37,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import platform.Foundation.NSBundle
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSString
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.setObject
-import platform.UIKit.UIDevice
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -79,7 +69,6 @@ class IosSettingsFeature {
     private val preferencesRepository = IosPreferencesStore.repository
     private val reminderScheduler = IosReminderScheduler()
     private val backupRepository = IosBackupRepository()
-    private val incidentRepository = IosIncidentReportRepository(buildInfo = buildInfo)
     private val controller = SettingsPreferencesController(
         scope = scope,
         appPreferencesRepository = preferencesRepository,
@@ -158,7 +147,6 @@ class IosSettingsFeature {
     fun updateDefaultWarmupFlag(enabled: Boolean) = controller.updateDefaultWarmupFlag(enabled)
     fun updateKeepScreenOnDuringWorkout(enabled: Boolean) = controller.updateKeepScreenOnDuringWorkout(enabled)
     fun updateLockScreenRestTimerEnabled(enabled: Boolean) = controller.updateLockScreenRestTimerEnabled(enabled)
-    fun updateBetaDiagnosticsOptIn(enabled: Boolean) = controller.updateBetaDiagnosticsOptIn(enabled)
     fun updateShareWeightHistoryAcrossContexts(enabled: Boolean) =
         controller.updateShareWeightHistoryAcrossContexts(enabled)
     fun updateAutoRestTimerEnabled(enabled: Boolean) = controller.updateAutoRestTimerEnabled(enabled)
@@ -296,29 +284,6 @@ class IosSettingsFeature {
         }
     }
 
-    fun createIncidentReport(
-        summary: String,
-        details: String,
-        currentScreen: String,
-        includeDiagnostics: Boolean,
-        onResult: (IosDocumentPayload?, String?) -> Unit,
-    ) {
-        scope.launch {
-            runCatching {
-                incidentRepository.createIncidentReport(
-                    summary = summary,
-                    details = details,
-                    currentScreen = currentScreen,
-                    includeDiagnostics = includeDiagnostics,
-                ).toIosDocumentPayload()
-            }.onSuccess { payload ->
-                onResult(payload, null)
-            }.onFailure { error ->
-                onResult(null, error.message)
-            }
-        }
-    }
-
     fun close() {
         scope.cancel()
     }
@@ -364,7 +329,6 @@ class IosSettingsState(
     val defaultWarmupFlag: Boolean,
     val keepScreenOnDuringWorkout: Boolean,
     val lockScreenRestTimerEnabled: Boolean,
-    val betaDiagnosticsOptIn: Boolean,
     val shareWeightHistoryAcrossContexts: Boolean,
     val autoRestTimerEnabled: Boolean,
     val defaultRestTimeSeconds: Int,
@@ -419,7 +383,6 @@ internal class IosAppPreferencesRepository(
     override suspend fun updateDefaultWarmupFlag(enabled: Boolean) = persist { it.copy(defaultWarmupFlag = enabled) }
     override suspend fun updateKeepScreenOnDuringWorkout(enabled: Boolean) = persist { it.copy(keepScreenOnDuringWorkout = enabled) }
     override suspend fun updateLockScreenRestTimerEnabled(enabled: Boolean) = persist { it.copy(lockScreenRestTimerEnabled = enabled) }
-    override suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean) = persist { it.copy(betaDiagnosticsOptIn = enabled) }
     override suspend fun updateReminderConfig(config: ReminderConfig) = persist { it.copy(reminderConfig = config) }
     override suspend fun updateIntensitySystem(intensitySystem: IntensitySystem) = persist { it.copy(intensitySystem = intensitySystem) }
     override suspend fun updateShareWeightHistoryAcrossContexts(enabled: Boolean) = persist { it.copy(shareWeightHistoryAcrossContexts = enabled) }
@@ -481,7 +444,6 @@ internal class IosAppPreferencesRepository(
             defaultWarmupFlag = userDefaults.boolOrDefault(Keys.defaultWarmupFlag, defaults.defaultWarmupFlag),
             keepScreenOnDuringWorkout = userDefaults.boolOrDefault(Keys.keepScreenOnDuringWorkout, defaults.keepScreenOnDuringWorkout),
             lockScreenRestTimerEnabled = userDefaults.boolOrDefault(Keys.lockScreenRestTimerEnabled, defaults.lockScreenRestTimerEnabled),
-            betaDiagnosticsOptIn = userDefaults.boolOrDefault(Keys.betaDiagnosticsOptIn, defaults.betaDiagnosticsOptIn),
             reminderConfig = ReminderConfig(
                 enabled = userDefaults.boolOrDefault(Keys.reminderEnabled, defaults.reminderConfig.enabled),
                 hour = userDefaults.intOrDefault(Keys.reminderHour, defaults.reminderConfig.hour),
@@ -568,7 +530,6 @@ internal class IosAppPreferencesRepository(
         userDefaults.setBool(preferences.defaultWarmupFlag, Keys.defaultWarmupFlag)
         userDefaults.setBool(preferences.keepScreenOnDuringWorkout, Keys.keepScreenOnDuringWorkout)
         userDefaults.setBool(preferences.lockScreenRestTimerEnabled, Keys.lockScreenRestTimerEnabled)
-        userDefaults.setBool(preferences.betaDiagnosticsOptIn, Keys.betaDiagnosticsOptIn)
         userDefaults.setBool(preferences.reminderConfig.enabled, Keys.reminderEnabled)
         userDefaults.setInteger(preferences.reminderConfig.hour.toLong(), Keys.reminderHour)
         userDefaults.setInteger(preferences.reminderConfig.minute.toLong(), Keys.reminderMinute)
@@ -606,7 +567,6 @@ internal class IosAppPreferencesRepository(
         const val defaultWarmupFlag = "settings.defaultWarmupFlag"
         const val keepScreenOnDuringWorkout = "settings.keepScreenOnDuringWorkout"
         const val lockScreenRestTimerEnabled = "settings.lockScreenRestTimerEnabled"
-        const val betaDiagnosticsOptIn = "settings.betaDiagnosticsOptIn"
         const val reminderEnabled = "settings.reminderEnabled"
         const val reminderHour = "settings.reminderHour"
         const val reminderMinute = "settings.reminderMinute"
@@ -751,55 +711,6 @@ private class IosBackupRepository : SharedBackupRepository {
     override suspend fun resetUserData() = IosTrainingStore.resetUserData()
 }
 
-private class IosIncidentReportRepository(
-    private val buildInfo: BuildInfo,
-) : SharedIncidentReportRepository {
-    private val json = Json {
-        prettyPrint = true
-        encodeDefaults = true
-    }
-
-    @OptIn(ExperimentalUuidApi::class)
-    override suspend fun createIncidentReport(
-        summary: String,
-        details: String,
-        currentScreen: String,
-        includeDiagnostics: Boolean,
-        throwableDescription: String?,
-    ): IncidentAttachment {
-        val incidentId = Uuid.random().toString().take(8)
-        val createdAt = currentEpochMillis()
-        val payload = IncidentReportPayload(
-            incidentId = incidentId,
-            createdAtEpochMillis = createdAt,
-            appVersionName = buildInfo.versionName,
-            appVersionCode = buildInfo.versionCode,
-            currentScreen = currentScreen,
-            summary = IncidentReportSanitizer.sanitizeText(summary.trim()),
-            details = IncidentReportSanitizer.sanitizeText(details.trim()),
-            stacktrace = throwableDescription
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.let(IncidentReportSanitizer::sanitizeText),
-            diagnostics = if (includeDiagnostics) {
-                IncidentDiagnostics(
-                    osVersion = "${UIDevice.currentDevice.systemName} ${UIDevice.currentDevice.systemVersion}",
-                    deviceModel = UIDevice.currentDevice.model,
-                    manufacturer = "Apple",
-                )
-            } else {
-                null
-            },
-        )
-
-        return IncidentAttachment(
-            bytes = json.encodeToString(IncidentReportPayload.serializer(), payload).encodeToByteArray(),
-            fileName = "incident-$incidentId.json",
-            mimeType = "application/json",
-        )
-    }
-}
-
 private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettingsState = IosSettingsState(
     unitSystem = preferences.unitSystem.name,
     weekStart = preferences.weekStart.name,
@@ -812,7 +723,6 @@ private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettin
     defaultWarmupFlag = preferences.defaultWarmupFlag,
     keepScreenOnDuringWorkout = preferences.keepScreenOnDuringWorkout,
     lockScreenRestTimerEnabled = preferences.lockScreenRestTimerEnabled,
-    betaDiagnosticsOptIn = preferences.betaDiagnosticsOptIn,
     shareWeightHistoryAcrossContexts = preferences.shareWeightHistoryAcrossContexts,
     autoRestTimerEnabled = preferences.autoRestTimerEnabled,
     defaultRestTimeSeconds = preferences.defaultRestTimeSeconds,
@@ -842,13 +752,6 @@ private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettin
 
 @OptIn(ExperimentalEncodingApi::class)
 private fun BackupBlob.toIosDocumentPayload(): IosDocumentPayload = IosDocumentPayload(
-    base64Data = bytes.encodeBase64(),
-    fileName = fileName,
-    mimeType = mimeType,
-)
-
-@OptIn(ExperimentalEncodingApi::class)
-private fun IncidentAttachment.toIosDocumentPayload(): IosDocumentPayload = IosDocumentPayload(
     base64Data = bytes.encodeBase64(),
     fileName = fileName,
     mimeType = mimeType,

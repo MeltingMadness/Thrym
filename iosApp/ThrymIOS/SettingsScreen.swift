@@ -336,28 +336,7 @@ struct SettingsScreen: View {
                         }
                     }
 
-                    Section("Diagnostics") {
-                        Toggle("Diagnostik in Reports beilegen", isOn: Binding(
-                            get: { viewModel.state.betaDiagnosticsOptIn },
-                            set: viewModel.updateBetaDiagnosticsOptIn
-                        ))
-
-                        TextField("Kurzbeschreibung", text: $viewModel.incidentSummary, axis: .vertical)
-                            .textInputAutocapitalization(.sentences)
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Details")
-                                .font(.geist(.footnote, weight: .semibold))
-                                .thrymSecondaryText()
-
-                            TextEditor(text: $viewModel.incidentDetails)
-                                .frame(minHeight: 120)
-                        }
-
-                        Button("Incident-Report erstellen") {
-                            viewModel.createIncidentReport()
-                        }
-                    }
+                    IOSProblemReportSection()
 
                     Section("Build") {
                         LabeledContent("Shared-Status", value: SharedBootstrap.statusLine)
@@ -405,9 +384,6 @@ struct SettingsScreen: View {
                     message: error.localizedDescription
                 )
             }
-        }
-        .sheet(item: $viewModel.shareItem) { item in
-            ShareSheet(items: [item.url])
         }
         // The review sits outside the lazy Form: presented from a Form row, it lost its state
         // (scroll position, open dialog, picker) whenever it presented something itself.

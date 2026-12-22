@@ -310,7 +310,6 @@
     <string name="settings_section_preferences">App-Verhalten</string>
     <string name="settings_section_reminder">Reminder</string>
     <string name="settings_section_data">Datenkontrolle</string>
-    <string name="settings_section_incident">Beta-Feedback</string>
 
     <string name="settings_appearance_style_title">Darstellung</string>
     <string name="settings_theme_mode_title">Theme-Modus</string>
@@ -340,8 +339,6 @@
     <string name="settings_keep_screen_on_title">Bildschirm im Training anlassen</string>
     <string name="settings_keep_screen_on_subtitle">Solange ein Training läuft, geht der Bildschirm nicht aus</string>
 
-    <string name="settings_beta_diagnostics_title">Beta-Diagnose aktivieren</string>
-    <string name="settings_beta_diagnostics_subtitle">Technische Geräte- und Builddaten (OS, Gerätemodell) in Incident-Reports aufnehmen</string>
 
     <string name="settings_share_weight_history_title">Gewichte zwischen Einzel- und Meta-Plänen teilen</string>
     <string name="settings_share_weight_history_subtitle">Wenn aus, verwendet jeder Einzel- und Meta-Plan eine eigene Gewichtshistorie.</string>
@@ -378,10 +375,6 @@
     <string name="settings_recovery_dialog_confirm">Wiederherstellen</string>
     <string name="settings_recovery_dialog_cancel">Abbrechen</string>
 
-    <string name="settings_incident_summary_label">Kurzbeschreibung</string>
-    <string name="settings_incident_details_label">Details (optional)</string>
-    <string name="settings_incident_create">Incident-Report erstellen</string>
-    <string name="settings_incident_share">Incident-Report teilen</string>
 
     <string name="reminder_notification_title">Zeit fürs Training</string>
     <string name="reminder_notification_body">Dein geplanter Trainingstag wartet auf dich.</string>
@@ -435,7 +428,6 @@
     <string name="settings_msg_recovery_restored">Sicherheitsbackup wurde wiederhergestellt.</string>
     <string name="settings_msg_reminder_sync_failed">Daten wurden aktualisiert, aber Erinnerungen konnten nicht synchronisiert werden.</string>
     <string name="settings_msg_data_reset">Nutzerdaten wurden zurückgesetzt.</string>
-    <string name="settings_msg_incident_created">Incident-Report wurde erstellt.</string>
     <string name="settings_msg_notification_denied">Benachrichtigungsberechtigung wurde nicht erteilt.</string>
     <string name="common_error_action_failed">Aktion fehlgeschlagen: %1$s</string>
     <string name="workout_rest_timer_prefix">Pause</string>

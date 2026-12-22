@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">Thrym a planté la dernière fois. Voir le rapport ?</string>
+    <string name="report_crash_message">Il contient la version de l’app, ton appareil et l’endroit dans le code, mais aucune donnée d’entraînement. Le rapport reste sur ton appareil tant que tu ne l’envoies pas toi-même.</string>
+    <string name="report_view">Voir le rapport</string>
+    <string name="report_discard">Supprimer</string>
+    <string name="report_title">Rapport</string>
+    <string name="report_send">Envoyer</string>
+    <string name="report_send_hint">« Envoyer » ouvre ton app de messagerie avec exactement ce texte, adressé à %1$s. L’envoi se fait seulement là.</string>
+    <string name="report_no_mail_app">Aucune app de messagerie trouvée. Copie le texte et envoie-le à %1$s.</string>
+    <string name="report_copy">Copier le texte</string>
+    <string name="report_copied">Texte copié</string>
+    <string name="report_crash_subject">%1$s : rapport de plantage</string>
+    <string name="report_problem_title">Signaler un problème</string>
+    <string name="report_problem_subject">%1$s : problème</string>
+    <string name="report_problem_summary">Résumé</string>
+    <string name="report_problem_details">Détails (facultatif)</string>
+</resources>

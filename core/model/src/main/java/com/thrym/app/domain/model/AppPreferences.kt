@@ -68,7 +68,6 @@ data class AppPreferences(
     val keepScreenOnDuringWorkout: Boolean = true,
     /** Shows the running rest on the lock screen as a notification (new key, on for everyone at first). */
     val lockScreenRestTimerEnabled: Boolean = true,
-    val betaDiagnosticsOptIn: Boolean = false,
     val reminderConfig: ReminderConfig = ReminderConfig(),
     val intensitySystem: IntensitySystem = IntensitySystem.RPE,
     val shareWeightHistoryAcrossContexts: Boolean = false,

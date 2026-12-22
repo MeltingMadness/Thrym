@@ -1007,10 +1007,6 @@ private class NavigationSmokePreferencesRepository : AppPreferencesRepository {
         state.value = state.value.copy(lockScreenRestTimerEnabled = enabled)
     }
 
-    override suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
-        state.value = state.value.copy(betaDiagnosticsOptIn = enabled)
-    }
-
     override suspend fun updateReminderConfig(config: ReminderConfig) {
         state.value = state.value.copy(reminderConfig = config)
     }

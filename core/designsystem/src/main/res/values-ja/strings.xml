@@ -295,7 +295,6 @@
     <string name="settings_section_preferences">アプリの動作</string>
     <string name="settings_section_reminder">リマインダー</string>
     <string name="settings_section_data">データ</string>
-    <string name="settings_section_incident">ベータのフィードバック</string>
     <string name="settings_appearance_style_title">外観</string>
     <string name="settings_theme_mode_title">テーマ</string>
     <string name="settings_theme_system">システム</string>
@@ -319,8 +318,6 @@
     <string name="settings_default_warmup_subtitle">新しいセットはウォームアップセットとして始まります</string>
     <string name="settings_keep_screen_on_title">トレーニング中は画面をオンのままにする</string>
     <string name="settings_keep_screen_on_subtitle">トレーニング中は画面が消えません</string>
-    <string name="settings_beta_diagnostics_title">ベータ診断を有効にする</string>
-    <string name="settings_beta_diagnostics_subtitle">不具合レポートに端末とビルドの技術データ（OS、端末モデル）を含める</string>
     <string name="settings_share_weight_history_title">単独プランとメタプランで重量を共有</string>
     <string name="settings_share_weight_history_subtitle">オフにすると、単独プランとメタプランはそれぞれ独自の重量履歴を持ちます。</string>
     <string name="settings_auto_apply_progression_title">増加を自動で反映</string>
@@ -350,10 +347,6 @@
     <string name="settings_recovery_dialog_text">現在のトレーニングデータはすべて %1$s の状態に置き換えられます。先に、現在のデータの検証済み内部安全バックアップを作成します。</string>
     <string name="settings_recovery_dialog_confirm">復元</string>
     <string name="settings_recovery_dialog_cancel">キャンセル</string>
-    <string name="settings_incident_summary_label">概要</string>
-    <string name="settings_incident_details_label">詳細（任意）</string>
-    <string name="settings_incident_create">不具合レポートを作成</string>
-    <string name="settings_incident_share">不具合レポートを共有</string>
     <string name="reminder_notification_title">トレーニングの時間です</string>
     <string name="reminder_notification_body">予定していたトレーニング日です。</string>
     <string name="reminder_channel_name">トレーニングのリマインダー</string>
@@ -405,7 +398,6 @@
     <string name="settings_msg_recovery_restored">安全バックアップを復元しました。</string>
     <string name="settings_msg_reminder_sync_failed">データは更新されましたが、リマインダーを同期できませんでした。</string>
     <string name="settings_msg_data_reset">ユーザーデータをリセットしました。</string>
-    <string name="settings_msg_incident_created">不具合レポートを作成しました。</string>
     <string name="settings_msg_notification_denied">通知の許可が得られませんでした。</string>
     <string name="common_error_action_failed">操作に失敗しました：%1$s</string>
     <string name="workout_rest_timer_prefix">休憩</string>

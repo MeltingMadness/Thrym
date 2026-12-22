@@ -10,5 +10,4 @@
     <string name="settings_unknown_error">Aktion fehlgeschlagen: unbekannter Fehler</string>
     <string name="settings_error_backup_too_new">Dieses Backup stammt aus einer neueren App-Version (Schema %1$d, diese App unterstützt %2$d). Aktualisiere die App, um es zu importieren.</string>
     <string name="settings_error_backup_data_changed">Trainingsdaten wurden während der Importvorbereitung geändert. Es wurde nichts gelöscht. Bitte versuche es erneut.</string>
-    <string name="settings_incident_subject">%1$s Incident %2$s</string>
 </resources>

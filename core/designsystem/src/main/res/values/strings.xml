@@ -327,7 +327,6 @@
     <string name="settings_section_preferences">App behavior</string>
     <string name="settings_section_reminder">Reminders</string>
     <string name="settings_section_data">Data</string>
-    <string name="settings_section_incident">Beta feedback</string>
 
     <string name="settings_appearance_style_title">Appearance</string>
     <string name="settings_appearance_ember" translatable="false">Ember</string>
@@ -360,8 +359,6 @@
     <string name="settings_keep_screen_on_title">Keep screen on during workouts</string>
     <string name="settings_keep_screen_on_subtitle">The screen stays on while a workout is running</string>
 
-    <string name="settings_beta_diagnostics_title">Enable beta diagnostics</string>
-    <string name="settings_beta_diagnostics_subtitle">Include technical device and build data (OS, device model) in incident reports</string>
 
     <string name="settings_share_weight_history_title">Share weights between standalone and meta plans</string>
     <string name="settings_share_weight_history_subtitle">When off, each standalone and meta plan keeps its own weight history.</string>
@@ -398,10 +395,6 @@
     <string name="settings_recovery_dialog_confirm">Restore</string>
     <string name="settings_recovery_dialog_cancel">Cancel</string>
 
-    <string name="settings_incident_summary_label">Summary</string>
-    <string name="settings_incident_details_label">Details (optional)</string>
-    <string name="settings_incident_create">Create incident report</string>
-    <string name="settings_incident_share">Share incident report</string>
 
     <string name="reminder_notification_title">Time to train</string>
     <string name="reminder_notification_body">Your planned training day is waiting for you.</string>
@@ -462,7 +455,6 @@
     <string name="settings_msg_recovery_restored">Safety backup restored.</string>
     <string name="settings_msg_reminder_sync_failed">Data was updated, but reminders couldn\'t be synced.</string>
     <string name="settings_msg_data_reset">User data has been reset.</string>
-    <string name="settings_msg_incident_created">Incident report created.</string>
     <string name="settings_msg_notification_denied">Notification permission was not granted.</string>
     <string name="common_error_action_failed">Action failed: %1$s</string>
     <string name="workout_rest_timer_prefix">Rest</string>

@@ -5,7 +5,6 @@ import com.thrym.shared.model.CompletedWorkoutSummary
 import com.thrym.shared.model.CursorPage
 import com.thrym.shared.model.CursorPageRequest
 import com.thrym.shared.model.Exercise
-import com.thrym.shared.model.IncidentAttachment
 import com.thrym.shared.model.LastMetaPlanSession
 import com.thrym.shared.model.LastPlanSession
 import com.thrym.shared.model.MetaTrainingPlan
@@ -88,14 +87,4 @@ interface SharedBackupRepository {
     suspend fun exportBackup(): BackupBlob
     suspend fun importBackup(bytes: ByteArray)
     suspend fun resetUserData()
-}
-
-interface SharedIncidentReportRepository {
-    suspend fun createIncidentReport(
-        summary: String,
-        details: String,
-        currentScreen: String,
-        includeDiagnostics: Boolean,
-        throwableDescription: String? = null,
-    ): IncidentAttachment
 }
