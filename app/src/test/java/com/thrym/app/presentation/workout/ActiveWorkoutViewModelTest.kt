@@ -140,9 +140,9 @@ class ActiveWorkoutViewModelTest {
     private fun createViewModel(
         statistics: StatisticsRepository = statsRepo,
         gamification: com.thrym.app.domain.repository.GamificationRepository = com.thrym.app.fakes.FakeGamificationRepository(),
-        trainingMaxes: com.thrym.app.fakes.FakeTrainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository()
+        trainingMaxes: com.thrym.app.fakes.FakeTrainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
+        savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId))
     ): ActiveWorkoutViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId))
         return ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statistics, progressionRepo, prefsRepo, gamification, trainingMaxRepository = trainingMaxes, strings = com.thrym.app.fakes.TestUiStrings)
     }
 
@@ -917,6 +917,43 @@ class ActiveWorkoutViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(100, vm.completionCelebration.value?.xp)
+        assertEquals(listOf(sessionId), gamification.celebratedSessions)
+    }
+
+    @Test
+    fun `nach einem Prozessende geht dieselbe Feier weiter statt einer zweiten ohne Aufstieg`() = runTest {
+        prefsRepo.updateGamificationEnabled(true)
+        val after = com.thrym.shared.gamification.LevelCurve.progress(340L)
+        val first = com.thrym.shared.gamification.SessionCelebration(
+            xp = 140,
+            entries = listOf(
+                com.thrym.shared.gamification.XpEntry(com.thrym.shared.gamification.XpSource.TRAINING, 1, 100),
+                com.thrym.shared.gamification.XpEntry(com.thrym.shared.gamification.XpSource.RECORD, 1, 40)
+            ),
+            before = com.thrym.shared.gamification.LevelCurve.progress(200L),
+            after = after,
+            levelUp = com.thrym.shared.gamification.LevelUp(com.thrym.shared.gamification.LevelUpKind.TIER, after)
+        )
+        val gamification = com.thrym.app.fakes.FakeGamificationRepository(celebration = first)
+        val handle = SavedStateHandle(mapOf("sessionId" to sessionId))
+        val vm = createViewModel(gamification = gamification, savedStateHandle = handle)
+        vm.logSet(exerciseId = testExercise.id, reps = 10, weightKg = 100.0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        workoutRepo.finishWorkout(sessionId)
+        vm.loadCompletionRecords()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(first, vm.completionCelebration.value)
+
+        // The first call moved the celebrated sum past the level-up, a second one finds none.
+        gamification.celebration = first.copy(levelUp = null)
+        val restored = createViewModel(
+            gamification = gamification,
+            savedStateHandle = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+        )
+        restored.loadCompletionRecords()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(first, restored.completionCelebration.value)
         assertEquals(listOf(sessionId), gamification.celebratedSessions)
     }
 

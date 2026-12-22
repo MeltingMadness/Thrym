@@ -117,9 +117,15 @@ class ActiveWorkoutViewModel(
     /** Deleted sets by id. Undo messages queue up, so each one needs its own set back. */
     private val deletedSets = mutableMapOf<Long, Pair<WorkoutSet, SetIntention>>()
     private val _completionRecordInputs = MutableStateFlow<List<RecordSetInput>?>(null)
-    private val _completionCelebration = MutableStateFlow<SessionCelebration?>(null)
+    private val _completionCelebration = MutableStateFlow(
+        savedStateHandle.get<String>(KEY_COMPLETION_CELEBRATION)?.let(::celebrationFromSavedState)
+    )
 
-    /** XP and level-up of the finished workout; null until loaded, without XP or when switched off. */
+    /**
+     * XP and level-up of the finished workout; null until loaded, without XP or when switched off.
+     * Kept in the saved state: `celebrate` moves the celebrated sum forward, so asking again after
+     * process death would return the same workout without its level-up.
+     */
     val completionCelebration: StateFlow<SessionCelebration?> = _completionCelebration.asStateFlow()
 
     /**
@@ -1278,7 +1284,9 @@ class ActiveWorkoutViewModel(
                         }
                     }
                     try {
-                        _completionCelebration.value = gamificationRepository.celebrate(sessionId)
+                        val celebration = gamificationRepository.celebrate(sessionId)
+                        savedStateHandle[KEY_COMPLETION_CELEBRATION] = celebration?.toSavedState()
+                        _completionCelebration.value = celebration
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         AppLogger.w("ActiveWorkoutVM", "XP nicht berechnet: ${e.message}", e)
@@ -1706,6 +1714,7 @@ class ActiveWorkoutViewModel(
 
     companion object {
         private const val KEY_ADDED_EXERCISE_IDS = "addedExerciseIds"
+        private const val KEY_COMPLETION_CELEBRATION = "completionCelebration"
         private const val GENERATION_FAILURE_MESSAGE = "progression_generation_failed"
     }
 }

@@ -45,4 +45,6 @@ Die Regeln liegen in `:shared` (`shared/src/commonMain/kotlin/com/thrym/shared/g
 
 Jedes Gerät merkt sich die zuletzt gefeierte XP-Summe (Android DataStore, iOS UserDefaults). Nur daran entscheidet sich, ob die Feier einen Aufstieg zeigt, also auch einen Aufstieg, der durch rückwirkende XP entstand. Ohne Stand (erste Nutzung, nach Backup-Import oder Wiederherstellung) vergleicht die Feier mit dem Stand vor dem Training, sodass nichts über Jahre nachgeholt wird.
 
+Beendet Android den Prozess mitten in der Feier, geht sie danach beim selben Schritt weiter: Das Ergebnis liegt im gespeicherten Zustand des Trainings und wird nicht neu bestimmt, weil die gefeierte Summe da schon weitergerückt ist und der Aufstieg sonst fehlte.
+
 Auf Android wartet die Feier bis zu 3 Sekunden auf den Coach, damit automatisch übernommene Steigerungen schon zählen. Auf iOS gehören sie zum Beenden des Trainings.

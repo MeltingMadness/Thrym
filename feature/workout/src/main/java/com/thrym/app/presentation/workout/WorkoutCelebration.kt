@@ -113,10 +113,12 @@ internal fun WorkoutCelebration(
             if (!selection.isEmpty) add(CelebrationStep.HIGHLIGHTS)
         }
     }
-    var step by rememberSaveable(session.id) { mutableIntStateOf(0) }
+    var savedStep by rememberSaveable(session.id) { mutableIntStateOf(0) }
+    // The steps are derived again after a restore and can be fewer than when the step was saved.
+    val step = savedStep.coerceIn(0, steps.lastIndex)
     val reducedMotion = thrymMotion.reduced
     val haptic = rememberHapticFeedback()
-    val advance = { if (step < steps.lastIndex) step += 1 else onFinish() }
+    val advance = { if (step < steps.lastIndex) savedStep = step + 1 else onFinish() }
     BackHandler(onBack = onFinish)
     LaunchedEffect(step) {
         if (steps[step] == CelebrationStep.LEVEL || (step == steps.lastIndex && step > 0)) haptic.confirm()
