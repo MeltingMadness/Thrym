@@ -82,8 +82,8 @@ class WorkoutHistoryAndDetailViewModelTest {
         return set
     }
 
-    private fun detailViewModel() = WorkoutDetailViewModel(
-        SavedStateHandle(mapOf("sessionId" to 7L)), workoutRepo, exerciseRepo, statisticsRepo, progressionRepo, readinessRepo,
+    private fun detailViewModel(sessionId: Long = 7L) = WorkoutDetailViewModel(
+        SavedStateHandle(mapOf("sessionId" to sessionId)), workoutRepo, exerciseRepo, statisticsRepo, progressionRepo, readinessRepo,
         strings = com.thrym.app.fakes.TestUiStrings
     )
 
@@ -190,8 +190,8 @@ class WorkoutHistoryAndDetailViewModelTest {
                 completedAt = now.minusDays(1).plusMinutes(5), excludedFromExerciseHistory = true
             )
         )
-        statisticsRepo.addRecord(
-            PersonalRecord(id = 1, exerciseId = 1L, type = RecordType.MAX_WEIGHT, value = 100.0, achievedAt = now.minusDays(10))
+        statisticsRepo.addExerciseSet(
+            WorkoutSet(id = 1L, sessionId = 1L, exerciseId = 1L, setNumber = 1, reps = 8, weightKg = 50.0, completedAt = now.minusDays(10))
         )
 
         val vm = detailViewModel()
@@ -200,81 +200,44 @@ class WorkoutHistoryAndDetailViewModelTest {
         val ex = vm.uiState.value.exercises
         assertEquals(listOf(false, true), ex.map { it.excludedFromExerciseHistory })
         assertEquals(listOf(listOf(101L), listOf(102L)), ex.map { d -> d.sets.map { it.id } })
-        assertTrue(ex[0].records.isNotEmpty())
-        assertTrue(ex[1].records.isEmpty())
+        assertEquals(listOf(true, false), ex.map { it.hasRecord })
         assertEquals(1120.0, vm.uiState.value.totalVolume, 0.0)
     }
 
     @Test
-    fun `workout detail nutzt records nicht ueber globales Limit abgeschnitten`() = runTest {
-        val now = LocalDateTime.now()
-
+    fun `workout detail zeigt PR nur wo dieses Training einen Rekord gebracht hat`() = runTest {
         exerciseRepo.addExercise(
-            Exercise(
-                id = 1L,
-                name = "Bankdruecken",
-                primaryMuscleGroup = MuscleGroup.BRUST,
-                category = ExerciseCategory.LANGHANTEL
-            )
+            Exercise(id = 1L, name = "Bankdruecken", primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.LANGHANTEL)
         )
-        exerciseRepo.addExercise(
-            Exercise(
-                id = 2L,
-                name = "Klimmzug",
-                primaryMuscleGroup = MuscleGroup.RUECKEN,
-                category = ExerciseCategory.EIGENGEWICHT
-            )
-        )
-
-        workoutRepo.addSession(
-            WorkoutSession(id = 7L, startTime = now.minusDays(1), endTime = now, durationSeconds = 3600),
-            isActive = false
-        )
-        workoutRepo.addSetDirectly(
-            WorkoutSet(id = 101L, sessionId = 7L, exerciseId = 1L, setNumber = 1, reps = 8, weightKg = 80.0, completedAt = now.minusDays(1))
-        )
-        workoutRepo.addSetDirectly(
-            WorkoutSet(id = 102L, sessionId = 7L, exerciseId = 2L, setNumber = 1, reps = 10, weightKg = 0.0, completedAt = now.minusDays(1))
-        )
-
-        // 5 neuere Records fuer Exercise 1
-        repeat(5) { index ->
-            statisticsRepo.addRecord(
-                PersonalRecord(
-                    id = (index + 1).toLong(),
-                    exerciseId = 1L,
-                    type = RecordType.MAX_WEIGHT,
-                    value = 100.0 + index,
-                    achievedAt = now.minusHours(index.toLong())
-                )
-            )
+        // Erstes Training, Rekord, leichtes Training und ein spaeterer, noch hoeherer Rekord.
+        listOf(5L to 80.0, 6L to 100.0, 7L to 60.0, 8L to 110.0).forEach { (sessionId, weightKg) ->
+            loggedWorkout(sessionId, weightKg)
         }
-        // Aelterer, aber relevanter Record fuer Exercise 2
         statisticsRepo.addRecord(
-            PersonalRecord(
-                id = 99L,
-                exerciseId = 2L,
-                type = RecordType.MAX_REPS,
-                value = 12.0,
-                achievedAt = now.minusDays(10)
-            )
+            PersonalRecord(id = 1L, exerciseId = 1L, type = RecordType.MAX_WEIGHT, value = 110.0, achievedAt = workoutDay(8L))
         )
 
-        val vm = WorkoutDetailViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("sessionId" to 7L)),
-            workoutRepository = workoutRepo,
-            exerciseRepository = exerciseRepo,
-            statisticsRepository = statisticsRepo,
-            progressionRepository = progressionRepo,
-            readinessRepository = readinessRepo,
-            strings = com.thrym.app.fakes.TestUiStrings
+        val hasRecord = listOf(5L, 6L, 7L, 8L).associateWith { sessionId ->
+            val vm = detailViewModel(sessionId)
+            testDispatcher.scheduler.advanceUntilIdle()
+            vm.uiState.value.exercises.single().hasRecord
+        }
+
+        assertEquals(mapOf(5L to false, 6L to true, 7L to false, 8L to true), hasRecord)
+    }
+
+    private fun workoutDay(sessionId: Long): LocalDateTime = LocalDateTime.of(2026, 12, 1, 18, 0).plusDays(sessionId)
+
+    /** A finished workout of exercise 1 with one set, as both repositories see it. */
+    private fun loggedWorkout(sessionId: Long, weightKg: Double) {
+        val start = workoutDay(sessionId)
+        val set = WorkoutSet(
+            id = sessionId * 10, sessionId = sessionId, exerciseId = 1L, setNumber = 1, reps = 5, weightKg = weightKg,
+            completedAt = start.plusMinutes(5)
         )
-
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        val exercise2Detail = vm.uiState.value.exercises.firstOrNull { it.exercise.id == 2L }
-        assertTrue(exercise2Detail != null)
-        assertTrue(exercise2Detail!!.records.isNotEmpty())
+        workoutRepo.addSession(WorkoutSession(id = sessionId, startTime = start, endTime = start.plusHours(1)), isActive = false)
+        workoutRepo.addSetDirectly(set)
+        statisticsRepo.addExerciseSet(set)
     }
 
     @Test

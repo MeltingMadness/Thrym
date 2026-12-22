@@ -326,7 +326,7 @@ fun WorkoutDetailScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                if (exerciseDetail.records.isNotEmpty()) {
+                                if (exerciseDetail.hasRecord) {
                                     androidx.compose.material3.Surface(
                                         color = MaterialTheme.semantic.violet.copy(alpha = 0.15f),
                                         shape = androidx.compose.foundation.shape.CircleShape
