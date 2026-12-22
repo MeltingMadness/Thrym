@@ -24,6 +24,9 @@ interface TrainingPlanDao {
     @Query("SELECT * FROM workout_sessions WHERE id = :sessionId")
     suspend fun sessionForApply(sessionId: Long): com.thrym.app.data.local.entity.WorkoutSessionEntity?
 
+    @Query("SELECT * FROM progression_suggestions WHERE sourceSessionId = :sessionId AND status = 'ACCEPTED'")
+    suspend fun acceptedSuggestionsForApply(sessionId: Long): List<com.thrym.app.data.local.entity.ProgressionSuggestionEntity>
+
     @Update
     suspend fun updateExercise(exercise: PlanExerciseEntity)
 
@@ -39,6 +42,7 @@ interface TrainingPlanDao {
         if (targets.isEmpty()) {
             throw PlanApplyException(PlanApplyException.Reason.NO_PLAN, "Session $sessionId has no plan targets")
         }
+        val accepted = acceptedSuggestionsForApply(sessionId)
         val updates = targets.mapNotNull { target ->
             // A replaced slot was not trained as planned; skipped before the comparison with the
             // plan, so it never fails as missing or changed.
@@ -49,26 +53,32 @@ interface TrainingPlanDao {
             if (recorded.isEmpty() || !com.thrym.shared.plans.PlannedSets.takesPerformedValues(targetSets)) {
                 return@mapNotNull null
             }
-            val plan = getPlanExerciseAt(target.planId, target.exerciseId, target.orderIndex)
-                ?: throw PlanApplyException(
-                    PlanApplyException.Reason.PLAN_EXERCISE_MISSING,
-                    "Plan exercise for target ${target.id} no longer exists"
-                )
-            if (!(plan.targetSets == target.target.sets && plan.targetReps == target.target.reps &&
-                plan.targetWeightKg == target.target.weightKg && plan.setTargetsJson == target.setTargetsJson &&
-                plan.progression == target.progression && plan.supersetGroupId == target.supersetGroupId)) {
-                throw PlanApplyException(
-                    PlanApplyException.Reason.PLAN_CHANGED,
-                    "Plan exercise for target ${target.id} changed since the workout"
-                )
-            }
             val original = targetSets.ifEmpty {
                 List(target.target.sets) { com.thrym.shared.plans.PlannedSet(reps = target.target.reps, weightKg = target.target.weightKg) }
             }
             val merged = com.thrym.shared.plans.PlannedSets.mergePerformed(original, recorded.map {
                 com.thrym.shared.plans.PlannedSet(it.setType, it.reps, it.weightKg)
             })
+            // Nothing to take over, so it does not matter whether the plan changed.
             if (merged == original) return@mapNotNull null
+            val plan = getPlanExerciseAt(target.planId, target.exerciseId, target.orderIndex)
+                ?: throw PlanApplyException(
+                    PlanApplyException.Reason.PLAN_EXERCISE_MISSING,
+                    "Plan exercise for target ${target.id} no longer exists"
+                )
+            val planTarget = com.thrym.app.data.local.entity.ProgressionTargetColumns(plan.targetSets, plan.targetReps, plan.targetWeightKg)
+            val sameSettings = plan.setTargetsJson == target.setTargetsJson &&
+                plan.progression == target.progression && plan.supersetGroupId == target.supersetGroupId
+            // The accepted coach step of this workout already answers the performed sets.
+            if (sameSettings && accepted.any { it.sourceTargetSnapshotId == target.id && it.finalTarget == planTarget }) {
+                return@mapNotNull null
+            }
+            if (!sameSettings || planTarget != target.target) {
+                throw PlanApplyException(
+                    PlanApplyException.Reason.PLAN_CHANGED,
+                    "Plan exercise for target ${target.id} changed since the workout"
+                )
+            }
             val work = merged.filter { it.kind != "WARMUP" }
             plan.copy(setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(merged), targetSets = work.size,
                 targetReps = work.first().reps, targetWeightKg = work.first().weightKg,

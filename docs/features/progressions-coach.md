@@ -121,7 +121,7 @@ Eine Planübung kann statt `targetSets × targetReps @ Gewicht` eine Liste einze
 
 Sätze mit festem Gewicht bleiben bewusst beim manuellen Schema: Top-Satz und leichtere Backoff-Sätze bilden unterschiedliche Ziele, die ein gemeinsamer Gewichtsschritt nicht passend beschreibt. Ein mit `FAILURE` protokollierter Satz erfüllt dabei eine normale Satzposition; ein expliziter `BACKOFF` seine Backoff-Position. Ältere als `NORMAL` gespeicherte Backoff-Sätze bleiben zuordenbar. Für Sätze in Prozent vom Trainingsmaximum gibt es zwei eigene Regeln, siehe [Trainingsmaximum](trainingsmaximum.md).
 
-Nach dem Workout bietet die Zusammenfassung „Planänderungen prüfen“ an. Dort lassen sich die **tatsächlich absolvierten** Satzwerte ausdrücklich als neue Vorgaben übernehmen („Satzwerte übernehmen“) oder der Plan bleibt unverändert. Offene, nicht absolvierte Vorgaben bleiben erhalten. Hat sich der Plan seit dem Workout-Start geändert, wird die Übernahme abgelehnt.
+Nach dem Workout bietet die Zusammenfassung „Planänderungen prüfen“ an. Dort lassen sich die **tatsächlich absolvierten** Satzwerte ausdrücklich als neue Vorgaben übernehmen („Satzwerte übernehmen“) oder der Plan bleibt unverändert. Offene, nicht absolvierte Vorgaben bleiben erhalten. Hast du eine abweichend trainierte Übung seit dem Workout-Start im Plan geändert, wird die Übernahme abgelehnt. Übungen, die wie geplant trainiert wurden, bleiben außen vor. Hat der Coach eine Übung aus diesem Training schon im Plan gesteigert (von selbst oder von dir bestätigt), bleibt sein Schritt stehen, und die übrigen Übungen werden trotzdem übernommen.
 
 ## Plattformen
 

@@ -524,7 +524,13 @@ private struct IOSWorkoutPlanChangesSheet: View {
         iosPlainLoadText(kilograms) { iosWorkoutDisplayWeight(kilograms: $0, unitSystem: unitSystem) }
     }
     private var changes: [IOSWorkoutPlanChange] {
-        rows.filter(\.takesPerformedValues).flatMap(changes(in:))
+        // The coach has already adjusted these to the workout; the store leaves them alone.
+        let coachAdjusted = Set((store.data?.progressionSuggestions ?? [])
+            .filter { $0.status == "ACCEPTED" }
+            .map(\.sourceTargetSnapshotId))
+        return rows.filter { row in
+            row.takesPerformedValues && !(row.target.map { coachAdjusted.contains($0.id) } ?? false)
+        }.flatMap(changes(in:))
     }
     private func changes(in row: IOSWorkoutExerciseRow) -> [IOSWorkoutPlanChange] {
         guard let target = row.target else { return [] }

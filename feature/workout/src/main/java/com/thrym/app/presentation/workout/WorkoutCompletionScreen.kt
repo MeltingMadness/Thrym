@@ -400,12 +400,17 @@ private fun WorkoutPlanChangesSheet(sessionId: Long, rows: List<ExerciseWithSets
     val scope = rememberCoroutineScope()
     val planChangeFailedText = stringResource(R.string.workout_plan_changes_error)
     val strings = rememberUiStrings()
+    // Null until loaded, so a row the coach has already adjusted never flashes up.
+    val coachAdjusted by produceState<Set<Long>?>(null, sessionId) { value = repository.coachAdjustedTargetIds(sessionId) }
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.workout_plan_changes_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.workout_plan_changes_intro))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                rows.filter { it.planTarget != null && it.takesPerformedValues }.forEach { row ->
+                val adjusted = coachAdjusted
+                rows.filter { row ->
+                    row.planTarget != null && row.takesPerformedValues && adjusted != null && row.planTarget.id !in adjusted
+                }.forEach { row ->
                     val slots = (row.originalPlanTarget ?: row.planTarget)!!.loggingSlots()
                     val recorded = row.sets.filter { it.reps > 0 }
                     PlannedSets.matchedIndices(slots, recorded.map { it.setType.name }).forEachIndexed { index, match ->

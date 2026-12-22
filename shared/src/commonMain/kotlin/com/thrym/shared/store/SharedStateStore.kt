@@ -8,6 +8,7 @@ import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPayloadValidator
 import com.thrym.shared.backup.BackupPlanExercise
 import com.thrym.shared.backup.BackupProgressionConfig
+import com.thrym.shared.backup.BackupProgressionTarget
 import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
@@ -728,17 +729,25 @@ class SharedStateStore(
         val updates = targets.filter { it.replacementExerciseId == null && PlannedSets.takesPerformedValues(it.setTargets) }.mapNotNull { target ->
             val recorded = current.workoutSets.filter { it.planTargetSnapshotId == target.id && it.reps > 0 }.sortedWith(compareBy({ it.setNumber }, { it.id }))
             if (recorded.isEmpty()) return@mapNotNull null
-            val plan = current.planExercises.firstOrNull { it.planId == target.planId && it.exerciseId == target.exerciseId && it.orderIndex == target.orderIndex }
-                ?: error("Plan wurde geändert. Bitte im Editor prüfen.")
-            check(plan.targetSets == target.target.sets && plan.targetReps == target.target.reps && plan.targetWeightKg == target.target.weightKg &&
-                plan.setTargets == target.setTargets && plan.progression == target.progression && plan.supersetGroupId == target.supersetGroupId) {
-                "Plan wurde seit dem Training geändert. Bitte im Editor prüfen."
-            }
             val original = target.setTargets.ifEmpty { List(target.target.sets) { com.thrym.shared.plans.PlannedSet(reps = target.target.reps, weightKg = target.target.weightKg) } }
             val merged = com.thrym.shared.plans.PlannedSets.mergePerformed(original, recorded.map {
                 com.thrym.shared.plans.PlannedSet(it.setType ?: if (it.isWarmup == true) "WARMUP" else "NORMAL", it.reps, it.weightKg)
             })
+            // Nothing to take over, so it does not matter whether the plan changed.
             if (merged == original) return@mapNotNull null
+            val plan = current.planExercises.firstOrNull { it.planId == target.planId && it.exerciseId == target.exerciseId && it.orderIndex == target.orderIndex }
+                ?: error("Plan wurde geändert. Bitte im Editor prüfen.")
+            val planTarget = BackupProgressionTarget(plan.targetSets, plan.targetReps, plan.targetWeightKg)
+            val sameSettings = plan.setTargets == target.setTargets && plan.progression == target.progression &&
+                plan.supersetGroupId == target.supersetGroupId
+            // The accepted coach step of this workout already answers the performed sets.
+            val coachStepApplied = current.progressionSuggestions.any {
+                it.sourceTargetSnapshotId == target.id && it.status == "ACCEPTED" && it.finalTarget == planTarget
+            }
+            if (sameSettings && coachStepApplied) return@mapNotNull null
+            check(sameSettings && planTarget == target.target) {
+                "Plan wurde seit dem Training geändert. Bitte im Editor prüfen."
+            }
             val work = merged.filter { it.kind != "WARMUP" }
             plan.copy(setTargets = merged, targetSets = work.size, targetReps = work.first().reps, targetWeightKg = work.first().weightKg,
                 progression = com.thrym.shared.backup.BackupProgressionConfig())
@@ -988,7 +997,7 @@ class SharedStateStore(
                 exerciseId = exercise.exerciseId,
                 orderIndex = exercise.orderIndex,
                 supersetGroupId = exercise.supersetGroupId,
-                target = com.thrym.shared.backup.BackupProgressionTarget(
+                target = BackupProgressionTarget(
                     sets = exercise.targetSets,
                     reps = exercise.targetReps,
                     weightKg = exercise.targetWeightKg,

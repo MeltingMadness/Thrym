@@ -106,6 +106,9 @@ class TrainingPlanRepositoryImpl(
 
     override suspend fun applyPerformedSetTargets(sessionId: Long) = trainingPlanDao.applyPerformedSetTargets(sessionId)
 
+    override suspend fun coachAdjustedTargetIds(sessionId: Long): Set<Long> =
+        trainingPlanDao.acceptedSuggestionsForApply(sessionId).mapTo(mutableSetOf()) { it.sourceTargetSnapshotId }
+
     override suspend fun deletePlan(planId: Long) {
         trainingMaxRepository.advancingWeeksIfPresent { trainingPlanDao.deletePlanAndDetachSessions(planId) }
     }
