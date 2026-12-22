@@ -118,17 +118,17 @@ extension IOSWorkoutExerciseRow {
     }
 }
 
-/// The values the active line starts with, as field texts.
+/// The values the open entry starts with, as field texts.
 struct IOSWorkoutSimplePrefill: Equatable {
     let weight: String
     let loads: IOSLoadPartsInput
     let reps: String
 
-    init(row: IOSWorkoutExerciseRow, unitSystem: String) {
-        let kilograms = row.defaultWeightKg
-        weight = row.knowsNoReplacementWeight || (kilograms == 0 && row.needsEnteredWeight)
+    /// The detailed view shows a 0 kg prefill, the active line asks for the weight then.
+    init(row: IOSWorkoutExerciseRow, unitSystem: String, isDetailed: Bool = false) {
+        weight = !isDetailed && row.defaultWeightKg == 0 && row.needsEnteredWeight
             ? ""
-            : IOSWeightEntry.text(kilograms: kilograms, unitSystem: unitSystem)
+            : row.entryWeightText(unitSystem: unitSystem)
         loads = row.usesLoadDistribution
             ? IOSLoadPartsInput(parts: row.defaultLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()

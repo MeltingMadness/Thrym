@@ -395,13 +395,12 @@ struct IOSWorkoutInlineSetEntry: View {
         onSave: @escaping (ILWorkoutSet, ILSetIntention) async -> Bool
     ) {
         self.row = row; self.sessionID = sessionID; self.unitSystem = unitSystem; self.simpleNumber = simpleNumber; self.tapGuard = tapGuard; self.drafts = drafts; self.onSave = onSave
+        let prefill = IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem, isDetailed: simpleNumber == nil)
         let draft = drafts?[IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem)]?.restored(
-            prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
+            prefill: prefill,
             intensityScale: iosWorkoutEffectiveIntensitySystem(configuredSystem: intensitySystem, planTarget: row.progressionTarget)
         )
-        _weight = State(initialValue: draft?.weight ?? (simpleNumber == nil
-            ? row.entryWeightText(unitSystem: unitSystem)
-            : IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem).weight))
+        _weight = State(initialValue: draft?.weight ?? prefill.weight)
         _intensity = State(initialValue: draft?.intensity ?? "")
         weightEntry = row.weightEntry
         prefilledLoadParts = row.usesLoadDistribution ? row.defaultLoadParts : .zero
@@ -409,8 +408,8 @@ struct IOSWorkoutInlineSetEntry: View {
             ? IOSLoadPartsInput(parts: prefilledLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()
         _loadInput = State(initialValue: draft?.loads ?? prefilledLoadInput)
-        _reps = State(initialValue: draft?.reps ?? (row.prefilledReps > 0 ? String(row.prefilledReps) : ""))
-        _kind = State(initialValue: IOSWorkoutSetType(rawValue: row.nextPlannedSet?.kind ?? "NORMAL") ?? .normal)
+        _reps = State(initialValue: draft?.reps ?? prefill.reps)
+        _kind = State(initialValue: row.tableSetType)
     }
     private var source: String { row.entrySourceCaption }
     var body: some View {
@@ -425,6 +424,18 @@ struct IOSWorkoutInlineSetEntry: View {
         }
         // "Trag ein, wie viele …" is answered.
         .onChange(of: reps) { _, _ in error = nil }
+        // A corrected earlier set or a new deload mode changes the prefill: fields still showing
+        // the old one follow, typed values stay.
+        .onChange(of: prefill) { old, new in
+            if weight == old.weight { weight = new.weight }
+            if loadInput == old.loads { loadInput = new.loads }
+            if reps == old.reps { reps = new.reps }
+        }
+        .onChange(of: row.tableSetType) { old, new in if kind == old { kind = new } }
+    }
+
+    private var prefill: IOSWorkoutSimplePrefill {
+        IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem, isDetailed: simpleNumber == nil)
     }
 
     private var intensityScale: String {
@@ -479,13 +490,6 @@ struct IOSWorkoutInlineSetEntry: View {
             }
             if let error { Text(error).font(.geist(.caption)).foregroundStyle(.red) }
         }
-        // A corrected earlier set or a new deload mode changes the prefill: fields still showing
-        // the old one follow, typed values stay.
-        .onChange(of: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem)) { old, new in
-            if weight == old.weight { weight = new.weight }
-            if loadInput == old.loads { loadInput = new.loads }
-            if reps == old.reps { reps = new.reps }
-        }
         // An effort chosen on one scale would be read, and saved, as a value of the other.
         .onChange(of: intensityScale) { _, _ in intensity = "" }
         .onChange(of: draft) { _, draft in drafts?[entryID] = draft }
@@ -497,7 +501,7 @@ struct IOSWorkoutInlineSetEntry: View {
 
     private var draft: IOSWorkoutEntryDraft {
         IOSWorkoutEntryDraft(
-            prefill: IOSWorkoutSimplePrefill(row: row, unitSystem: unitSystem),
+            prefill: prefill,
             weight: weight,
             loads: loadInput,
             reps: reps,

@@ -68,7 +68,48 @@ final class WorkoutCardEntryTests: XCTestCase {
         XCTAssertEqual(texts, untouched)
     }
 
+    // MARK: Prefill changed
+
+    func testTheNextSetFollowsACorrectedEarlierSet() async throws {
+        for style in Style.allCases {
+            let model = CardModel(row(sets: [loggedSet(weightKg: 800)]))
+            try await show(model, style: style)
+            XCTAssertEqual(texts, ["800", "8"], "\(style)")
+
+            model.row = row(sets: [loggedSet(weightKg: 80, reps: 6)])
+            try await settle()
+            XCTAssertEqual(texts, ["80", "6"], "\(style)")
+
+            // What was typed stays, the untouched field follows.
+            try await type("5", into: 1)
+            model.row = row(sets: [loggedSet(weightKg: 82.5, reps: 6)])
+            try await settle()
+            XCTAssertEqual(texts, [IOSNumber.format(82.5), "5"], "\(style)")
+        }
+    }
+
+    func testTheOpenSetFollowsTheDeloadMode() async throws {
+        for style in Style.allCases {
+            let model = CardModel(row())
+            try await show(model, style: style)
+            XCTAssertEqual(texts.first, "80", "\(style)")
+
+            let deload = row(deloadMode: "REDUCE_INTENSITY_BY_15_PERCENT")
+            XCTAssertLessThan(deload.defaultWeightKg, 80)
+            model.row = deload
+            try await settle()
+            XCTAssertEqual(texts.first, IOSNumber.format(deload.defaultWeightKg), "\(style)")
+        }
+    }
+
     // MARK: Helpers
+
+    private func loggedSet(weightKg: Double, reps: Int = 8) -> ILWorkoutSet {
+        ILWorkoutSet(
+            id: 1, sessionId: 1, exerciseId: barbell.id, setNumber: 1, reps: reps, weightKg: weightKg,
+            setType: "NORMAL", completedAt: 5_100, planTargetSnapshotId: 7
+        )
+    }
 
     /// Slot 7 of a plan workout: 3 × 8 with 80 kg. The dumbbell exercise was last done with 30 kg.
     private func row(
