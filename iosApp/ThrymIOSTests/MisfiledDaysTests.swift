@@ -16,6 +16,29 @@ final class MisfiledDaysTests: XCTestCase {
         XCTAssertEqual(IOSMisfiledDays.corrected(localDate: "1405-02-31", now: now), "2026-05-21")
     }
 
+    /// The Islamic calendars differ by a day or two; the one of the device wrote the day.
+    func testTheCalendarOfTheDeviceComesFirst() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let identifiers: [Calendar.Identifier] = [.islamicCivil, .islamicTabular, .islamic, .islamicUmmAlQura, .republicOfChina, .buddhist]
+        for identifier in identifiers {
+            var device = Calendar(identifier: identifier)
+            device.timeZone = .gmt
+            for offset in 0..<60 {
+                let day = now.addingTimeInterval(TimeInterval(-86_400 * offset))
+                let parts = device.dateComponents([.year, .month, .day], from: day)
+                let stored = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+                XCTAssertEqual(
+                    IOSMisfiledDays.corrected(localDate: stored, now: now, device: identifier),
+                    ilCurrentLocalDate(day, calendar: utc), "\(identifier) \(stored)"
+                )
+            }
+        }
+        // A device that is back on the Gregorian calendar.
+        XCTAssertEqual(IOSMisfiledDays.corrected(localDate: "1448-07-12", now: now, device: .gregorian), "2026-12-21")
+        XCTAssertNil(IOSMisfiledDays.corrected(localDate: "2026-12-21", now: now, device: .islamicCivil))
+    }
+
     func testOtherDaysStayAsTheyAre() {
         for stored in ["2026-12-21", "2026-12-24", "2020-01-01", "2018-05-04", "2031-01-01", "1300-01-01", "x"] {
             XCTAssertNil(IOSMisfiledDays.corrected(localDate: stored, now: now), stored)

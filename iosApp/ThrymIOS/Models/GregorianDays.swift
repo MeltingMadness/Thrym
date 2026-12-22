@@ -12,8 +12,9 @@ extension Calendar {
 }
 
 /// Finds days that an older version stored with the year of the device's calendar, such as
-/// 2569-12-21 for 2026-12-21. The years of the possible calendars are far apart, so at most one of
-/// them leads to a day the app can have stored; any other day stays as it is.
+/// 2569-12-21 for 2026-12-21. The years of the calendars are far apart, so only one kind of them
+/// leads to a day the app can have stored; any other day stays as it is. The variants of the Islamic
+/// calendar differ by a day or two: the calendar the device uses now is tried first.
 enum IOSMisfiledDays {
     private static let calendars: [Calendar.Identifier] = [.buddhist, .japanese, .persian, .islamicUmmAlQura]
     private static let secondsPerDay: TimeInterval = 86_400
@@ -27,31 +28,35 @@ enum IOSMisfiledDays {
     }()
 
     /// The day meant by a stored `yyyy-MM-dd` key; nil if nothing is to be corrected.
-    static func corrected(localDate: String, now: Date = Date()) -> String? {
+    static func corrected(
+        localDate: String, now: Date = Date(), device: Calendar.Identifier = Calendar.current.identifier
+    ) -> String? {
         let parts = localDate.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3,
-              let day = corrected(DateComponents(year: parts[0], month: parts[1], day: parts[2]), now: now)
+              let day = corrected(DateComponents(year: parts[0], month: parts[1], day: parts[2]), now: now, device: device)
         else { return nil }
         return ilCurrentLocalDate(day, calendar: utc)
     }
 
     /// The history of weekly goals ("0:3,20380:4") with its days corrected.
-    static func corrected(goalHistory: String, now: Date = Date()) -> String {
+    static func corrected(
+        goalHistory: String, now: Date = Date(), device: Calendar.Identifier = Calendar.current.identifier
+    ) -> String {
         goalHistory.split(separator: ",").map { entry in
             let parts = entry.split(separator: ":")
             // Day 0 stands for the time before the first change.
             guard parts.count == 2, let epochDay = Int64(parts[0]), epochDay != 0 else { return String(entry) }
             let stored = Date(timeIntervalSince1970: TimeInterval(epochDay) * secondsPerDay)
-            guard let day = corrected(utc.dateComponents([.year, .month, .day], from: stored), now: now) else {
+            guard let day = corrected(utc.dateComponents([.year, .month, .day], from: stored), now: now, device: device) else {
                 return String(entry)
             }
             return "\(epochDayOf(day)):\(parts[1])"
         }.joined(separator: ",")
     }
 
-    private static func corrected(_ stored: DateComponents, now: Date) -> Date? {
+    private static func corrected(_ stored: DateComponents, now: Date, device: Calendar.Identifier) -> Date? {
         guard let asGregorian = utc.date(from: stored), !isPlausible(asGregorian, now: now) else { return nil }
-        for identifier in calendars {
+        for identifier in [device] + calendars {
             var calendar = Calendar(identifier: identifier)
             calendar.timeZone = utc.timeZone
             if let day = calendar.date(from: stored), isPlausible(day, now: now) { return day }
