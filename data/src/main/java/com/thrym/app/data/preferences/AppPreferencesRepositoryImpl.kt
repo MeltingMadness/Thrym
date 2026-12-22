@@ -82,7 +82,6 @@ class AppPreferencesRepositoryImpl(
             defaultWarmupFlag = prefs[AppPreferenceKeys.DEFAULT_WARMUP_FLAG] ?: false,
             keepScreenOnDuringWorkout = prefs[AppPreferenceKeys.KEEP_SCREEN_ON_DURING_WORKOUT] ?: true,
             lockScreenRestTimerEnabled = prefs[AppPreferenceKeys.LOCK_SCREEN_REST_TIMER_ENABLED] ?: true,
-            betaDiagnosticsOptIn = prefs[AppPreferenceKeys.BETA_DIAGNOSTICS_OPT_IN] ?: false,
             reminderConfig = reminderConfig,
             intensitySystem = intensitySystem,
             shareWeightHistoryAcrossContexts =
@@ -166,12 +165,6 @@ class AppPreferencesRepositoryImpl(
     override suspend fun updateLockScreenRestTimerEnabled(enabled: Boolean) {
         context.appPreferencesDataStore.edit { prefs ->
             prefs[AppPreferenceKeys.LOCK_SCREEN_REST_TIMER_ENABLED] = enabled
-        }
-    }
-
-    override suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
-        context.appPreferencesDataStore.edit { prefs ->
-            prefs[AppPreferenceKeys.BETA_DIAGNOSTICS_OPT_IN] = enabled
         }
     }
 

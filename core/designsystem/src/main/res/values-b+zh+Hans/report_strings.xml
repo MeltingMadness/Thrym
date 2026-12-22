@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">Thrym 上次崩溃了。要查看报告吗？</string>
+    <string name="report_crash_message">其中包含应用版本、设备和代码位置，不含训练数据。在你自己发送之前，报告只保存在设备上。</string>
+    <string name="report_view">查看报告</string>
+    <string name="report_discard">放弃</string>
+    <string name="report_title">报告</string>
+    <string name="report_send">发送</string>
+    <string name="report_send_hint">“发送”会打开你的邮件应用，内容就是这段文字，收件人为 %1$s。只有在那里才会真正发出。</string>
+    <string name="report_no_mail_app">未找到邮件应用。请复制文字并发送到 %1$s。</string>
+    <string name="report_copy">复制文字</string>
+    <string name="report_copied">已复制文字</string>
+    <string name="report_crash_subject">%1$s：崩溃报告</string>
+    <string name="report_problem_title">反馈问题</string>
+    <string name="report_problem_subject">%1$s：问题反馈</string>
+    <string name="report_problem_summary">简述</string>
+    <string name="report_problem_details">详情（可选）</string>
+</resources>

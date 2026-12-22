@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">前回 Thrym がクラッシュしました。レポートを表示しますか？</string>
+    <string name="report_crash_message">アプリのバージョン、端末、コード内の位置が含まれ、トレーニングデータは含まれません。自分で送信するまで、レポートは端末内に残ります。</string>
+    <string name="report_view">レポートを表示</string>
+    <string name="report_discard">破棄</string>
+    <string name="report_title">レポート</string>
+    <string name="report_send">送信</string>
+    <string name="report_send_hint">「送信」を押すと、この文章がそのまま入った %1$s 宛てのメールがメールアプリで開きます。実際の送信はそこで行います。</string>
+    <string name="report_no_mail_app">メールアプリが見つかりません。文章をコピーして %1$s に送ってください。</string>
+    <string name="report_copy">文章をコピー</string>
+    <string name="report_copied">コピーしました</string>
+    <string name="report_crash_subject">%1$s: クラッシュレポート</string>
+    <string name="report_problem_title">問題を報告</string>
+    <string name="report_problem_subject">%1$s: 問題の報告</string>
+    <string name="report_problem_summary">概要</string>
+    <string name="report_problem_details">詳細（任意）</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">Thrym crashed last time. View the report?</string>
+    <string name="report_crash_message">It contains the app version, your device and the place in the code, but no training data. The report stays on your device until you send it yourself.</string>
+    <string name="report_view">View report</string>
+    <string name="report_discard">Discard</string>
+    <string name="report_title">Report</string>
+    <string name="report_send">Send</string>
+    <string name="report_send_hint">“Send” opens your mail app with exactly this text, addressed to %1$s. It is only sent from there.</string>
+    <string name="report_no_mail_app">No mail app found. Copy the text and send it to %1$s.</string>
+    <string name="report_copy">Copy text</string>
+    <string name="report_copied">Text copied</string>
+    <string name="report_crash_subject">%1$s: crash report</string>
+    <string name="report_problem_title">Report a problem</string>
+    <string name="report_problem_subject">%1$s: problem</string>
+    <string name="report_problem_summary">Summary</string>
+    <string name="report_problem_details">Details (optional)</string>
+</resources>

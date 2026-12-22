@@ -26,7 +26,6 @@ internal object AppPreferenceKeys {
     val DEFAULT_WARMUP_FLAG = booleanPreferencesKey("default_warmup_flag")
     val KEEP_SCREEN_ON_DURING_WORKOUT = booleanPreferencesKey("keep_screen_on_during_workout")
     val LOCK_SCREEN_REST_TIMER_ENABLED = booleanPreferencesKey("lock_screen_rest_timer_enabled")
-    val BETA_DIAGNOSTICS_OPT_IN = booleanPreferencesKey("beta_diagnostics_opt_in")
     val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
     val REMINDER_HOUR = intPreferencesKey("reminder_hour")
     val REMINDER_MINUTE = intPreferencesKey("reminder_minute")

@@ -10,5 +10,4 @@
     <string name="settings_unknown_error">L\'action a échoué : erreur inconnue</string>
     <string name="settings_error_backup_too_new">Cette sauvegarde provient d\'une version plus récente de l\'app (schéma %1$d, cette app prend en charge %2$d). Mets l\'app à jour pour l\'importer.</string>
     <string name="settings_error_backup_data_changed">Les données d\'entraînement ont changé pendant la préparation de l\'import. Rien n\'a été supprimé. Réessaie.</string>
-    <string name="settings_incident_subject">%1$s incident %2$s</string>
 </resources>

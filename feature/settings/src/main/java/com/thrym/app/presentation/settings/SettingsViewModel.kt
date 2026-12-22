@@ -12,7 +12,6 @@ import com.thrym.app.data.backup.BackupConcurrentModificationException
 import com.thrym.app.data.backup.BackupHashMismatchException
 import com.thrym.app.data.backup.BackupSchemaTooNewException
 import com.thrym.app.domain.model.AppPreferences
-import com.thrym.app.domain.model.IncidentReport
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.ReminderConfig
 import com.thrym.app.domain.model.ThemeMode
@@ -23,7 +22,6 @@ import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.repository.BackupRepository
-import com.thrym.app.domain.repository.IncidentReportRepository
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.repository.ProgressionRepository
 import kotlinx.coroutines.CancellationException
@@ -55,14 +53,12 @@ data class SettingsUiState(
 
 sealed interface SettingsEvent {
     data class Message(val textRes: Int, val args: List<Any> = emptyList()) : SettingsEvent
-    data class ShareIncident(val report: IncidentReport) : SettingsEvent
 }
 
 class SettingsViewModel(
     private val appPreferencesRepository: AppPreferencesRepository,
     private val backupRepository: BackupRepository,
     private val reminderScheduler: ReminderScheduler,
-    private val incidentReportRepository: IncidentReportRepository,
     private val buildInfo: BuildInfo,
     private val progressionRepository: ProgressionRepository
 ) : ViewModel() {
@@ -162,10 +158,6 @@ class SettingsViewModel(
 
     fun updateLockScreenRestTimerEnabled(enabled: Boolean) {
         preferencesController.updateLockScreenRestTimerEnabled(enabled)
-    }
-
-    fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
-        preferencesController.updateBetaDiagnosticsOptIn(enabled)
     }
 
     fun updateIntensitySystem(system: IntensitySystem) {
@@ -363,23 +355,6 @@ class SettingsViewModel(
                     appPreferencesRepository.writeCelebratedXp(null)
                 },
                 successMessageRes = com.thrym.core.designsystem.R.string.settings_msg_data_reset
-            )
-        }
-    }
-
-    fun createIncidentReport(summary: String, details: String, currentScreen: String) {
-        viewModelScope.launch {
-            runBusyAction(
-                action = {
-                    val report = incidentReportRepository.createIncidentReport(
-                        summary = summary,
-                        details = details,
-                        currentScreen = currentScreen,
-                        includeDiagnostics = uiState.value.preferences.betaDiagnosticsOptIn
-                    )
-                    _events.emit(SettingsEvent.ShareIncident(report))
-                },
-                successMessageRes = com.thrym.core.designsystem.R.string.settings_msg_incident_created
             )
         }
     }

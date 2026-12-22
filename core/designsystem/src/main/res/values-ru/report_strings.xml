@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">В прошлый раз в Thrym произошёл сбой. Посмотреть отчёт?</string>
+    <string name="report_crash_message">В нём версия приложения, устройство и место в коде, но нет данных тренировок. Отчёт остаётся на устройстве, пока ты не отправишь его.</string>
+    <string name="report_view">Посмотреть отчёт</string>
+    <string name="report_discard">Удалить</string>
+    <string name="report_title">Отчёт</string>
+    <string name="report_send">Отправить</string>
+    <string name="report_send_hint">«Отправить» откроет почтовое приложение с этим же текстом для %1$s. Письмо уйдёт только оттуда.</string>
+    <string name="report_no_mail_app">Почтовое приложение не найдено. Скопируй текст и отправь его на %1$s.</string>
+    <string name="report_copy">Скопировать текст</string>
+    <string name="report_copied">Текст скопирован</string>
+    <string name="report_crash_subject">%1$s: отчёт о сбое</string>
+    <string name="report_problem_title">Сообщить о проблеме</string>
+    <string name="report_problem_subject">%1$s: проблема</string>
+    <string name="report_problem_summary">Краткое описание</string>
+    <string name="report_problem_details">Подробности (необязательно)</string>
+</resources>

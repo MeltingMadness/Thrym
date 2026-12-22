@@ -10,5 +10,4 @@
     <string name="settings_unknown_error">操作失败：未知错误</string>
     <string name="settings_error_backup_too_new">此备份来自较新的应用版本（架构 %1$d，此应用支持 %2$d）。请更新应用后再导入。</string>
     <string name="settings_error_backup_data_changed">准备导入期间训练数据发生了变化。没有删除任何内容。请重试。</string>
-    <string name="settings_incident_subject">%1$s 问题报告 %2$s</string>
 </resources>

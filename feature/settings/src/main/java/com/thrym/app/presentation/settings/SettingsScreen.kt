@@ -12,7 +12,6 @@ import com.thrym.app.domain.util.WeightFormatting
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.TimePickerDialog
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -119,9 +118,6 @@ fun SettingsScreen(
     val dims = thrymDimens
     val recoveryBackup = state.recoveryBackup
 
-    var incidentSummary by rememberSaveable { mutableStateOf("") }
-    var incidentDetails by rememberSaveable { mutableStateOf("") }
-
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -193,20 +189,6 @@ fun SettingsScreen(
                         }
                         snackbarHostState.showSnackbar(message)
                     }
-                is SettingsEvent.ShareIncident -> {
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/json"
-                        putExtra(Intent.EXTRA_STREAM, event.report.uri)
-                        putExtra(Intent.EXTRA_SUBJECT, context.getString(UxR.string.settings_incident_subject, context.getString(R.string.app_name), event.report.id))
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(
-                        Intent.createChooser(
-                            shareIntent,
-                            context.getString(R.string.settings_incident_share)
-                        )
-                    )
-                }
             }
         }
     }
@@ -497,12 +479,6 @@ fun SettingsScreen(
                         subtitle = stringResource(id = R.string.settings_keep_screen_on_subtitle),
                         checked = state.preferences.keepScreenOnDuringWorkout,
                         onCheckedChange = viewModel::updateKeepScreenOnDuringWorkout
-                    )
-                    ToggleRow(
-                        title = stringResource(id = R.string.settings_beta_diagnostics_title),
-                        subtitle = stringResource(id = R.string.settings_beta_diagnostics_subtitle),
-                        checked = state.preferences.betaDiagnosticsOptIn,
-                        onCheckedChange = viewModel::updateBetaDiagnosticsOptIn
                     )
                     ToggleRow(
                         title = stringResource(id = R.string.settings_share_weight_history_title),
@@ -937,39 +913,10 @@ fun SettingsScreen(
 
             item {
                 PreferenceCard(
-                    title = stringResource(id = R.string.settings_section_incident),
+                    title = stringResource(id = R.string.report_problem_title),
                     tone = ThrymSurfaceTone.MUTED
                 ) {
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = incidentSummary,
-                        onValueChange = { incidentSummary = it },
-                        label = { Text(stringResource(id = R.string.settings_incident_summary_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Spacer(modifier = Modifier.height(dims.spacingXs))
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = incidentDetails,
-                        onValueChange = { incidentDetails = it },
-                        label = { Text(stringResource(id = R.string.settings_incident_details_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3
-                    )
-                    Spacer(modifier = Modifier.height(dims.spacingXs))
-                    Button(
-                        onClick = {
-                            viewModel.createIncidentReport(
-                                summary = incidentSummary,
-                                details = incidentDetails,
-                                currentScreen = "settings"
-                            )
-                            incidentSummary = ""
-                            incidentDetails = ""
-                        },
-                        enabled = incidentSummary.isNotBlank() || incidentDetails.isNotBlank()
-                    ) {
-                        Text(stringResource(id = R.string.settings_incident_create))
-                    }
+                    ProblemReportForm(state.buildInfo)
                 }
             }
 

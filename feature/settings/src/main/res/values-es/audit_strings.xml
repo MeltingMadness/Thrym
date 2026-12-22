@@ -10,5 +10,4 @@
     <string name="settings_unknown_error">La acción falló: error desconocido</string>
     <string name="settings_error_backup_too_new">Esta copia es de una versión más reciente de la app (esquema %1$d, esta app admite %2$d). Actualiza la app para importarla.</string>
     <string name="settings_error_backup_data_changed">Los datos de entrenamiento cambiaron mientras se preparaba la importación. No se eliminó nada. Inténtalo de nuevo.</string>
-    <string name="settings_incident_subject">%1$s incidencia %2$s</string>
 </resources>

@@ -5,8 +5,6 @@ import SwiftUI
 @MainActor
 final class IOSSettingsViewModel: ObservableObject {
     @Published var state = SettingsFormState.empty
-    @Published var incidentSummary = ""
-    @Published var incidentDetails = ""
     @Published var isBusy = false
     @Published var isImportingBackup = false
     @Published var isExportingBackup = false
@@ -16,7 +14,6 @@ final class IOSSettingsViewModel: ObservableObject {
     @Published var recoveryBackup: IosRecoveryBackup?
     @Published var exportDocument = BinaryFileDocument(fileName: "thrym-backup-v1.json", data: Data())
     @Published var activeAlert: SettingsAlert?
-    @Published var shareItem: SharedFileItem?
 
     let unitSystemOptions: [String]
     let weekStartOptions: [String]
@@ -155,10 +152,6 @@ final class IOSSettingsViewModel: ObservableObject {
 
     func updateBackupReminderEnabled(_ enabled: Bool) {
         feature.updateBackupReminderEnabled(enabled: enabled)
-    }
-
-    func updateBetaDiagnosticsOptIn(_ enabled: Bool) {
-        feature.updateBetaDiagnosticsOptIn(enabled: enabled)
     }
 
     func setReminderEnabled(_ enabled: Bool) {
@@ -401,41 +394,6 @@ final class IOSSettingsViewModel: ObservableObject {
         }
     }
 
-    func createIncidentReport() {
-        guard !incidentSummary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            activeAlert = SettingsAlert(title: String(localized: "Kurzbeschreibung fehlt"), message: String(localized: "Bitte füge eine kurze Zusammenfassung hinzu."))
-            return
-        }
-
-        isBusy = true
-        feature.createIncidentReport(
-            summary: incidentSummary,
-            details: incidentDetails,
-            currentScreen: "Settings",
-            includeDiagnostics: state.betaDiagnosticsOptIn
-        ) { [weak self] payload, error in
-            Task { @MainActor in
-                guard let self else { return }
-                self.isBusy = false
-                if let payload {
-                    do {
-                        let url = try self.writeTemporaryFile(payload: payload)
-                        self.shareItem = SharedFileItem(url: url)
-                        self.incidentSummary = ""
-                        self.incidentDetails = ""
-                    } catch {
-                        self.activeAlert = SettingsAlert(title: String(localized: "Report fehlgeschlagen"), message: error.localizedDescription)
-                    }
-                } else {
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Report fehlgeschlagen"),
-                        message: error.map(ilSharedMessage) ?? String(localized: "Incident-Report konnte nicht erstellt werden.")
-                    )
-                }
-            }
-        }
-    }
-
     func label(for rawValue: String) -> String {
         switch rawValue {
         case "METRIC": return String(localized: "Metrisch")
@@ -520,13 +478,6 @@ final class IOSSettingsViewModel: ObservableObject {
             days: days ?? Array(state.reminderDays)
         )
     }
-
-    private func writeTemporaryFile(payload: IosDocumentPayload) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(payload.fileName)
-        let data = Data(base64Encoded: payload.base64Data) ?? Data()
-        try data.write(to: url, options: .atomic)
-        return url
-    }
 }
 
 struct SettingsFormState {
@@ -541,7 +492,6 @@ struct SettingsFormState {
     var defaultWarmupFlag: Bool
     var keepScreenOnDuringWorkout: Bool
     var lockScreenRestTimerEnabled: Bool
-    var betaDiagnosticsOptIn: Bool
     var shareWeightHistoryAcrossContexts: Bool
     var autoRestTimerEnabled: Bool
     var defaultRestTimeSeconds: Int
@@ -578,7 +528,6 @@ struct SettingsFormState {
         defaultWarmupFlag: Bool,
         keepScreenOnDuringWorkout: Bool,
         lockScreenRestTimerEnabled: Bool,
-        betaDiagnosticsOptIn: Bool,
         shareWeightHistoryAcrossContexts: Bool,
         autoRestTimerEnabled: Bool,
         defaultRestTimeSeconds: Int,
@@ -612,7 +561,6 @@ struct SettingsFormState {
         self.defaultWarmupFlag = defaultWarmupFlag
         self.keepScreenOnDuringWorkout = keepScreenOnDuringWorkout
         self.lockScreenRestTimerEnabled = lockScreenRestTimerEnabled
-        self.betaDiagnosticsOptIn = betaDiagnosticsOptIn
         self.shareWeightHistoryAcrossContexts = shareWeightHistoryAcrossContexts
         self.autoRestTimerEnabled = autoRestTimerEnabled
         self.defaultRestTimeSeconds = defaultRestTimeSeconds
@@ -646,7 +594,6 @@ struct SettingsFormState {
         defaultWarmupFlag: false,
         keepScreenOnDuringWorkout: true,
         lockScreenRestTimerEnabled: true,
-        betaDiagnosticsOptIn: false,
         shareWeightHistoryAcrossContexts: false,
         autoRestTimerEnabled: false,
         defaultRestTimeSeconds: 120,
@@ -678,7 +625,6 @@ struct SettingsFormState {
         defaultWarmupFlag = sharedState.defaultWarmupFlag
         keepScreenOnDuringWorkout = sharedState.keepScreenOnDuringWorkout
         lockScreenRestTimerEnabled = sharedState.lockScreenRestTimerEnabled
-        betaDiagnosticsOptIn = sharedState.betaDiagnosticsOptIn
         shareWeightHistoryAcrossContexts = sharedState.shareWeightHistoryAcrossContexts
         autoRestTimerEnabled = sharedState.autoRestTimerEnabled
         defaultRestTimeSeconds = Int(sharedState.defaultRestTimeSeconds)
@@ -707,11 +653,6 @@ struct SettingsAlert: Identifiable {
     let id = UUID()
     let title: String
     let message: String
-}
-
-struct SharedFileItem: Identifiable {
-    let id = UUID()
-    let url: URL
 }
 
 private struct PendingBackupImport {

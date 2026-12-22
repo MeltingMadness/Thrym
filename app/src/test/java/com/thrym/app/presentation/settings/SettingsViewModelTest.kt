@@ -4,13 +4,11 @@ import android.net.Uri
 import com.thrym.app.data.backup.BackupHashMismatchException
 import com.thrym.app.data.backup.BackupSchemaTooNewException
 import com.thrym.app.domain.model.AppPreferences
-import com.thrym.app.domain.model.IncidentReport
 import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.BackupContentCounts
 import com.thrym.app.domain.repository.BackupImportPreview
-import com.thrym.app.domain.repository.IncidentReportRepository
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.repository.ReminderScheduler
 import com.thrym.app.domain.util.BuildInfo
@@ -76,7 +74,6 @@ class SettingsViewModelTest {
         appPreferencesRepository = preferences,
         backupRepository = backupRepository,
         reminderScheduler = reminderScheduler,
-        incidentReportRepository = NoopIncidentReportRepository(),
         buildInfo = BuildInfo("1.0-test", 1),
         progressionRepository = progressionRepository
     )
@@ -589,19 +586,3 @@ private class FakeReminderScheduler : ReminderScheduler {
     override suspend fun cancel() = Unit
 }
 
-private class NoopIncidentReportRepository : IncidentReportRepository {
-    override suspend fun createIncidentReport(
-        summary: String,
-        details: String,
-        currentScreen: String,
-        includeDiagnostics: Boolean,
-        throwable: Throwable?
-    ): IncidentReport {
-        return IncidentReport(
-            id = "test",
-            createdAtEpochMillis = 0,
-            fileName = "incident.json",
-            uri = mockk<Uri>()
-        )
-    }
-}
