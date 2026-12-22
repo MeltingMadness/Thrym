@@ -2013,17 +2013,7 @@ struct IOSWorkoutScreen: View {
     private func restoreRestTimers(for session: ILWorkoutSession, data: ILTrainingData) {
         let rows = exerciseRows(session: session, data: data)
         let persisted = IOSWorkoutRestTimerPersistence.load(sessionID: session.id)
-        let validRowIDs = Set(rows.map(\.id))
-        let validTimers = persisted.filter { rowKey, timer in
-            guard timer.sessionID == session.id, validRowIDs.contains(rowKey) else { return false }
-            guard let row = rows.first(where: { $0.id == rowKey }) else { return false }
-            guard let remaining = row.remainingPlannedSets else {
-                // Ad-hoc rows have no fixed final set and keep their timer until
-                // the user dismisses it.
-                return row.target == nil
-            }
-            return remaining > 0
-        }
+        let validTimers = IOSWorkoutRestTimerPersistence.restorable(persisted, for: session, rows: rows)
         restTimers = validTimers
         IOSWorkoutRestTimerPersistence.saveAll(Array(validTimers.values))
     }
