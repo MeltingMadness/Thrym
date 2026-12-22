@@ -179,6 +179,7 @@ struct IOSPlanEditorScreen: View {
             .sorted { $0.orderIndex == $1.orderIndex ? $0.id < $1.id : $0.orderIndex < $1.orderIndex } ?? []
         let categories = Dictionary((data?.exercises ?? []).map { ($0.id, $0.category) }, uniquingKeysWith: { first, _ in first })
         rows = records.map { IOSPlanExerciseDraft(record: $0, category: categories[$0.exerciseId] ?? "", unitSystem: unitSystem) }
+        rows.normalizeSupersets()
         hasEdits = false
     }
 
@@ -203,6 +204,7 @@ struct IOSPlanEditorScreen: View {
 
     private func remove(_ row: IOSPlanExerciseDraft) {
         rows.removeAll { $0.id == row.id }
+        rows.normalizeSupersets()
         hasEdits = true
     }
 
@@ -211,11 +213,13 @@ struct IOSPlanEditorScreen: View {
         let target = index + offset
         guard rows.indices.contains(target) else { return }
         rows.swapAt(index, target)
+        rows.normalizeSupersets()
         hasEdits = true
     }
 
     private func moveRows(from offsets: IndexSet, to destination: Int) {
         rows.move(fromOffsets: offsets, toOffset: destination)
+        rows.normalizeSupersets()
         hasEdits = true
     }
 
@@ -225,12 +229,14 @@ struct IOSPlanEditorScreen: View {
         let nextGroup = previous ?? ((rows.compactMap(\.supersetGroupID).max() ?? 0) + 1)
         rows[index - 1].supersetGroupID = nextGroup
         rows[index].supersetGroupID = nextGroup
+        rows.normalizeSupersets()
         hasEdits = true
     }
 
     private func ungroup(_ row: IOSPlanExerciseDraft) {
         guard let index = rows.firstIndex(where: { $0.id == row.id }) else { return }
         rows[index].supersetGroupID = nil
+        rows.normalizeSupersets()
         hasEdits = true
     }
 

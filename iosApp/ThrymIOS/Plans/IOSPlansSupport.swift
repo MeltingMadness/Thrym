@@ -382,6 +382,19 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
     }
 }
 
+extension [IOSPlanExerciseDraft] {
+    /// The superset groups as they are saved: at least two neighbours each, numbered in the order
+    /// of the plan. Run it after every change of the rows, so that the labels never promise more.
+    mutating func normalizeSupersets() {
+        let groups = IosSupersetGroups.shared.normalized(groupIds: map { row in
+            KotlinInt(value: row.supersetGroupID.map(Int32.init(clamping:)) ?? IosSupersetGroups.shared.NONE)
+        })
+        for (index, group) in zip(indices, groups) {
+            self[index].supersetGroupID = group.int32Value == IosSupersetGroups.shared.NONE ? nil : group.intValue
+        }
+    }
+}
+
 /// Rest time per plan exercise. The values and the rule come from `:shared` (`PlanRestTime`), so
 /// the picker offers exactly what both platforms accept: "Default" plus 0:15 ... 10:00.
 enum IOSPlanRestTime {

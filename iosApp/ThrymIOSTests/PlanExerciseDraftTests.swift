@@ -90,4 +90,18 @@ final class PlanExerciseDraftTests: XCTestCase {
         stored.choose(.double, targetReps: 8)
         XCTAssertEqual([stored.minReps, stored.maxReps], ["6", "10"])
     }
+
+    // MARK: - Supersets
+
+    func testSupersetsThatWereBrokenUpLoseTheirLabel() {
+        var rows = [row(superset: 1), row(), row(superset: 1)]
+        rows.normalizeSupersets()
+        XCTAssertEqual(rows.map(\.supersetGroupID), [nil, nil, nil])
+    }
+
+    func testRemainingSupersetsAreNumberedInPlanOrder() {
+        var rows = [row(superset: 4), row(superset: 4), row(superset: 2), row(superset: 3), row(superset: 3)]
+        rows.normalizeSupersets()
+        XCTAssertEqual(rows.map(\.supersetGroupID), [1, 1, nil, 2, 2])
+    }
 }
