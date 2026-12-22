@@ -301,6 +301,9 @@ struct IOSWorkoutScreen: View {
     /// Android's `Map<WorkoutExerciseKey, RestTimerUi>` so supersets can count
     /// down independently.
     @State private var restTimers: [String: IOSWorkoutRestTimer] = [:]
+    /// The workout (`instanceKey`) whose stored rest timers are loaded. Until then no timer says
+    /// nothing about its rests, so the lock screen waits.
+    @State private var restoredTimersSession: String?
     /// Liquid Glass pause screen: the row whose rest it shows, nil while closed.
     /// Only a timer start (`startRestTimer`) or a tap on a dock row sets it, so
     /// restoring timers after the view is rebuilt never reopens the pause.
@@ -583,6 +586,7 @@ struct IOSWorkoutScreen: View {
             // Unreadable data says nothing about the workout: its added exercises stay stored.
             if data != nil { IOSWorkoutAddedExercisePersistence.clear() }
             restTimers = [:]
+            restoredTimersSession = nil
             IOSWorkoutRestTimerPersistence.clear()
             // The completion screen keeps the order of the workout it shows.
             if completedSessionID != 0,
@@ -609,6 +613,7 @@ struct IOSWorkoutScreen: View {
             restTimers = [:]
             IOSWorkoutRestTimerPersistence.clear()
         }
+        restoredTimersSession = activeSession.instanceKey
     }
 
     private var unavailableView: some View {
@@ -873,7 +878,7 @@ struct IOSWorkoutScreen: View {
         }
         // The rest on the lock screen and in the Dynamic Island follows every timer change.
         .onChange(of: lockScreenSignature(rows: rows), initial: true) { _, _ in
-            syncLockScreen(sessionID: session.id, rows: rows)
+            syncLockScreen(session: session, rows: rows)
         }
     }
 
@@ -2003,17 +2008,18 @@ struct IOSWorkoutScreen: View {
             let row = rows.first { $0.id == timer.rowKey }
             return "\(timer.rowKey)|\(timer.startedAtEpochMillis)|\(timer.durationSeconds)|\(row?.exercise.displayName ?? "")|\(row?.nextSetNumber ?? 0)"
         }
-        return "\(settings.state.lockScreenRestTimerEnabled);" + timers.joined(separator: ";")
+        return "\(restoredTimersSession ?? "");\(settings.state.lockScreenRestTimerEnabled);" + timers.joined(separator: ";")
     }
 
-    private func syncLockScreen(sessionID: Int64, rows: [IOSWorkoutExerciseRow]) {
+    private func syncLockScreen(session: ILWorkoutSession, rows: [IOSWorkoutExerciseRow]) {
+        guard restoredTimersSession == session.instanceKey else { return }
         let candidates = IOSRestTimerLockScreen.candidates(
             timers: Array(restTimers.values),
             exerciseName: { key in rows.first { $0.id == key }?.exercise.displayName },
             nextSetNumber: { key in rows.first { $0.id == key }?.nextSetNumber ?? 1 }
         )
         IOSRestTimerLockScreen.shared.sync(
-            sessionID: sessionID,
+            sessionID: session.id,
             candidates: candidates,
             enabled: settings.state.lockScreenRestTimerEnabled
         )

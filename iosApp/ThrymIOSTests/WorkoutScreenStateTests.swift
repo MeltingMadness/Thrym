@@ -1,3 +1,4 @@
+import ActivityKit
 import Shared
 import SwiftUI
 import UIKit
@@ -57,7 +58,40 @@ final class WorkoutScreenStateTests: XCTestCase {
         return try XCTUnwrap(store.data?.exercises.first { $0.name == name }?.id)
     }
 
+    /// After a restart the Live Activity of the running rest is adopted before the workout opens.
+    /// The screen then goes on with it instead of ending it and starting another one.
+    func testTheFirstAppearanceKeepsTheRunningLiveActivity() async throws {
+        try XCTSkipUnless(ActivityAuthorizationInfo().areActivitiesEnabled)
+        let store = try await resetStore()
+        IOSWorkoutRestTimerPersistence.clear()
+        addTeardownBlock { @MainActor in
+            IOSWorkoutRestTimerPersistence.clear()
+            IOSRestTimerLockScreen.shared.reconcile(activeSessionID: nil)
+        }
+        try await startWorkout(in: store)
+        let session = try XCTUnwrap(store.data?.activeSession)
+        IOSWorkoutAddedExercisePersistence.save([1], for: session)
+        let timer = IOSWorkoutRestTimer.make(sessionID: session.id, rowKey: "adhoc-1", durationSeconds: 300)
+        IOSWorkoutRestTimerPersistence.upsert(timer)
+        IOSRestTimerLockScreen.shared.sync(
+            sessionID: session.id,
+            candidates: IOSRestTimerLockScreen.candidates(timers: [timer], exerciseName: { _ in "XCTest" }, nextSetNumber: { _ in 1 }),
+            enabled: true
+        )
+        try await settle()
+        let before = activeRestActivityIDs
+        XCTAssertEqual(before.count, 1)
+
+        try await showWorkout(store)
+        try await settle()
+        XCTAssertEqual(activeRestActivityIDs, before)
+    }
+
     // MARK: Helpers
+
+    private var activeRestActivityIDs: [String] {
+        Activity<RestTimerActivityAttributes>.activities.filter { $0.activityState == .active }.map(\.id)
+    }
 
     /// An empty store; the data the app had before comes back after the test.
     private func resetStore() async throws -> IOSTrainingStore {

@@ -74,8 +74,19 @@ final class IOSRestTimerLockScreen {
         identifier == endNotificationPrefix || identifier.hasPrefix(endNotificationPrefix + ".")
     }
 
+    /// One rest of one workout.
+    private struct Rest: Codable {
+        let sessionID: Int64
+        let key: String
+        let startEpochMillis: Int64
+    }
+
+    /// The rest whose Live Activity shows or was swiped away, for the next app process.
+    private static let restKey = "thrym.workout.lockScreenRest"
+
     private let activities: RestTimerActivityControlling
     private let notifications: RestTimerEndNotifying
+    private let defaults: UserDefaults
     private let now: () -> Date
 
     private var adopted = false
@@ -86,7 +97,7 @@ final class IOSRestTimerLockScreen {
     /// first one always clears what an earlier process left behind.
     private var pendingSignals: [RestTimerEndSignal]?
     /// The rest whose Live Activity the user swiped away: it does not come back, the next one does.
-    private var dismissedRest: (key: String, startEpochMillis: Int64)?
+    private var dismissedRest: Rest?
     private var askedForNotifications = false
     /// The last input, so the shown rest can end on time without another change in the app.
     private var lastInput: (sessionID: Int64, candidates: [LockScreenRestTimerCandidate], enabled: Bool)?
@@ -95,10 +106,12 @@ final class IOSRestTimerLockScreen {
     init(
         activities: RestTimerActivityControlling,
         notifications: RestTimerEndNotifying,
+        defaults: UserDefaults = .standard,
         now: @escaping () -> Date = Date.init
     ) {
         self.activities = activities
         self.notifications = notifications
+        self.defaults = defaults
         self.now = now
     }
 
@@ -141,6 +154,7 @@ final class IOSRestTimerLockScreen {
         // The end signals follow the setting, also when Live Activities are switched off.
         scheduleEndNotifications(for: enabled ? candidates : [], sessionID: sessionID, now: date)
 
+        rememberRest(sessionID: sessionID)
         lastInput = (sessionID, candidates, enabled)
         scheduleRecheck(now: date)
     }
@@ -176,7 +190,8 @@ final class IOSRestTimerLockScreen {
         lastInput = nil
         recheck?.cancel()
         recheck = nil
-        dismissedRest = nil
+        if dismissedRest?.sessionID != activeSessionID { dismissedRest = nil }
+        rememberRest(sessionID: nil)
         notifications.removePending(keepingSession: enabled ? activeSessionID : nil)
         pendingSignals = nil
     }
@@ -187,9 +202,25 @@ final class IOSRestTimerLockScreen {
     /// later rest starts a new one instead of updating one that is gone.
     private func forgetDismissedActivity() {
         guard let activityID, !activities.isActive(id: activityID) else { return }
-        if let shown { dismissedRest = (shown.key, shown.startEpochMillis) }
+        if let shown, let sessionID {
+            dismissedRest = Rest(sessionID: sessionID, key: shown.key, startEpochMillis: shown.startEpochMillis)
+        }
         self.activityID = nil
         shown = nil
+    }
+
+    /// Keeps what the next process cannot see: an activity that is gone by then was not ended by the
+    /// app, so its rest must not start another one.
+    private func rememberRest(sessionID: Int64?) {
+        var rest = dismissedRest
+        if let shown, let sessionID {
+            rest = Rest(sessionID: sessionID, key: shown.key, startEpochMillis: shown.startEpochMillis)
+        }
+        if let rest, let data = try? JSONEncoder().encode(rest) {
+            defaults.set(data, forKey: Self.restKey)
+        } else {
+            defaults.removeObject(forKey: Self.restKey)
+        }
     }
 
     private func startOrUpdate(_ state: LockScreenRestTimerState, sessionID: Int64) {
@@ -230,12 +261,16 @@ final class IOSRestTimerLockScreen {
     }
 
     /// Picks up a Live Activity that outlived the app process, so it is updated instead of
-    /// doubled. Further ones (should not happen) end right away.
+    /// doubled. Further ones (should not happen) end right away. Without any, the rest shown last
+    /// was swiped away while the app did not run.
     private func adoptRunningActivity() {
         guard !adopted else { return }
         adopted = true
         let running = activities.runningActivities()
-        guard let first = running.first else { return }
+        guard let first = running.first else {
+            dismissedRest = defaults.data(forKey: Self.restKey).flatMap { try? JSONDecoder().decode(Rest.self, from: $0) }
+            return
+        }
         for extra in running.dropFirst() {
             activities.end(id: extra.id, finalState: nil, dismissAt: nil)
         }
