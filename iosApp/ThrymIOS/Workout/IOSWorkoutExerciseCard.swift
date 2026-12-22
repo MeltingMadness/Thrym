@@ -105,8 +105,8 @@ struct IOSWorkoutExerciseCard: View {
                 IOSWorkoutProgramTargetView(
                     row: row,
                     unitSystem: unitSystem,
-                    progressText: "\(row.completedNormalSets)/\(displayTarget.sets)",
-                    progressSpoken: String(localized: "\(row.completedNormalSets) von \(displayTarget.sets) Arbeitssätzen")
+                    progressText: "\(row.completedTargetSets)/\(displayTarget.sets)",
+                    progressSpoken: String(localized: "\(row.completedTargetSets) von \(displayTarget.sets) Arbeitssätzen")
                 )
             } else if row.target != nil, let displayTarget = row.displayTarget {
                 HStack(spacing: 12) {
@@ -116,7 +116,7 @@ struct IOSWorkoutExerciseCard: View {
                         Text("@ \(iosSetLoadText(weightKg: displayTarget.weightKg, unitSystem: unitSystem, addedLoad: row.exercise.tracksAddedLoad))")
                     }
                     Spacer()
-                    Text("\(row.completedNormalSets)/\(displayTarget.sets)")
+                    Text("\(row.completedTargetSets)/\(displayTarget.sets)")
                         .font(.geist(.subheadline, weight: .semibold).monospacedDigit())
                         .foregroundStyle(row.isComplete ? palette.success : palette.textSecondary)
                 }
@@ -124,7 +124,7 @@ struct IOSWorkoutExerciseCard: View {
                 .thrymSecondaryText()
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Ziel und Fortschritt")
-                .accessibilityValue("\(row.completedNormalSets) von \(displayTarget.sets) Arbeitssätzen")
+                .accessibilityValue("\(row.completedTargetSets) von \(displayTarget.sets) Arbeitssätzen")
             }
 
             if !row.previousSets.isEmpty {

@@ -219,6 +219,14 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         sets.filter { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }.count
     }
 
+    /// Progress of the detailed card toward `displayTarget.sets`, which counts every planned slot but
+    /// the warm-ups: the work sets, plus the sets that fill another such slot, e.g. a back-off set.
+    var completedTargetSets: Int {
+        let slots = zip(loggingSlots, matchedSlots).filter { $0.0.kind != "WARMUP" }.compactMap(\.1)
+        let workSets = sets.indices.filter { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType(sets[$0])) }
+        return Set(slots).union(workSets).count
+    }
+
     var remainingPlannedSets: Int? {
         guard displayTarget != nil else { return nil }
         return matchedSlots.filter { $0 == nil }.count
