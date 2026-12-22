@@ -9,7 +9,7 @@ Stand: 22. Dezember 2026. Keiner der Versuche unten ist bisher gemacht.
 - **Nicht nachweisbar:** dass eine automatische Sicherung bei Google Drive, Nextcloud, iCloud Drive und ähnlichen Diensten ankommt und auf einem anderen Gerät lesbar ist.
 - **Ursache:** Das braucht ein Konto, Netz und die App des Anbieters. Alle drei gibt es in der CI nicht, und jeder Anbieter verhält sich anders (Umbenennen, verzögertes Schreiben, nachladbare Dateien). Außerdem erfährt Thrym nie, ob eine Datei hochgeladen wurde: Das System meldet nur, dass sie sich im Ordner zurücklesen lässt.
 - **Was stattdessen geprüft ist:** Android gegen einen absichtlich unzuverlässigen Speicheranbieter (`FolderBackupProviderTest`), iOS gegen nachgebaute Ordner mit Fehlern (`FolderBackupTests`).
-- **Nächster Versuch:** auf je einem echten Gerät Ordner in Google Drive, Nextcloud und iCloud Drive wählen, zwei Trainings beenden (eines ohne Netz), die Dateien auf einem zweiten Gerät öffnen und dort importieren.
+- **Nächster Versuch:** auf je einem echten Gerät Ordner in Google Drive, Nextcloud und iCloud Drive wählen (und festhalten, welche dieser Apps in der Ordnerauswahl gar keinen Ordner anbieten), zwei Trainings beenden (eines ohne Netz), die Dateien auf einem zweiten Gerät öffnen und dort importieren.
 
 ## Umzug auf ein neues Gerät
 

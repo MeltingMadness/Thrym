@@ -39,7 +39,7 @@ Sprachordner: Android `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, `zh-
 
 ## Website (Datenschutz, Support)
 
-`python3 site/build.py` (Python 3.9 oder neuer, also auch das `python3` von macOS) baut 24 Seiten nach `site/_build/` (git-ignoriert): je Sprache Startseite, Datenschutzerklärung und Hilfe. Englisch liegt an der Wurzel, die anderen Sprachen unter `/<lang>/`. Der Workflow „Website“ baut bei jedem PR, der `site/` ändert, und veröffentlicht nach dem Merge auf `main`.
+`python3 site/build.py` (Python 3.9 oder neuer, also auch das `python3` von macOS) baut 24 Seiten nach `site/_build/` (git-ignoriert): je Sprache Startseite, Datenschutzerklärung und Hilfe. Englisch liegt an der Wurzel, die anderen Sprachen unter `/<lang>/`. Der Workflow „Website“ baut bei jedem PR, der `site/`, `docs/bilder/` oder `tools/store-screenshots/captions.json` ändert, und veröffentlicht nach dem Merge auf `main`.
 
 Einmalig von Hand: **Settings → Pages → Build and deployment → Source: „GitHub Actions“**. Danach gelten diese Adressen (sie stehen schon in `fastlane/metadata/ios/*/…_url.txt`):
 
