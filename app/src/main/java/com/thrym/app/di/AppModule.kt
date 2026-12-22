@@ -11,6 +11,7 @@ import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
 import com.thrym.app.data.catalog.SharedPreferencesCatalogVersionStore
 import com.thrym.app.data.db.RoomTransactionRunner
 import com.thrym.app.data.db.TransactionRunner
+import com.thrym.app.data.local.DatabaseSafeguard
 import com.thrym.app.data.local.ThrymDatabase
 import com.thrym.app.data.preferences.AppPreferencesRepositoryImpl
 import com.thrym.app.data.preferences.OnboardingRepositoryImpl
@@ -32,6 +33,7 @@ import com.thrym.app.data.repository.HighestCountedSetId
 import com.thrym.app.data.repository.WorkoutRepositoryImpl
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupRepository
+import com.thrym.app.domain.repository.DatabaseCare
 import com.thrym.app.domain.repository.DeloadRepository
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.IncidentReportRepository
@@ -100,7 +102,9 @@ val appModule = module {
         }
     }
     single { BuildInfo(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE) }
-    single { ThrymDatabase.create(androidContext()) }
+    single { DatabaseSafeguard(androidContext()) }
+    single<DatabaseCare> { get<DatabaseSafeguard>() }
+    single { ThrymDatabase.create(androidContext(), get()) }
     single { get<ThrymDatabase>().exerciseDao() }
     single { get<ThrymDatabase>().workoutSessionDao() }
     single { get<ThrymDatabase>().workoutSetDao() }
