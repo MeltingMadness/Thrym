@@ -219,6 +219,8 @@ private class SequenceRunner(
         count[if (androidAnswer == null) 0 else 1]++
         compare()?.let { return "$name: $it ($answers)" }
         if (mustBeRefused && (androidAnswer == null || iosAnswer == null)) return "$name must be refused: $answers"
+        // If both sides refused to store what was trained, they would agree and the user would lose it.
+        if (!mustBeRefused && onAndroid.keepsTraining && (androidAnswer != null || iosAnswer != null)) return "$name must be accepted: $answers"
         // Accepting an outdated suggestion is refused and marks it as outdated. Nothing else may change.
         val expected = if (onAndroid is ParityAction.AcceptSuggestions) {
             before.copy(progressionSuggestions = state.progressionSuggestions)
@@ -226,7 +228,7 @@ private class SequenceRunner(
             before
         }
         firstDifference(expected, state)?.let {
-            if (mustBeRefused) return "$name was refused but changed ${it.replace("Android", "before").replace("iOS", "after")}"
+            if (androidAnswer != null && iosAnswer != null) return "$name was refused but changed ${it.replace("Android", "before").replace("iOS", "after")}"
         }
         if (onAndroid is ParityAction.StartWorkout && before.workoutSessions.any { it.endTime == null }) {
             // Not the same on purpose: Android opens the running workout, iOS names it as the reason.
@@ -235,6 +237,11 @@ private class SequenceRunner(
         if ((androidAnswer == null) != (iosAnswer == null)) return "$name, only one refuses: $answers"
         return null
     }
+
+    /** Logs, corrects or finishes a workout, or brings one back. A valid one of these always goes through. */
+    private val ParityAction.keepsTraining
+        get() = this is ParityAction.AddSet || this is ParityAction.EditSet || this is ParityAction.DeleteSetAndUndo ||
+            this is ParityAction.FinishWorkout || this is ParityAction.EditNotes || this is ParityAction.ImportBackup
 
     /** Why the action was refused, null if it was not. */
     private suspend fun answer(action: suspend () -> Boolean): String? = try {

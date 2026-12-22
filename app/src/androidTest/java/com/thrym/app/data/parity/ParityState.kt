@@ -129,8 +129,9 @@ fun BackupPayloadV1.withPositions(ids: ParityIds = ParityIds(this)): BackupPaylo
 
 /**
  * Set numbers that appear twice for one exercise of one workout. They count per plan slot and for
- * all sets without a slot together. A finished workout whose plan was deleted is left out: its
- * sets lost their slots, so two slots of the same exercise both have a set 1 there.
+ * all sets without a slot together. A finished workout without a plan is left out: if its plan was
+ * deleted, its sets lost their slots, and two slots of the same exercise both have a set 1 there.
+ * It cannot be told apart from one that never had a plan; that one is checked while it is running.
  */
 fun BackupPayloadV1.repeatedSetNumbers(): List<String> {
     val checked = workoutSessions.filter { it.endTime == null || it.planId != null }.mapTo(mutableSetOf()) { it.id }
