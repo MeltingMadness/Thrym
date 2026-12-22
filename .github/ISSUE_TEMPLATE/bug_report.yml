@@ -10,7 +10,7 @@ body:
 
         **Security issues** must not be reported here. Please follow the [security policy](https://github.com/MeltingMadness/Thrym/security/policy) instead.
 
-        **Privacy:** Please do not attach backup files, incident reports or screenshots that show your real training data. If you need to show data, use made-up test data.
+        **Privacy:** Please do not attach backup files or screenshots that show your real training data. If you need to show data, use made-up test data. A crash report from the app contains no training data, but read it before you paste it here.
 
   - type: dropdown
     id: platform
@@ -47,6 +47,12 @@ body:
       options:
         - English
         - German
+        - French
+        - Spanish
+        - Portuguese (Brazil)
+        - Russian
+        - Chinese (Simplified)
+        - Japanese
     validations:
       required: true
 
@@ -93,5 +99,5 @@ body:
       options:
         - label: I searched the existing issues and this bug has not been reported yet.
           required: true
-        - label: This report contains no personal training data and no backup files or incident reports from my own use of the app.
+        - label: This report contains no personal training data and no backup files from my own use of the app.
           required: true
