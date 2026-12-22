@@ -18,6 +18,8 @@ import com.thrym.app.domain.repository.TrainingMaxRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
+import com.thrym.app.domain.util.CurrentDay
+import com.thrym.app.domain.util.daysAgo
 import com.thrym.app.domain.util.resolveMetaPlanRotation
 import com.thrym.app.domain.util.toMetaPlanMembers
 import com.thrym.shared.plans.MetaPlanMembership
@@ -74,6 +76,9 @@ class MetaPlanListViewModel(
     private val strings: UiStrings
 ) : ViewModel() {
 
+    /** The day "3 days ago" counts from; the screen refreshes it. */
+    val currentDay = CurrentDay()
+
     /** Asks for what a program needs before its start; see `WorkoutStartSheet`. */
     val workoutStart = workoutStartFlowFactory.create(viewModelScope)
 
@@ -93,11 +98,11 @@ class MetaPlanListViewModel(
         viewModelScope.launch {
             combine(
                 trainingPlanRepository.getAllPlans(),
-                workoutRepository.observeLastSessionPerPlan(),
+                combine(workoutRepository.observeLastSessionPerPlan(), currentDay.today, ::Pair),
                 metaTrainingPlanRepository.observeLastRotationEventPerMetaPlanSubPlan(),
                 metaTrainingPlanRepository.getAllMetaPlans(),
                 programs.observeData()
-            ) { plans, lastSessions, rotationEvents, metaPlans, programData ->
+            ) { plans, (lastSessions, today), rotationEvents, metaPlans, programData ->
                 val plansById = plans.associateBy { it.id }
                 val lastStartByPlanId = lastSessions.associateBy({ it.planId }, { it.lastStartTime })
                 val members = metaPlans.toMetaPlanMembers(plansById.keys)
@@ -119,7 +124,7 @@ class MetaPlanListViewModel(
                                 plan = plan,
                                 title = MetaPlanNames.subPlanTitle(plan.name, metaPlan.name),
                                 isNext = plan.id == nextPlanId,
-                                lastDoneDaysAgo = lastStart?.toDaysAgo(),
+                                lastDoneDaysAgo = lastStart?.daysAgo(today),
                                 weekState = when {
                                     program?.week == null -> null
                                     plan.id !in donePlanIds -> ProgramWorkoutState.OPEN

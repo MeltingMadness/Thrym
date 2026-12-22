@@ -1817,6 +1817,32 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `a new day also moves on how long ago a plan was trained`() = runTest {
+        val planId = planRepo.savePlan(TrainingPlan(name = "Push"))
+        metaPlanRepo.saveMetaPlan(
+            MetaTrainingPlan(name = "Meta", items = listOf(MetaTrainingPlanItem(trainingPlanId = planId, orderIndex = 0)))
+        )
+        val today = LocalDate.now()
+        val start = today.atStartOfDay()
+        workoutRepo.addSession(
+            WorkoutSession(id = 1L, startTime = start, endTime = start.plusMinutes(1), durationSeconds = 60, planId = planId),
+            isActive = false
+        )
+        val vm = createViewModel()
+        vm.todayProvider = { today }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0L, vm.uiState.value.trainingPlans.single().lastDoneDaysAgo)
+
+        vm.todayProvider = { today.plusDays(2) }
+        vm.refreshCheckInDay()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(2L, state.trainingPlans.single().lastDoneDaysAgo)
+        assertEquals(2L, state.metaPlanOptions.single().rotationPlans.single().lastDoneDaysAgo)
+    }
+
+    @Test
     fun `startCheckInEdit never prefills yesterday's answers as today`() = runTest {
         val yesterday = LocalDate.of(2026, 9, 10)
         val today = LocalDate.of(2026, 9, 11)

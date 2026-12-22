@@ -3,7 +3,10 @@ package com.thrym.app.domain.util
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * Today's date as an observable value.
@@ -22,3 +25,7 @@ class CurrentDay(
     /** Reads the clock; [today] emits only when the day really changed. */
     fun refresh(): LocalDate = clock().also { _today.value = it }
 }
+
+/** Calendar days from this point in time (epoch millis) until [today]. */
+fun Long.daysAgo(today: LocalDate): Long =
+    ChronoUnit.DAYS.between(Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate(), today)

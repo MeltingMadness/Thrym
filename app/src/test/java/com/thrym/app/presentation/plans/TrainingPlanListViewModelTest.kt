@@ -26,6 +26,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
@@ -152,6 +153,29 @@ class TrainingPlanListViewModelTest {
         val state = vm.uiState.value
         assertEquals(3L, state.plans.first { it.plan.id == pushId }.lastDoneDaysAgo)
         assertEquals(null, state.plans.first { it.plan.id == pullId }.lastDoneDaysAgo)
+    }
+
+    @Test
+    fun `ein neuer Tag rueckt zuletzt trainiert weiter`() = runTest {
+        val planId = planRepo.savePlan(TrainingPlan(name = "Push", exercises = emptyList()))
+        val today = LocalDate.now()
+        workoutRepo.addSession(
+            com.thrym.app.domain.model.WorkoutSession(
+                id = 1L,
+                startTime = today.atStartOfDay(),
+                endTime = today.atStartOfDay().plusMinutes(1),
+                planId = planId
+            )
+        )
+        val vm = TrainingPlanListViewModel(planRepo, exerciseRepo, workoutRepo, metaPlanRepo, FakeAppPreferencesRepository(), testWorkoutStartFlowFactory(workoutRepo), strings = com.thrym.app.fakes.TestUiStrings)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0L, vm.uiState.value.plans.single().lastDoneDaysAgo)
+
+        vm.currentDay.clock = { today.plusDays(2) }
+        vm.currentDay.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2L, vm.uiState.value.plans.single().lastDoneDaysAgo)
     }
 
     @Test

@@ -57,6 +57,7 @@ import com.thrym.shared.model.MuscleGroup as SharedMuscleGroup
 import com.thrym.shared.workout.SetLoad
 import com.thrym.app.domain.util.CurrentDay
 import com.thrym.app.domain.util.DateFormatting
+import com.thrym.app.domain.util.daysAgo
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.catchAndLog
 import com.thrym.app.domain.util.resolveMetaPlanRotation
@@ -67,7 +68,6 @@ import com.thrym.shared.plans.MetaPlanSuggestion
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -777,15 +777,17 @@ class DashboardViewModel(
         viewModelScope.launch {
             combine(
                 trainingPlanRepository.getAllPlans(),
-                workoutRepository.observeLastSessionPerPlan()
-            ) { plans, lastPlanSessions ->
+                workoutRepository.observeLastSessionPerPlan(),
+                currentDay.today
+            ) { plans, lastPlanSessions, today ->
                 val exerciseIds = plans.flatMap { plan -> plan.exercises.map { it.exerciseId } }.distinct()
                 val exercises = runCatching {
                     exerciseRepository.getExercisesByIds(exerciseIds).associateBy { it.id }
                 }.getOrDefault(emptyMap())
                 buildPlanOptions(
                     plans = plans,
-                    lastSessionsPerPlan = lastPlanSessions
+                    lastSessionsPerPlan = lastPlanSessions,
+                    today = today
                 ) to exercises
             }
                 .catchAndLog("DashboardVM_Plans")
@@ -800,13 +802,15 @@ class DashboardViewModel(
                 trainingPlanRepository.getAllPlans(),
                 workoutRepository.observeLastSessionPerPlan(),
                 metaTrainingPlanRepository.observeLastRotationEventPerMetaPlanSubPlan(),
-                metaTrainingPlanRepository.getAllMetaPlans()
-            ) { plans, lastSessions, rotationEvents, metaPlans ->
+                metaTrainingPlanRepository.getAllMetaPlans(),
+                currentDay.today
+            ) { plans, lastSessions, rotationEvents, metaPlans, today ->
                 buildMetaPlanOptions(
                     plans = plans,
                     lastSessionsPerPlan = lastSessions,
                     rotationEvents = rotationEvents,
-                    metaPlans = metaPlans
+                    metaPlans = metaPlans,
+                    today = today
                 )
             }
                 .catchAndLog("DashboardVM_MetaPlans")
@@ -1441,7 +1445,8 @@ class DashboardViewModel(
         plans: List<TrainingPlan>,
         lastSessionsPerPlan: List<com.thrym.app.domain.model.LastPlanSession>,
         rotationEvents: List<MetaPlanRotationEvent>,
-        metaPlans: List<MetaTrainingPlan>
+        metaPlans: List<MetaTrainingPlan>,
+        today: LocalDate
     ): List<DashboardMetaPlanOption> {
         if (metaPlans.isEmpty()) return emptyList()
 
@@ -1495,16 +1500,9 @@ class DashboardViewModel(
                 metaPlanName = metaPlan.name,
                 nextPlan = rotatedPlans.firstOrNull(),
                 rotationPlans = rotatedPlans.map { plan ->
-                    val lastMillis = lastTimeByPlanId[plan.id]
                     DashboardMetaSubPlanStatus(
                         plan = plan,
-                        lastDoneDaysAgo = lastMillis?.let { millis ->
-                            java.time.temporal.ChronoUnit.DAYS.between(
-                                java.time.Instant.ofEpochMilli(millis)
-                                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
-                                LocalDate.now()
-                            )
-                        }
+                        lastDoneDaysAgo = lastTimeByPlanId[plan.id]?.daysAgo(today)
                     )
                 },
                 canSkip = orderedSubPlans.size > 1,
@@ -1516,7 +1514,8 @@ class DashboardViewModel(
 
     private fun buildPlanOptions(
         plans: List<TrainingPlan>,
-        lastSessionsPerPlan: List<com.thrym.app.domain.model.LastPlanSession>
+        lastSessionsPerPlan: List<com.thrym.app.domain.model.LastPlanSession>,
+        today: LocalDate
     ): List<DashboardPlanStatus> {
         if (plans.isEmpty()) return emptyList()
 
@@ -1528,21 +1527,10 @@ class DashboardViewModel(
         return plans.map { plan ->
             DashboardPlanStatus(
                 plan = plan,
-                lastDoneDaysAgo = lastTimeByPlanId[plan.id]?.let { millis ->
-                    java.time.temporal.ChronoUnit.DAYS.between(
-                        java.time.Instant.ofEpochMilli(millis)
-                            .atZone(java.time.ZoneId.systemDefault())
-                            .toLocalDate(),
-                        LocalDate.now()
-                    )
-                }
+                lastDoneDaysAgo = lastTimeByPlanId[plan.id]?.daysAgo(today)
             )
         }
     }
-}
-
-private fun LocalDateTime.toRelativeDaysAgo(): Long {
-    return ChronoUnit.DAYS.between(this.toLocalDate(), LocalDate.now())
 }
 
 /**
