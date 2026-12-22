@@ -59,6 +59,19 @@ class SetEntriesTest {
     }
 
     @Test
+    fun `a swap drops everything entered at its slot and nothing else`() {
+        entries.of("planned-1-5-slot-1-NORMAL", UnitSystem.METRIC).weight = "91"
+        entries.open("planned-1-5-extra")
+        entries.of("planned-10-5-slot-1-NORMAL", UnitSystem.METRIC).weight = "92"
+        entries.open("planned-10-5-extra")
+        entries.dropSlot("planned-1")
+        assertNull(entries.of("planned-1-5-slot-1-NORMAL", UnitSystem.METRIC).weight)
+        assertFalse(entries.isOpen("planned-1-5-extra"))
+        assertEquals("92", entries.of("planned-10-5-slot-1-NORMAL", UnitSystem.METRIC).weight)
+        assertTrue(entries.isOpen("planned-10-5-extra"))
+    }
+
+    @Test
     fun `entries and open forms survive saving, untouched fields stay untouched`() {
         entries.of("all", UnitSystem.IMPERIAL).apply {
             weight = "85"

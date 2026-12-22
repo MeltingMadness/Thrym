@@ -227,6 +227,12 @@ fun ActiveWorkoutScreen(
                     view.announce(liveRecordTitle(uiStrings, event))
                 }
                 is WorkoutEvent.ExerciseFocus -> {
+                    if (!event.added) {
+                        // Swapped: what was typed for the exercise before must not come back with it.
+                        val slotKey = event.key.stableListKey()
+                        setEntries.dropSlot(slotKey)
+                        cardioEntries.dropSlot(slotKey)
+                    }
                     addFocusRequest = event to ((addFocusRequest?.second ?: 0) + 1)
                 }
                 is WorkoutEvent.SetDeleted -> {

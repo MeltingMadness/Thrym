@@ -25,7 +25,7 @@ Gespeichert wird `WorkoutLoggingStyle` (`DETAILED`/`SIMPLE`, in `:shared` und `c
 - Fehlt Gewicht oder Wiederholung, loggt der Haken nicht und setzt den Fokus in das Feld. Dasselbe gilt für ein unberührtes 0 kg bei Übungen mit Gerät; eine selbst getippte 0 zählt.
 - Nach dem Loggen nimmt die nächste Zeile 500 ms lang keine Tipps an, damit ein Doppeltipp nur einen Satz speichert (`LogTapGuard`, `IOSWorkoutLogTapGuard`).
 - Die Korrektur ändert nur, was sie zeigt. Satztyp, RPE, Absicht und Lastverteilung bleiben erhalten.
-- Getippte, noch nicht geloggte Werte überstehen das Öffnen einer anderen Übung (`SetEntries`, `IOSWorkoutEntryDrafts`), wandern beim Umschalten der Ansicht aber nicht mit. Unter Android gilt das in beiden Ansichten, auch für offene Korrekturen, und dort überstehen die Werte auch das Drehen des Geräts und ein Prozessende.
+- Getippte, noch nicht geloggte Werte überstehen das Öffnen einer anderen Übung (`SetEntries`, `IOSWorkoutEntryDrafts`), wandern beim Umschalten der Ansicht aber nicht mit. Unter Android gilt das in beiden Ansichten, auch für offene Korrekturen, und dort überstehen die Werte auch das Drehen des Geräts und ein Prozessende. Wird die Übung eines Planplatzes ersetzt, sind sie auf beiden Plattformen verworfen, auch nach dem Weg zurück.
 
 ## Code
 

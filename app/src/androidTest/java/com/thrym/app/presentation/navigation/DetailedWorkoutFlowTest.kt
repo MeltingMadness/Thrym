@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -37,6 +38,7 @@ import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.presentation.theme.ThrymTheme
 import com.thrym.app.presentation.workout.SET_WEIGHT_INPUT_TAG
 import com.thrym.core.designsystem.R
+import com.thrym.feature.workout.R as WorkoutR
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -210,6 +212,28 @@ class DetailedWorkoutFlowTest {
         }
         await(hasText(text(R.string.workout_summary_headline_complete)))
         lines.forEach(::await)
+    }
+
+    @Test fun valuesTypedBeforeASwapAreGoneOnTheWayBack() {
+        val sessionId = runBlocking {
+            val planned = PlanExercise(
+                exerciseId = exercise("Plan 1"), orderIndex = 0, targetSets = 2, targetReps = 8, targetWeightKg = 80.0,
+                alternativeExerciseIds = listOf(exercise("Plan 2"))
+            )
+            workouts.startWorkout("Plan", plans.savePlan(TrainingPlan(name = "Plan", exercises = listOf(planned))))
+        }
+        show(sessionId)
+        enterWeight("91")
+        val toSecond = hasContentDescription(text(WorkoutR.string.workout_swap_switch_to_cd, "Plan 2")) and isEnabled()
+        await(toSecond)
+        ui.onNode(toSecond).performScrollTo().performClick()
+        val back = hasText(text(WorkoutR.string.workout_swap_back_to, "Plan 1")) and isEnabled()
+        await(back)
+        await(weightField)
+        ui.onNode(weightField).assert(!hasText("91"))
+        ui.onNode(back).performScrollTo().performClick()
+        await(toSecond)
+        await(weightField and hasText("80"))
     }
 
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {

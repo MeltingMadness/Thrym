@@ -71,6 +71,11 @@ internal class CardioEntries(saved: Map<String, CardioEntry> = emptyMap()) {
         return logged.isNotEmpty()
     }
 
+    /** Drops what was entered at the plan slot [slotKey], see [SetEntries.dropSlot]. */
+    fun dropSlot(slotKey: String) {
+        entries.keys.filter { it.startsWith("$slotKey-") }.forEach(entries::remove)
+    }
+
     // With the exercise in it, a block typed for A does not show up when B takes the slot.
     private fun key(row: ExerciseWithSets, unitSystem: UnitSystem) = "${row.key.stableListKey()}-${row.exercise.id}-$unitSystem"
 

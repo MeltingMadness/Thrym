@@ -96,6 +96,13 @@ internal class SetEntries {
         entries.filterValues { it.submissionId in submissions }.keys.forEach { close(it.row) }
     }
 
+    /** Drops what was entered at the plan slot [slotKey]: after a swap it starts anew, also with the exercise from before. */
+    fun dropSlot(slotKey: String) {
+        val rows = "$slotKey-"
+        openRows.removeAll { it.startsWith(rows) }
+        entries.filterKeys { it.row.startsWith(rows) }.values.forEach(SetEntry::clear)
+    }
+
     companion object {
         val Saver: Saver<SetEntries, Any> = listSaver<SetEntries, Any?>(
             save = { holder ->
