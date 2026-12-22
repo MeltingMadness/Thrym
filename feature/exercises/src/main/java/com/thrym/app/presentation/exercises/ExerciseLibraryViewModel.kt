@@ -69,6 +69,8 @@ data class ExerciseLibraryUiState(
     val searchQuery: String = "",
     val filter: ExerciseFilter = ExerciseFilter.All,
     val archiveFilter: ExerciseArchiveFilter = ExerciseArchiveFilter.ACTIVE,
+    /** The filter that has hits for a search without any under [archiveFilter]; null if there are none. */
+    val otherFilterWithMatches: ExerciseArchiveFilter? = null,
     /** Training counts per exercise id; exercises never trained are missing. */
     val trainingSummaries: Map<Long, ExerciseTrainingSummary> = emptyMap(),
     val editor: ExerciseEditorState? = null,
@@ -77,6 +79,9 @@ data class ExerciseLibraryUiState(
 ) {
     val showExerciseDialog: Boolean get() = editor != null
 }
+
+/** The listed exercises; [otherFilter] as in [ExerciseLibraryUiState.otherFilterWithMatches]. */
+private data class ExerciseMatches(val shown: List<Exercise>, val otherFilter: ExerciseArchiveFilter? = null)
 
 class ExerciseLibraryViewModel(
     private val exerciseRepository: ExerciseRepository,
@@ -102,9 +107,17 @@ class ExerciseLibraryViewModel(
         archiveFilter,
         locale
     ) { list, query, chosen, archive, uiLocale ->
-        list.filter(archive::matches)
-            .filter { query.isNotBlank() || chosen.matches(it) }
+        val matches = list.filter { query.isNotBlank() || chosen.matches(it) }
             .filterAndSortByDisplayName(query, displayName = { strings.exerciseName(it) }, locale = uiLocale)
+        val shown = matches.filter(archive::matches)
+        ExerciseMatches(
+            shown = shown,
+            otherFilter = when {
+                query.isBlank() || shown.isNotEmpty() || matches.isEmpty() -> null
+                archive == ExerciseArchiveFilter.ACTIVE -> ExerciseArchiveFilter.ARCHIVED
+                else -> ExerciseArchiveFilter.ACTIVE
+            }
+        )
     }.catch { e ->
         // Unlike catchAndLog, this must keep the combine() below alive with a value so
         // isLoading doesn't stay stuck at its initial `true` forever (see History pattern).
@@ -112,7 +125,7 @@ class ExerciseLibraryViewModel(
         // from being applied (e.g. android.util.Log is unavailable in plain JVM unit tests).
         runCatching { AppLogger.e("ExerciseLibraryVM", "Flow-Fehler: ${e.message}", e) }
         error.value = strings.get(UxR.string.exercises_load_failed, e.toUserDetail(strings))
-        emit(emptyList())
+        emit(ExerciseMatches(emptyList()))
     }
 
     // Counts are optional decoration: a failure must not hide the exercise list.
@@ -132,15 +145,17 @@ class ExerciseLibraryViewModel(
         trainingSummaries,
         archiveFilter
     ) { args ->
+        val matches = args[0] as ExerciseMatches
         @Suppress("UNCHECKED_CAST")
         ExerciseLibraryUiState(
-            exercises = args[0] as List<Exercise>,
+            exercises = matches.shown,
             searchQuery = args[1] as String,
             filter = args[2] as ExerciseFilter,
             editor = args[3] as ExerciseEditorState?,
             error = args[4] as String?,
             trainingSummaries = args[5] as Map<Long, ExerciseTrainingSummary>,
             archiveFilter = args[6] as ExerciseArchiveFilter,
+            otherFilterWithMatches = matches.otherFilter,
             isLoading = false
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ExerciseLibraryUiState())

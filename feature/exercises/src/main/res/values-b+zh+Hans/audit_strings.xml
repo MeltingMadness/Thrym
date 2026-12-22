@@ -7,4 +7,6 @@
     <string name="exercises_archive_filter_archived">已归档</string>
     <string name="exercises_reactivate">取消归档</string>
     <string name="exercises_reactivate_failed">无法取消归档动作：%1$s</string>
+    <string name="exercises_show_archived">查看已归档的动作</string>
+    <string name="exercises_show_active">查看未归档的动作</string>
 </resources>

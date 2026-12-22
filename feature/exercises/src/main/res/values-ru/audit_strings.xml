@@ -7,4 +7,6 @@
     <string name="exercises_archive_filter_archived">Архив</string>
     <string name="exercises_reactivate">Вернуть из архива</string>
     <string name="exercises_reactivate_failed">Не удалось вернуть упражнение из архива: %1$s</string>
+    <string name="exercises_show_archived">Показать в архиве</string>
+    <string name="exercises_show_active">Показать активные упражнения</string>
 </resources>

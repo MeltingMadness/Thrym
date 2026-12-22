@@ -95,6 +95,36 @@ class ExerciseLibraryViewModelTest {
     }
 
     @Test
+    fun `a search that finds only archived exercises points to the archive`() = runTest {
+        val legPress = Exercise(
+            id = 30L,
+            name = "Beinpresse",
+            primaryMuscleGroup = MuscleGroup.QUADRIZEPS,
+            category = ExerciseCategory.MASCHINE,
+            isArchived = true
+        )
+        exerciseRepository.addExercise(legPress)
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        fun hint(): ExerciseArchiveFilter? {
+            advanceUntilIdle()
+            return viewModel.uiState.value.otherFilterWithMatches
+        }
+        assertNull("without a search there is no hint", hint())
+
+        viewModel.onSearchQueryChange("Beinpresse")
+        assertEquals(ExerciseArchiveFilter.ARCHIVED, hint())
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ARCHIVED)
+        assertNull(hint())
+
+        // Reactivated, it leaves the archive: the search there points back to the active exercises.
+        viewModel.reactivateExercise(30L)
+        assertEquals(ExerciseArchiveFilter.ACTIVE, hint())
+        viewModel.onSearchQueryChange("Gibt es nicht")
+        assertNull(hint())
+    }
+
+    @Test
     fun `archived exercises are listed in the archive and can be reactivated`() = runTest {
         val legPress = Exercise(
             id = 30L,

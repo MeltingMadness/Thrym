@@ -6,4 +6,6 @@
     <string name="exercises_archive_filter_archived">Archived</string>
     <string name="exercises_reactivate">Unarchive</string>
     <string name="exercises_reactivate_failed">Couldn\'t unarchive exercise: %1$s</string>
+    <string name="exercises_show_archived">Show in archive</string>
+    <string name="exercises_show_active">Show active exercises</string>
 </resources>

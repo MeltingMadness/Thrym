@@ -7,4 +7,6 @@
     <string name="exercises_archive_filter_archived">Archivados</string>
     <string name="exercises_reactivate">Desarchivar</string>
     <string name="exercises_reactivate_failed">No se pudo desarchivar el ejercicio: %1$s</string>
+    <string name="exercises_show_archived">Ver ejercicios archivados</string>
+    <string name="exercises_show_active">Ver ejercicios activos</string>
 </resources>

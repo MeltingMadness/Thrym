@@ -164,15 +164,37 @@ fun ExerciseLibraryScreen(
                     subtitle = "",
                     icon = Icons.Default.SearchOff,
                     // A search that finds nothing is the moment an exercise is missing:
-                    // offer to create it under the name just typed.
+                    // offer to create it under the name just typed. If only the archive (or only
+                    // the active list) has it, lead there: its name may not be free.
                     action = if (searchTerm.isEmpty()) null else {
                         {
-                            Button(onClick = { viewModel.onShowAddDialog(searchTerm) }) {
-                                Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                                Text(
-                                    text = stringResource(id = R.string.exercise_create_from_search, searchTerm),
-                                    modifier = Modifier.padding(start = dims.spacingXs)
-                                )
+                            val otherFilter = state.otherFilterWithMatches
+                            if (otherFilter != null) {
+                                Button(
+                                    onClick = { viewModel.onArchiveFilterSelected(otherFilter) },
+                                    modifier = Modifier.testTag("exercise_show_other_filter")
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (otherFilter == ExerciseArchiveFilter.ARCHIVED) UxR.string.exercises_show_archived
+                                            else UxR.string.exercises_show_active
+                                        )
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { viewModel.onShowAddDialog(searchTerm) },
+                                    colors = ThrymInteractiveColors.textButton()
+                                ) {
+                                    Text(stringResource(id = R.string.exercise_create_from_search, searchTerm))
+                                }
+                            } else {
+                                Button(onClick = { viewModel.onShowAddDialog(searchTerm) }) {
+                                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                                    Text(
+                                        text = stringResource(id = R.string.exercise_create_from_search, searchTerm),
+                                        modifier = Modifier.padding(start = dims.spacingXs)
+                                    )
+                                }
                             }
                         }
                     }
