@@ -99,6 +99,43 @@ class SharedStateStoreTest {
         assertEquals(snapshot, reloaded.snapshot())
     }
 
+    /** Undo brings a set back with its number, which the next set may have taken in the meantime. */
+    @Test
+    fun aRestoredSetWhoseNumberIsTakenGetsTheNextFreeOne() = runTest {
+        val store = newStore(MemoryPersistence())
+        val planId = store.saveTrainingPlan(
+            BackupTrainingPlan(id = 0L, name = "Push", createdAt = 0L),
+            listOf(
+                BackupPlanExercise(
+                    id = 0L, planId = 0L, exerciseId = exercise.id, orderIndex = 0,
+                    targetSets = 3, targetReps = 8, targetWeightKg = 60.0,
+                    progression = BackupProgressionConfig("LINEAR", 2.5, "METRIC", 2.5, ruleRevision = 2),
+                ),
+            ),
+        )
+        val session = store.startWorkout("Push", planId)
+        val targetId = store.snapshot().workoutPlanTargets.single().id
+        fun set(number: Int, targetId: Long?) = BackupWorkoutSet(
+            id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = number, reps = 8, weightKg = 60.0,
+            setType = NORMAL_SET_TYPE, completedAt = 1_000L, planTargetSnapshotId = targetId,
+        )
+        (1..2).forEach { store.addSet(set(it, targetId)) }
+        val deleted = store.addSet(set(3, targetId))
+        // A free set of the same exercise counts on its own.
+        store.addSet(set(1, targetId = null))
+        store.deleteSet(deleted)
+        store.addSet(set(3, targetId))
+
+        store.addSet(set(3, targetId), restoredExcludedFromExerciseHistory = null)
+
+        val sets = store.snapshot().workoutSets
+        assertEquals(listOf(1, 2, 3, 4), sets.filter { it.planTargetSnapshotId == targetId }.map { it.setNumber })
+        assertEquals(listOf(1), sets.filter { it.planTargetSnapshotId == null }.map { it.setNumber })
+        store.finishWorkout(session)
+        ProgressionLifecycle(store) { 2_000L }.generateForFinishedSession(session)
+        assertEquals("LOAD_ADVANCED", store.snapshot().progressionSuggestions.single().reasonCode)
+    }
+
     @Test
     fun startWorkoutResumesMatchingRequestedContextAndGenericResume() = runTest {
         val store = newStore(MemoryPersistence())

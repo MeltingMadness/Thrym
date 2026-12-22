@@ -1316,6 +1316,18 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun `restoreSet vergibt eine freie Satznummer, wenn die alte inzwischen belegt ist`() = runTest {
+        stubSwap(sets = listOf(storedSet(), storedSet().copy(id = 11L, setNumber = 2), freeSet(7L, excluded = false)))
+
+        repository.restoreSet(linkedSet().copy(setNumber = 2))
+        coVerify(exactly = 1) { setDao.insert(match { it.planTargetSnapshotId == 41L && it.setNumber == 3 }) }
+
+        // The free set of the same exercise has its own numbers, and a free number stays.
+        repository.restoreSet(linkedSet().copy(setNumber = 2, planTargetSnapshotId = null))
+        coVerify(exactly = 1) { setDao.insert(match { it.planTargetSnapshotId == null && it.setNumber == 2 }) }
+    }
+
+    @Test
     fun `restoreSet richtet den ersetzten Platz am wiederhergestellten Kennzeichen aus`() = runTest {
         // Undo after going back and forth: the restored "no" set brings its flag back, and the
         // slot follows it, so the exercise keeps one flag in this workout.

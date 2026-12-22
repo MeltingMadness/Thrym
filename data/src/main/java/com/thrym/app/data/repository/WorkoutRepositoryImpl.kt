@@ -42,6 +42,7 @@ import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.workout.ExerciseSwapRules
 import com.thrym.shared.workout.ReplacementDecision
 import com.thrym.shared.workout.ReplacementDecisionInput
+import com.thrym.shared.workout.SetNumbers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -270,7 +271,8 @@ class WorkoutRepositoryImpl(
      * counts, a free set follows [ExerciseSwapRules.historyExclusionForNewFreeSet] with
      * [restoredFlag] for a set brought back by undo. When the first free set of an exercise that
      * replaces a slot gets another flag than the slot's answer, the slot follows it in the same
-     * transaction, so every exercise keeps one flag per workout.
+     * transaction, so every exercise keeps one flag per workout. A set number that is already
+     * taken gives way to the next free one, see [SetNumbers.freeNumber].
      */
     private suspend fun insertSet(set: WorkoutSet, intention: SetIntention, restoredFlag: Boolean?): Long =
         transactionRunner.runInTransaction {
@@ -302,7 +304,15 @@ class WorkoutRepositoryImpl(
                     }
                 }
             }
-            val id = setDao.insert(WorkoutSetEntity.fromDomain(set).copy(excludedFromExerciseHistory = excluded))
+            val setNumber = SetNumbers.freeNumber(
+                wanted = set.setNumber,
+                taken = setDao.getSetsForSessionList(set.sessionId)
+                    .filter { it.exerciseId == set.exerciseId && it.planTargetSnapshotId == set.planTargetSnapshotId }
+                    .map { it.setNumber }
+            )
+            val id = setDao.insert(
+                WorkoutSetEntity.fromDomain(set).copy(setNumber = setNumber, excludedFromExerciseHistory = excluded)
+            )
             // Same transaction as the insert: a set is never observable without the
             // intention the user chose for it.
             applySetIntention(id, intention)

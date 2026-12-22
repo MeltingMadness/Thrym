@@ -42,6 +42,7 @@ import com.thrym.shared.workout.LoadEditResult
 import com.thrym.shared.workout.SessionRecords
 import com.thrym.shared.workout.SetContent
 import com.thrym.shared.workout.SetLoad
+import com.thrym.shared.workout.SetNumbers
 import com.thrym.shared.workout.isStrengthSet
 import com.thrym.shared.workout.withConsistentLoadDistributions
 import kotlinx.datetime.LocalDate
@@ -1241,6 +1242,8 @@ class SharedStateStore(
      * the flag of a set brought back by undo. When the first free set of an exercise that
      * currently replaces a slot gets another flag than the slot's answer, the slot follows it in
      * the same write, so every exercise keeps one flag per workout.
+     *
+     * A set number that is already taken gives way to the next free one, see [SetNumbers.freeNumber].
      */
     suspend fun addSet(
         set: BackupWorkoutSet,
@@ -1272,8 +1275,16 @@ class SharedStateStore(
             current
         }
         val id = current.nextWorkoutSetId()
+        val setNumber = SetNumbers.freeNumber(
+            wanted = set.setNumber,
+            taken = current.workoutSets.filter {
+                it.sessionId == set.sessionId && it.exerciseId == set.exerciseId &&
+                    it.planTargetSnapshotId == set.planTargetSnapshotId
+            }.map { it.setNumber },
+        )
         val updated = withTarget.copy(
-            workoutSets = current.workoutSets + set.copy(id = id, excludedFromExerciseHistory = excluded),
+            workoutSets = current.workoutSets +
+                set.copy(id = id, setNumber = setNumber, excludedFromExerciseHistory = excluded),
             readinessData = current.readinessData.withIntention(id, intention, note = ""),
         )
         persistAndPublish(rebuildPersonalRecords(updated, setOf(set.exerciseId)))
