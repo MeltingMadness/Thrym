@@ -102,6 +102,12 @@ extension ILWorkoutSet {
     var volumeKg: Double { SetLoad.shared.volumeKg(weightKg: weightKg, reps: Int32(clamping: max(0, reps))) }
 }
 
+extension ILWorkoutSession {
+    /// Tells this workout apart from every other one in what is remembered about it on screen. The
+    /// store gives a free id again after a deletion, a reset or an import, so the id alone is not enough.
+    var instanceKey: String { "\(id)-\(startTime)" }
+}
+
 /// A weight field that holds either a load or, in an assisted exercise, the support. The user
 /// never types a sign: the field shows `SetLoad.enteredKg`, and `assistance` is decided once from
 /// the category and the prefilled weight, so it does not change while typing.

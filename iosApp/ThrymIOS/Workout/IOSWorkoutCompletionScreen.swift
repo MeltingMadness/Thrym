@@ -119,11 +119,11 @@ struct IOSWorkoutCompletionScreen: View {
     /// Round marks of this workout per exercise and its facts (number, weekly goal, jubilee, comeback).
     @State private var marks: [Int64: [StrengthMark]] = [:]
     @State private var facts: CompletionFacts?
-    /// The workout whose records already played the success haptic, so a rebuilt or
+    /// The workout (`instanceKey`) whose records already played the success haptic, so a rebuilt or
     /// restored screen does not celebrate twice.
-    @SceneStorage("thrym.workout.recordsCelebratedSessionID") private var recordsCelebratedSessionID = 0
-    /// The workout whose celebration already played, so it shows once.
-    @SceneStorage("thrym.workout.celebratedSessionID") private var celebratedSessionID = 0
+    @SceneStorage("thrym.workout.recordsCelebratedSession") private var recordsCelebratedSession = ""
+    /// The workout (`instanceKey`) whose celebration already played, so it shows once.
+    @SceneStorage("thrym.workout.celebratedSession") private var celebratedSession = ""
     /// Whether the records, marks and facts are computed; until then the celebration waits.
     @State private var loaded = false
     @State private var highlights = CompletionHighlightSelection(shown: [], more: 0)
@@ -137,7 +137,7 @@ struct IOSWorkoutCompletionScreen: View {
     /// A replaced slot shows A with its sets before the swap, then B (`forSummary`).
     private var summaryRows: [IOSWorkoutExerciseRow] { rows.forSummary }
     private var showsCelebration: Bool { settings.state.gamificationEnabled && (xpCelebration != nil || !highlights.isEmpty) }
-    private var celebrating: Bool { celebratedSessionID != Int(session.id) && (!loaded || showsCelebration) }
+    private var celebrating: Bool { celebratedSession != session.instanceKey && (!loaded || showsCelebration) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -177,8 +177,8 @@ struct IOSWorkoutCompletionScreen: View {
                 more: Int(highlights.more),
                 unitSystem: unitSystem
             ) {
-                recordsCelebratedSessionID = Int(session.id)
-                celebratedSessionID = Int(session.id)
+                recordsCelebratedSession = session.instanceKey
+                celebratedSession = session.instanceKey
             }
         } else {
             // A blank page until the data is there, so the summary does not flash first.
@@ -204,13 +204,13 @@ struct IOSWorkoutCompletionScreen: View {
         )
         facts = IOSRecognition.completionFacts(sessionID: session.id, sessions: data.workoutSessions, settings: settings.state)
         highlights = IOSWorkoutRecords.highlights(summary: summary, marks: marks, facts: facts)
-        if settings.state.gamificationEnabled, xpCelebration == nil, celebratedSessionID != Int(session.id) {
+        if settings.state.gamificationEnabled, xpCelebration == nil, celebratedSession != session.instanceKey {
             xpCelebration = IOSGamification.celebrate(sessionID: session.id, data: data, settings: settings.state)
         }
         // The celebration plays its own haptic.
-        if summary.recordCount > 0, recordsCelebratedSessionID != Int(session.id),
-           celebratedSessionID == Int(session.id) || !showsCelebration {
-            recordsCelebratedSessionID = Int(session.id)
+        if summary.recordCount > 0, recordsCelebratedSession != session.instanceKey,
+           celebratedSession == session.instanceKey || !showsCelebration {
+            recordsCelebratedSession = session.instanceKey
             let feedback = UINotificationFeedbackGenerator()
             feedback.prepare()
             feedback.notificationOccurred(.success)
