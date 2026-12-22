@@ -92,7 +92,7 @@ class BackupRepositoryImpl(
     private val trainingMaxDao: TrainingMaxDao,
     private val buildInfo: BuildInfo,
     private val highestCountedSetId: HighestCountedSetId? = null,
-    /** Called after an import has succeeded and [mutex] is free again. Must return at once. */
+    /** Called after an import or restoring a copy has succeeded and [mutex] is free again. Must return at once. */
     private val onImported: () -> Unit = {}
 ) : BackupRepository {
 
@@ -210,6 +210,8 @@ class BackupRepositoryImpl(
             // so it is still there if replacing the data fails afterwards.
             importVerifiedBytes(recoveryStore.load(copy), copy.sha256, keep = copy)
         }
+        // The copy may hold workouts that no backup outside the app has.
+        onImported()
     }
 
     override suspend fun resetUserData() {

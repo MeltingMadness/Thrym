@@ -835,8 +835,12 @@ class BackupRepositoryImplTest {
         val restored = slot<List<ExerciseEntity>>()
         coEvery { harness.exerciseDao.replaceAll(capture(restored)) } returns Unit
 
+        var reported = 0
+        harness.onImported = { reported++ }
+
         runBlocking { harness.repository.restoreSafetyCopy(copies.first()) }
 
+        assertEquals("goes into the chosen folder like an import", 1, reported)
         assertEquals("Älter", restored.captured.first().notes)
         assertEquals(copies.first(), harness.recoveryStore.kept.last())
         assertEquals(SafetyCopyKind.BEFORE_CHANGE, harness.recoveryStore.metas.last().kind)
