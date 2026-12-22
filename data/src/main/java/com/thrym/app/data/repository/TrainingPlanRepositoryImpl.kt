@@ -22,28 +22,18 @@ class TrainingPlanRepositoryImpl(
     private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null
 ) : TrainingPlanRepository {
 
-    override fun getAllPlans(): Flow<List<TrainingPlan>> {
-        return trainingPlanDao.getAllPlans().map { plans ->
-            plans.map { planEntity ->
-                val exercises = normalizePlanExercises(
-                    trainingPlanDao.getExercisesForPlan(planEntity.id).map { it.toDomain() }
-                ).map { normalized ->
-                    PlanExerciseEntity.fromDomain(planId = planEntity.id, exercise = normalized)
-                }
-                planEntity.toDomain(exercises)
-            }
+    override fun getAllPlans(): Flow<List<TrainingPlan>> =
+        trainingPlanDao.observePlansWithExercises().map { rows ->
+            rows.map { it.plan.withExercises(it.orderedExercises()) }
         }
-    }
 
-    override suspend fun getPlanById(id: Long): TrainingPlan? {
-        val entity = trainingPlanDao.getPlanById(id) ?: return null
-        val exercises = normalizePlanExercises(
-            trainingPlanDao.getExercisesForPlan(id).map { it.toDomain() }
-        ).map { normalized ->
-            PlanExerciseEntity.fromDomain(planId = id, exercise = normalized)
-        }
-        return entity.toDomain(exercises)
-    }
+    override suspend fun getPlanById(id: Long): TrainingPlan? =
+        trainingPlanDao.getPlanById(id)?.withExercises(trainingPlanDao.getExercisesForPlan(id))
+
+    private fun TrainingPlanEntity.withExercises(exercises: List<PlanExerciseEntity>): TrainingPlan = toDomain(
+        normalizePlanExercises(exercises.map { it.toDomain() })
+            .map { normalized -> PlanExerciseEntity.fromDomain(planId = id, exercise = normalized) }
+    )
 
     override suspend fun savePlan(plan: TrainingPlan): Long {
         val cardioIds = trainingPlanDao.getCardioExerciseIds().toSet()

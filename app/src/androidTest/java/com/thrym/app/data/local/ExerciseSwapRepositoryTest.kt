@@ -29,8 +29,12 @@ import com.thrym.app.domain.progression.ProgressionEngine
 import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.workout.ReplacementDecision
 import com.thrym.shared.workout.ReplacementDecisionInput
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -153,6 +157,29 @@ class ExerciseSwapRepositoryTest {
         assertTrue(stored.getValue(first).excludedFromExerciseHistory)
         assertTrue(stored.getValue(second).excludedFromExerciseHistory)
         assertTrue(database.personalRecordDao().getRecordsForExercisesList(listOf(dumbbell)).isEmpty())
+    }
+
+    // Observed plans
+
+    /** Both write only `plan_exercises`; the dashboard and the plan lists collect this flow for long. */
+    @Test
+    fun observedPlansFollowANewTargetAndAReplacedExercise() = runBlocking {
+        val plan = plans.savePlan(linearPlan())
+        val observed = plans.getAllPlans().stateIn(this)
+        suspend fun awaitExercise(matches: (PlanExercise) -> Boolean) = withTimeout(5_000) {
+            observed.first { matches(it.single().exercises.single()) }
+        }
+
+        val row = database.trainingPlanDao().getExercisesForPlan(plan).single()
+        database.trainingPlanDao().updatePlanExerciseTargetsById(row.id, sets = 3, reps = 5, weightKg = 102.5)
+        awaitExercise { it.targetWeightKg == 102.5 }
+
+        val session = workouts.startWorkout("Bench", plan)
+        workouts.replaceExercise(session, slot(session).id, dumbbell, true)
+        workouts.finishWorkout(session, listOf(ReplacementDecisionInput(slot(session).id, ReplacementDecision.REPLACE_IN_PLAN)))
+        awaitExercise { it.exerciseId == dumbbell }
+
+        coroutineContext.cancelChildren()
     }
 
     // Progression
