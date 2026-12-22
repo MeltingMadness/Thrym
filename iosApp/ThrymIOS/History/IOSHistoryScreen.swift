@@ -1051,7 +1051,7 @@ private struct IOSHistorySetEditor: View {
             errorMessage = String(localized: "Bitte gib ein gültiges Gewicht ein.")
             return
         }
-        guard let reps = Int(repsText), reps >= 0 else {
+        guard let reps = set.iosCorrectedReps(repsText) else {
             errorMessage = String(localized: "Bitte gib eine gültige Wiederholungszahl ein.")
             return
         }

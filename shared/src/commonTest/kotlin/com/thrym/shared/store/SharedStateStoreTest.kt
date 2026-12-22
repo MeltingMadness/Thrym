@@ -397,6 +397,26 @@ class SharedStateStoreTest {
         }
     }
 
+    /** Such a set is hidden in the history, so its weight must not stay the best. */
+    @Test
+    fun aSetWithoutRepsHoldsNoPersonalRecord() = runTest {
+        val store = newStore(MemoryPersistence())
+        val session = store.startWorkout(name = "History")
+        fun set(number: Int, reps: Int, weightKg: Double) = BackupWorkoutSet(
+            id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = number, reps = reps, weightKg = weightKg,
+            setType = NORMAL_SET_TYPE, completedAt = 1_000L,
+        )
+        val heavy = store.addSet(set(1, 5, 90.0))
+        store.addSet(set(2, 1, 85.0))
+        store.finishWorkout(session)
+
+        store.updateSet(store.snapshot().workoutSets.single { it.id == heavy }.copy(reps = 0))
+
+        val records = store.snapshot().personalRecords.associate { it.type to it.value }
+        assertEquals(85.0, records["MAX_WEIGHT"])
+        assertEquals(85.0, records["MAX_E1RM"])
+    }
+
     @Test
     fun sessionCrudAndDeletionRebuildPersonalRecords() = runTest {
         var now = 1_000L

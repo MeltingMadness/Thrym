@@ -120,6 +120,14 @@ extension ILWorkoutSet {
     /// too, although it has no reps.
     var iosVisibleInHistory: Bool { isLogged || iosIsFailure }
     var iosCountsAsWorkSet: Bool { !iosIsWarmup && iosVisibleInHistory }
+
+    /// The repetitions typed for this set in the history; nil when they are not valid. Only a
+    /// failed attempt has 0: any other set would vanish from the history and could not be
+    /// corrected or deleted any more.
+    func iosCorrectedReps(_ text: String) -> Int? {
+        guard let reps = Int(text), reps > 0 || (reps == 0 && iosIsFailure) else { return nil }
+        return reps
+    }
 }
 
 /// The sets of one exercise in the details of a workout, in the order they were trained.

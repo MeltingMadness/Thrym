@@ -29,4 +29,18 @@ final class HistoryScreenTests: XCTestCase {
         XCTAssertNil(IOSHistoryPlanFilter.active(nil, plans: plans))
         XCTAssertNil(IOSHistoryPlanFilter.active(3, plans: plans))
     }
+
+    /// A set with 0 repetitions is hidden, so nobody could correct or delete it any more. Only a
+    /// failed attempt stays visible with 0.
+    func testZeroRepsAreOnlyAcceptedForAFailureSet() {
+        for type in ["NORMAL", "WARMUP", "DROP_SET", "BACKOFF"] {
+            let work = set(1, exercise: 1, number: 1, at: 1, type: type)
+            XCTAssertNil(work.iosCorrectedReps("0"), type)
+            XCTAssertEqual(work.iosCorrectedReps("8"), 8, type)
+        }
+        let failure = set(1, exercise: 1, number: 1, at: 1, type: "FAILURE")
+        XCTAssertEqual(failure.iosCorrectedReps("0"), 0)
+        XCTAssertNil(failure.iosCorrectedReps("-1"))
+        XCTAssertNil(failure.iosCorrectedReps(""))
+    }
 }
