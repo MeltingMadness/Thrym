@@ -25,11 +25,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -69,7 +65,6 @@ fun ForeignPlanImportReviewScreen(
 ) {
     val review = state.planReview ?: return
     val dims = thrymDimens
-    var pickerForKey by rememberSaveable { mutableStateOf<String?>(null) }
     val canImport = !state.isBusy && review.preview.selectedPlanCount > 0 && review.preview.trainingPlanCount > 0
 
     BackHandler(enabled = !state.isBusy) { viewModel.cancel() }
@@ -140,7 +135,7 @@ fun ForeignPlanImportReviewScreen(
                         MappingRow(
                             row = row,
                             enabled = !state.isBusy,
-                            onChoose = { pickerForKey = row.key },
+                            onChoose = { viewModel.openPicker(row.key) },
                             onNew = { viewModel.startNewExercise(row.key) },
                             onKeep = { viewModel.confirmSuggestion(row.key) }
                         )
@@ -150,12 +145,7 @@ fun ForeignPlanImportReviewScreen(
         }
     }
 
-    ExerciseAssignmentOverlays(
-        state = state,
-        viewModel = viewModel,
-        pickerForKey = pickerForKey,
-        onPickerDismiss = { pickerForKey = null }
-    )
+    ExerciseAssignmentOverlays(state = state, viewModel = viewModel)
 }
 
 @Composable

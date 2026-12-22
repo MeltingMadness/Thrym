@@ -126,6 +126,26 @@ class ForeignImportViewModelTest {
     }
 
     @Test
+    fun `the open picker belongs to its review and is gone with it`() = runTest {
+        repository.document = liftinCsv.encodeToByteArray()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        val key = viewModel.uiState.value.review!!.rows.first().key
+        viewModel.openPicker(key)
+        assertEquals(key, viewModel.uiState.value.pickerForKey)
+        viewModel.dismissPicker()
+        assertNull(viewModel.uiState.value.pickerForKey)
+
+        viewModel.openPicker(key)
+        viewModel.cancel()
+        // The same file again has the same row keys.
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        assertEquals(key, viewModel.uiState.value.review!!.rows.first().key)
+        assertNull(viewModel.uiState.value.pickerForKey)
+    }
+
+    @Test
     fun `user choices change the review and confirm saves merged data then catches up`() = runTest {
         repository.document = liftinCsv.encodeToByteArray()
         val imported = collectImported()
