@@ -28,6 +28,15 @@
         "分析、広告、第三者のトラッカーはありません。Thrym はインターネット接続なしで使えます。"
       ]
     ],
+    "screens": {
+      "title": "Thrym の画面",
+      "alt_android": "Android 版 Thrym：{screen}",
+      "alt_iphone": "iPhone 版 Thrym：{screen}",
+      "training": "記録済みのベンチプレスのセットと、入力済みの重量・回数が並ぶトレーニング中の画面",
+      "start": "次のトレーニングとその種目、今週の目標を示すホーム画面",
+      "coach": "新しい目標重量と理由を示すプログレッションコーチの提案",
+      "statistik": "推移グラフ、自己ベスト、マイルストーンを示すスクワットの統計"
+    },
     "features_title": "Thrym でできること",
     "features": [
       "数秒でセットを記録：重量と回数は前回の値が入力済み",

@@ -56,6 +56,14 @@ h3 { font-weight: 700; font-size: 17px; margin: 0 0 4px; }
 .pillars li { padding: 20px 22px; }
 .pillars li h3 { color: var(--amber); }
 .pillars li p { margin: 0; color: var(--muted); font-size: 15.5px; }
+.screens { margin: 34px 0 34px; }
+.screens h2 { text-align: center; font-size: 26px; margin: 0 0 22px; }
+.screens .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 28px; }
+.screens figure { margin: 0; }
+.screens .phones { display: flex; justify-content: center; gap: 10px; }
+.screens img { display: block; width: calc(50% - 5px); max-width: 190px; height: auto; }
+.screens figcaption { margin-top: 14px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.screens figcaption strong { display: block; color: var(--ink); font-size: 17px; }
 .features { margin: 0; padding-left: 0; list-style: none; }
 .features li { padding: 9px 0 9px 26px; position: relative; border-top: 1px solid var(--edge); }
 .features li:first-child { border-top: 0; }
@@ -88,7 +96,7 @@ footer .legal a { color: var(--muted); }
 footer .legal a:hover { color: var(--ink); }
 
 @media (max-width: 600px) {
-  .pillars { grid-template-columns: 1fr; }
+  .pillars, .screens .grid { grid-template-columns: minmax(0, 1fr); }
   .card, .prose { padding: 22px; }
   .hero { padding-top: 30px; }
 }

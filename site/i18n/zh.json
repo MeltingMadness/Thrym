@@ -28,6 +28,15 @@
         "没有统计分析，没有广告，没有第三方追踪器。Thrym 无需联网即可使用。"
       ]
     ],
+    "screens": {
+      "title": "Thrym 的界面",
+      "alt_android": "Android 版 Thrym：{screen}",
+      "alt_iphone": "iPhone 版 Thrym：{screen}",
+      "training": "进行中的训练，卧推各组已记录，重量和次数已预先填好",
+      "start": "首页，显示下一次训练、其中的动作和本周目标",
+      "coach": "进阶教练的建议，包含新的目标重量和理由",
+      "statistik": "深蹲统计，包含进展曲线、纪录和里程碑"
+    },
     "features_title": "Thrym 能做什么",
     "features": [
       "几秒完成记录：重量和次数自动填入上次的数值",

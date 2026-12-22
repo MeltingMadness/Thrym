@@ -23,7 +23,8 @@ Danach kommen die Funktionen: schnelles Loggen, Pläne und Meta-Pläne, Progress
 | iOS-Texte | `fastlane/metadata/ios/<locale>/` (`name.txt`, `subtitle.txt`, `promotional_text.txt`, `description.txt`, `keywords.txt`, `release_notes.txt`, URLs) | App Store Connect (fastlane `deliver` oder von Hand) |
 | iOS-Screenshots | `fastlane/screenshots/<locale>/` | App Store Connect |
 | iOS-Kopfzeile und Suchergebnis | `fastlane/store-assets/ios/<locale>/` | App Store Connect, von Hand |
-| Screenshot-Rahmen | `tools/store-screenshots/` (`captions.json`, `render.mjs`, `header.mjs`, `raw/`) | erzeugt die Bilder oben |
+| Bilder für README und Website | `docs/bilder/<sprache>/` (Motive 1 bis 4, je Android und iPhone, WebP) | `README.md`, `README.de.md`, Startseite der Website |
+| Screenshot-Werkzeuge | `tools/store-screenshots/` (`captions.json`, `render.mjs`, `header.mjs`, `web.mjs`, `android/`, `raw/`) | erzeugt die Bilder oben |
 | Website | `site/` (`i18n/<lang>.json`, `config.json`, `build.py`), Workflow `.github/workflows/pages.yml` | Datenschutzerklärung, Support-URL, Marketing-URL |
 
 Sprachordner: Android `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, `zh-CN`, `ja-JP`; iOS `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru`, `zh-Hans`, `ja`; Website und Bildtexte `en`, `de`, `fr`, `es`, `pt`, `ru`, `zh`, `ja`.
@@ -65,7 +66,7 @@ Sechs Motive je Plattform. 1 bis 5 sind echte Bildschirme im Rahmen, 6 ist eine 
 
 | Nr. | Überschrift (EN) | Bildschirm | Zustand |
 |---|---|---|---|
-| 1 | Log sets in seconds | Laufendes Training, Satzeingabe offen | Plan „Push“, Bankdrücken 3 von 4 Sätzen geloggt, Werte vorbelegt, kein Pausen-Dock |
+| 1 | Log sets in seconds | Laufendes Training, Satzeingabe offen | Plan „Push“, Bankdrücken 3 von 4 Sätzen geloggt (iPhone: 2 von 4), Werte vorbelegt, kein Pausen-Dock |
 | 2 | Your next workout, ready | Startseite | Meta-Plan „Push Pull Legs“, Hauptkarte mit „Pull“ und drei Übungen, Wochenleiste mit 2 von 3 |
 | 3 | A coach that explains | „Progression prüfen“ | Eine Karte „100 kg → 102,5 kg“ mit Begründung, darunter weitere |
 | 4 | See your strength grow | Übungsstatistik | Kniebeuge mit Verlaufskurve über einige Monate, Rekord-Kacheln |
@@ -100,11 +101,19 @@ Nötig sind ein laufender **Wegwerf-Emulator** mit Android 15 (API 35), 1080 × 
 - **Motiv 1:** RPE ist aus und die Pause läuft mit fester Dauer. Die Liste steht so, dass die geloggten Sätze und der Knopf im gerahmten Bild zu sehen sind.
 - **Motiv 5:** Android 15 zeigt die Benachrichtigung auf dem Sperrbildschirm immer eingeklappt. −15 s, +30 s und Überspringen erscheinen erst nach dem Aufklappen, das in die Benachrichtigungsleiste führt. Wo die eine Zeile zu lang ist (Deutsch, Spanisch, Französisch), stellt das Skript für dieses Bild die Systemschrift kleiner (`LOCK_SCREEN_TYPE`). Der Flugmodus verhindert, dass der Name eines Mobilfunkanbieters im Bild steht.
 
+### iOS-Rohbilder
+
+Für iOS gibt es kein Skript im Repository. Die Daten kommen aus demselben `demo-backup.py`: Die App speichert ihre Trainings im selben Format, die Datei lässt sich im Simulator also bei beendeter App als `Library/Application Support/Thrym/training-state.json` in den Datenordner der App legen (`xcrun simctl get_app_container <udid> com.thrym.ios data`). Sprache und Region gehen als Startargumente mit (`-AppleLanguages "(de)" -AppleLocale de_DE`), RPE/RIR ist aus. Der Simulator nutzt die Uhr des Macs; `--now` muss dazu passen. Motiv 1 zeigt auf dem iPhone 2 von 4 Sätzen, damit der Knopf zum Loggen ohne Scrollen über der Tab-Leiste steht.
+
 ### Bilder rahmen
 
 Aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1206 × 2622 (6,3 Zoll, Pflichtgröße) und 1320 × 2868 (6,9 Zoll, optional, damit große iPhones keine hochskalierten Bilder zeigen), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch, ein `\u00a0` hält zwei Wörter zusammen.
 
 Stil: dunkler Grund `#0C0806` mit Amber-Glut oben und schwachem Türkis und Violett wie der Liquid-Glass-Hintergrund der App, Überschrift in Geist ExtraBold, Gerät als schlichter dunkler Rahmen ohne Hersteller-Hardware. Das iPhone ist ganz zu sehen; im kürzeren Android-Format läuft das Gerät unten aus dem Bild. Die CJK-Schrift hängt an der Sprache (Japanisch Hiragino Sans, Chinesisch PingFang SC), damit eine Überschrift nicht zwei Schriften mischt. Keine Emojis, keine Badges wie „Nr. 1“.
+
+### Bilder für README und Website
+
+`node tools/store-screenshots/web.mjs` verkleinert die Rohbilder der Motive 1 bis 4 auf 840 Pixel Höhe, rundet die Ecken ab und schreibt sie als WebP nach `docs/bilder/<sprache>/` (`training`, `start`, `coach`, `statistik`, je `-android` und `-iphone`). Die 64 Dateien sind eingecheckt und bleiben zusammen unter 1,5 MB. `site/build.py` übernimmt sie auf die Startseite jeder Sprache; Überschrift und Zeile darunter kommen aus `captions.json`, die Alternativtexte aus `home.screens` in `site/i18n/<sprache>.json`. Die READMEs zeigen die englischen bzw. deutschen Bilder mit denselben Alternativtexten. Ändert sich das Aussehen eines gezeigten Bildschirms, Rohbilder neu aufnehmen und das Skript noch einmal laufen lassen.
 
 ### Kopfzeile und Suchergebnis (App Store, ab iOS 27)
 

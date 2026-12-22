@@ -28,6 +28,15 @@
         "Pas d’analyse, pas de pub, pas de traceurs tiers. Thrym fonctionne sans connexion Internet."
       ]
     ],
+    "screens": {
+      "title": "À quoi ressemble Thrym",
+      "alt_android": "{screen}, dans Thrym sur Android",
+      "alt_iphone": "{screen}, dans Thrym sur iPhone",
+      "training": "Séance en cours avec les séries de développé couché enregistrées, charge et répétitions préremplies",
+      "start": "Accueil avec la prochaine séance, ses exercices et l’objectif de la semaine",
+      "coach": "Suggestions du coach de progression avec les nouvelles charges et leur raison",
+      "statistik": "Statistiques du squat avec courbe de progression, records et caps"
+    },
     "features_title": "Ce que fait Thrym",
     "features": [
       "Note tes séries en quelques secondes : poids et répétitions sont repris de la dernière fois",

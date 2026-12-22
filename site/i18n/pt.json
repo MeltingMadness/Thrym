@@ -28,6 +28,15 @@
         "Sem análises, sem anúncios, sem rastreadores de terceiros. O Thrym funciona sem conexão com a internet."
       ]
     ],
+    "screens": {
+      "title": "Veja como é o Thrym",
+      "alt_android": "{screen}, no Thrym para Android",
+      "alt_iphone": "{screen}, no Thrym para iPhone",
+      "training": "Treino em andamento com séries de supino registradas e carga e repetições já preenchidas",
+      "start": "Início com o próximo treino, seus exercícios e a meta semanal",
+      "coach": "Sugestões do coach de progressão com novas cargas e o motivo",
+      "statistik": "Estatísticas do agachamento com gráfico de evolução, recordes e marcos"
+    },
     "features_title": "O que o Thrym faz",
     "features": [
       "Registre séries em segundos: peso e repetições vêm da última vez",

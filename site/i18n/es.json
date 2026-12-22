@@ -28,6 +28,15 @@
         "Sin analíticas, sin anuncios, sin rastreadores de terceros. Thrym funciona sin conexión a Internet."
       ]
     ],
+    "screens": {
+      "title": "Así se ve Thrym",
+      "alt_android": "{screen}, en Thrym para Android",
+      "alt_iphone": "{screen}, en Thrym para iPhone",
+      "training": "Entrenamiento en curso con series de press de banca registradas y peso y repeticiones ya rellenados",
+      "start": "Inicio con el próximo entrenamiento, sus ejercicios y el objetivo semanal",
+      "coach": "Sugerencias del coach de progresión con nuevos pesos objetivo y su motivo",
+      "statistik": "Estadísticas de la sentadilla con gráfico de progreso, récords e hitos"
+    },
     "features_title": "Qué hace Thrym",
     "features": [
       "Registra series en segundos: peso y repeticiones vienen de la última vez",

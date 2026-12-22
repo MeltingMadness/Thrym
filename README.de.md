@@ -15,6 +15,17 @@ Thrym ist ein Trainingstagebuch für Krafttraining auf Android und iPhone, das k
 
 > Die englische [README.md](README.md) ist die Referenz. Bei Abweichungen gilt sie.
 
+## Bilder
+
+Beide Apps mit erfundenen Trainingsdaten:
+
+| | Nächstes Training | Sätze loggen | Progressions-Coach | Verlauf pro Übung |
+|---|---|---|---|---|
+| **Android** | <img src="docs/bilder/de/start-android.webp" alt="Startseite mit dem nächsten Training Pull, seinen Übungen und dem Wochenziel in Thrym auf Android" width="180"> | <img src="docs/bilder/de/training-android.webp" alt="Laufendes Training mit geloggten Sätzen Bankdrücken und vorbelegtem Gewicht und Wiederholungen in Thrym auf Android" width="180"> | <img src="docs/bilder/de/coach-android.webp" alt="Vorschläge des Progressions-Coachs mit neuen Zielgewichten und Begründung in Thrym auf Android" width="180"> | <img src="docs/bilder/de/statistik-android.webp" alt="Statistik der Kniebeuge mit Verlaufskurve, Rekorden und runden Marken in Thrym auf Android" width="180"> |
+| **iPhone** | <img src="docs/bilder/de/start-iphone.webp" alt="Startseite mit dem nächsten Training Pull, seinen Übungen und dem Wochenziel in Thrym auf dem iPhone" width="180"> | <img src="docs/bilder/de/training-iphone.webp" alt="Laufendes Training mit geloggten Sätzen Bankdrücken und vorbelegtem Gewicht und Wiederholungen in Thrym auf dem iPhone" width="180"> | <img src="docs/bilder/de/coach-iphone.webp" alt="Vorschläge des Progressions-Coachs mit neuen Zielgewichten und Begründung in Thrym auf dem iPhone" width="180"> | <img src="docs/bilder/de/statistik-iphone.webp" alt="Statistik der Kniebeuge mit Verlaufskurve, Rekorden und runden Marken in Thrym auf dem iPhone" width="180"> |
+
+## Auf einen Blick
+
 | | |
 |---|---|
 | **Android** | Android 8.0 oder neuer (API 26), Target-API 35 |
@@ -116,6 +127,7 @@ Die internen Design- und Technikdokumente in `docs/` sind auf **Deutsch**.
 | [`docs/features/onboarding.md`](docs/features/onboarding.md) | Einführung beim ersten Start: Schritte, wann sie erscheint, Umsetzung |
 | [`docs/features/wochenziel-und-marken.md`](docs/features/wochenziel-und-marken.md) | Wochenziel und Serie, Trainingsfakten, runde Marken |
 | [`docs/features/level-und-xp.md`](docs/features/level-und-xp.md) | XP, Level und Kapitel, Level-Karte und Erfolge |
+| [`docs/features/datensicherheit.md`](docs/features/datensicherheit.md) | Interne Kopien, automatische Sicherung in einen Ordner, Rettung beschädigter Daten, neues Handy, Problem- und Absturzberichte, Grenzen |
 | [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Import von Trainings aus Liftin, Alpha Progression und Boostcamp und von Plänen aus Alpha Progression: Parser, Übungszuordnung, Vorschau, Zusammenführen |
 | [`docs/features/rollierendes-volumen.md`](docs/features/rollierendes-volumen.md) | Rollierendes Trainingsvolumen in der Statistik: Zeiträume, Anzeigen, Planfilter, Vergleich |
 | [`docs/features/trainingsmaximum.md`](docs/features/trainingsmaximum.md) | Trainingsmaximum und Programmwochen: Datenmodell, Speicher- und Rechenregeln, Bedienung |

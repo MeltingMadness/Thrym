@@ -13,6 +13,17 @@
 
 Thrym is a strength training log for Android and iPhone that works completely offline. You plan your training, log sets quickly at the gym, and a progression coach suggests your next targets. You decide whether to accept them. Your data stays on your device: there is no account, no server, no ads and no tracking. The app is available in eight languages. Both apps are native: Android uses Kotlin and Jetpack Compose, iOS uses SwiftUI, and the training logic shared between them lives in a common Kotlin Multiplatform core.
 
+## Screenshots
+
+Both apps with invented training data:
+
+| | Next workout | Logging sets | Progression coach | Progress per exercise |
+|---|---|---|---|---|
+| **Android** | <img src="docs/bilder/en/start-android.webp" alt="Home screen with the next workout, Pull, its exercises and this week’s goal in Thrym on Android" width="180"> | <img src="docs/bilder/en/training-android.webp" alt="Running workout with logged bench press sets and prefilled weight and reps in Thrym on Android" width="180"> | <img src="docs/bilder/en/coach-android.webp" alt="Suggestions of the progression coach with new target weights and the reason in Thrym on Android" width="180"> | <img src="docs/bilder/en/statistik-android.webp" alt="Squat statistics with a progress chart, records and round marks in Thrym on Android" width="180"> |
+| **iPhone** | <img src="docs/bilder/en/start-iphone.webp" alt="Home screen with the next workout, Pull, its exercises and this week’s goal in Thrym on iPhone" width="180"> | <img src="docs/bilder/en/training-iphone.webp" alt="Running workout with logged bench press sets and prefilled weight and reps in Thrym on iPhone" width="180"> | <img src="docs/bilder/en/coach-iphone.webp" alt="Suggestions of the progression coach with new target weights and the reason in Thrym on iPhone" width="180"> | <img src="docs/bilder/en/statistik-iphone.webp" alt="Squat statistics with a progress chart, records and round marks in Thrym on iPhone" width="180"> |
+
+## At a glance
+
 | | |
 |---|---|
 | **Android** | Android 8.0 or later (API 26), target API 35 |
@@ -114,6 +125,7 @@ The internal design and engineering documents in `docs/` are written in **German
 | [`docs/features/onboarding.md`](docs/features/onboarding.md) | First-start introduction: steps, when it appears, implementation |
 | [`docs/features/wochenziel-und-marken.md`](docs/features/wochenziel-und-marken.md) | Weekly goal and streak, workout facts, round marks |
 | [`docs/features/level-und-xp.md`](docs/features/level-und-xp.md) | XP, levels and chapters, the level card and the achievements view |
+| [`docs/features/datensicherheit.md`](docs/features/datensicherheit.md) | Internal copies, automatic backup to a folder, recovery of damaged data, new phone, problem and crash reports, limits |
 | [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Importing workouts from Liftin, Alpha Progression and Boostcamp and training plans from Alpha Progression: parsers, exercise matching, preview and merge |
 | [`docs/features/rollierendes-volumen.md`](docs/features/rollierendes-volumen.md) | Rolling training volume in statistics: periods, display modes, plan filter, comparison |
 | [`docs/features/trainingsmaximum.md`](docs/features/trainingsmaximum.md) | Training max and program weeks: data model, storage, calculation rules and use |

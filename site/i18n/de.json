@@ -28,6 +28,15 @@
         "Keine Analyse, keine Werbung, keine Tracker von Dritten. Thrym funktioniert ohne Internetverbindung."
       ]
     ],
+    "screens": {
+      "title": "So sieht Thrym aus",
+      "alt_android": "{screen} in Thrym auf Android",
+      "alt_iphone": "{screen} in Thrym auf dem iPhone",
+      "training": "Laufendes Training mit geloggten Sätzen Bankdrücken und vorbelegtem Gewicht und Wiederholungen",
+      "start": "Startseite mit dem nächsten Training Pull, seinen Übungen und dem Wochenziel",
+      "coach": "Vorschläge des Progressions-Coachs mit neuen Zielgewichten und Begründung",
+      "statistik": "Statistik der Kniebeuge mit Verlaufskurve, Rekorden und runden Marken"
+    },
     "features_title": "Was Thrym kann",
     "features": [
       "Sätze in Sekunden loggen: Gewicht und Wiederholungen sind vom letzten Mal vorbelegt",

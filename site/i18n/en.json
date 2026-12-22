@@ -28,6 +28,15 @@
         "No analytics, no ads, no third-party trackers. Thrym works without an internet connection."
       ]
     ],
+    "screens": {
+      "title": "What it looks like",
+      "alt_android": "{screen} in Thrym on Android",
+      "alt_iphone": "{screen} in Thrym on iPhone",
+      "training": "Running workout with logged bench press sets and prefilled weight and reps",
+      "start": "Home screen with the next workout, Pull, its exercises and this week’s goal",
+      "coach": "Suggestions of the progression coach with new target weights and the reason",
+      "statistik": "Squat statistics with a progress chart, records and round marks"
+    },
     "features_title": "What Thrym does",
     "features": [
       "Log sets in seconds: weight and reps are prefilled from last time",
