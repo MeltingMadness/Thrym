@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -199,8 +200,11 @@ fun ExercisePickerSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = 0.dp
     ) {
+        // Full height from the start: without animations the sheet is open before the exercises are
+        // loaded, and it would stay as low as the empty list.
         Column(
             modifier = Modifier
+                .fillMaxHeight()
                 .navigationBarsPadding()
                 .padding(bottom = dims.spacingMd)
         ) {
@@ -234,7 +238,7 @@ fun ExercisePickerSheet(
                 }
             }
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = dims.spacingMd, vertical = dims.spacingXs),
                 verticalArrangement = Arrangement.spacedBy(dims.spacingXs)
             ) {
