@@ -84,6 +84,13 @@ final class WorkoutSimpleLoggingTests: XCTestCase {
         XCTAssertEqual(freeRow().tableRows.map(\.number), [1])
     }
 
+    func testADeletedSetIsAnnouncedWithTheNumberOfItsLine() {
+        let sets = [set(1, type: "NORMAL", number: 1), set(3, type: "NORMAL", number: 3)]
+        XCTAssertEqual(freeRow(sets: sets).tableNumber(of: sets[1]), 2)
+        XCTAssertEqual(planRow(sets: sets).tableNumber(of: sets[1]), 2)
+        XCTAssertNil(freeRow().tableNumber(of: sets[1]))
+    }
+
     func testWeightCellsCarryASignOnlyAgainstTheirColumn() {
         XCTAssertEqual(iosTableWeightText(kilograms: -20, assistanceColumn: true, unitSystem: "METRIC"), "20")
         XCTAssertEqual(iosTableWeightText(kilograms: 5, assistanceColumn: true, unitSystem: "METRIC"), "+5")

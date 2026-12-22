@@ -303,6 +303,8 @@ struct IOSWorkoutScreen: View {
     @State private var deletedSet: ILWorkoutSet?
     /// Number of the deleted set on its card, where cardio blocks are counted by position.
     @State private var deletedBlockNumber: Int?
+    /// The number the row showed.
+    @State private var deletedSetNumber: Int?
     @State private var deletedIntention: ILSetIntention = .unknown
     @State private var undoToken: UUID?
     @State private var isRestoringSet = false
@@ -342,7 +344,7 @@ struct IOSWorkoutScreen: View {
                             if let deletedBlockNumber {
                                 Text("Block \(deletedBlockNumber) gelöscht")
                             } else {
-                                Text("Satz \(deletedSet.setNumber) gelöscht")
+                                Text("Satz \(deletedSetNumber ?? deletedSet.setNumber) gelöscht")
                             }
                             Spacer()
                             Button("Rückgängig", action: undoDeleteSet)
@@ -1776,6 +1778,7 @@ struct IOSWorkoutScreen: View {
         guard !store.isBusy, !isRestoringSet else { return }
         let intention = store.intention(forSetId: set.id)
         let blockNumber = set.cardio == nil ? nil : blockNumber(of: set)
+        let setNumber = usesSimpleLogging ? simpleRowNumber(of: set) : set.setNumber
         Task {
             let success = await store.command("set.delete", fields: ["id": set.id])
             if !success {
@@ -1784,6 +1787,7 @@ struct IOSWorkoutScreen: View {
                 store.errorMessage = nil
                 deletedSet = set
                 deletedBlockNumber = blockNumber
+                deletedSetNumber = setNumber
                 deletedIntention = intention
                 undoToken = UUID()
             }
@@ -1795,6 +1799,12 @@ struct IOSWorkoutScreen: View {
         guard let session = activeSession, let data else { return nil }
         let row = exerciseRows(session: session, data: data).first { $0.id == iosWorkoutRestTimerRowKey(for: set) }
         return row?.sets.firstIndex { $0.id == set.id }.map { $0 + 1 } ?? set.setNumber
+    }
+
+    /// The number the table of the simple view shows for a set.
+    private func simpleRowNumber(of set: ILWorkoutSet) -> Int? {
+        guard let session = activeSession, let data else { return nil }
+        return exerciseRows(session: session, data: data).lazy.compactMap { $0.tableNumber(of: set) }.first
     }
 
     private func undoDeleteSet() {
