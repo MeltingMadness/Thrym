@@ -268,12 +268,11 @@ fun ActiveWorkoutScreen(
         }
     }
 
-    LaunchedEffect(state.finishState) {
-        when (val finishState = state.finishState) {
-            is WorkoutFinishState.ReviewReady -> Unit
-            WorkoutFinishState.CompletedWithoutReview -> if (activeSession == null) onWorkoutFinished()
-            else -> Unit
-        }
+    // An empty workout is deleted when it is finished, so there is no summary to show. The finish
+    // state and the missing session come from two sources and may arrive in either order.
+    val emptyWorkoutDiscarded = activeSession == null && state.finishState == WorkoutFinishState.CompletedWithoutReview
+    LaunchedEffect(emptyWorkoutDiscarded) {
+        if (emptyWorkoutDiscarded) onWorkoutFinished()
     }
 
     val setBadges by viewModel.setBadges.collectAsStateWithLifecycle()
