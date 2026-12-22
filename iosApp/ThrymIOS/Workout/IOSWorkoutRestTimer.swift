@@ -333,7 +333,8 @@ struct IOSWorkoutRestTimerView: View {
         let delayMillis = max(0, deadline - now)
         if delayMillis > 0 {
             do {
-                try await Task.sleep(nanoseconds: UInt64(delayMillis) * 1_000_000)
+                // As in `IOSWorkoutRestCompletionWatcher`: a clock that goes on while the phone sleeps.
+                try await Task.sleep(for: .milliseconds(delayMillis))
             } catch {
                 return
             }

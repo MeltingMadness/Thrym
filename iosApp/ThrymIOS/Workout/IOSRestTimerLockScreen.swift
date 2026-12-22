@@ -166,7 +166,8 @@ final class IOSRestTimerLockScreen {
         guard let shown, let end = Self.endDate(of: shown), end > date else { return }
         let delay = end.timeIntervalSince(date) + TimeInterval(LockScreenRestTimerRules.shared.END_TOLERANCE_MILLIS) / 1_000
         recheck = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            // As in `IOSWorkoutRestCompletionWatcher`: a clock that goes on while the phone sleeps.
+            try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self, let input = self.lastInput else { return }
             self.sync(sessionID: input.sessionID, candidates: input.candidates, enabled: input.enabled)
         }

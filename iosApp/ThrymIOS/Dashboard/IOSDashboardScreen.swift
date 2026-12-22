@@ -265,7 +265,7 @@ struct IOSDashboardScreen: View {
     private func watchLocalDayChange() async {
         while !Task.isCancelled {
             refreshLocalDayIfNeeded()
-            try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
+            try? await Task.sleep(for: .seconds(60))
         }
     }
 

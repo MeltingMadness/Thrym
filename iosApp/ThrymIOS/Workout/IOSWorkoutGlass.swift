@@ -329,7 +329,9 @@ struct IOSWorkoutRestCompletionWatcher: View {
                 guard let deadline = timer.deadlineEpochMillis else { return }
                 let delay = max(0, deadline - Int64(Date().timeIntervalSince1970 * 1_000))
                 if delay > 0 {
-                    do { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000) } catch { return }
+                    // The continuous clock goes on while the phone sleeps; `sleep(nanoseconds:)` stands
+                    // still then before iOS 26.
+                    do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
                 }
                 completeIfElapsed()
             }
