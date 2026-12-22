@@ -3,4 +3,8 @@
     <string name="exercises_load_failed">Не удалось загрузить упражнения: %1$s</string>
     <string name="exercises_save_failed">Не удалось сохранить упражнение: %1$s</string>
     <string name="exercises_delete_failed">Не удалось удалить упражнение: %1$s</string>
+    <string name="exercises_archive_filter_active">Активно</string>
+    <string name="exercises_archive_filter_archived">Архив</string>
+    <string name="exercises_reactivate">Вернуть из архива</string>
+    <string name="exercises_reactivate_failed">Не удалось вернуть упражнение из архива: %1$s</string>
 </resources>

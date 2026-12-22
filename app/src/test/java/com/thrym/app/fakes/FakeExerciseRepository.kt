@@ -20,6 +20,9 @@ class FakeExerciseRepository : ExerciseRepository {
     /** When set, [deleteCustomExercise] throws this failure instead of deleting/archiving. */
     var deleteErrorToThrow: Throwable? = null
 
+    /** When set, [reactivateExercise] throws this failure instead of reactivating. */
+    var reactivateErrorToThrow: Throwable? = null
+
     /** When set, [addCustomExercise] throws this failure instead of adding. */
     var addErrorToThrow: Throwable? = null
 
@@ -87,6 +90,11 @@ class FakeExerciseRepository : ExerciseRepository {
             if (!current.isCustom) return@mapNotNull current
             if (id in referencedExerciseIds) current.copy(isArchived = true) else null
         }
+    }
+
+    override suspend fun reactivateExercise(id: Long) {
+        reactivateErrorToThrow?.let { throw it }
+        exercises.value = exercises.value.map { if (it.id == id) it.copy(isArchived = false) else it }
     }
 
     override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {

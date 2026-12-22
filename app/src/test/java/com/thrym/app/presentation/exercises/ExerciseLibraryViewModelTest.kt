@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.exercises
 
+import com.thrym.app.domain.error.ExerciseValidationException
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
@@ -91,6 +92,45 @@ class ExerciseLibraryViewModelTest {
         assertEquals("Pushup langsam", updated?.name)
         assertEquals(listOf(MuscleGroup.TRIZEPS), updated?.secondaryMuscleGroups)
         assertEquals("2s Pause unten", updated?.notes)
+    }
+
+    @Test
+    fun `archived exercises are listed in the archive and can be reactivated`() = runTest {
+        val legPress = Exercise(
+            id = 30L,
+            name = "Beinpresse",
+            primaryMuscleGroup = MuscleGroup.QUADRIZEPS,
+            category = ExerciseCategory.MASCHINE,
+            isArchived = true
+        )
+        exerciseRepository.addExercise(legPress)
+        exerciseRepository.addExercise(legPress.copy(id = 31L, name = "Hackenschmidt", isArchived = false))
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        fun listed() = viewModel.uiState.value.exercises.map { it.id }.toSet()
+        advanceUntilIdle()
+        assertEquals(setOf(31L), listed())
+
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ARCHIVED)
+        advanceUntilIdle()
+        assertEquals(setOf(30L), listed())
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ALL)
+        advanceUntilIdle()
+        assertEquals(setOf(30L, 31L), listed())
+
+        // A taken name is refused with a message, the exercise stays archived.
+        exerciseRepository.reactivateErrorToThrow =
+            ExerciseValidationException(ExerciseValidationException.Reason.DUPLICATE_NAME, "dev text")
+        viewModel.reactivateExercise(30L)
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.error)
+        assertTrue(requireNotNull(exerciseRepository.getExerciseById(30L)).isArchived)
+
+        exerciseRepository.reactivateErrorToThrow = null
+        viewModel.reactivateExercise(30L)
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ACTIVE)
+        advanceUntilIdle()
+        assertEquals(setOf(30L, 31L), listed())
     }
 
     @Test

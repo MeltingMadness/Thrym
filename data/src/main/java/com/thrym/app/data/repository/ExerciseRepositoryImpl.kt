@@ -79,6 +79,15 @@ class ExerciseRepositoryImpl(
         }
     }
 
+    override suspend fun reactivateExercise(id: Long) {
+        val existing = exerciseDao.getExerciseById(id)
+            ?: fail(Reason.NOT_FOUND, "Exercise $id not found")
+        if (!existing.isArchived) return
+        // The name does not change, so only the active exercises count, not the reserved names.
+        validateUniqueName(name = existing.name, excludeId = id, previousName = existing.name)
+        exerciseDao.reactivateExercise(id)
+    }
+
     override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {
         if (exerciseDao.setLoadDistribution(id, enabled) == 0) {
             fail(Reason.NOT_FOUND, "Exercise $id not found")

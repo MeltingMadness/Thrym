@@ -53,10 +53,22 @@ data class ExerciseEditorState(
     }
 }
 
+/** Which exercises the library lists by their archive state, as the picker on iOS. */
+enum class ExerciseArchiveFilter {
+    ACTIVE, ARCHIVED, ALL;
+
+    fun matches(exercise: Exercise): Boolean = when (this) {
+        ACTIVE -> !exercise.isArchived
+        ARCHIVED -> exercise.isArchived
+        ALL -> true
+    }
+}
+
 data class ExerciseLibraryUiState(
     val exercises: List<Exercise> = emptyList(),
     val searchQuery: String = "",
     val filter: ExerciseFilter = ExerciseFilter.All,
+    val archiveFilter: ExerciseArchiveFilter = ExerciseArchiveFilter.ACTIVE,
     /** Training counts per exercise id; exercises never trained are missing. */
     val trainingSummaries: Map<Long, ExerciseTrainingSummary> = emptyMap(),
     val editor: ExerciseEditorState? = null,
@@ -74,6 +86,7 @@ class ExerciseLibraryViewModel(
 
     private val searchQuery = MutableStateFlow("")
     private val filter = MutableStateFlow<ExerciseFilter>(ExerciseFilter.All)
+    private val archiveFilter = MutableStateFlow(ExerciseArchiveFilter.ACTIVE)
     private val editor = MutableStateFlow<ExerciseEditorState?>(null)
     private val error = MutableStateFlow<String?>(null)
     // UI locale; a runtime language switch keeps this ViewModel, so the screen reports it
@@ -86,9 +99,10 @@ class ExerciseLibraryViewModel(
         exerciseRepository.getAllExercises(),
         searchQuery,
         filter,
+        archiveFilter,
         locale
-    ) { list, query, chosen, uiLocale ->
-        list.filterNot { it.isArchived }
+    ) { list, query, chosen, archive, uiLocale ->
+        list.filter(archive::matches)
             .filter { query.isNotBlank() || chosen.matches(it) }
             .filterAndSortByDisplayName(query, displayName = { strings.exerciseName(it) }, locale = uiLocale)
     }.catch { e ->
@@ -115,7 +129,8 @@ class ExerciseLibraryViewModel(
         filter,
         editor,
         error,
-        trainingSummaries
+        trainingSummaries,
+        archiveFilter
     ) { args ->
         @Suppress("UNCHECKED_CAST")
         ExerciseLibraryUiState(
@@ -125,6 +140,7 @@ class ExerciseLibraryViewModel(
             editor = args[3] as ExerciseEditorState?,
             error = args[4] as String?,
             trainingSummaries = args[5] as Map<Long, ExerciseTrainingSummary>,
+            archiveFilter = args[6] as ExerciseArchiveFilter,
             isLoading = false
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ExerciseLibraryUiState())
@@ -140,6 +156,10 @@ class ExerciseLibraryViewModel(
 
     fun onFilterSelected(filter: ExerciseFilter) {
         this.filter.value = filter
+    }
+
+    fun onArchiveFilterSelected(filter: ExerciseArchiveFilter) {
+        archiveFilter.value = filter
     }
 
     /** Opens the dialog for a new exercise; [name] prefills it, e.g. with a search term that found nothing. */
@@ -257,6 +277,18 @@ class ExerciseLibraryViewModel(
                 exerciseRepository.deleteCustomExercise(id)
             } catch (e: Exception) {
                 error.value = strings.get(UxR.string.exercises_delete_failed, e.toUserDetail(strings))
+            }
+        }
+    }
+
+    /** Brings an archived exercise back into the library and the exercise picker. */
+    fun reactivateExercise(id: Long) {
+        viewModelScope.launch {
+            try {
+                exerciseRepository.reactivateExercise(id)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                error.value = strings.get(UxR.string.exercises_reactivate_failed, e.toUserDetail(strings))
             }
         }
     }

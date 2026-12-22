@@ -52,6 +52,9 @@ interface ExerciseDao {
     @Query("UPDATE exercises SET isArchived = 1 WHERE id = :id AND isCustom = 1")
     suspend fun archiveCustomExercise(id: Long)
 
+    @Query("UPDATE exercises SET isArchived = 0 WHERE id = :id")
+    suspend fun reactivateExercise(id: Long)
+
     @Query("DELETE FROM exercises WHERE id = :id AND isCustom = 1")
     suspend fun deleteCustomExercise(id: Long)
 

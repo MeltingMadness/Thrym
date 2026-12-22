@@ -3,4 +3,8 @@
     <string name="exercises_load_failed">種目を読み込めませんでした：%1$s</string>
     <string name="exercises_save_failed">種目を保存できませんでした：%1$s</string>
     <string name="exercises_delete_failed">種目を削除できませんでした：%1$s</string>
+    <string name="exercises_archive_filter_active">有効</string>
+    <string name="exercises_archive_filter_archived">アーカイブ</string>
+    <string name="exercises_reactivate">アーカイブから戻す</string>
+    <string name="exercises_reactivate_failed">種目をアーカイブから戻せませんでした：%1$s</string>
 </resources>

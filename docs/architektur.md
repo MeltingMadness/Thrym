@@ -42,7 +42,7 @@ Die Datenbankklasse ist `ThrymDatabase` (`core/database`), die Datei heißt `thr
 
 | Tabelle | Zweck | Wichtige Beziehungen |
 |---|---|---|
-| `exercises` | Übungen (Seed-Daten + eigene), archivierbar | – |
+| `exercises` | Übungen (Seed-Daten + eigene), archivierbar. Die Übungsbibliothek zeigt je nach Filter „Aktiv“, „Archiv“ oder „Alle“ und holt archivierte mit „Wieder aktivieren“ zurück, solange keine aktive Übung so heißt. iOS archiviert jede Übung, Android nur eigene, die beim Löschen schon Trainings haben | – |
 | `workout_sessions` | Ein Training. `endTime = NULL` heißt: läuft noch. `planId`/`metaPlanId` für den Kontext, `isDeload` für den Deload-Kontext (`NULL` = unbekannt, bei Altbeständen) | – |
 | `workout_sets` | Ein Satz mit Gewicht, Wdh., Satztyp (`NORMAL`, `WARMUP`, `DROP_SET`, `FAILURE`, `BACKOFF`), RPE; bei Cardio stattdessen Dauer, Strecke oder Intervalle. `excludedFromExerciseHistory` hält einen freien Satz aus dem Verlauf seiner Übung heraus | → session (CASCADE), → exercise (RESTRICT), → plan-target-snapshot (SET NULL) |
 | `personal_records` | Rekorde pro Übung | → exercise (CASCADE) |
