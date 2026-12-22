@@ -288,10 +288,9 @@ private fun LoggedCardioBlock(
 ) {
     val block = set.cardio ?: return
     var isEditing by rememberSaveable { mutableStateOf(false) }
-    // Corrections saved before this one, so that only its own closes the fields.
-    var savedBefore by remember { mutableIntStateOf(updateSuccessCount) }
+    var correctionsBefore by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(updateSuccessCount) {
-        if (updateSuccessCount > savedBefore && isEditing) {
+        if (isEditing && isCorrectionStored(correctionsBefore, updateSuccessCount)) {
             isEditing = false
             haptic.confirm()
         }
@@ -305,7 +304,10 @@ private fun LoggedCardioBlock(
             unitSystem = unitSystem,
             showsRpe = editsRpe,
             isUpdating = isUpdating,
-            onSave = { edited, rpe -> input.onUpdate(set.id, edited, formatIntensityInput(rpe, IntensitySystem.RPE)) },
+            onSave = { edited, rpe ->
+                correctionsBefore = updateSuccessCount
+                input.onUpdate(set.id, edited, formatIntensityInput(rpe, IntensitySystem.RPE))
+            },
             onCancel = { isEditing = false },
             onDelete = {
                 haptic.reject()
@@ -327,7 +329,7 @@ private fun LoggedCardioBlock(
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cardio_block_edit)) {
                 // The second tap of a double tap on the log button lands here.
                 if (input.tapGuard.isSettled(SystemClock.uptimeMillis())) {
-                    savedBefore = updateSuccessCount
+                    correctionsBefore = null
                     isEditing = true
                     haptic.confirm()
                 }

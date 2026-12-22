@@ -130,6 +130,21 @@ class SetEntriesTest {
     }
 
     @Test
+    fun `a correction stored while its row is off screen or the phone is turned closes`() {
+        val entry = entries.of("set-1", UnitSystem.METRIC)
+        entries.open("set-1")
+        // Open, not sent yet: an earlier correction of the set does not close it.
+        assertFalse(isCorrectionStored(entry.correctionsBefore, stored = 1))
+        entry.submissionId = nextSubmissionId()
+        entry.correctionsBefore = 1
+        val restored = restored().of("set-1", UnitSystem.METRIC)
+        assertFalse(isCorrectionStored(restored.correctionsBefore, stored = 1))
+        assertTrue(isCorrectionStored(restored.correctionsBefore, stored = 2))
+        entries.close("set-1")
+        assertNull(entry.correctionsBefore)
+    }
+
+    @Test
     fun `an empty store survives saving`() {
         assertFalse(restored().isOpen("row"))
     }

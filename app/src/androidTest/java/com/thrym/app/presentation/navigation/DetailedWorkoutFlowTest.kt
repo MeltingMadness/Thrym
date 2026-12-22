@@ -289,6 +289,40 @@ class DetailedWorkoutFlowTest {
         waitOrDump { count(open) == 1 && count(hasText(text(R.string.common_cancel))) == 0 }
     }
 
+    @Test fun aCorrectionStoredWhileItsCardIsClosedDoesNotStayOpen() {
+        val (planId, sessionId) = plannedWorkout(sets = 2)
+        show(sessionId, planId)
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        await(log)
+        ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        val row = hasText("80 kg", substring = true) and hasClickAction()
+        await(row)
+        ui.onAllNodes(row).onFirst().performScrollTo().performClick()
+        val delete = hasText(text(R.string.workout_delete_set_cd))
+        await(delete)
+        ui.onAllNodes(weightField).onFirst().performTextReplacement("85")
+        val save = hasText(text(R.string.workout_update_set_button, 1)) and isEnabled()
+        val retry = hasText(text(R.string.common_retry))
+        await(save)
+        val database = GlobalContext.get().get<ThrymDatabase>().openHelper.writableDatabase
+        database.execSQL("CREATE TRIGGER fail_update BEFORE UPDATE ON workout_sets BEGIN SELECT RAISE(ABORT, 'full'); END")
+        try {
+            ui.onNode(save).performScrollTo().performClick()
+            await(retry)
+        } finally {
+            database.execSQL("DROP TRIGGER fail_update")
+        }
+        val head = hasText("Plan 1") and hasClickAction()
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        waitOrDump { count(delete) == 0 }
+        ui.onNode(retry).performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg == 85.0 } }
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        await(hasText("85 kg", substring = true) and hasClickAction())
+        waitOrDump { count(delete) == 0 }
+    }
+
     @Test fun anUntouchedWeightInPoundsIsStoredExactly() {
         val (planId, sessionId) = plannedWorkout(sets = 2)
         runBlocking { GlobalContext.get().get<AppPreferencesRepository>().updateUnitSystem(UnitSystem.IMPERIAL) }

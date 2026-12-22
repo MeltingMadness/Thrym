@@ -24,10 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -104,10 +101,7 @@ internal fun LoggedSetRow(
     // The simple view corrects fewer values, so a correction does not move from view to view.
     val entryRow = if (simple == null) "set-${set.id}" else simple.rowKey
     val isEditing = entries.isOpen(entryRow)
-    // Corrections saved before this one, so that only its own closes the fields.
-    var savedBefore by remember(set.id) { mutableIntStateOf(updateSuccessCount) }
     val startEditing = {
-        savedBefore = updateSuccessCount
         entries.open(entryRow)
         haptic.confirm()
     }
@@ -122,7 +116,7 @@ internal fun LoggedSetRow(
     }
 
     LaunchedEffect(updateSuccessCount) {
-        if (updateSuccessCount > savedBefore && isEditing) {
+        if (isEditing && isCorrectionStored(entries.of(entryRow, unitSystem).correctionsBefore, updateSuccessCount)) {
             entries.close(entryRow)
             haptic.confirm()
         }
@@ -165,6 +159,7 @@ internal fun LoggedSetRow(
                 // No parts from the three fields: they stayed as prefilled on a set without
                 // distribution, so its total stays exactly as stored.
                 val total = if (showsLoadFields && loadParts == null) set.weightKg else weightKg
+                entries.of(entryRow, unitSystem).correctionsBefore = updateSuccessCount
                 onUpdateSet(set.id, reps, total, intensityStr, chosenIntention, loadParts)
             },
             onCancelEdit = { entries.close(entryRow) },
