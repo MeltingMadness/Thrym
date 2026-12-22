@@ -223,11 +223,7 @@ struct IOSDashboardScreen: View {
     /// Cardio of the finished workouts since the start of the running week.
     private func cardioThisWeek(startingAt weekStart: String) -> IOSCardioSummary? {
         guard let data = store.data, let start = ilAnalyticsDate(weekStart) else { return nil }
-        let sessions = Set(data.workoutSessions.filter { $0.endTime != nil && $0.startDate >= start }.map(\.id))
-        return IOSCardioSummary(
-            sets: data.workoutSets.filter { sessions.contains($0.sessionId) },
-            exercises: data.exercises, unitSystem: settings.state.unitSystem
-        )
+        return IOSCardioSummary(since: start, data: data, unitSystem: settings.state.unitSystem)
     }
 
     private func resumeWorkout() {

@@ -259,6 +259,30 @@ final class CardioWorkoutTests: XCTestCase {
         XCTAssertEqual(both.time?.spoken, IOSCardioFormat.spokenTime(600))
     }
 
+    /// A workout over midnight at the week change: the block belongs to the week it was done in, as
+    /// in the statistics and on Android.
+    func testCardioThisWeekCountsTheDayOfTheBlockNotTheStartOfTheWorkout() throws {
+        let weekStart = Date(timeIntervalSince1970: 1_800_000_000)
+        let millis = { (hours: Double) in Int64((weekStart.timeIntervalSince1970 + hours * 3_600) * 1_000) }
+        let run = ILExercise(id: 2, name: "Joggen", primaryMuscleGroup: "QUADRIZEPS", category: "CARDIO")
+        var before = cardioSet(id: 1, exercise: 2, ILCardioBlock(durationSeconds: 600))
+        before.completedAt = millis(-0.25)
+        var after = cardioSet(id: 2, exercise: 2, ILCardioBlock(durationSeconds: 1_200))
+        after.completedAt = millis(0.25)
+        var data = ILTrainingData(
+            exercises: [run],
+            workoutSessions: [ILWorkoutSession(id: 1, startTime: millis(-0.5), endTime: millis(0.5))],
+            workoutSets: [before, after]
+        )
+        let now = weekStart.addingTimeInterval(3_600)
+
+        let summary = try XCTUnwrap(IOSCardioSummary(since: weekStart, now: now, data: data, unitSystem: "METRIC"))
+        XCTAssertEqual(summary.time?.spoken, IOSCardioFormat.spokenTime(1_200))
+
+        data.workoutSessions[0].endTime = nil
+        XCTAssertNil(IOSCardioSummary(since: weekStart, now: now, data: data, unitSystem: "METRIC"), "still running")
+    }
+
     func testValueAndUnitForTheLenses() {
         let line = { IOSPlannedSetsLine(text: $0, spoken: $0) }
         XCTAssertEqual(line("45 min").valueAndUnit.value, "45")
