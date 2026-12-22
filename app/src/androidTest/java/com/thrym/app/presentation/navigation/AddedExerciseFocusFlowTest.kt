@@ -7,7 +7,9 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasSetTextAction
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -119,6 +122,27 @@ class AddedExerciseFocusFlowTest {
         assertEquals(addedId, set.exerciseId)
         assertNull(set.planTargetSnapshotId)
         assertEquals(1, announcements.count { it == added })
+    }
+
+    /** Picking an exercise that is there already only leads back to it. */
+    @Test fun pickingAnAddedExerciseAgainKeepsWhatWasTyped() {
+        startPlanWorkout(AppearanceStyle.EMBER)
+        addExerciseDuringWorkout()
+        waitOrDump { count(isDialog()) == 0 && count(hasSetTextAction()) == 2 }
+        ui.onAllNodes(hasSetTextAction())[0].performTextInput("20")
+        ui.onAllNodes(hasSetTextAction())[1].performTextInput("11")
+        waitOrDump { count(hasSetTextAction() and hasText("11")) == 1 }
+        Espresso.closeSoftKeyboard()
+        ui.waitForIdle()
+        addExerciseDuringWorkout()
+        waitOrDump { count(isDialog()) == 0 }
+        // Closed and opened again, the card reads the values that were kept.
+        val head = hasText(ADDED_NAME) and hasClickAction() and hasAnyAncestor(hasScrollAction())
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        waitOrDump { count(hasSetTextAction()) == 0 }
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        waitOrDump { count(hasSetTextAction()) == 2 }
+        waitOrDump { count(hasSetTextAction() and hasText("20")) == 1 && count(hasSetTextAction() and hasText("11")) == 1 }
     }
 
     /** Liquid Glass: the exercise rail scrolls by itself to the chip of the added exercise. */

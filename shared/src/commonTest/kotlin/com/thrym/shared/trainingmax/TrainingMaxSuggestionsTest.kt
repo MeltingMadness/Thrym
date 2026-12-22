@@ -317,12 +317,13 @@ class TrainingMaxSuggestionsTest {
     /** "Change week" jumped over a week that was trained later in the same cycle. */
     @Test
     fun aWeekMadeUpForLaterIsNotLeftOut() {
+        // 0 stands for a week that was only skipped.
         fun leavesOut(vararg weeks: Int, since: Long = 0) = ProgramWeeks.leavesOutAWeek(
             weeks = weeks.mapIndexed { index, week -> listOf(ProgramEvent(planId = week.toLong(), at = index + 1L, isSkip = false)) },
             planIds = emptyList(),
             weekCount = 4,
             since = since,
-            weekNumber = { it.planId.toInt() },
+            weekNumber = { event -> event.planId.toInt().takeIf { it > 0 } },
         )
         assertEquals(false, leavesOut(1, 3, 2, 3, 4))
         assertEquals(false, leavesOut(1, 3, 1, 2, 3, 4))
@@ -333,6 +334,9 @@ class TrainingMaxSuggestionsTest {
         assertEquals(true, leavesOut(1, 3, 2, 4, 1, 3, 4))
         assertEquals(true, leavesOut(1, 3, 4, 1, 2, 3, 4))
         assertEquals(false, leavesOut(1, 3, 4, 1, 2, 3, 4, since = 4))
+        // The cycle before ended with a skipped week.
+        assertEquals(true, leavesOut(1, 2, 3, 0, 1, 3, 4))
+        assertEquals(false, leavesOut(1, 2, 3, 0, 1, 2, 3, 4))
     }
 
     @Test

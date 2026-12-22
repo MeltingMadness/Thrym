@@ -1180,7 +1180,7 @@ struct IOSWorkoutScreen: View {
         }
     }
 
-    /// Drops the place in the order and the rest of an added exercise that has no card of its own any more.
+    /// Drops the place in the order, the rest and the typed values of an added exercise that has no card of its own any more.
     private func forgetAddedCard(exerciseID: Int64, session: ILWorkoutSession) {
         let addedKey = "adhoc-\(exerciseID)"
         if var order = exerciseOrder, order.contains(addedKey) {
@@ -1189,6 +1189,8 @@ struct IOSWorkoutScreen: View {
             IOSWorkoutExerciseOrderPersistence.save(order, for: session)
         }
         dismissRestTimer(rowKey: addedKey)
+        // The id of a deleted exercise is given out again.
+        entryDrafts.remove(rowID: addedKey, sessionID: session.id)
     }
 
     /// `IOSTrainingStore.deleteExercise` took the exercise out of the stored list already.

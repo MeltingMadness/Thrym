@@ -256,6 +256,31 @@ final class TrainingMaxFlowTests: XCTestCase {
         )
     }
 
+    /// The discarded workout frees its id, and the next one gets it again.
+    func testTheIncreasesOfADiscardedWorkoutAreNotNamedInTheNextOne() async throws {
+        let store = try await emptyStore()
+        let program = try await install("nsuns_4", in: store)
+        let data = try XCTUnwrap(store.data)
+        let squat = try id("Kniebeuge (Langhantel)", in: data)
+        let plan = try XCTUnwrap(dayPlans(program, in: store).first { planID in
+            data.planExercises.contains { $0.planId == planID && $0.exerciseId == squat && $0.progression.scheme == "TM_AMRAP" }
+        })
+        try await setMissingTrainingMaxes(planID: plan, metaPlanID: program.metaPlanID, in: store)
+        _ = try await trainTopSet(of: squat, reps: 3, planID: plan, program: program, in: store)
+        store.autoApplyProgression = true
+        let started = await store.startWorkout(planId: plan, metaPlanId: program.metaPlanID)
+        XCTAssertTrue(started, store.errorMessage ?? "workout.start failed")
+        let discarded = try XCTUnwrap(store.data?.activeSession?.id)
+        XCTAssertNotNil(store.automaticTrainingMaxes[discarded])
+        let finished = await store.finishWorkout(sessionID: discarded, decisions: [])
+        XCTAssertTrue(finished, store.errorMessage ?? "workout.finish failed")
+
+        let startedFree = await store.startWorkout(name: "Frei")
+        XCTAssertTrue(startedFree, store.errorMessage ?? "workout.start failed")
+        XCTAssertEqual(store.data?.activeSession?.id, discarded)
+        XCTAssertNil(store.automaticTrainingMaxes[discarded])
+    }
+
     /// nSuns suggests after the top set. Left for later, the first increase is taken over at the next
     /// start and the second one at its end; the card shows both as one change.
     func testAnExerciseRaisedAtTheStartAndAtTheEndIsOneLine() async throws {

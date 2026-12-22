@@ -88,6 +88,31 @@ class ProgressionLifecycleTest {
         assertEquals(null, store.snapshot().progressionSuggestions.single().finalTarget)
     }
 
+    /** Saving a plan numbers its supersets anew, which changes nothing about the exercises in them. */
+    @Test
+    fun aRenumberedSupersetKeepsItsSuggestionsAndADissolvedOneDoesNot() = runTest {
+        suspend fun statuses(newGroup: Int?): List<String> {
+            val store = twoIndependentPendingStore()
+            store.transact { state ->
+                state.copy(
+                    planExercises = state.planExercises.map { it.copy(supersetGroupId = 2) },
+                    workoutPlanTargets = state.workoutPlanTargets.map { it.copy(supersetGroupId = 2) },
+                )
+            }
+            val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 11_500L })
+            lifecycle.generateForFinishedSession(20L)
+            store.transact { state ->
+                state.copy(planExercises = state.planExercises.map { it.copy(supersetGroupId = newGroup) })
+            }
+            lifecycle.acceptSuggestions(
+                store.snapshot().progressionSuggestions.associate { it.id to requireNotNull(it.suggestedTarget) },
+            )
+            return store.snapshot().progressionSuggestions.map { it.status }
+        }
+        assertEquals(listOf("ACCEPTED", "ACCEPTED"), statuses(newGroup = 1))
+        assertEquals(listOf("STALE", "STALE"), statuses(newGroup = null))
+    }
+
     @Test
     fun acceptingIndependentBatchUpdatesBothPlansAndPreservesSourceSnapshots() = runTest {
         val store = twoIndependentPendingStore()

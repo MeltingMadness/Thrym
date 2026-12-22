@@ -159,6 +159,8 @@ object ProgramWeeks {
             val number = week.firstNotNullOfOrNull(weekNumber)
             val expected = next
             if (number == null) {
+                // Only skipped, so this may have been the last week of its cycle.
+                trained.clear()
                 next = expected?.plus(1)
                 return@forEach
             }

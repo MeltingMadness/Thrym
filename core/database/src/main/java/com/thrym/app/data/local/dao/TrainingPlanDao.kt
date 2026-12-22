@@ -70,7 +70,8 @@ interface TrainingPlanDao {
                 )
             val planTarget = com.thrym.app.data.local.entity.ProgressionTargetColumns(plan.targetSets, plan.targetReps, plan.targetWeightKg)
             val sameSettings = plan.setTargetsJson == target.setTargetsJson &&
-                plan.progression == target.progression && plan.supersetGroupId == target.supersetGroupId
+                plan.progression == target.progression &&
+                com.thrym.shared.plans.SupersetGroups.sameKind(plan.supersetGroupId, target.supersetGroupId)
             // The accepted coach step of this workout already answers the performed sets.
             if (sameSettings && accepted.any { it.sourceTargetSnapshotId == target.id && it.finalTarget == planTarget }) {
                 return@mapNotNull null

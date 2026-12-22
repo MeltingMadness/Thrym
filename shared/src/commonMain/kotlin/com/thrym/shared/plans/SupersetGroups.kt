@@ -22,4 +22,10 @@ object SupersetGroups {
         }
         return result
     }
+
+    /**
+     * Whether two versions of the same plan row agree on being part of a superset. The ids are only
+     * labels: saving a plan numbers them anew, also for supersets nobody touched.
+     */
+    fun sameKind(first: Int?, second: Int?): Boolean = (first == null) == (second == null)
 }

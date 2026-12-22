@@ -227,7 +227,8 @@ fun ActiveWorkoutScreen(
                     view.announce(liveRecordTitle(uiStrings, event))
                 }
                 is WorkoutEvent.ExerciseFocus -> {
-                    if (!event.added) {
+                    // An added exercise that was picked again keeps its input.
+                    if (event.key is WorkoutExerciseKey.Planned) {
                         // Swapped: what was typed for the exercise before must not come back with it.
                         val slotKey = event.key.stableListKey()
                         setEntries.dropSlot(slotKey)

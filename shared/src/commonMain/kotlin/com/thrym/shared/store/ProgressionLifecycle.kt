@@ -12,6 +12,7 @@ import com.thrym.shared.backup.suggestionDecisionTime
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
 import com.thrym.shared.backup.NORMAL_SET_TYPE
 import com.thrym.shared.backup.WARMUP_SET_TYPE
+import com.thrym.shared.plans.SupersetGroups
 import com.thrym.shared.progression.isProgressionWorkSet
 import com.thrym.shared.progression.isSuccessfulProgression
 import com.thrym.shared.progression.BackupProgressionFacade
@@ -813,7 +814,7 @@ class ProgressionLifecycle(
         current.planId == suggestion.planId &&
             current.exerciseId == suggestion.exerciseId &&
             current.orderIndex == suggestion.orderIndex &&
-            current.supersetGroupId == suggestion.supersetGroupId
+            SupersetGroups.sameKind(current.supersetGroupId, suggestion.supersetGroupId)
     }
 
     private fun expireOutdatedHistory(state: BackupPayloadV1): BackupPayloadV1 = state.copy(

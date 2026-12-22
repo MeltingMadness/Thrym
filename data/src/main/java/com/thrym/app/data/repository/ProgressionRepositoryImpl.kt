@@ -3,6 +3,7 @@ package com.thrym.app.data.repository
 import com.thrym.shared.progression.isProgressionWorkSet
 
 import com.thrym.shared.backup.suggestionDecisionTime
+import com.thrym.shared.plans.SupersetGroups
 import com.thrym.shared.progression.ProgressionAutoApply
 import com.thrym.shared.workout.SetLoad
 import com.thrym.app.data.db.TransactionRunner
@@ -739,7 +740,7 @@ class ProgressionRepositoryImpl(
         planId == source.planId &&
             exerciseId == source.exerciseId &&
             orderIndex == source.orderIndex &&
-            supersetGroupId == source.supersetGroupId &&
+            SupersetGroups.sameKind(supersetGroupId, source.supersetGroupId) &&
             targetSets == source.sourceTarget.sets &&
             targetReps == source.sourceTarget.reps &&
             targetWeightKg == source.sourceTarget.weightKg &&

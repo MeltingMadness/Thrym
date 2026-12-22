@@ -402,9 +402,12 @@ final class IOSTrainingStore {
             autoApplyProgression: autoApplyProgression
         )
         let before = data?.trainingMaxes ?? []
+        let isNew = data?.activeSession == nil
         let success = await command("workout.start", fields: fields)
         if success {
             selectedTab = 1
+            // A discarded workout frees its id for the next one.
+            if isNew, let id = data?.activeSession?.id { automaticTrainingMaxes[id] = nil }
             if let id = data?.activeSession?.id { noteAutomaticTrainingMaxes(sessionID: id, before: before) }
         }
         return success

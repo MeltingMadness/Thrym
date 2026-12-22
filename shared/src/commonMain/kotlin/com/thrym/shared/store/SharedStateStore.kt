@@ -752,7 +752,7 @@ class SharedStateStore(
                 ?: error("Plan wurde geändert. Bitte im Editor prüfen.")
             val planTarget = BackupProgressionTarget(plan.targetSets, plan.targetReps, plan.targetWeightKg)
             val sameSettings = plan.setTargets == target.setTargets && plan.progression == target.progression &&
-                plan.supersetGroupId == target.supersetGroupId
+                SupersetGroups.sameKind(plan.supersetGroupId, target.supersetGroupId)
             // The accepted coach step of this workout already answers the performed sets.
             val coachStepApplied = current.progressionSuggestions.any {
                 it.sourceTargetSnapshotId == target.id && it.status == "ACCEPTED" && it.finalTarget == planTarget
