@@ -588,20 +588,20 @@ private struct IOSProgressionEditorPresentation: Identifiable {
     let rowID: UUID
     let draft: IOSProgressionDraft
     let rules: IOSProgressionRules
+    let targetReps: Int?
 
     init(rowID: UUID, draft: IOSProgressionDraft, rules: IOSProgressionRules, targetReps: Int?) {
         id = rowID
         self.rowID = rowID
         self.draft = draft
         self.rules = rules
-    let targetReps: Int?
+        self.targetReps = targetReps
     }
 }
 
 /// Which rules fit to the sets of an exercise.
 enum IOSProgressionRules: Equatable {
     case equalSets
-        self.targetReps = targetReps
     /// Sets in percent: "manual" or, if one of them uses the own training max, its two rules.
     case percent(ofOwnTrainingMax: Bool)
 }
@@ -609,28 +609,28 @@ enum IOSProgressionRules: Equatable {
 private struct IOSProgressionEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     let rules: IOSProgressionRules
+    /// Of the exercise; nil while its field holds no number.
+    let targetReps: Int?
     let unitSystem: String
     let onApply: (IOSProgressionDraft) -> Void
     @State private var draft: IOSProgressionDraft
     @State private var validationMessage: String?
 
     init(
-    /// Of the exercise; nil while its field holds no number.
-    let targetReps: Int?
         initialDraft: IOSProgressionDraft,
         rules: IOSProgressionRules,
+        targetReps: Int?,
         unitSystem: String,
         onApply: @escaping (IOSProgressionDraft) -> Void
     ) {
         self.rules = rules
+        self.targetReps = targetReps
         self.unitSystem = unitSystem
         self.onApply = onApply
-        targetReps: Int?,
         _draft = State(initialValue: initialDraft)
     }
 
     var body: some View {
-        self.targetReps = targetReps
         Form {
             Group {
                 switch rules {
@@ -687,49 +687,31 @@ private struct IOSProgressionEditorSheet: View {
                         case .manual, .trainingMaxCycle, .trainingMaxAmrap:
                             EmptyView()
                         case .linear:
-                            TextField("Erfolgreiche Einheiten vor der Steigerung", text: $draft.successThreshold)
-                                .keyboardType(.numberPad)
+                            labelledNumber(String(localized: "Erfolgreiche Einheiten vor der Steigerung"), text: $draft.successThreshold, keyboard: .numberPad)
                             Text("Alle Arbeitssätze müssen das Ziel erreichen. Deloads werden übersprungen; andere Lasten oder Ziele beginnen eine neue Bestätigung.")
                                 .font(.geist(.footnote))
                                 .thrymSecondaryText()
                         case .double:
-                            TextField("Min-Reps", text: $draft.minReps)
-                                .keyboardType(.numberPad)
-                            TextField("Max-Reps", text: $draft.maxReps)
-                                .keyboardType(.numberPad)
+                            labelledNumber(String(localized: "Min-Reps"), text: $draft.minReps, keyboard: .numberPad)
+                            labelledNumber(String(localized: "Max-Reps"), text: $draft.maxReps, keyboard: .numberPad)
                         case .totalReps:
-                            TextField("Ziel-Gesamtwiederholungen", text: $draft.totalReps)
-                                .keyboardType(.numberPad)
+                            labelledNumber(String(localized: "Ziel-Gesamtwiederholungen"), text: $draft.totalReps, keyboard: .numberPad)
                         case .rpeRir:
-                            TextField("Ziel-RPE", text: $draft.targetRpe)
-                                .keyboardType(.decimalPad)
-                            TextField("RPE-Toleranz", text: $draft.rpeTolerance)
-                                .keyboardType(.decimalPad)
+                            labelledNumber(String(localized: "Ziel-RPE"), text: $draft.targetRpe, keyboard: .decimalPad)
+                            labelledNumber(String(localized: "RPE-Toleranz"), text: $draft.rpeTolerance, keyboard: .decimalPad)
                         }
                     }
 
-                    if draft.scheme.isTrainingMax {
-                        Section("Fehlerbehandlung") {
-                            labelledNumber(
-                                draft.scheme == .trainingMaxCycle
-                                    ? String(localized: "Verfehlte Wochen bis zum Verringern")
-                                    : String(localized: "Trainings ohne Steigerung bis zum Verringern"),
-                                text: $draft.stallThreshold, keyboard: .numberPad
-                            )
-                            labelledNumber(String(localized: "Backoff in %"), text: $draft.backoffPercent, keyboard: .decimalPad)
-                        }
-                    } else {
                     Section("Fehlerbehandlung") {
-                        TextField("Fehlerlimit", text: $draft.stallThreshold)
-                            .keyboardType(.numberPad)
-                        TextField("Backoff in %", text: $draft.backoffPercent)
-                            .keyboardType(.decimalPad)
-                        Text(IOSWeight.isImperial(unitSystem)
-                            ? String(localized: "Auch 1,5-lb-Schritte sind möglich, etwa 4 → 5,5 → 7 lb.")
-                            : String(localized: "Auch 1,5-kg-Schritte sind möglich, etwa 4 → 5,5 → 7 kg."))
-                            .font(.geist(.footnote))
-                            .thrymSecondaryText()
-                    }
+                        labelledNumber(stallLabel, text: $draft.stallThreshold, keyboard: .numberPad)
+                        labelledNumber(String(localized: "Backoff in %"), text: $draft.backoffPercent, keyboard: .decimalPad)
+                        if !draft.scheme.isTrainingMax {
+                            Text(IOSWeight.isImperial(unitSystem)
+                                ? String(localized: "Auch 1,5-lb-Schritte sind möglich, etwa 4 → 5,5 → 7 lb.")
+                                : String(localized: "Auch 1,5-kg-Schritte sind möglich, etwa 4 → 5,5 → 7 kg."))
+                                .font(.geist(.footnote))
+                                .thrymSecondaryText()
+                        }
                     }
                 }
 
@@ -762,6 +744,15 @@ private struct IOSProgressionEditorSheet: View {
             }
         }
     }
+
+    private var stallLabel: String {
+        switch draft.scheme {
+        case .trainingMaxCycle: String(localized: "Verfehlte Wochen bis zum Verringern")
+        case .trainingMaxAmrap: String(localized: "Trainings ohne Steigerung bis zum Verringern")
+        default: String(localized: "Fehlerlimit")
+        }
+    }
+
     private var manualHint: some View {
         Text("Manuelle Ziele werden ohne automatische Änderung fortgeführt.")
             .font(.geist(.footnote))
@@ -788,6 +779,7 @@ private struct IOSProgressionEditorSheet: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    /// A filled field hides its placeholder, so the name stands next to it.
     private func labelledNumber(_ label: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
         HStack(spacing: 12) {
             Text(label).accessibilityHidden(true)
