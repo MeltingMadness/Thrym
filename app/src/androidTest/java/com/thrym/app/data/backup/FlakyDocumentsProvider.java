@@ -19,6 +19,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
 
 /**
@@ -111,11 +112,30 @@ public final class FlakyDocumentsProvider extends DocumentsProvider {
         while (fault.equals(HANGS)) SystemClock.sleep(50);
         if (mode.equals("r")) return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
         try {
+            if (fault.equals(DIES_WRITING)) return pipeThatDies();
             return getContext().getSystemService(StorageManager.class).openProxyFileDescriptor(
                 ParcelFileDescriptor.MODE_WRITE_ONLY, new Upload(file), handler);
         } catch (IOException e) {
             throw new FileNotFoundException(e.getMessage());
         }
+    }
+
+    /**
+     * A pipe whose reader crashes with the first byte. Not in {@link Upload#onWrite}: Android can
+     * deadlock when the process behind a proxy file descriptor dies during a write. The process
+     * then stays as a zombie, and every later call to it waits forever.
+     */
+    private ParcelFileDescriptor pipeThatDies() throws IOException {
+        ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+        handler.post(() -> {
+            try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(pipe[0])) {
+                in.read();
+            } catch (IOException ignored) {
+                // Dies all the same.
+            }
+            Process.killProcess(Process.myPid());
+        });
+        return pipe[1];
     }
 
     /** Takes the bytes in as a cloud app does: they reach the file as they come. */
@@ -134,7 +154,6 @@ public final class FlakyDocumentsProvider extends DocumentsProvider {
 
         @Override
         public int onWrite(long offset, int size, byte[] data) throws ErrnoException {
-            if (fault.equals(DIES_WRITING)) Process.killProcess(Process.myPid());
             if (fault.equals(FULL)) throw new ErrnoException("write", OsConstants.ENOSPC);
             if (fault.equals(BREAKS_OFF) && offset > 0) throw new ErrnoException("write", OsConstants.EIO);
             byte[] bytes = Arrays.copyOf(data, size);

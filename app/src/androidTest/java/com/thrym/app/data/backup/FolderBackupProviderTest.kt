@@ -2,6 +2,7 @@ package com.thrym.app.data.backup
 
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,10 +35,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
 private const val HOLIDAY = "holiday.jpg"
+private const val LARGER_THAN_A_PIPE = 200_000
 
 /**
  * The automatic backup against a real storage app in another process, with real permissions, the
@@ -195,7 +200,9 @@ class FolderBackupProviderTest {
         val before = files()
         listOf(FlakyDocumentsProvider.DIES_CREATING, FlakyDocumentsProvider.DIES_WRITING).forEach { fault ->
             control("fault", fault)
-            app.train(fault)
+            // The long name makes the backup larger than a pipe can hold. So this app is still
+            // writing, and connected to the storage app, when that one dies.
+            app.train(fault.padEnd(LARGER_THAN_A_PIPE))
             waitFor { app.state().failure != null }
 
             // The storage app is running again and behaves.
@@ -213,8 +220,14 @@ class FolderBackupProviderTest {
     private fun files(folder: String = "backups"): Set<String> =
         control("files", folder)?.getStringArray("files").orEmpty().toSet()
 
-    private fun control(method: String, arg: String? = null) =
-        context.contentResolver.call(Uri.parse("content://${FlakyDocumentsControl.AUTHORITY}"), method, arg, null)
+    /** On a thread of its own: a call into a process that hangs never returns and cannot be cancelled. */
+    private fun control(method: String, arg: String? = null): Bundle? {
+        val call = FutureTask {
+            context.contentResolver.call(Uri.parse("content://${FlakyDocumentsControl.AUTHORITY}"), method, arg, null)
+        }
+        thread(isDaemon = true, name = "control-$method") { call.run() }
+        return call.get(30, TimeUnit.SECONDS)
+    }
 
     private fun waitFor(condition: suspend () -> Boolean) = runBlocking {
         withTimeout(20.seconds) { while (!condition()) delay(50) }
