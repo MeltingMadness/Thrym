@@ -88,6 +88,20 @@ class ContentResolverBackupDocumentIoTest {
         }
     }
 
+    @Test
+    fun `a large export can be read again for the import`() = runBlocking {
+        val size = 40 * 1024 * 1024
+        val file = File.createTempFile("backup", ".json")
+        try {
+            val io = ContentResolverBackupDocumentIo(fileResolver(file))
+            io.writeVerified(mockk(), ByteArray(size))
+
+            assertEquals(size, io.readBytes(mockk()).size)
+        } finally {
+            file.delete()
+        }
+    }
+
     /** Opens the file like the system does since Android 10: only a mode with "t" truncates it. */
     private fun fileResolver(file: File): ContentResolver {
         fun open(mode: String): OutputStream =

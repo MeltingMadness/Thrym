@@ -121,7 +121,13 @@ class ContentResolverBackupDocumentIo(
     }
 
     private companion object {
-        const val DEFAULT_MAX_READ_BYTES = 25 * 1024 * 1024
+        /**
+         * Only guards against picking a huge file that is no backup. It must stay far above every
+         * realistic export, because an export has no limit and has to be importable again, and
+         * above the limit for files from other apps (ForeignImportDetector), which has its own
+         * message. 25 MB were about 1100 plan workouts.
+         */
+        const val DEFAULT_MAX_READ_BYTES = 128 * 1024 * 1024
         const val READ_CHUNK_SIZE = 64 * 1024
     }
 }
