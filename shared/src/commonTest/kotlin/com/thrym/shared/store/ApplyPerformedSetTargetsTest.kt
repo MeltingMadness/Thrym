@@ -45,6 +45,18 @@ class ApplyPerformedSetTargetsTest {
         assertEquals(emptyList(), store.planRow(1L).setTargets)
     }
 
+    /** In lb the logged weight is read back from the shown text and misses the plan by a rounding error. */
+    @Test
+    fun anExerciseTrainedAsPlannedInPoundsKeepsItsProgression() = runTest {
+        val store = finishedWorkout(repsOfFirst = 8, weightOfFirst = 99.99955)
+
+        store.applyPerformedSetTargets(SESSION)
+
+        assertEquals(linear, store.planRow(1L).progression)
+        assertEquals(emptyList(), store.planRow(1L).setTargets)
+        assertEquals(22.5, store.planRow(2L).targetWeightKg)
+    }
+
     @Test
     fun anEditOfAnExerciseTrainedAsPlannedDoesNotBlockTheOthers() = runTest {
         val store = finishedWorkout(repsOfFirst = 8)
@@ -67,7 +79,7 @@ class ApplyPerformedSetTargetsTest {
         assertEquals(20.0, store.planRow(2L).targetWeightKg)
     }
 
-    private suspend fun finishedWorkout(repsOfFirst: Int): SharedStateStore {
+    private suspend fun finishedWorkout(repsOfFirst: Int, weightOfFirst: Double = 100.0): SharedStateStore {
         val store = SharedStateStore(
             persistence = object : SharedStatePersistence {
                 private var value: String? = null
@@ -90,7 +102,7 @@ class ApplyPerformedSetTargetsTest {
         assertEquals(SESSION, store.startWorkout("Push", planId))
         val (first, second) = store.snapshot().workoutPlanTargets.sortedBy { it.orderIndex }
         (1..3).forEach { number ->
-            store.addSet(set(first.id, exerciseId = 1L, number, repsOfFirst, 100.0))
+            store.addSet(set(first.id, exerciseId = 1L, number, repsOfFirst, weightOfFirst))
             store.addSet(set(second.id, exerciseId = 2L, number, 10, 22.5))
         }
         store.finishWorkout(SESSION)

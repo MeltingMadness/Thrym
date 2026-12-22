@@ -69,6 +69,23 @@ private val ExerciseWithSets.takesPerformedValues: Boolean
     get() = replaced == null && !exercise.category.isCardio &&
         PlannedSets.takesPerformedValues((originalPlanTarget ?: planTarget)?.setTargets.orEmpty())
 
+/** A planned set (counted from 0) whose performed values would change the plan. */
+internal class PerformedPlanChange(val index: Int, val planned: PlannedSet, val performed: WorkoutSet)
+
+/** What "Satzwerte übernehmen" would change in the plan for this exercise. */
+internal fun ExerciseWithSets.performedPlanChanges(): List<PerformedPlanChange> {
+    val slots = (originalPlanTarget ?: planTarget)?.loggingSlots() ?: return emptyList()
+    val recorded = sets.filter { it.reps > 0 }
+    return PlannedSets.matchedIndices(slots, recorded.map { it.setType.name }).mapIndexedNotNull { index, match ->
+        val performed = recorded[match ?: return@mapIndexedNotNull null]
+        val taken = PlannedSets.withPerformedValues(
+            slots[index],
+            PlannedSet(performed.setType.name, performed.reps, performed.weightKg)
+        )
+        PerformedPlanChange(index, slots[index], performed).takeIf { taken != slots[index] }
+    }
+}
+
 /**
  * True when the workout has planned sets and none of them is open. A free workout has no last
  * set and never is. Ad-hoc rows and sets beyond the plan change nothing.
@@ -411,17 +428,12 @@ private fun WorkoutPlanChangesSheet(sessionId: Long, rows: List<ExerciseWithSets
                 rows.filter { row ->
                     row.planTarget != null && row.takesPerformedValues && adjusted != null && row.planTarget.id !in adjusted
                 }.forEach { row ->
-                    val slots = (row.originalPlanTarget ?: row.planTarget)!!.loggingSlots()
-                    val recorded = row.sets.filter { it.reps > 0 }
-                    PlannedSets.matchedIndices(slots, recorded.map { it.setType.name }).forEachIndexed { index, match ->
-                        val today = match?.let { recorded[it] }
-                        if (today != null && (today.reps != slots[index].reps || today.weightKg != slots[index].weightKg)) {
-                            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                                Text(stringResource(R.string.workout_plan_changes_set_title, row.exercise.localizedName(), index + 1), style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(R.string.workout_plan_changes_plan_line, plainLoadText(slots[index].weightKg, unitSystem), slots[index].reps))
-                                Text(stringResource(R.string.workout_plan_changes_today_line, plainLoadText(today.weightKg, unitSystem), today.reps), color = MaterialTheme.accentText)
-                            } }
-                        }
+                    row.performedPlanChanges().forEach { change ->
+                        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+                            Text(stringResource(R.string.workout_plan_changes_set_title, row.exercise.localizedName(), change.index + 1), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.workout_plan_changes_plan_line, plainLoadText(change.planned.weightKg, unitSystem), change.planned.reps))
+                            Text(stringResource(R.string.workout_plan_changes_today_line, plainLoadText(change.performed.weightKg, unitSystem), change.performed.reps), color = MaterialTheme.accentText)
+                        } }
                     }
                 }
                 val options = listOf(

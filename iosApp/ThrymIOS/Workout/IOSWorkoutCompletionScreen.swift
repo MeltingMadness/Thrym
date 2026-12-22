@@ -546,7 +546,7 @@ private struct IOSWorkoutPlanChangesSheet: View {
             let set = row.sets[match]
             // The reps of an open-ended set are its minimum and stay in the plan.
             let repsChanged = !slot.amrap && set.reps != slot.reps
-            guard repsChanged || set.weightKg != slot.weightKg else { continue }
+            guard repsChanged || PlannedSets.shared.loadDiffers(plannedKg: slot.weightKg, performedKg: set.weightKg) else { continue }
             let planReps = IOSTrainingMaxText.reps(slot.reps, amrap: slot.amrap)
             result.append(IOSWorkoutPlanChange(
                 id: "\(row.id)-\(index)",

@@ -10,6 +10,7 @@ import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.app.domain.util.WeightFormatting
 import com.thrym.app.presentation.common.toSharedUnit
 import com.thrym.shared.plans.PlannedSet
+import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.trainingmax.TrainingMaxTargets
 import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.LoadDistribution
@@ -39,7 +40,8 @@ fun lastWorkSetReachedTarget(
     if (target.target.reps <= 0 || target.target.weightKg == 0.0) return false
     val lastWorkSet = previousSets.lastOrNull { !it.isWarmup } ?: return false
     return lastWorkSet.reps >= target.target.reps &&
-        lastWorkSet.weightKg >= target.target.weightKg
+        (lastWorkSet.weightKg >= target.target.weightKg ||
+            !PlannedSets.loadDiffers(plannedKg = target.target.weightKg, performedKg = lastWorkSet.weightKg))
 }
 
 internal enum class PlanSlotWeightSource { PLAN, LAST_SET, LAST_WORKOUT }
