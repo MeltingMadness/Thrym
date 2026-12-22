@@ -47,6 +47,9 @@ import com.thrym.shared.analytics.RollingVolumeDisplayMode
 import com.thrym.shared.analytics.RollingVolumeFilter
 import com.thrym.shared.analytics.RollingVolumeRange
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.BackupProgressionConfig
+import com.thrym.shared.backup.BackupProgressionSuggestion
+import com.thrym.shared.backup.BackupProgressionTarget
 import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
@@ -84,7 +87,9 @@ import java.time.temporal.TemporalAdjusters
 import io.mockk.every
 import kotlinx.datetime.LocalDate as KxLocalDate
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
@@ -1776,6 +1781,125 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `a new week moves the whole dashboard on when the app is resumed`() = runTest {
+        val sunday = LocalDateTime.of(2026, 12, 20, 20, 0)
+        val monday = LocalDateTime.of(2026, 12, 21, 7, 0)
+        mockkStatic(LocalDateTime::class)
+        try {
+            every { LocalDateTime.now() } returns sunday
+            workoutRepo.addSession(
+                WorkoutSession(id = 1L, startTime = sunday.minusHours(3), endTime = sunday.minusHours(2), durationSeconds = 3600),
+                isActive = false
+            )
+            val vm = createViewModel()
+            vm.todayProvider = { sunday.toLocalDate() }
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(1, vm.uiState.value.workoutsThisWeek)
+            assertEquals(1, vm.uiState.value.weeklyGoal?.completedThisWeek)
+
+            every { LocalDateTime.now() } returns monday
+            vm.todayProvider = { monday.toLocalDate() }
+            // Something else notices the new day first, such as an answer to a set of the running workout.
+            readinessRepo.setSetIntention(1L, SetIntention.entries.first { it != SetIntention.UNKNOWN }, "")
+            testDispatcher.scheduler.advanceUntilIdle()
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertEquals(monday.toLocalDate(), state.checkIn.today)
+            assertEquals(monday.toLocalDate(), state.weekDays.single { it.isToday }.date)
+            assertEquals(0, state.workoutsThisWeek)
+            assertEquals(0, state.weeklyGoal?.completedThisWeek)
+            // The muscle volume showed the running week, so it goes on showing the running week.
+            assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.currentWeekStart)
+            assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.weekStart)
+        } finally {
+            unmockkStatic(LocalDateTime::class)
+        }
+    }
+
+    @Test
+    fun `a new day also moves on how long ago a plan was trained`() = runTest {
+        val planId = planRepo.savePlan(TrainingPlan(name = "Push"))
+        metaPlanRepo.saveMetaPlan(
+            MetaTrainingPlan(name = "Meta", items = listOf(MetaTrainingPlanItem(trainingPlanId = planId, orderIndex = 0)))
+        )
+        val today = LocalDate.now()
+        val start = today.atStartOfDay()
+        workoutRepo.addSession(
+            WorkoutSession(id = 1L, startTime = start, endTime = start.plusMinutes(1), durationSeconds = 60, planId = planId),
+            isActive = false
+        )
+        val vm = createViewModel()
+        vm.todayProvider = { today }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0L, vm.uiState.value.trainingPlans.single().lastDoneDaysAgo)
+
+        vm.todayProvider = { today.plusDays(2) }
+        vm.refreshCheckInDay()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(2L, state.trainingPlans.single().lastDoneDaysAgo)
+        assertEquals(2L, state.metaPlanOptions.single().rotationPlans.single().lastDoneDaysAgo)
+    }
+
+    @Test
+    fun `the dashboard follows a corrected cardio block of a finished workout`() = runTest {
+        fun record(minutes: Int) = CardioSetRecord(
+            setId = 1L, sessionId = 1L, exerciseId = 5L, completedAt = 1L,
+            epochDay = LocalDate.now().toEpochDay(), block = CardioBlock(durationSeconds = minutes * 60)
+        )
+        val logged = trainingPayload(sessionEnd = 1_000L, cardio = CardioBlock(durationSeconds = 3600))
+        readinessSource.emit(logged)
+        statsRepo.cardioSets += record(60)
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(3600, vm.uiState.value.cardioThisWeek?.total?.seconds)
+
+        // The correction writes only the set: no session, no record and no setting changes.
+        statsRepo.cardioSets[0] = record(30)
+        readinessSource.emit(trainingPayload(sessionEnd = 1_000L, cardio = CardioBlock(durationSeconds = 1800)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1800, vm.uiState.value.cardioThisWeek?.total?.seconds)
+    }
+
+    @Test
+    fun `the level card follows an accepted increase`() = runTest {
+        fun state(xp: Long) = com.thrym.shared.gamification.GamificationState(
+            xp, com.thrym.shared.gamification.LevelCurve.progress(xp), emptyList()
+        )
+        val gamification = com.thrym.app.fakes.FakeGamificationRepository(state = state(100L))
+        preferencesRepo.updateGamificationEnabled(true)
+        readinessSource.emit(trainingPayload(sessionEnd = 1_000L, suggestionStatus = "PENDING"))
+        val vm = createViewModel(gamification = gamification)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        gamification.state = state(130L)
+        readinessSource.emit(trainingPayload(sessionEnd = 1_000L, suggestionStatus = "ACCEPTED"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(130L, vm.uiState.value.level?.totalXp)
+    }
+
+    @Test
+    fun `a set of the running workout does not reload the dashboard`() = runTest {
+        val gamification = com.thrym.app.fakes.FakeGamificationRepository()
+        preferencesRepo.updateGamificationEnabled(true)
+        readinessSource.emit(trainingPayload(sessionEnd = null, reps = 5))
+        createViewModel(gamification = gamification)
+        testDispatcher.scheduler.advanceUntilIdle()
+        val loads = gamification.evaluateCalls
+
+        readinessSource.emit(trainingPayload(sessionEnd = null, reps = 8))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(loads, gamification.evaluateCalls)
+    }
+
+    @Test
     fun `startCheckInEdit never prefills yesterday's answers as today`() = runTest {
         val yesterday = LocalDate.of(2026, 9, 10)
         val today = LocalDate.of(2026, 9, 11)
@@ -2005,6 +2129,27 @@ private fun rollingVolumePayload(): BackupPayloadV1 {
         )
     )
 }
+
+/** One workout with one set; [sessionEnd] is null while it still runs. */
+private fun trainingPayload(
+    sessionEnd: Long?,
+    reps: Int = 0,
+    cardio: CardioBlock? = null,
+    suggestionStatus: String? = null
+): BackupPayloadV1 = emptyBackupPayload().copy(
+    workoutSessions = listOf(BackupWorkoutSession(1L, 0L, sessionEnd, 1L, "A", "")),
+    workoutSets = listOf(
+        BackupWorkoutSet(1L, 1L, 5L, 1, reps = reps, weightKg = 0.0, setType = "NORMAL", completedAt = 1L, cardio = cardio)
+    ),
+    progressionSuggestions = listOfNotNull(suggestionStatus).map { status ->
+        BackupProgressionSuggestion(
+            id = 1L, sourceSessionId = 1L, sourceTargetSnapshotId = 1L, planId = 1L, exerciseId = 5L, orderIndex = 0,
+            sourceTarget = BackupProgressionTarget(3, 5, 100.0), sourceProgression = BackupProgressionConfig(),
+            outcomeType = "PROPOSE_CHANGE", reasonCode = "TARGET_REACHED", streakEffect = "NONE",
+            status = status, createdAtEpochMillis = 1L
+        )
+    }
+)
 
 private fun emptyBackupPayload(): BackupPayloadV1 = BackupPayloadV1(
     formatVersion = 1,

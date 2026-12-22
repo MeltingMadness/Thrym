@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.heightIn
@@ -101,16 +102,17 @@ fun WorkoutDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val appPreferencesRepository: AppPreferencesRepository = koinInject()
-    val preferences by appPreferencesRepository.preferences.collectAsStateWithLifecycle(
-        initialValue = AppPreferences()
-    )
+    val loadedPreferences by appPreferencesRepository.preferences.collectAsStateWithLifecycle(initialValue = null)
+    val preferences = loadedPreferences ?: AppPreferences()
     val dims = thrymDimens
     val uiStrings = rememberUiStrings()
-    var editSetId by remember { mutableStateOf<Long?>(null) }
-    var showNotesDialog by remember { mutableStateOf(false) }
-    var confirmNotesDelete by remember { mutableStateOf(false) }
+    var editSetId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showNotesDialog by rememberSaveable { mutableStateOf(false) }
+    var confirmNotesDelete by rememberSaveable { mutableStateOf(false) }
 
-    editSetId?.let { setId ->
+    // Restored before the workout and the settings are: a dialog that opened now would find no
+    // set, or fill its fields in the default unit.
+    editSetId?.takeIf { !state.isLoading && loadedPreferences != null }?.let { setId ->
         val detail = state.exercises.firstOrNull { detail -> detail.sets.any { it.id == setId } }
         val set = detail?.sets?.firstOrNull { it.id == setId }
         val block = set?.cardio
@@ -167,7 +169,7 @@ fun WorkoutDetailScreen(
         }
     }
 
-    if (showNotesDialog) {
+    if (showNotesDialog && state.session != null) {
         HistoryNotesDialog(
             initialNotes = state.session?.notes.orEmpty(),
             isSaving = state.editSaving,
@@ -326,7 +328,7 @@ fun WorkoutDetailScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                if (exerciseDetail.records.isNotEmpty()) {
+                                if (exerciseDetail.hasRecord) {
                                     androidx.compose.material3.Surface(
                                         color = MaterialTheme.semantic.violet.copy(alpha = 0.15f),
                                         shape = androidx.compose.foundation.shape.CircleShape

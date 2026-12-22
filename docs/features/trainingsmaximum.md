@@ -140,7 +140,7 @@ Sonst gilt für Übungen mit Prozentsätzen:
 
 **Startseite.** Die Startkarte (Android: Liquid Glass) nennt bei Programmen statt „8 × 5“ die Zahl der Arbeitssätze und den schwersten Satz der aktuellen Programmwoche: „8 Sätze · 3+ × 90 %“.
 
-**Plan-Editor.** „Einzelne Sätze“ öffnet das Blatt „Satzvorgaben“. Neues steht hinter „Erweitert“; was die Sätze schon nutzen, ist auch ohne den Abschnitt zu sehen.
+**Plan-Editor.** „Einzelne Sätze“ öffnet das Blatt „Satzvorgaben“. Neues steht hinter „Erweitert“; was die Sätze schon nutzen, ist auch ohne den Abschnitt zu sehen. Eingaben im offenen Blatt überstehen das Drehen des Geräts.
 
 - **Gewicht:** „Festes Gewicht“ oder „Prozent vom Trainingsmaximum“, für alle Sätze der Übung zugleich. Bei Körpergewicht und Unterstützung fehlt die Wahl. „Andere Übung“ wählt die Bezugsübung.
 - **„So viele Wiederholungen wie möglich“** je Arbeitssatz; die Zahl ist dann das Minimum und trägt ein Plus.

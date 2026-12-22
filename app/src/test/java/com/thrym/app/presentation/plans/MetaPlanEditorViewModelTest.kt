@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.plans
 
+import androidx.lifecycle.SavedStateHandle
 import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.TrainingPlan
@@ -44,7 +45,7 @@ class MetaPlanEditorViewModelTest {
         val planAId = planRepo.savePlan(TrainingPlan(name = "A"))
         val planBId = planRepo.savePlan(TrainingPlan(name = "B"))
 
-        val vm = MetaPlanEditorViewModel(planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = MetaPlanEditorViewModel(SavedStateHandle(), planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
         advanceUntilIdle()
 
         vm.togglePlan(planAId)
@@ -71,6 +72,7 @@ class MetaPlanEditorViewModelTest {
         }
 
         val vm = MetaPlanEditorViewModel(
+            savedStateHandle = SavedStateHandle(),
             trainingPlanRepository = failingPlanRepo,
             metaTrainingPlanRepository = FakeMetaTrainingPlanRepository(),
             strings = com.thrym.app.fakes.TestUiStrings
@@ -106,7 +108,7 @@ class MetaPlanEditorViewModelTest {
             )
         )
 
-        val vm = MetaPlanEditorViewModel(planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = MetaPlanEditorViewModel(SavedStateHandle(), planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
         vm.initialize(metaId)
         advanceUntilIdle()
 
@@ -125,7 +127,7 @@ class MetaPlanEditorViewModelTest {
         val metaRepo = FakeMetaTrainingPlanRepository()
         val planAId = planRepo.savePlan(TrainingPlan(name = "A"))
         val planBId = planRepo.savePlan(TrainingPlan(name = "B"))
-        val vm = MetaPlanEditorViewModel(planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = MetaPlanEditorViewModel(SavedStateHandle(), planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
         advanceUntilIdle()
 
         vm.updateName("Rotation")
@@ -147,7 +149,7 @@ class MetaPlanEditorViewModelTest {
         val planRepo = FakeTrainingPlanRepository()
         val metaRepo = FakeMetaTrainingPlanRepository()
         val planId = planRepo.savePlan(TrainingPlan(name = "Kraft"))
-        val vm = MetaPlanEditorViewModel(planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        val vm = MetaPlanEditorViewModel(SavedStateHandle(), planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings)
         advanceUntilIdle()
 
         vm.updateName("Meine Rotation")
@@ -161,5 +163,70 @@ class MetaPlanEditorViewModelTest {
         assertTrue(vm.uiState.value.isSaved)
         assertEquals(1, metaRepo.getAllMetaPlans().first().size)
         assertTrue(!vm.uiState.value.isSaving)
+    }
+
+    /** What a new process gets: everything the view model put into its saved state. */
+    private fun SavedStateHandle.afterProcessDeath() = SavedStateHandle(keys().associateWith { get<Any?>(it) })
+
+    @Test
+    fun `an unsaved new meta plan survives process death but not saving or discarding`() = runTest {
+        val planRepo = FakeTrainingPlanRepository()
+        val metaRepo = FakeMetaTrainingPlanRepository()
+        val planId = planRepo.savePlan(TrainingPlan(name = "A"))
+        fun editor(handle: SavedStateHandle) =
+            MetaPlanEditorViewModel(handle, planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings).also { it.initialize(null) }
+        val handle = SavedStateHandle()
+        val vm = editor(handle)
+        advanceUntilIdle()
+        vm.updateName("Push/Pull")
+        vm.updateCategory("Kraft")
+        vm.addPlan(planId)
+        vm.addPlan(planId)
+        advanceUntilIdle()
+
+        val restored = editor(handle.afterProcessDeath())
+        advanceUntilIdle()
+        assertEquals(vm.uiState.value, restored.uiState.value)
+        assertEquals(listOf(planId, planId), restored.uiState.value.selectedPlanIds)
+        assertTrue(restored.uiState.value.hasUnsavedChanges)
+
+        restored.discardChanges()
+        vm.saveMetaPlan()
+        advanceUntilIdle()
+        assertEquals(1, metaRepo.getAllMetaPlans().first().size)
+        assertEquals(emptySet<String>(), handle.keys())
+        val afterSaving = editor(handle.afterProcessDeath())
+        advanceUntilIdle()
+        assertEquals("", afterSaving.uiState.value.name)
+    }
+
+    @Test
+    fun `changes to a stored meta plan survive process death until they are discarded`() = runTest {
+        val planRepo = FakeTrainingPlanRepository()
+        val metaRepo = FakeMetaTrainingPlanRepository()
+        val planAId = planRepo.savePlan(TrainingPlan(name = "A"))
+        val planBId = planRepo.savePlan(TrainingPlan(name = "B"))
+        val metaId = metaRepo.saveMetaPlan(
+            MetaTrainingPlan(name = "Meta", items = listOf(MetaTrainingPlanItem(trainingPlanId = planAId, orderIndex = 0)))
+        )
+        fun editor(handle: SavedStateHandle) =
+            MetaPlanEditorViewModel(handle, planRepo, metaRepo, strings = com.thrym.app.fakes.TestUiStrings).also { it.initialize(metaId) }
+        val handle = SavedStateHandle(mapOf("metaPlanId" to metaId))
+        val vm = editor(handle)
+        advanceUntilIdle()
+        assertEquals("Nothing to keep yet", setOf("metaPlanId"), handle.keys())
+        vm.addPlan(planBId)
+        advanceUntilIdle()
+
+        val restored = editor(handle.afterProcessDeath())
+        advanceUntilIdle()
+        assertEquals(vm.uiState.value, restored.uiState.value)
+        assertEquals(listOf(planAId, planBId), restored.uiState.value.selectedPlanIds)
+
+        vm.discardChanges()
+        advanceUntilIdle()
+        val afterDiscarding = editor(handle.afterProcessDeath())
+        advanceUntilIdle()
+        assertEquals(listOf(planAId), afterDiscarding.uiState.value.selectedPlanIds)
     }
 }

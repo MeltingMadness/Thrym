@@ -3,6 +3,7 @@ package com.thrym.app.presentation.plans
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.app.presentation.common.toUserDetail
 import com.thrym.feature.plans.R as UxR
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thrym.app.domain.model.MetaTrainingPlan
@@ -10,6 +11,7 @@ import com.thrym.app.domain.model.MetaTrainingPlanItem
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,7 @@ data class MetaPlanEditorUiState(
 )
 
 class MetaPlanEditorViewModel(
+    private val savedStateHandle: SavedStateHandle,
     private val trainingPlanRepository: TrainingPlanRepository,
     private val metaTrainingPlanRepository: MetaTrainingPlanRepository,
     private val strings: UiStrings
@@ -47,9 +50,40 @@ class MetaPlanEditorViewModel(
 
     private var initializedForMetaPlanId: Long? = null
 
+    private val draftJob: Job
+
     init {
+        restoreDraft()
+        draftJob = keepDraft()
         observeAvailablePlans()
         observeCategories()
+    }
+
+    /** Input the end of the process interrupted. [initialize] then must not load over it. */
+    private fun restoreDraft() {
+        val draft = savedStateHandle.readEditorDraft<MetaPlanEditorDraft>(DRAFT_KEY) ?: return
+        initializedForMetaPlanId = draft.metaPlanId
+        _uiState.update {
+            it.copy(
+                metaPlanId = draft.metaPlanId,
+                name = draft.name,
+                category = draft.category,
+                selectedPlanIds = draft.selectedPlanIds,
+                hasUnsavedChanges = true
+            )
+        }
+    }
+
+    private fun keepDraft(): Job = viewModelScope.launch {
+        _uiState.map { it.toDraft() }
+            .distinctUntilChanged()
+            .collect { savedStateHandle.writeEditorDraft(DRAFT_KEY, it) }
+    }
+
+    /** The user leaves without saving: nothing may bring the input back. */
+    fun discardChanges() {
+        draftJob.cancel()
+        savedStateHandle.remove<ByteArray>(DRAFT_KEY)
     }
 
     fun initialize(metaPlanId: Long?) {
@@ -313,5 +347,9 @@ class MetaPlanEditorViewModel(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    private companion object {
+        const val DRAFT_KEY = "metaPlanEditorDraft"
     }
 }

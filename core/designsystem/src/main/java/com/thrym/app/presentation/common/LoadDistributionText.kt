@@ -2,6 +2,8 @@ package com.thrym.app.presentation.common
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.WeightFormatting
@@ -90,8 +92,7 @@ fun loadDistributionContentDescription(parts: LoadParts, unitSystem: UnitSystem)
 
 /**
  * The three text fields of the set input while the load distribution is on, as typed, in the
- * user's unit. Hold it in `remember`/`rememberSaveable` state (it is a plain data class of
- * strings) and turn it into kg with [toLoadPartsKg] when the set is logged.
+ * user's unit. Hold it in `rememberSaveable` state with [LoadPartsInputSaver] and turn it into kg with [toLoadPartsKg] when the set is logged.
  *
  * An empty field counts as 0. A field that is not a number >= 0 makes the whole input invalid.
  */
@@ -161,6 +162,12 @@ data class LoadPartsInput(
         }
     }
 }
+
+/** Keeps typed load parts over rotation and process death. */
+val LoadPartsInputSaver: Saver<LoadPartsInput, Any> = listSaver(
+    save = { listOf(it.top, it.mid, it.bottom) },
+    restore = { (top, mid, bottom) -> LoadPartsInput(top, mid, bottom) }
+)
 
 /** Composable form of [UiStrings.setLoadTextWithDistribution]. */
 @Composable

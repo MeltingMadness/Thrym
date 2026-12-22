@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.common
 
+import androidx.compose.runtime.saveable.SaverScope
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.fakes.TestUiStrings
@@ -105,5 +106,13 @@ class LoadDistributionTextTest {
         // A zero part stays empty (placeholder "0"), so typing replaces nothing.
         assertEquals(LoadPartsInput("22,5", "20", ""), input)
         assertEquals(LoadParts(22.5, 20.0, 0.0), input.toLoadPartsKg(UnitSystem.METRIC))
+    }
+
+    @Test
+    fun `typed load parts survive being saved and restored`() {
+        val typed = LoadPartsInput(top = "22,5", mid = "", bottom = "abc")
+        val saved = with(LoadPartsInputSaver) { SaverScope { true }.save(typed) }
+
+        assertEquals(typed, LoadPartsInputSaver.restore(saved!!))
     }
 }

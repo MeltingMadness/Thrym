@@ -2,6 +2,7 @@ package com.thrym.app.data.repository
 
 import com.thrym.app.data.local.dao.TrainingPlanDao
 import com.thrym.app.data.local.entity.PlanExerciseEntity
+import com.thrym.app.data.local.entity.PlanWithExercises
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.error.PlanInUseException
 import com.thrym.app.domain.model.FailurePolicy
@@ -14,6 +15,8 @@ import com.thrym.app.domain.model.WeightStep
 import com.thrym.app.domain.util.WeightFormatting
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import com.thrym.shared.cardio.CardioPlan
 import com.thrym.shared.cardio.CardioPlanTarget
@@ -336,6 +339,25 @@ class TrainingPlanRepositoryImplTest {
     }
 
     @Test
+    fun `getAllPlans emits again when only a plan exercise changes`() = runTest {
+        val dao = FakeTrainingPlanDao()
+        val repository = TrainingPlanRepositoryImpl(dao)
+        repository.savePlan(
+            TrainingPlan(name = "Push", exercises = listOf(PlanExercise(exerciseId = 1L, orderIndex = 0, targetSets = 3, targetReps = 5, targetWeightKg = 100.0)))
+        )
+        val weights = mutableListOf<Double>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.getAllPlans().collect { plans -> weights += plans.single().exercises.single().targetWeightKg }
+        }
+
+        // What accepting a progression suggestion writes: the plan row itself stays as it is.
+        val exerciseId = dao.exercisesByPlan.values.single().single().id
+        dao.updatePlanExerciseTargetsById(exerciseId, sets = 3, reps = 5, weightKg = 102.5)
+
+        assertEquals(listOf(100.0, 102.5), weights)
+    }
+
+    @Test
     fun `deletePlan uses atomic detach-then-delete dao method`() = runTest {
         val dao = FakeTrainingPlanDao().apply {
             plans[1L] = TrainingPlanEntity(id = 1L, name = "Push", createdAt = 1L)
@@ -381,7 +403,7 @@ class TrainingPlanRepositoryImplTest {
         val plans = linkedMapOf<Long, TrainingPlanEntity>()
         val exercisesByPlan = linkedMapOf<Long, MutableList<PlanExerciseEntity>>()
         val operationOrder = mutableListOf<String>()
-        private val plansFlow = MutableStateFlow<List<TrainingPlanEntity>>(emptyList())
+        private val plansFlow = MutableStateFlow<List<PlanWithExercises>>(emptyList())
         var nextPlanId = 100L
         var nextExerciseId = 1000L
         var failOnInsertExercises = false
@@ -389,9 +411,11 @@ class TrainingPlanRepositoryImplTest {
 
         private fun publish() {
             plansFlow.value = plans.values.sortedByDescending { it.createdAt }
+                .map { PlanWithExercises(it, exercisesByPlan[it.id].orEmpty().toList()) }
         }
 
-        override fun getAllPlans(): Flow<List<TrainingPlanEntity>> {
+        /** Like Room, which observes both tables of the relation. */
+        override fun observePlansWithExercises(): Flow<List<PlanWithExercises>> {
             publish()
             return plansFlow
         }
@@ -440,6 +464,7 @@ class TrainingPlanRepositoryImplTest {
                         targetReps = reps,
                         targetWeightKg = weightKg
                     )
+                    publish()
                     return 1
                 }
             }

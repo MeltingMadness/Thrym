@@ -77,13 +77,13 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
-import java.time.LocalDate
 import com.thrym.core.designsystem.R
 import com.thrym.app.domain.model.AppPreferences
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.util.DateFormatting
+import com.thrym.app.presentation.common.DayCheckEffect
 import com.thrym.app.presentation.common.EmptyStateScreen
 import com.thrym.app.presentation.common.ModeSegment
 import com.thrym.app.presentation.common.ThrymModeSwitcher
@@ -137,8 +137,9 @@ fun WorkoutHistoryScreen(
     val pagedWorkouts = viewModel.pagedWorkouts.collectAsLazyPagingItems()
     val pagedEntries = viewModel.pagedHistoryEntries.collectAsLazyPagingItems()
     val weekSummaries by viewModel.weekSummaries.collectAsStateWithLifecycle()
-    val today = remember { LocalDate.now() }
-    var deleteSessionId by remember { mutableStateOf<Long?>(null) }
+    val today by viewModel.currentDay.today.collectAsStateWithLifecycle()
+    DayCheckEffect { viewModel.currentDay.refresh() }
+    var deleteSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
     val appPreferencesRepository: AppPreferencesRepository = koinInject()
     val preferences by appPreferencesRepository.preferences.collectAsStateWithLifecycle(
         initialValue = AppPreferences()

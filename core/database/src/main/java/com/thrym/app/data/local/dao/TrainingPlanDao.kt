@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.thrym.app.data.local.entity.PlanExerciseEntity
+import com.thrym.app.data.local.entity.PlanWithExercises
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.error.PlanApplyException
 import com.thrym.app.domain.error.PlanInUseException
@@ -96,8 +97,13 @@ interface TrainingPlanDao {
         updates.forEach { updateExercise(it) }
     }
 
+    /**
+     * Emits for changes of the plans and of their exercises: an accepted progression or a swapped
+     * exercise writes only `plan_exercises`.
+     */
+    @Transaction
     @Query("SELECT * FROM training_plans ORDER BY createdAt DESC")
-    fun getAllPlans(): Flow<List<TrainingPlanEntity>>
+    fun observePlansWithExercises(): Flow<List<PlanWithExercises>>
 
     @Query("SELECT * FROM training_plans ORDER BY id ASC")
     suspend fun getAllPlansList(): List<TrainingPlanEntity>

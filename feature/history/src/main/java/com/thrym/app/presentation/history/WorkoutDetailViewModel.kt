@@ -2,6 +2,8 @@ package com.thrym.app.presentation.history
 
 import com.thrym.shared.workout.CardioBlock
 import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.RecordSetInput
+import com.thrym.shared.workout.SessionRecords
 import com.thrym.app.presentation.common.UiStrings
 import com.thrym.feature.history.R as UxR
 import androidx.lifecycle.SavedStateHandle
@@ -9,7 +11,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thrym.app.domain.error.toAppError
 import com.thrym.app.domain.model.Exercise
-import com.thrym.app.domain.model.PersonalRecord
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionOutcome
 import com.thrym.app.domain.model.ProgressionSuggestion
@@ -32,11 +33,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 data class ExerciseDetail(
     val exercise: Exercise,
     val sets: List<WorkoutSet>,
-    val records: List<PersonalRecord> = emptyList(),
+    /** This workout beat a record of the exercise, see `bringsRecord`. */
+    val hasRecord: Boolean = false,
     /** The sets do not count toward the exercise's history: their own card, without records. */
     val excludedFromExerciseHistory: Boolean = false
 )
@@ -215,21 +218,19 @@ class WorkoutDetailViewModel(
             val grouped = sets.groupBy { it.exerciseId to it.excludedFromExerciseHistory }
             val exerciseIds = sets.map { it.exerciseId }.distinct()
             val exercisesById = exerciseRepository.getExercisesByIds(exerciseIds).associateBy { it.id }
-            val recordsByExercise = statisticsRepository
-                .getRecordsForExercisesList(exerciseIds)
-                .groupBy { it.exerciseId }
 
             val exercises = grouped.map { (key, exerciseSets) ->
                 val (exerciseId, excluded) = key
+                val exercise = exercisesById[exerciseId] ?: Exercise(
+                    id = exerciseId,
+                    name = strings.get(UxR.string.history_unknown_exercise),
+                    primaryMuscleGroup = com.thrym.app.domain.model.MuscleGroup.BRUST,
+                    category = com.thrym.app.domain.model.ExerciseCategory.LANGHANTEL
+                )
                 ExerciseDetail(
-                    exercise = exercisesById[exerciseId] ?: Exercise(
-                        id = exerciseId,
-                        name = strings.get(UxR.string.history_unknown_exercise),
-                        primaryMuscleGroup = com.thrym.app.domain.model.MuscleGroup.BRUST,
-                        category = com.thrym.app.domain.model.ExerciseCategory.LANGHANTEL
-                    ),
+                    exercise = exercise,
                     sets = exerciseSets.sortedBy { it.setNumber },
-                    records = if (excluded) emptyList() else recordsByExercise[exerciseId].orEmpty(),
+                    hasRecord = !excluded && bringsRecord(session, exercise, exerciseSets),
                     excludedFromExerciseHistory = excluded
                 )
             }
@@ -249,6 +250,34 @@ class WorkoutDetailViewModel(
             )
         }
     }
+
+    /**
+     * Whether the workout beat a record when it was done, by the rule of the marker in the running
+     * workout (`SessionSetBadges`): a set holds a line of [SessionRecords], so volume does not
+     * count and neither does the first workout of an exercise. The stored records only keep the
+     * best of all time and cannot tell. Later workouts take nothing away here.
+     */
+    private suspend fun bringsRecord(session: WorkoutSession, exercise: Exercise, sets: List<WorkoutSet>): Boolean {
+        val earlier = statisticsRepository.getSetsForExerciseList(exercise.id)
+            .filter { it.sessionId != session.id && it.completedAt.isBefore(session.startTime) }
+        return SessionRecords.summarize(
+            sessionId = session.id,
+            exerciseIdsInOrder = listOf(exercise.id),
+            sets = (earlier + sets).map { it.toRecordInput() },
+            addedLoadExerciseIds = if (exercise.tracksAddedLoad) listOf(exercise.id) else emptyList()
+        ).exercises.any { records -> records.lines.any { it.setId != null } }
+    }
+
+    private fun WorkoutSet.toRecordInput() = RecordSetInput(
+        id = id,
+        sessionId = sessionId,
+        exerciseId = exerciseId,
+        weightKg = weightKg,
+        reps = reps,
+        setType = setType.name,
+        completedAtEpochMillis = completedAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+        sessionFinished = true
+    )
 
     /** Maps a stored suggestion to the read-only review row used by the detail screen. */
     private fun ProgressionSuggestion.toDetailItem(

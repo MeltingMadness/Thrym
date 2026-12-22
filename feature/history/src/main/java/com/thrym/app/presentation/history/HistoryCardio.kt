@@ -105,7 +105,7 @@ internal fun HistoryCardioEditDialog(
     }
     var rpe by rememberSaveable(set.id) { mutableStateOf(set.rpe) }
     var problem by remember(set.id) { mutableStateOf<CardioReading?>(null) }
-    var confirmDelete by remember(set.id) { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable(set.id) { mutableStateOf(false) }
     val focus = rememberCardioFocus()
 
     if (confirmDelete) {

@@ -14,6 +14,7 @@ import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
+import com.thrym.app.domain.util.CurrentDay
 import com.thrym.app.presentation.common.toUserMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -30,7 +32,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.update
 import com.thrym.shared.cardio.CardioTotal
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** The bounded periods offered by the history filter. */
@@ -50,20 +51,19 @@ data class HistoryFilter(
     val isActive: Boolean
         get() = planId != null || timeRange != HistoryTimeRange.ALL_TIME || query.isNotBlank()
 
-    fun fromEpochMillis(now: LocalDateTime = LocalDateTime.now()): Long? =
-        timeRange.fromEpochMillis(now)
+    fun fromEpochMillis(today: LocalDate): Long? = timeRange.fromEpochMillis(today)
 }
 
 /**
  * Converts a UI time range to the lower bound used by the Room query. Keeping this conversion
  * outside the composable makes the filter behavior deterministic and directly testable.
  */
-fun HistoryTimeRange.fromEpochMillis(now: LocalDateTime = LocalDateTime.now()): Long? {
+fun HistoryTimeRange.fromEpochMillis(today: LocalDate): Long? {
     val date = when (this) {
         HistoryTimeRange.ALL_TIME -> return null
-        HistoryTimeRange.LAST_30_DAYS -> now.toLocalDate().minusDays(30)
-        HistoryTimeRange.LAST_90_DAYS -> now.toLocalDate().minusDays(90)
-        HistoryTimeRange.THIS_YEAR -> LocalDate.of(now.year, 1, 1)
+        HistoryTimeRange.LAST_30_DAYS -> today.minusDays(30)
+        HistoryTimeRange.LAST_90_DAYS -> today.minusDays(90)
+        HistoryTimeRange.THIS_YEAR -> LocalDate.of(today.year, 1, 1)
     }
     return date.atStartOfDay()
         .atZone(ZoneId.systemDefault())
@@ -92,25 +92,30 @@ class WorkoutHistoryViewModel(
     private val strings: UiStrings
 ) : ViewModel() {
 
+    /** The day of "this week" and of the time filter; the screen refreshes it. */
+    val currentDay = CurrentDay()
+
     private val _uiState = MutableStateFlow(WorkoutHistoryUiState())
     val uiState: StateFlow<WorkoutHistoryUiState> = _uiState.asStateFlow()
 
     private val filter = MutableStateFlow(HistoryFilter())
 
     /**
-     * Recreates the PagingSource whenever a filter changes. The repository applies the predicates
-     * before paging, so a filtered result can never miss a matching session that sits on a later
-     * page of the unfiltered history.
+     * Recreates the PagingSource whenever a filter changes, or when a new day moves the lower
+     * bound of the time filter. The repository applies the predicates before paging, so a filtered
+     * result can never miss a matching session that sits on a later page of the unfiltered history.
      */
     val pagedWorkouts: Flow<PagingData<WorkoutHistoryItem>> = filter
         // Typing should not rebuild the PagingSource for every keystroke.
         .debounce { if (it.query.isBlank()) 0L else SEARCH_DEBOUNCE_MILLIS }
-        .map { it.copy(query = it.query.trim()) }
+        .combine(currentDay.today) { selected, today ->
+            selected.copy(query = selected.query.trim()) to selected.fromEpochMillis(today)
+        }
         .distinctUntilChanged()
-        .flatMapLatest { selected ->
+        .flatMapLatest { (selected, fromEpochMillis) ->
             workoutRepository.getPagedCompletedWorkoutSummaries(
                 planId = selected.planId,
-                fromEpochMillis = selected.fromEpochMillis(),
+                fromEpochMillis = fromEpochMillis,
                 toEpochMillis = null,
                 searchQuery = selected.query.ifBlank { null },
                 // Built-ins are stored under their German canonical name; also find them

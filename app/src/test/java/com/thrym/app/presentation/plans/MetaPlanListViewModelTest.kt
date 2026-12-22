@@ -385,6 +385,13 @@ class MetaPlanListViewModelTest {
         val after = vm.uiState.value.items.first { it.metaPlan.id == metaId }
         assertEquals(planAId, after.nextWorkout?.plan?.id)
         assertEquals(listOf(3L, 1L, null), after.workouts.map { it.lastDoneDaysAgo })
+
+        val tomorrow = LocalDate.now().plusDays(1)
+        vm.currentDay.clock = { tomorrow }
+        vm.currentDay.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val nextDay = vm.uiState.value.items.first { it.metaPlan.id == metaId }
+        assertEquals(listOf(4L, 2L, null), nextDay.workouts.map { it.lastDoneDaysAgo })
         assertEquals(2, workoutRepo.getAllCompletedSessionsList().size)
     }
 
