@@ -23,7 +23,7 @@ struct IOSPlanEditorScreen: View {
     private var data: ILTrainingData? { store.data }
     private var existingPlan: ILTrainingPlan? { data?.trainingPlans.first(where: { $0.id == planID }) }
     private var form: IOSPlanForm { IOSPlanForm(name: name, category: category, rows: rows) }
-    private var hasChanges: Bool { loadedForm.map { $0 != form } ?? false }
+    private var hasChanges: Bool { loadedForm.map(form.hasChanges(since:)) ?? false }
     private var isInMetaPlan: Bool {
         existingPlan.map { plan in data?.metaPlanItems.contains { $0.trainingPlanId == plan.id } == true } ?? false
     }
@@ -277,6 +277,16 @@ struct IOSPlanForm: Equatable {
     var name: String
     var category: String?
     var rows: [IOSPlanExerciseDraft]
+
+    func hasChanges(since loaded: IOSPlanForm) -> Bool {
+        var form = self
+        if rows.count == loaded.rows.count {
+            for (index, old) in loaded.rows.enumerated() where !rows[index].progression.hasChanges(since: old.progression) {
+                form.rows[index].progression = old.progression
+            }
+        }
+        return form != loaded
+    }
 }
 
 private struct IOSPlanExerciseRow: View {
@@ -723,7 +733,7 @@ private struct IOSProgressionEditorSheet: View {
         .thrymScreenBackground()
         .navigationTitle("Progression")
         .navigationBarTitleDisplayMode(.inline)
-        .editorDismissal(hasChanges: draft != initialDraft) { dismiss() }
+        .editorDismissal(hasChanges: draft.hasChanges(since: initialDraft)) { dismiss() }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Übernehmen") {

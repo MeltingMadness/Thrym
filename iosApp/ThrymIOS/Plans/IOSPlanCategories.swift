@@ -179,9 +179,9 @@ struct IOSPlanCategorySheet: View {
             .thrymScreenBackground()
             .navigationTitle("Kategorie")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() }
-            }
+            .editorDismissal(
+                hasChanges: !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, isBusy: isWorking
+            ) { dismiss() }
         }
         .presentationDetents([.medium, .large])
         .onChange(of: newName) { _, name in
@@ -296,8 +296,8 @@ struct IOSPlanCategoryRenameSheet: View {
             .thrymScreenBackground()
             .navigationTitle("Kategorie")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: name != request.name, isBusy: isWorking) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") { Task { await save() } }.disabled(isWorking)
                 }

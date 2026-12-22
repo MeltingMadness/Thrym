@@ -116,6 +116,13 @@ struct IOSProgressionDraft: Equatable {
         unsupportedScheme = nil
     }
 
+    /// Whether something else would be saved. Fields that only another rule uses do not count.
+    func hasChanges(since initial: IOSProgressionDraft) -> Bool {
+        guard self != initial else { return false }
+        guard case .success(let config) = validatedConfig(), case .success(let stored) = initial.validatedConfig() else { return true }
+        return config != stored
+    }
+
     /// `targetReps` are those of the exercise; a double progression needs them in its range.
     func validatedConfig(targetReps: Int? = nil) -> Result<ILProgressionConfig, IOSProgressionValidationError> {
         if let unsupportedScheme {

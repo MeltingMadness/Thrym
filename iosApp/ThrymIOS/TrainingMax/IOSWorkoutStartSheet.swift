@@ -34,6 +34,7 @@ struct IOSWorkoutStartSheet: View {
             title: title,
             actionTitle: startsNext ? String(localized: "Training starten") : String(localized: "Weiter"),
             isWorking: isWorking,
+            hasChanges: drafts.contains(where: \.hasTypedInput),
             error: error,
             focus: $focus,
             onCancel: { dismiss() },

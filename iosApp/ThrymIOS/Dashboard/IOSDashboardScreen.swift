@@ -397,21 +397,38 @@ private struct IOSDashboardCommandCenter: View {
     }
 }
 
+/// The answers in the check-in form; nil and a missing muscle group are "offen".
+struct IOSCheckInAnswers: Equatable {
+    var sleepQuality: Int?
+    var energy: Int?
+    var stress: Int?
+    var soreness: [String: Int]
+
+    init(_ stored: ILReadinessCheckIn?) {
+        sleepQuality = stored?.sleepQuality
+        energy = stored?.energy
+        stress = stored?.stress
+        soreness = stored?.muscleSoreness.filter { (1...5).contains($0.value) } ?? [:]
+    }
+
+    var hasAnyAnswer: Bool {
+        sleepQuality != nil || energy != nil || stress != nil || !soreness.isEmpty
+    }
+}
+
 /// The check-in form for one already-fixed local date.
 ///
 /// Every dimension starts unanswered and stays unanswered until the athlete taps a
 /// value. "Abbrechen" and the swipe-down gesture dismiss without writing, so a
-/// skipped form never deletes answers that were already stored.
+/// skipped form never deletes answers that were already stored. With changed answers both ask first.
 private struct IOSDashboardCheckInSheet: View {
     let localDate: String
 
     @Environment(IOSTrainingStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    @State private var sleepQuality: Int?
-    @State private var energy: Int?
-    @State private var stress: Int?
-    @State private var soreness: [String: Int] = [:]
+    @State private var answers = IOSCheckInAnswers(nil)
+    @State private var loadedAnswers = IOSCheckInAnswers(nil)
     @State private var recordedAtEpochMillis: Int64?
     @State private var didLoad = false
     @State private var isSaving = false
@@ -421,10 +438,6 @@ private struct IOSDashboardCheckInSheet: View {
         store.readinessData.checkIn(for: localDate)
     }
 
-    private var hasAnyAnswer: Bool {
-        sleepQuality != nil || energy != nil || stress != nil || !soreness.isEmpty
-    }
-
     /// Today's planned muscles first, so the form opens on what the athlete will train. Then the
     /// selectable groups, plus a legacy group (BEINE) the stored check-in still reports, so its
     /// value stays visible and can be cleared. A legacy group of a planned custom exercise is not
@@ -432,7 +445,7 @@ private struct IOSDashboardCheckInSheet: View {
     private var orderedMuscleGroups: [String] {
         ILMuscleGroups.checkInOrder(
             planned: store.readiness?.muscleGroups.map(\.muscleGroup) ?? [],
-            answered: Array(soreness.keys)
+            answered: Array(answers.soreness.keys)
         )
     }
 
@@ -441,9 +454,9 @@ private struct IOSDashboardCheckInSheet: View {
             Form {
                 Group {
                     Section {
-                        ILCheckInScaleRow(title: String(localized: "Schlafqualität"), dimension: .sleepQuality, value: $sleepQuality)
-                        ILCheckInScaleRow(title: String(localized: "Energie"), dimension: .energy, value: $energy)
-                        ILCheckInScaleRow(title: String(localized: "Stress"), dimension: .stress, value: $stress)
+                        ILCheckInScaleRow(title: String(localized: "Schlafqualität"), dimension: .sleepQuality, value: $answers.sleepQuality)
+                        ILCheckInScaleRow(title: String(localized: "Energie"), dimension: .energy, value: $answers.energy)
+                        ILCheckInScaleRow(title: String(localized: "Stress"), dimension: .stress, value: $answers.stress)
                     } header: {
                         Text("Tagesform · \(ilCheckInDateText(localDate))")
                     } footer: {
@@ -492,17 +505,13 @@ private struct IOSDashboardCheckInSheet: View {
             }
             .navigationTitle("Check-in")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: answers != loadedAnswers, isBusy: isSaving) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                        .thrymToolbarDismiss()
-                        .disabled(isSaving)
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") {
                         Task { await save() }
                     }
-                    .disabled(isSaving || !hasAnyAnswer)
+                    .disabled(isSaving || !answers.hasAnyAnswer)
                 }
             }
             .overlay {
@@ -517,12 +526,12 @@ private struct IOSDashboardCheckInSheet: View {
 
     private func sorenessBinding(for muscle: String) -> Binding<Int?> {
         Binding(
-            get: { soreness[muscle] },
+            get: { answers.soreness[muscle] },
             set: { newValue in
                 if let newValue, (1...5).contains(newValue) {
-                    soreness[muscle] = newValue
+                    answers.soreness[muscle] = newValue
                 } else {
-                    soreness[muscle] = nil
+                    answers.soreness[muscle] = nil
                 }
             }
         )
@@ -533,25 +542,23 @@ private struct IOSDashboardCheckInSheet: View {
         guard !didLoad else { return }
         didLoad = true
         guard let existing = existingCheckIn else { return }
-        sleepQuality = existing.sleepQuality
-        energy = existing.energy
-        stress = existing.stress
-        soreness = existing.muscleSoreness.filter { (1...5).contains($0.value) }
+        answers = IOSCheckInAnswers(existing)
+        loadedAnswers = answers
         recordedAtEpochMillis = existing.recordedAtEpochMillis
     }
 
     private func save() async {
-        guard hasAnyAnswer, !isSaving else { return }
+        guard answers.hasAnyAnswer, !isSaving else { return }
         isSaving = true
         saveFailed = false
         defer { isSaving = false }
 
         let saved = await store.upsertCheckIn(
             localDate: localDate,
-            sleepQuality: sleepQuality,
-            energy: energy,
-            stress: stress,
-            muscleSoreness: soreness.filter { (1...5).contains($0.value) },
+            sleepQuality: answers.sleepQuality,
+            energy: answers.energy,
+            stress: answers.stress,
+            muscleSoreness: answers.soreness,
             recordedAtEpochMillis: recordedAtEpochMillis
         )
         if saved {
