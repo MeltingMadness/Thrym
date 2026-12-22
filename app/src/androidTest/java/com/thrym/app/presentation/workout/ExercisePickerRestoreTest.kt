@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thrym.app.data.local.ThrymDatabase
 import com.thrym.app.domain.model.Exercise
@@ -61,6 +62,8 @@ class ExercisePickerRestoreTest {
         }
         await(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextInput("Auswahl")
+        // On a small screen the keyboard leaves no room for the hits.
+        Espresso.closeSoftKeyboard()
         listOf("Auswahl 2", "Auswahl 1").forEach {
             // The card takes the tap, the name inside it is a node of its own.
             val row = hasClickAction() and hasAnyDescendant(hasText(it))
@@ -84,6 +87,8 @@ class ExercisePickerRestoreTest {
         }
         await(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextInput("Pallof Press")
+        // On a small screen the keyboard leaves no room for the hits.
+        Espresso.closeSoftKeyboard()
         // The form takes the name from the search, so the name stands in both fields.
         val create = hasText(ui.activity.getString(R.string.exercise_create_from_search, "Pallof Press")) and hasClickAction()
         await(create)

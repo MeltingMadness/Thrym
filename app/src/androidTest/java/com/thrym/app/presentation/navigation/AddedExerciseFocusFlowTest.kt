@@ -3,6 +3,7 @@ package com.thrym.app.presentation.navigation
 import android.content.Context
 import android.view.accessibility.AccessibilityEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.datastore.preferences.core.edit
@@ -138,9 +140,10 @@ class AddedExerciseFocusFlowTest {
         waitOrDump { count(isDialog()) == 0 }
         // Closed and opened again, the card reads the values that were kept.
         val head = hasText(ADDED_NAME) and hasClickAction() and hasAnyAncestor(hasScrollAction())
-        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        // Not a tap: on a narrow screen the middle of the head is the button that moves the card.
+        ui.onAllNodes(head).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitOrDump { count(hasSetTextAction()) == 0 }
-        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        ui.onAllNodes(head).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitOrDump { count(hasSetTextAction()) == 2 }
         waitOrDump { count(hasSetTextAction() and hasText("20")) == 1 && count(hasSetTextAction() and hasText("11")) == 1 }
     }

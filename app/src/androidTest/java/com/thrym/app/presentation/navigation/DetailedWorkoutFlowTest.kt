@@ -136,9 +136,10 @@ class DetailedWorkoutFlowTest {
         show(sessionId, planId)
         enterWeight("91")
         val head = hasText("Plan 1") and hasClickAction()
-        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        // Not a tap: on a narrow screen the middle of the head is the button that moves the card.
+        ui.onAllNodes(head).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitOrDump { count(weightField) == 0 }
-        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        ui.onAllNodes(head).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         await(weightField)
         ui.onNode(weightField).assert(hasText("91"))
     }
@@ -317,11 +318,11 @@ class DetailedWorkoutFlowTest {
         }
         // Scrolled down, the bar above the list names the exercise as well.
         val head = hasText("Plan 1") and hasClickAction() and hasAnyAncestor(hasScrollAction())
-        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        ui.onAllNodes(head).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitOrDump { count(delete) == 0 }
         ui.onNode(retry).performClick()
         waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg == 85.0 } }
-        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        ui.onAllNodes(head).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         await(hasText("85 kg", substring = true) and hasClickAction())
         waitOrDump { count(delete) == 0 }
     }
