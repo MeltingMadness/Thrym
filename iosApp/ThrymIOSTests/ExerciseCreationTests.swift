@@ -91,6 +91,22 @@ final class ExerciseCreationTests: XCTestCase {
         XCTAssertFalse(isTaken(exercise(4, "Deadlift"), in: [exercises[3]]), "reactivated, no namesake is active")
     }
 
+    /// The keyboard adds a space after a suggested word.
+    func testTheLibrarySearchIgnoresSpacesAroundTheText() {
+        let press = exercise(1, "Pallof Press")
+
+        XCTAssertTrue(press.librarySearchMatches("Press "))
+        XCTAssertTrue(exercise(2, "Plank").librarySearchMatches(" "))
+        XCTAssertTrue(press.librarySearchMatches(press.categoryDisplayName + " "))
+        XCTAssertFalse(press.librarySearchMatches("Plank "))
+
+        // The plan picker of a meta-plan searches the same way.
+        let plan = ILTrainingPlan(id: 1, name: "Push")
+        XCTAssertTrue(plan.searchMatches("push "))
+        XCTAssertTrue(plan.searchMatches(" "))
+        XCTAssertFalse(plan.searchMatches("Pull "))
+    }
+
     func testCreatedIsTheExerciseWithAnUnknownID() {
         let before: Set<Int64> = [1, 2, 5]
         let after = [exercise(1, "A"), exercise(2, "B"), exercise(5, "C"), exercise(6, "Neu")]

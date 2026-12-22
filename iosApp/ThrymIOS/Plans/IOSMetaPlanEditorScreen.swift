@@ -293,19 +293,22 @@ private struct IOSPlanPickerPresentation: Identifiable {
     let id = UUID()
 }
 
+extension ILTrainingPlan {
+    /// Spaces around the text do not count, the keyboard adds one after a suggested word.
+    func searchMatches(_ searchText: String) -> Bool {
+        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return term.isEmpty || name.localizedCaseInsensitiveContains(term)
+    }
+}
+
 private struct IOSPlanPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     let plans: [ILTrainingPlan]
     let onSelect: (ILTrainingPlan) -> Void
     @State private var searchText = ""
 
-    private var filtered: [ILTrainingPlan] {
-        guard !searchText.isEmpty else { return plans }
-        return plans.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-    }
-
     var body: some View {
-        List(filtered) { plan in
+        List(plans.filter { $0.searchMatches(searchText) }) { plan in
             Group {
                 Button {
                     onSelect(plan)

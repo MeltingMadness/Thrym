@@ -27,6 +27,16 @@ extension ILExercise {
     func nameMatches(_ query: String) -> Bool {
         displayName.localizedCaseInsensitiveContains(query) || name.localizedCaseInsensitiveContains(query)
     }
+
+    /// The search of the exercise library: name, muscle group or category. Spaces around the text
+    /// do not count, the keyboard adds one after a suggested word.
+    func librarySearchMatches(_ searchText: String) -> Bool {
+        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return term.isEmpty ||
+            nameMatches(term) ||
+            primaryMuscleGroupDisplayName.localizedCaseInsensitiveContains(term) ||
+            categoryDisplayName.localizedCaseInsensitiveContains(term)
+    }
 }
 
 extension Sequence where Element == ILExercise {
