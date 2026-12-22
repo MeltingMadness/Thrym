@@ -21,22 +21,13 @@
       ],
       [
         "Seus dados são seus",
-        "O Thrym guarda tudo no seu aparelho. Não há conta nem servidor. Você decide para onde vão seus backups."
+        "Tudo fica no seu aparelho. Não há conta nem servidor."
       ],
       [
         "Sem rastreamento",
         "Sem análises, sem anúncios, sem rastreadores de terceiros. O Thrym funciona sem conexão com a internet."
       ]
     ],
-    "screens": {
-      "title": "Veja como é o Thrym",
-      "alt_android": "{screen}, no Thrym para Android",
-      "alt_iphone": "{screen}, no Thrym para iPhone",
-      "training": "Treino em andamento com séries de supino registradas e carga e repetições já preenchidas",
-      "start": "Início com o próximo treino, seus exercícios e a meta semanal",
-      "coach": "Sugestões do coach de progressão com novas cargas e o motivo",
-      "statistik": "Estatísticas do agachamento com gráfico de evolução, recordes e marcos"
-    },
     "features_title": "O que o Thrym faz",
     "features": [
       "Registre séries em segundos: peso e repetições vêm da última vez",
@@ -44,8 +35,7 @@
       "Um coach de progressão que sugere novas metas e explica por quê",
       "Timer de descanso na tela de bloqueio",
       "Recordes, 1RM estimado, volume por grupo muscular e tendências",
-      "Importação do Liftin, Alpha Progression e Boostcamp",
-      "Backups como arquivo ou, se quiser, automáticos depois de cada treino em uma pasta que você escolhe"
+      "Importação do Liftin, Alpha Progression e Boostcamp, backups como arquivo"
     ],
     "get_title": "Baixe o Thrym",
     "get_text": "O Thrym está em beta no Android e no iOS. Os links para as lojas aparecerão aqui no lançamento.",
@@ -54,8 +44,8 @@
   },
   "privacy": {
     "title": "Política de privacidade",
-    "updated": "Última atualização: 22 de dezembro de 2026",
-    "summary": "Resumindo: o Thrym não envia nenhum dado. O que você digita fica no seu aparelho, a menos que você mesmo salve ou envie para outro lugar. Só recebemos o que você mesmo nos envia por e-mail.",
+    "updated": "Última atualização: 11 de dezembro de 2026",
+    "summary": "Resumindo: o Thrym não coleta nenhum dado. Tudo o que você digita fica no seu aparelho.",
     "sections": [
       [
         "Controlador",
@@ -66,7 +56,7 @@
       [
         "Dados no app",
         [
-          "O Thrym guarda seus treinos, planos, exercícios, check-ins e configurações no seu aparelho, no armazenamento privado do app. Lá ele também guarda cópias de segurança internas dos seus dados de treino, que cria sozinho: depois de cada treino e antes de uma importação, uma restauração ou uma redefinição. O Thrym não envia esses dados para nós nem para ninguém.",
+          "O Thrym guarda seus treinos, planos, exercícios, check-ins e configurações apenas no seu aparelho, no armazenamento privado do app. Esses dados não são enviados para nós nem para ninguém.",
           "Não há conta, servidor, análises, publicidade nem rastreamento. O Thrym não contém código de terceiros que colete dados."
         ]
       ],
@@ -79,19 +69,14 @@
       [
         "Backups e importações",
         [
-          "Você pode exportar um backup como arquivo e importar backups ou exportações de outros apps. Você decide para onde esses arquivos vão.",
-          "O backup automático fica desativado até você escolher uma pasta. Depois disso, o Thrym grava backups nessa pasta: logo após a escolha, depois de cada treino, depois de uma importação e depois de restaurar uma cópia de segurança. Com o tempo, o Thrym apaga dali os backups automáticos antigos deste aparelho e não mexe nos outros arquivos. Se você desativar o backup automático, os arquivos ficam na pasta até você apagá-los.",
-          "Um backup contém todos os seus dados de treino, inclusive notas e check-ins, e não é criptografado. O Thrym em si não o envia a lugar nenhum. Se a pasta pertencer a um serviço de nuvem, esse serviço pode transferir os arquivos para os servidores dele; nesse caso, vale a política de privacidade desse serviço. O mesmo acontece se você mesmo salvar um arquivo em um serviço de nuvem ou compartilhá-lo. Nós não temos acesso.",
-          "No iOS, os dados do app fazem parte do backup normal do seu aparelho (iCloud ou computador), se estiver ativado, como os de qualquer outro app. No Android, o Thrym fica fora do backup em nuvem do sistema. Se você transferir seus dados direto do celular antigo ao configurar um novo, o Android pode incluir os do Thrym."
+          "Você pode exportar um backup como arquivo e importar backups ou exportações de outros apps. Você decide para onde esses arquivos vão. Se salvar um arquivo em um serviço de nuvem ou compartilhá-lo, vale a política de privacidade desse serviço.",
+          "No iOS, os dados do app fazem parte do backup normal do seu aparelho (iCloud ou computador), se estiver ativado, como os de qualquer outro app. No Android, o backup do sistema fica desativado para o Thrym."
         ]
       ],
       [
-        "Relatórios de problema e de falha",
+        "Relatórios de erro",
         [
-          "Com “Relatar um problema” nas configurações, você pode nos descrever um problema. O relatório contém seu texto, a versão do app, a versão do sistema, o modelo do aparelho e a hora.",
-          "Se o app falhar e fechar, o Thrym salva um relatório no seu aparelho e pergunta uma vez, em uma abertura posterior, se você quer vê-lo. Ele contém a versão do app, a versão do sistema, o modelo do aparelho, a hora, o tipo técnico do erro e os pontos do código. Não contém dados de treino. Depois dessa pergunta, o Thrym apaga o relatório do aparelho.",
-          "Você vê o texto completo de qualquer um dos relatórios antes que algo aconteça. “Enviar” abre seu app de e-mail com o texto e o endereço {email}. O e-mail só sai quando você o envia por lá.",
-          "Então {operator} recebe o texto e o seu endereço de remetente. Usamos os dois apenas para resolver o problema e responder a você. Como todo e-mail, ele passa pelos provedores de e-mail dos dois lados."
+          "Se você pedir, o Thrym cria um relatório de erro com a versão do app, a tela atual, os detalhes do erro, o modelo do aparelho e a versão do sistema. Ele só sai do seu aparelho se você mesmo o compartilhar."
         ]
       ],
       [
@@ -109,9 +94,7 @@
       [
         "Excluir seus dados",
         [
-          "Se você desinstalar o app, todos os dados no armazenamento dele somem, inclusive as cópias de segurança internas. Se apenas redefinir os dados nas configurações, cópias de segurança ficam no aparelho para que você possa restaurar o estado anterior.",
-          "Os backups que você exportou ou que o Thrym gravou na sua pasta precisam ser apagados lá por você. No iOS, o backup do aparelho também pode ainda conter dados.",
-          "De você, só temos o que você mesmo nos enviou, por exemplo por e-mail. Se quiser que apaguemos, escreva para {email}."
+          "Você pode redefinir seus dados nas configurações do app ou desinstalá-lo. Como não temos dados sobre você, não há nada a solicitar ou excluir do nosso lado."
         ]
       ],
       [
@@ -142,9 +125,9 @@
     "title": "Ajuda",
     "lead": "Algo não funciona ou você tem uma ideia para o Thrym? Veja como conseguir ajuda.",
     "report_h": "Relatar um problema ou sugerir uma ideia",
-    "report": "Descreva o que você fez, o que esperava e o que aconteceu. Uma captura de tela ajuda. As issues são públicas, então não anexe nenhum backup.",
+    "report": "Descreva o que você fez, o que esperava e o que aconteceu. Uma captura de tela ajuda.",
     "report_link": "Abrir uma issue no GitHub",
-    "email": "Você também pode escrever para {email}. “Relatar um problema” nas configurações do app prepara o e-mail para você.",
+    "email": "Você também pode escrever para {email}.",
     "faq_h": "Perguntas frequentes",
     "faq": [
       [
@@ -153,19 +136,11 @@
       ],
       [
         "Onde meus dados ficam guardados?",
-        "No seu aparelho, no armazenamento privado do app. O Thrym não tem conta nem servidor. Os backups ficam onde você os salva: em um arquivo exportado e, se você escolheu uma, na pasta do backup automático."
-      ],
-      [
-        "O que acontece se eu perder meu celular?",
-        "Sem um backup fora do celular, seus treinos se perdem e nós não podemos recuperá-los. Isso também vale se a pasta do backup automático estiver só no celular. Por isso, nas configurações, em “Backup automático”, escolha uma pasta que um app de nuvem copie para outro lugar. Se o seu app de nuvem não oferecer uma pasta ali, salve regularmente um arquivo fora do celular com “Exportar backup”. No iPhone, o backup do aparelho (iCloud ou computador) também ajuda, se estiver ativado."
+        "Apenas no seu aparelho. O Thrym não tem conta nem servidor."
       ],
       [
         "Como passo para um celular novo?",
-        "Nas configurações, escolha “Exportar backup” e salve o arquivo em um lugar que você acesse pelo celular novo. Se você usa o backup automático, também pode pegar o arquivo mais recente da sua pasta. Instale o Thrym no celular novo e escolha “Importar backup”; a importação substitui o que já estiver guardado nele. Isso também funciona entre Android e iPhone. Depois, escolha de novo a pasta do backup automático. Configurações como unidades e tema não fazem parte do backup. Só apague o celular antigo quando seus treinos aparecerem no novo. No Android, não conte com a transferência direta durante a configuração: se ela inclui o Thrym depende do aparelho."
-      ],
-      [
-        "Meus treinos sumiram ou estão danificados. O que posso fazer?",
-        "Não desinstale o app, senão as cópias de segurança internas também somem. O Thrym as cria depois de cada treino e antes de uma importação, uma restauração ou uma redefinição. Você as encontra nas configurações, no Android em “Dados”, no iPhone em “Pontos de restauração”, e pode restaurar qualquer uma. Se você tiver um backup em outro lugar, recupere-o com “Importar backup”."
+        "Nas configurações, escolha “Exportar backup” e salve o arquivo em um lugar que você acesse pelo celular novo. Instale o Thrym nele e escolha “Importar backup”. Configurações como unidades e tema não fazem parte do backup."
       ],
       [
         "Posso trazer meus treinos de outro app?",
@@ -173,7 +148,7 @@
       ],
       [
         "Como apago todos os meus dados?",
-        "Desinstale o app. Isso também remove as cópias de segurança internas. Se apenas redefinir os dados nas configurações, cópias de segurança ficam no aparelho. Os backups da sua pasta e os arquivos exportados você mesmo precisa apagar. No iPhone, o backup do aparelho também pode ainda conter dados."
+        "Redefina seus dados nas configurações ou desinstale o app."
       ],
       [
         "Posso ajudar?",

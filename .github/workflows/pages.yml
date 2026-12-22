@@ -8,14 +8,10 @@ on:
     paths:
       - "site/**"
       - "docs/brand/**"
-      - "docs/bilder/**"
-      - "tools/store-screenshots/captions.json"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "site/**"
-      - "docs/bilder/**"
-      - "tools/store-screenshots/captions.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

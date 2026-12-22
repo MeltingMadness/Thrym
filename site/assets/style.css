@@ -21,8 +21,6 @@ body {
   margin: 0; min-height: 100vh; position: relative; overflow-x: hidden;
   font: 400 17px/1.6 Geist, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", sans-serif;
 }
-/* Chinese and Japanese share code points but not glyph shapes. */
-:lang(ja) body { font-family: Geist, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", sans-serif; }
 .glow {
   position: absolute; inset: 0 0 auto 0; height: 820px; z-index: -1; pointer-events: none;
   background:
@@ -58,15 +56,6 @@ h3 { font-weight: 700; font-size: 17px; margin: 0 0 4px; }
 .pillars li { padding: 20px 22px; }
 .pillars li h3 { color: var(--amber); }
 .pillars li p { margin: 0; color: var(--muted); font-size: 15.5px; }
-.screens { margin: 34px 0 34px; }
-.screens h2 { text-align: center; font-size: 26px; margin: 0 0 22px; }
-.screens .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 28px; }
-.screens figure { margin: 0; }
-/* The images shrink in proportion to their own width, so both phones stay undistorted and equally high. */
-.screens .phones { display: flex; align-items: flex-start; gap: 10px; max-width: 390px; margin: 0 auto; }
-.screens img { display: block; flex: 0 1 auto; min-width: 0; height: auto; }
-.screens figcaption { margin-top: 14px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
-.screens figcaption strong { display: block; color: var(--ink); font-size: 17px; }
 .features { margin: 0; padding-left: 0; list-style: none; }
 .features li { padding: 9px 0 9px 26px; position: relative; border-top: 1px solid var(--edge); }
 .features li:first-child { border-top: 0; }
@@ -81,7 +70,7 @@ h3 { font-weight: 700; font-size: 17px; margin: 0 0 4px; }
 .muted { color: var(--muted); font-size: 15px; }
 
 .prose { padding: 36px; }
-.prose h1 { font-size: clamp(26px, 7vw, 38px); hyphens: auto; overflow-wrap: break-word; }
+.prose h1 { font-size: clamp(28px, 5vw, 38px); }
 .prose .summary { font-size: 19px; font-weight: 500; padding: 16px 20px; border-left: 3px solid var(--amber); background: rgba(245, 139, 32, 0.08); border-radius: 0 12px 12px 0; }
 .prose p { margin: 0 0 12px; }
 details { border-top: 1px solid var(--edge); padding: 12px 0; }
@@ -99,7 +88,7 @@ footer .legal a { color: var(--muted); }
 footer .legal a:hover { color: var(--ink); }
 
 @media (max-width: 600px) {
-  .pillars, .screens .grid { grid-template-columns: minmax(0, 1fr); }
+  .pillars { grid-template-columns: 1fr; }
   .card, .prose { padding: 22px; }
   .hero { padding-top: 30px; }
 }
