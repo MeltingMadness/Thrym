@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.history
 
+import com.thrym.app.presentation.common.rememberTypedText
 import com.thrym.app.presentation.trainingmax.PlannedSetsLine
 import com.thrym.app.presentation.common.rememberUiStrings
 import androidx.compose.ui.semantics.contentDescription
@@ -417,17 +418,18 @@ private fun HistorySearchField(
     onQueryChange: (String) -> Unit
 ) {
     val dims = thrymDimens
+    val typed = rememberTypedText(query, onQueryChange)
     OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
+        value = typed.text,
+        onValueChange = typed::type,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = dims.spacingMd, vertical = dims.spacingXs),
         placeholder = { Text(stringResource(HistoryR.string.history_search_placeholder)) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
+            if (typed.text.isNotEmpty()) {
+                IconButton(onClick = { typed.type("") }) {
                     Icon(
                         Icons.Default.Close,
                         contentDescription = stringResource(HistoryR.string.history_search_clear)

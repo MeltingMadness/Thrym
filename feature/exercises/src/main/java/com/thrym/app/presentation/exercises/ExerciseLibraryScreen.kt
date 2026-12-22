@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.exercises
 
+import com.thrym.app.presentation.common.rememberTypedText
 import com.thrym.app.presentation.theme.ThrymInteractiveColors
 import com.thrym.app.presentation.theme.accentText
 import com.thrym.app.presentation.common.ThrymTopBar
@@ -105,7 +106,8 @@ fun ExerciseLibraryScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { viewModel.onShowAddDialog() },
-                icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
+                // The button hides its text from accessibility services, so the icon names it.
+                icon = { Icon(Icons.Default.Add, contentDescription = stringResource(id = R.string.exercises_add_custom)) },
                 text = { Text(stringResource(id = R.string.exercises_add_custom)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -131,9 +133,10 @@ fun ExerciseLibraryScreen(
                     clearLabel = stringResource(id = R.string.exercises_search_clear)
                 )
             } else {
+                val search = rememberTypedText(state.searchQuery, viewModel::onSearchQueryChange)
                 com.thrym.app.presentation.common.ThrymTextField(
-                    value = state.searchQuery,
-                    onValueChange = viewModel::onSearchQueryChange,
+                    value = search.text,
+                    onValueChange = search::type,
                     label = { Text(stringResource(id = R.string.exercises_search_label)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     modifier = Modifier

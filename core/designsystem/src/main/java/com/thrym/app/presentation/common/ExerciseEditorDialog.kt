@@ -217,9 +217,10 @@ fun ExerciseEditorDialog(
                     }
                     return@Column
                 }
+                val name = rememberTypedText(form.name) { onFormChange(form.copy(name = it)) }
                 ThrymTextField(
-                    value = form.name,
-                    onValueChange = { onFormChange(form.copy(name = it)) },
+                    value = name.text,
+                    onValueChange = name::type,
                     label = { Text(stringResource(id = R.string.exercises_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -305,9 +306,10 @@ fun ExerciseEditorDialog(
                     )
                 }
 
+                val notes = rememberTypedText(form.notes) { onFormChange(form.copy(notes = it)) }
                 ThrymTextField(
-                    value = form.notes,
-                    onValueChange = { onFormChange(form.copy(notes = it)) },
+                    value = notes.text,
+                    onValueChange = notes::type,
                     label = { Text(stringResource(id = R.string.exercises_notes_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,

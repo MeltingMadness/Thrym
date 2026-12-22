@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thrym.app.presentation.common.rememberTypedText
 import com.thrym.core.designsystem.R
 import com.thrym.feature.plans.R as PlansR
 import com.thrym.app.presentation.common.ThrymScreenScaffold
@@ -144,9 +145,10 @@ fun MetaPlanEditorScreen(
         ) {
             item {
                 Spacer(modifier = Modifier.height(dims.spacing2))
+                val name = rememberTypedText(state.name, viewModel::updateName)
                 com.thrym.app.presentation.common.ThrymTextField(
-                    value = state.name,
-                    onValueChange = viewModel::updateName,
+                    value = name.text,
+                    onValueChange = name::type,
                     label = { Text(stringResource(id = R.string.meta_plan_editor_name_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true

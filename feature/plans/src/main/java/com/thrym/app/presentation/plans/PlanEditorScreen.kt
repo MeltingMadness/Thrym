@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.plans
 
+import com.thrym.app.presentation.common.rememberTypedText
 import com.thrym.feature.plans.R as UxR
 import com.thrym.app.presentation.common.ExerciseForm
 import com.thrym.app.presentation.common.tracksAddedLoad
@@ -194,9 +195,10 @@ fun PlanEditorScreen(
         ) {
             item {
                 Spacer(modifier = Modifier.height(dims.spacing2))
+                val name = rememberTypedText(state.planName, viewModel::updatePlanName)
                 com.thrym.app.presentation.common.ThrymTextField(
-                    value = state.planName,
-                    onValueChange = viewModel::updatePlanName,
+                    value = name.text,
+                    onValueChange = name::type,
                     label = { Text(stringResource(id = R.string.plan_editor_name_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
