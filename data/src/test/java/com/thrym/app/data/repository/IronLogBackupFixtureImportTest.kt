@@ -113,7 +113,7 @@ class IronLogBackupFixtureImportTest {
             runBlocking { db.repository.importBackup(URI, db.document.sha256Hex()) }
 
             // The replaced fresh-install catalog is kept as the recovery snapshot.
-            assertEquals(seededCatalog.size, decode(db.recoveries.single()).exercises.size)
+            assertEquals(seededCatalog.size, decode(db.recoveries.first()).exercises.size)
 
             // Built-in rows keep the German canonical names Thrym seeds with the same ids,
             // so display-time translation keyed on those names applies to imported data.

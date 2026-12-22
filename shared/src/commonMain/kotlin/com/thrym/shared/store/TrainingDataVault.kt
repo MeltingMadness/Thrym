@@ -139,14 +139,24 @@ class TrainingDataVault(
         return result
     }
 
-    /** The copy after a finished workout; of one day only the newest stays. */
+    /**
+     * The copy after a finished workout or an import; of one day only the newest stays. Without a
+     * workout there is none, it could push out the last copy of somebody who only has plans.
+     */
     @Throws(Throwable::class)
     suspend fun saveDailyCopy() {
         val snapshot = store?.recoverySnapshot() ?: return
+        if (snapshot.payload.workoutSessions.isEmpty()) return
         copyMutex.withLock {
             archive.save(SafetyCopyKind.DAILY, snapshot)
             archive.prune()
         }
+    }
+
+    /** For data from before there were copies: they need not wait for the next workout. */
+    @Throws(Throwable::class)
+    suspend fun saveFirstCopy() {
+        if (copies().none { it.workoutCount > 0 }) saveDailyCopy()
     }
 
     private fun open() {

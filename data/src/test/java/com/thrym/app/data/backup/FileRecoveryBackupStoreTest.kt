@@ -54,12 +54,13 @@ class FileRecoveryBackupStoreTest {
     fun `retention follows the shared policy`() = runBlocking {
         var clock = 0L
         val store = FileRecoveryBackupStore(backupDir = dir, nowMillis = { clock })
-        val changes = List(4) { clock += DAY; store.save("change $it", BEFORE_CHANGE, 10) }
+        clock += DAY
+        val changes = List(5) { clock += 1; store.save("change $it", BEFORE_CHANGE, 10) }
         val days = List(6) { clock += DAY; store.save("day $it", DAILY, 10) }
         // Resetting several times in a row must not push out copies that hold workouts.
         val empty = List(4) { clock += DAY; store.save("empty $it", BEFORE_CHANGE, 0) }
 
-        assertEquals((changes.drop(1) + days.drop(1) + empty.last()).toSet(), store.list().toSet())
+        assertEquals((changes - changes[1] + days.drop(1) + empty.last()).toSet(), store.list().toSet())
     }
 
     @Test

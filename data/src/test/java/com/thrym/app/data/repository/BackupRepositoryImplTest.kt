@@ -70,6 +70,10 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.mockk
+import io.mockk.unmockkObject
+import io.mockk.mockkObject
+import io.mockk.every
+import com.thrym.app.domain.util.AppLogger
 import io.mockk.slot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -483,8 +487,9 @@ class BackupRepositoryImplTest {
 
         assertEquals(1, harness.recoveryStore.saved.size)
         val events = harness.transactionRunner.events
-        val secondTxnStart = events.lastIndexOf("txn-start")
-        val secondTxnEnd = events.lastIndexOf("txn-end")
+        val firstDelete = events.indexOf("delete-records")
+        val secondTxnStart = events.subList(0, firstDelete).lastIndexOf("txn-start")
+        val secondTxnEnd = firstDelete + events.drop(firstDelete).indexOf("txn-end")
         val guardRead = events.subList(secondTxnStart, secondTxnEnd).indexOf("read-exercises")
         val delete = events.subList(secondTxnStart, secondTxnEnd).indexOf("delete-records")
         assertTrue("guard read must precede deletes", guardRead in 0 until delete)
@@ -850,6 +855,30 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `an import is saved again with the new data and succeeds without that copy`() {
+        mockkObject(AppLogger)
+        every { AppLogger.e(any(), any(), any()) } returns Unit
+        try {
+            listOf(null, SafetyCopyKind.DAILY).forEach { failing ->
+                val harness = Harness()
+                harness.stubSnapshotReads(session = WorkoutSessionEntity(id = 10L, startTime = 1000L, endTime = 2000L, name = "Push"))
+                harness.stubMutations()
+                harness.recoveryStore.failSaveOf = failing
+                harness.documentIo.bytes = json.encodeToString(BackupPayloadV1.serializer(), validPayload()).encodeToByteArray()
+
+                runBlocking { harness.repository.importBackup(URI, harness.documentIo.bytes.sha256Hex()) }
+
+                assertEquals(
+                    listOf(SafetyCopyKind.BEFORE_CHANGE, SafetyCopyKind.DAILY) - setOfNotNull(failing),
+                    harness.recoveryStore.metas.map { it.kind }
+                )
+            }
+        } finally {
+            unmockkObject(AppLogger)
+        }
+    }
+
+    @Test
     fun `without a workout there is no copy after a workout`() {
         val harness = Harness()
         harness.stubSnapshotReads()
@@ -947,10 +976,10 @@ class BackupRepositoryImplTest {
             harness.repository.importBackup(URI, harness.documentIo.bytes.sha256Hex())
         }
 
-        assertEquals(1, harness.recoveryStore.saved.size)
+        val recovery = harness.recoveryStore.metas.single { it.kind == SafetyCopyKind.BEFORE_CHANGE }
         val recoveryPayload = json.decodeFromString(
             BackupPayloadV1.serializer(),
-            harness.recoveryStore.saved.single().decodeToString()
+            harness.recoveryStore.saved.first().decodeToString()
         )
         assertEquals(BackupProgressionTarget(sets = 1, reps = 8, weightKg = 80.0), recoveryPayload.workoutPlanTargets.single().target)
         val savedSuggestion = recoveryPayload.progressionSuggestions.single()
@@ -965,7 +994,7 @@ class BackupRepositoryImplTest {
         assertEquals("PENDING", harness.currentProgressionSuggestions.single().status)
         assertEquals(3, harness.currentProgressionSets.size)
 
-        runBlocking { harness.repository.restoreSafetyCopy(harness.repository.safetyCopies().first()) }
+        runBlocking { harness.repository.restoreSafetyCopy(recovery) }
 
         assertEquals(listOf(recoveryTarget), harness.currentProgressionTargets)
         assertEquals(recoverySets, harness.currentProgressionSets)
@@ -1120,8 +1149,8 @@ class BackupRepositoryImplTest {
         assertEquals(listOf(8, 10, 6), planExercises.captured.map { it.targetReps })
         assertEquals(listOf(1, 1, null), planExercises.captured.map { it.supersetGroupId })
         val events = harness.transactionRunner.events
-        val start = events.lastIndexOf("txn-start")
-        val end = events.lastIndexOf("txn-end")
+        val start = events.subList(0, events.indexOf("plans")).lastIndexOf("txn-start")
+        val end = start + events.drop(start).indexOf("txn-end")
         assertTrue(events.indexOf("plans") in start..end)
         assertTrue(events.indexOf("meta-items") in start..end)
     }
@@ -1821,6 +1850,7 @@ class BackupRepositoryImplTest {
 
     private class FakeRecoveryStore : RecoveryBackupStore {
         var failSave: Throwable? = null
+        var failSaveOf: SafetyCopyKind? = null
         val saved = mutableListOf<ByteArray>()
         val deleted = mutableListOf<RecoveryBackup>()
         val metas = mutableListOf<RecoveryBackup>()
@@ -1835,6 +1865,7 @@ class BackupRepositoryImplTest {
             keep: RecoveryBackup?
         ): RecoveryBackup {
             failSave?.let { throw it }
+            if (kind == failSaveOf) throw IOException("No space left on device")
             saved += bytes
             val meta = RecoveryBackup(
                 timestampMillis = saved.size.toLong(),

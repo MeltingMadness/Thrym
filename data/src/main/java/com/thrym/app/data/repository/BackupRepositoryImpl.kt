@@ -50,6 +50,7 @@ import com.thrym.app.domain.repository.BackupContentCounts
 import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.RecoveryBackup
+import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.BuildInfo
 import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
@@ -64,6 +65,7 @@ import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataCodec
 import com.thrym.shared.readinessdata.ReadinessDataValidationException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -147,6 +149,7 @@ class BackupRepositoryImpl(
         mutex.withLock {
             val bytes = documentIo.readBytes(uri)
             importVerifiedBytes(bytes, expectedSha256)
+            saveCopyOfImport()
         }
     }
 
@@ -160,18 +163,34 @@ class BackupRepositoryImpl(
             // The merge was computed from expectedCurrent; anything written since would be lost.
             // The check runs on the snapshot that becomes the recovery point, and the transaction
             // checks that the data still equals that snapshot, so no write can slip in between.
-            replaceAllWithRecovery(candidate.toImportData(), expectedCurrent)
+            replaceAllWithRecovery(candidate.toImportData(), expectedCurrent).also { saveCopyOfImport() }
         }
 
     override suspend fun safetyCopies(): List<RecoveryBackup> =
         mutex.withLock { recoveryStore.list() }
 
     override suspend fun saveSafetyCopy(kind: SafetyCopyKind): RecoveryBackup? =
-        mutex.withLock {
-            val snapshot = readSnapshot()
-            if (snapshot.workoutSessions.isEmpty()) return@withLock null
-            recoveryStore.save(canonicalBytes(snapshot), kind, workoutCount = snapshot.workoutSessions.size)
+        mutex.withLock { saveCopy(kind) }
+
+    private suspend fun saveCopy(kind: SafetyCopyKind): RecoveryBackup? {
+        val snapshot = readSnapshot()
+        if (snapshot.workoutSessions.isEmpty()) return null
+        return recoveryStore.save(canonicalBytes(snapshot), kind, workoutCount = snapshot.workoutSessions.size)
+    }
+
+    /**
+     * Imported data get a copy at once: until the next workout there would only be one of the data
+     * they replaced. The import itself has succeeded, so a failure is only logged.
+     */
+    private suspend fun saveCopyOfImport() {
+        try {
+            saveCopy(SafetyCopyKind.DAILY)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Safety copy after the import failed", e)
         }
+    }
 
     override suspend fun keepSafetyCopy(copy: RecoveryBackup) {
         mutex.withLock { recoveryStore.keepAsBeforeChange(copy) }
@@ -612,6 +631,8 @@ class BackupRepositoryImpl(
     )
 
     private companion object {
+        const val TAG = "BackupRepository"
+
         // This is the serialized backup payload version. It is independent of
         // the Room database schema version (currently 19 as well by
         // coincidence, but the two evolve separately).

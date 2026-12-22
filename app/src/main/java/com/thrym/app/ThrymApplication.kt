@@ -54,6 +54,7 @@ class ThrymApplication : android.app.Application() {
         RestTimerNotificationChannels.ensure(this)
         upgradeBuiltInCatalog()
         saveCopyAfterDatabaseUpgrade()
+        saveFirstSafetyCopy()
         reconcileLockScreenRest()
     }
 
@@ -108,6 +109,16 @@ class ThrymApplication : android.app.Application() {
             safeguard.upgraded.first { it }
             runCatching { backups.saveSafetyCopy(SafetyCopyKind.BEFORE_UPGRADE) }
                 .onFailure { error -> AppLogger.e(TAG, "Safety copy after the database upgrade failed", error) }
+        }
+    }
+
+    /** For data from before there were copies: they need not wait for the next workout. */
+    private fun saveFirstSafetyCopy() {
+        val backups = get<BackupRepository>()
+        applicationScope.launch {
+            runCatching {
+                if (backups.safetyCopies().none { it.workoutCount > 0 }) backups.saveSafetyCopy(SafetyCopyKind.DAILY)
+            }.onFailure { error -> AppLogger.e(TAG, "First safety copy failed", error) }
         }
     }
 

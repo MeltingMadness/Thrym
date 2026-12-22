@@ -160,6 +160,17 @@ class TrainingDataVaultTest {
     }
 
     @Test
+    fun dataFromBeforeThereWereCopiesGetOneOnce() = runTest {
+        open().saveFirstCopy()
+        assertEquals(emptySet(), copyFiles())
+
+        open().train()
+        repeat(2) { open().saveFirstCopy() }
+
+        assertEquals(listOf(DAILY to 1), open().copies().map { it.kind to it.workoutCount })
+    }
+
+    @Test
     fun aClockSetBackDoesNotExpireTheNewCopy() = runTest {
         val vault = open().apply { train() }
         repeat(SafetyCopyPolicy.KEEP_BEFORE_CHANGE) { vault.importBackup(requireNotNull(vault.store).exportJson(), null) }

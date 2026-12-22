@@ -79,6 +79,20 @@ class SafetyCopyLifecycleTest {
     }
 
     @Test
+    fun importedData_haveACopyOfTheirOwn() = runBlocking {
+        app.train("Push")
+        val older = app.backups.currentPayload()
+        app.train("Pull")
+
+        app.backups.importMerged(app.backups.currentPayload(), older)
+
+        assertEquals(
+            listOf(SafetyCopyKind.DAILY to 1, SafetyCopyKind.BEFORE_CHANGE to 2),
+            app.backups.safetyCopies().map { it.kind to it.workoutCount }
+        )
+    }
+
+    @Test
     fun resetWithoutSpaceForTheCopy_deletesNothing() = runBlocking {
         app.train("Push")
         val before = app.backups.currentPayload()

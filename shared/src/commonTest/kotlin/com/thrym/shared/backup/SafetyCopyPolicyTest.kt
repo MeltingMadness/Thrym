@@ -18,7 +18,16 @@ class SafetyCopyPolicyTest {
     fun keepsTheNewestOfEachKind() {
         val changes = (1..5).map { copy(it, SafetyCopyKind.BEFORE_CHANGE, it * 1000L) }
         val upgrades = (11..12).map { copy(it, SafetyCopyKind.BEFORE_UPGRADE, it * 1000L) }
-        assertEquals(setOf(1, 2, 11), expired(*(changes + upgrades).toTypedArray()))
+        assertEquals(setOf(2, 11), expired(*(changes + upgrades).toTypedArray()))
+    }
+
+    @Test
+    fun tryingManyCopiesKeepsTheStateBeforeTheFirstAttemptOfTheDay() {
+        val attempts = (0..6).flatMap { d ->
+            (1..6).map { copy(d * 10 + it, SafetyCopyKind.BEFORE_CHANGE, d * day + it * 1000L) }
+        }
+        val kept = attempts.map { it.id }.toSet() - expired(*attempts.toTypedArray())
+        assertEquals(setOf(21, 31, 41, 51, 61, 64, 65, 66), kept)
     }
 
     @Test

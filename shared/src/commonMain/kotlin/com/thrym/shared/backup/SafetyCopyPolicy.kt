@@ -12,7 +12,7 @@ enum class SafetyCopyKind {
     /** Before an app update rewrites the stored data in a newer schema. */
     BEFORE_UPGRADE,
 
-    /** After a finished workout; only the newest copy of a day is kept. */
+    /** After a finished workout or an import; only the newest copy of a day is kept. */
     DAILY,
 }
 
@@ -29,6 +29,9 @@ data class SafetyCopyInfo<T>(
  *
  * Copies without a workout are counted on their own: resetting or importing an empty backup
  * several times in a row must never push out the last copy that still holds workouts.
+ *
+ * Of the copies before a change, the first one of a day stays too: whoever tries several copies
+ * one after another saves a new one each time, and must still get back to where they started.
  */
 object SafetyCopyPolicy {
     const val KEEP_BEFORE_CHANGE = 3
@@ -42,15 +45,20 @@ object SafetyCopyPolicy {
         val (withWorkouts, empty) = newestFirst.partition { it.workoutCount > 0 }
         val byKind = withWorkouts.groupBy { it.kind }
         val kept = buildList {
-            addAll(byKind[SafetyCopyKind.BEFORE_CHANGE].orEmpty().take(KEEP_BEFORE_CHANGE))
+            val beforeChange = byKind[SafetyCopyKind.BEFORE_CHANGE].orEmpty()
+            addAll(beforeChange.take(KEEP_BEFORE_CHANGE))
+            addAll(beforeChange.asReversed().distinctBy { it.date(timeZone) }.takeLast(KEEP_DAYS))
             addAll(byKind[SafetyCopyKind.BEFORE_UPGRADE].orEmpty().take(KEEP_BEFORE_UPGRADE))
             addAll(
                 byKind[SafetyCopyKind.DAILY].orEmpty()
-                    .distinctBy { Instant.fromEpochMilliseconds(it.timestampMillis).toLocalDateTime(timeZone).date }
+                    .distinctBy { it.date(timeZone) }
                     .take(KEEP_DAYS)
             )
             addAll(empty.take(KEEP_EMPTY))
         }.mapTo(mutableSetOf()) { it.id }
         return copies.map { it.id }.filterNot { it in kept }
     }
+
+    private fun SafetyCopyInfo<*>.date(timeZone: TimeZone) =
+        Instant.fromEpochMilliseconds(timestampMillis).toLocalDateTime(timeZone).date
 }

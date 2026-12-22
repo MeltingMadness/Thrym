@@ -339,7 +339,6 @@ struct SettingsScreen: View {
                     IOSProblemReportSection()
 
                     Section("Build") {
-                        LabeledContent("Shared-Status", value: SharedBootstrap.statusLine)
                         LabeledContent("Version", value: "\(viewModel.state.versionName) (\(viewModel.state.versionCode))")
                     }
 

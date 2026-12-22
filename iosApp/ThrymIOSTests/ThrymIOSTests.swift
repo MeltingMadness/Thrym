@@ -3,10 +3,6 @@ import XCTest
 @testable import ThrymIOS
 
 final class ThrymIOSTests: XCTestCase {
-    func testSharedBootstrapStatusLineIsPresent() {
-        XCTAssertFalse(SharedBootstrap.statusLine.isEmpty)
-    }
-
     func testRpeRirPlanKeepsIntensityVisibleWhenGlobalTrackingIsOff() {
         let target = ILWorkoutPlanTarget(
             progression: ILProgressionConfig(scheme: "RPE_RIR", targetRpe: 8)

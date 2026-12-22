@@ -816,6 +816,10 @@ object IosTrainingStore {
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var lastError: String? = null
 
+    init {
+        saveCopyInBackground(vault::saveFirstCopy)
+    }
+
     fun current(): SharedStateStore? = vault.store
 
     /** The error of the last failed access, or why there is no store ([TrainingDataProblem]). */
@@ -853,6 +857,7 @@ object IosTrainingStore {
 
     internal suspend fun importBackup(serialized: String, expected: BackupPayloadV1?) {
         vault.importBackup(serialized, expected)
+        onDataImported()
         catchUpProgression()
     }
 
@@ -863,10 +868,15 @@ object IosTrainingStore {
      * because it had no set does not get here. Whatever follows from it runs in the background
      * and must not fail the workout.
      */
-    internal fun onWorkoutFinished() {
+    internal fun onWorkoutFinished() = saveCopyInBackground()
+
+    /** Imported data get a copy at once: until the next workout there would only be the old data. */
+    internal fun onDataImported() = saveCopyInBackground()
+
+    private fun saveCopyInBackground(save: suspend () -> Unit = vault::saveDailyCopy) {
         backgroundScope.launch {
-            runCatching { vault.saveDailyCopy() }
-                .onFailure { log("The copy after the workout failed: ${it.logText()}") }
+            runCatching { save() }
+                .onFailure { log("The safety copy failed: ${it.logText()}") }
         }
     }
 
