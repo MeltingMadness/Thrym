@@ -121,7 +121,7 @@ class StoreParityTest {
     private suspend fun describe(seed: Long, failure: ParityFailure): String {
         val short = shorten(seed, failure)
         return "paritySeed=$seed (${failure.steps.size} steps), shortened to ${short.steps.size}:\n" +
-            "paritySteps=${short.steps.joinToString(",")}\n" +
+            "paritySteps=${short.steps.joinToString("+")}\n" +
             short.log.joinToString("\n") + "\n" +
             "=> ${short.message}"
     }

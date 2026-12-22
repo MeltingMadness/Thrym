@@ -28,7 +28,7 @@ data class ParityStep(val kind: ParityStepKind, val seed: Long) {
 
     companion object {
         /** Reads the steps back from the report of a failure. */
-        fun parse(steps: String): List<ParityStep> = steps.split(",").map {
+        fun parse(steps: String): List<ParityStep> = steps.split("+").map {
             val (kind, seed) = it.trim().split(":")
             ParityStep(ParityStepKind.valueOf(kind), seed.toLong())
         }
