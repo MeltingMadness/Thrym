@@ -476,6 +476,26 @@ class SharedStateStoreTest {
         assertEquals(0.0, store.snapshot().workoutSets.single().rpe)
     }
 
+    /** Backups may hold a set without reps. Deleting it by mistake must not lose it. */
+    @Test
+    fun undoBringsAnImportedSetWithoutRepsBack() = runTest {
+        val store = newStore(MemoryPersistence())
+        val session = store.startWorkout(name = "History")
+        val set = BackupWorkoutSet(
+            id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = 1, reps = 5, weightKg = 60.0,
+            setType = NORMAL_SET_TYPE, completedAt = 1_000L,
+        )
+        store.addSet(set)
+        store.importJson(store.exportJson().replace(Regex("\"reps\": ?5"), "\"reps\":0"))
+        val imported = store.snapshot().workoutSets.single()
+        assertEquals(0, imported.reps)
+
+        store.deleteSet(imported.id)
+        store.addSet(imported.copy(id = 0L), restoredExcludedFromExerciseHistory = false)
+
+        assertEquals(0, store.snapshot().workoutSets.single().reps)
+    }
+
     @Test
     fun sessionCrudAndDeletionRebuildPersonalRecords() = runTest {
         var now = 1_000L

@@ -284,7 +284,7 @@ class WorkoutRepositoryImpl(
     private suspend fun insertSet(set: WorkoutSet, intention: SetIntention, restoredFlag: Boolean?): Long =
         transactionRunner.runInTransaction {
             // Undo brings an imported set back as it was.
-            WorkoutNumericValidation.requireValidWorkoutSet(set, storedRpe = set.rpe.takeIf { restoredFlag != null })
+            WorkoutNumericValidation.requireValidWorkoutSet(set, stored = set.takeIf { restoredFlag != null })
             requireActiveSession(set.sessionId)
             set.planTargetSnapshotId?.let { targetId ->
                 val target = progressionDao.getTargetById(targetId)
@@ -353,9 +353,9 @@ class WorkoutRepositoryImpl(
         transactionRunner.runInTransaction {
             val stored = setDao.getSetById(set.id)
                 ?: throw IllegalStateException("Workout set ${set.id} does not exist")
-            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null), storedRpe = stored.rpe)
+            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null), stored = stored.toDomain())
             val reconciled = reconcileLoadParts(stored, set)
-            WorkoutNumericValidation.requireValidWorkoutSet(reconciled, storedRpe = stored.rpe)
+            WorkoutNumericValidation.requireValidWorkoutSet(reconciled, stored = stored.toDomain())
             requireActiveSession(stored.sessionId)
             val updated = editedEntity(stored, reconciled)
             check(
@@ -379,9 +379,9 @@ class WorkoutRepositoryImpl(
         transactionRunner.runInTransaction {
             val stored = setDao.getSetById(set.id)
                 ?: throw IllegalStateException("Workout set ${set.id} does not exist")
-            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null), storedRpe = stored.rpe)
+            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null), stored = stored.toDomain())
             val reconciled = reconcileLoadParts(stored, set)
-            WorkoutNumericValidation.requireValidWorkoutSet(reconciled, storedRpe = stored.rpe)
+            WorkoutNumericValidation.requireValidWorkoutSet(reconciled, stored = stored.toDomain())
             requireCompletedSession(stored.sessionId)
             val updated = editedEntity(stored, reconciled)
             check(

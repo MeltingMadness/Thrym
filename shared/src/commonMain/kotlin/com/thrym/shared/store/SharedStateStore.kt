@@ -1284,7 +1284,7 @@ class SharedStateStore(
         val current = snapshot()
         require(set.id == 0L) { "New workout set must have id 0" }
         // Undo brings an imported set back as it was.
-        validateSetValues(set, storedRpe = set.rpe.takeIf { restoredExcludedFromExerciseHistory != null })
+        validateSetValues(set, stored = set.takeIf { restoredExcludedFromExerciseHistory != null })
         require(current.workoutSessions.any { it.id == set.sessionId && it.endTime == null }) {
             "Workout session ${set.sessionId} is not active"
         }
@@ -1344,7 +1344,7 @@ class SharedStateStore(
             ?: throw IllegalArgumentException("Workout set ${set.id} does not exist")
         val owner = current.workoutSessions.firstOrNull { it.id == stored.sessionId }
             ?: throw IllegalArgumentException("Workout session ${stored.sessionId} does not exist")
-        validateSetValues(set.withLoadParts(null), storedRpe = stored.rpe)
+        validateSetValues(set.withLoadParts(null), stored = stored)
         require(
             set.sessionId == stored.sessionId &&
                 set.exerciseId == stored.exerciseId &&
@@ -1362,7 +1362,7 @@ class SharedStateStore(
             is LoadEditResult.Accepted -> set.withLoadParts(load.parts)
             is LoadEditResult.Rejected -> throw IllegalArgumentException(load.reason)
         }.copy(excludedFromExerciseHistory = stored.excludedFromExerciseHistory)
-        validateSetValues(reconciledSet, storedRpe = stored.rpe)
+        validateSetValues(reconciledSet, stored = stored)
         val updated = current.copy(
             workoutSets = current.workoutSets.map { if (it.id == set.id) reconciledSet else it },
             readinessData = intention?.let { current.readinessData.withIntention(set.id, it, "") }
@@ -1661,8 +1661,8 @@ class SharedStateStore(
         )
     }
 
-    /** [storedRpe] is the value before an edit. An imported one outside of the range may stay. */
-    private fun validateSetValues(set: BackupWorkoutSet, storedRpe: Double? = null) {
+    /** [stored] is the set before an edit or its deletion. Imported repetitions and RPE outside of the range may stay. */
+    private fun validateSetValues(set: BackupWorkoutSet, stored: BackupWorkoutSet? = null) {
         require(set.sessionId > 0L) { "Workout set session id must be positive" }
         require(set.exerciseId > 0L) { "Workout set exercise id must be positive" }
         require(set.setNumber > 0) { "Workout set number must be positive" }
@@ -1677,10 +1677,10 @@ class SharedStateStore(
         require(LoadDistribution.isConsistent(set)) {
             "Workout set load parts must all be set, non-negative and add up to the weight"
         }
-        require(set.cardio != null || SetContent.isValidReps(set.setType, set.reps)) {
+        require(set.cardio != null || SetContent.isValidReps(set.setType, set.reps) || set.reps == stored?.reps) {
             "Workout set reps must be positive"
         }
-        require(SetContent.isValidRpe(set.rpe) || set.rpe == storedRpe) {
+        require(SetContent.isValidRpe(set.rpe) || set.rpe == stored?.rpe) {
             "Workout set RPE must be between ${SetContent.MIN_RPE} and ${SetContent.MAX_RPE}"
         }
         require(SetContent.isConsistent(set.setType, set.reps, set.weightKg, set.cardio)) {

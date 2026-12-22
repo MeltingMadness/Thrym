@@ -421,11 +421,13 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
-    fun `restoreSet bringt einen importierten Satz mit RPE 0 zurueck`() = runTest {
+    fun `restoreSet bringt einen importierten Satz mit RPE 0 und ohne Wiederholungen zurueck`() = runTest {
         stubSwap()
-        repository.restoreSet(storedSet().copy(id = 0L, planTargetSnapshotId = null, rpe = 0.0).toDomain())
+        val imported = storedSet().copy(id = 0L, planTargetSnapshotId = null, rpe = 0.0, reps = 0).toDomain()
+        repository.restoreSet(imported)
 
-        coVerify(exactly = 1) { setDao.insert(match { it.rpe == 0.0 }) }
+        coVerify(exactly = 1) { setDao.insert(match { it.rpe == 0.0 && it.reps == 0 }) }
+        assertFailsWith<IllegalArgumentException> { repository.addSet(imported.copy(rpe = null)) }
     }
 
     @Test

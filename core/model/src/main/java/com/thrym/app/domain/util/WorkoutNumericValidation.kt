@@ -68,16 +68,16 @@ object WorkoutNumericValidation {
     }
 
     /**
-     * Throws before a repository mutation can persist malformed set values. [storedRpe] is the
-     * value before an edit: an imported one outside of the range may stay.
+     * Throws before a repository mutation can persist malformed set values. [stored] is the set
+     * before an edit or its deletion: imported repetitions and RPE outside of the range may stay.
      */
-    fun requireValidWorkoutSet(set: WorkoutSet, storedRpe: Double? = null) {
+    fun requireValidWorkoutSet(set: WorkoutSet, stored: WorkoutSet? = null) {
         require(set.setNumber > 0) { "Set number must be greater than 0" }
-        require(if (set.isStrengthSet) SetContent.isValidReps(set.setType.name, set.reps) else SetContent.isConsistent(set.setType.name, set.reps, set.weightKg, set.cardio)) {
+        require(if (set.isStrengthSet) SetContent.isValidReps(set.setType.name, set.reps) || set.reps == stored?.reps else SetContent.isConsistent(set.setType.name, set.reps, set.weightKg, set.cardio)) {
             if (set.isStrengthSet) "Reps must be greater than 0" else "Cardio sets need valid values and have no reps and no weight"
         }
         require(isValidWeightKg(set.weightKg)) { "Weight must be finite and not below the assistance limit" }
-        require(isValidRpe(set.rpe) || set.rpe == storedRpe) { "RPE must be between $MIN_RPE and $MAX_RPE" }
+        require(isValidRpe(set.rpe) || set.rpe == stored?.rpe) { "RPE must be between $MIN_RPE and $MAX_RPE" }
         require(
             com.thrym.shared.workout.LoadDistribution.isConsistent(
                 set.weightKg, set.loadTopKg, set.loadMidKg, set.loadBottomKg
