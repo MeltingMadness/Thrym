@@ -112,7 +112,7 @@ Gilt für Android und iOS gleich:
 
 `SetInputRow`, `CompactTextField`, `ThrymTextField`, `ExerciseEditorDialog`, `RestTimer`, `WorkoutTimer`, `PlateVisualizer`, `WeeklyMuscleVolumeCard`, `EmptyStateScreen`, `LoadingScreen`, `ShimmerSkeleton`, `SharedTransition`, `HapticFeedback`, `ErrorUiMapper`.
 
-**Scheibenfarben:** `PlateColors` in `theme/Color.kt` folgt der üblichen Kodierung (25 kg rot, 20 kg blau, 15 kg gelb, 10 kg grün, 5 kg weiß, kleinere Scheiben grau/silber).
+**Scheibenfarben:** `PlateColors` in `theme/Color.kt` folgt der üblichen Kodierung (25 kg rot, 20 kg blau, 15 kg gelb, 10 kg grün, 5 kg weiß, kleinere Scheiben grau/silber). Die Scheiben sind immer kg-Scheiben. Mit Einheit lb steht deshalb keine nackte Zahl auf der Scheibe, sondern darunter jede Größe mit beiden Einheiten, etwa „1 × 20 kg (44,1 lb)“ (`PlateVisualizer`). iOS zeigt jede Scheibe in der gewählten Einheit.
 
 ## App-Hülle
 
