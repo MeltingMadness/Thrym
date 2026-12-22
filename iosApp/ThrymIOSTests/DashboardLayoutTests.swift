@@ -20,6 +20,24 @@ final class DashboardLayoutTests: XCTestCase {
         XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: false, activeDeloadMode: "NONE", hasTrend: true, hasComeback: false), [])
     }
 
+    func testTheBackupHintComesOnceAfterThreeWorkoutsAndNeverWithAFailure() {
+        func item(_ finished: Int, running: Bool = false, state: IOSFolderBackup.State = .init(),
+                  failure: IOSFolderBackupFailure? = nil) -> IOSDashboardBackupItem? {
+            var sessions = (0..<finished).map { ILWorkoutSession(id: Int64($0) + 1, startTime: 0, endTime: 100) }
+            if running { sessions.append(ILWorkoutSession(id: 99, startTime: 200)) }
+            return IOSDashboardLayout.backupItem(state: state, failure: failure, sessions: sessions)
+        }
+        let folder = IOSFolderBackup.State.Folder(name: "Backups", deviceTag: "abc123")
+
+        XCTAssertNil(item(2))
+        XCTAssertEqual(item(3), .hint)
+        XCTAssertNil(item(3, running: true))
+        XCTAssertNil(item(2, running: true))
+        XCTAssertNil(item(3, state: .init(isHintAnswered: true)))
+        XCTAssertNil(item(3, state: .init(folder: folder)))
+        XCTAssertEqual(item(3, failure: .folderMissing), .failure(.folderMissing))
+    }
+
     func testMusclesPutPlannedFirstAndExpandWithoutLosingAny() {
         func muscle(_ name: String, _ planned: Bool?) -> ILMuscleGroupContext {
             ILMuscleGroupContext(muscleGroup: name, lastTrainedEpochMillis: nil, setsInWindow: 3, setsToday: 0, soreness: nil, flags: [], plannedToday: planned)

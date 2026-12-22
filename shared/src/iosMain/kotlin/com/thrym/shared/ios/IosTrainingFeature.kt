@@ -868,10 +868,16 @@ object IosTrainingStore {
      * because it had no set does not get here. Whatever follows from it runs in the background
      * and must not fail the workout.
      */
-    internal fun onWorkoutFinished() = saveCopyInBackground()
+    internal fun onWorkoutFinished() = backUp()
 
     /** Imported data get a copy at once: until the next workout there would only be the old data. */
-    internal fun onDataImported() = saveCopyInBackground()
+    internal fun onDataImported() = backUp()
+
+    /** Inside the app and in the user's folder; neither waits for the other or fails with it. */
+    private fun backUp() {
+        saveCopyInBackground()
+        IosFolderBackupSource.notifyDue()
+    }
 
     private fun saveCopyInBackground(save: suspend () -> Unit = vault::saveDailyCopy) {
         backgroundScope.launch {

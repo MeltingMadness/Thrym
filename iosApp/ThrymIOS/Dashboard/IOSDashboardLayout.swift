@@ -1,10 +1,27 @@
+import Shared
 import SwiftUI
 
 enum IOSDashboardOpenItem: Equatable {
     case progression, deload, comeback
 }
 
+enum IOSDashboardBackupItem: Equatable {
+    case failure(IOSFolderBackupFailure), hint
+}
+
 enum IOSDashboardLayout {
+    /// The failure of the automatic backup or the hint about it, never both.
+    static func backupItem(state: IOSFolderBackup.State, failure: IOSFolderBackupFailure?,
+                           sessions: [ILWorkoutSession]) -> IOSDashboardBackupItem? {
+        if let failure { return .failure(failure) }
+        let finished = sessions.filter { $0.endTime != nil }.count
+        let isHintDue = FolderBackupPolicy.shared.isHintDue(
+            finishedWorkouts: Int32(finished), folderChosen: state.folder != nil, hintDismissed: state.isHintAnswered
+        )
+        // It does not get in the way of a running workout.
+        return isHintDue && finished == sessions.count ? .hint : nil
+    }
+
     /// Only the mode in the settings says whether a deload is active: `deloadActive` of the trend
     /// means that the last evaluated workout was one, and stays true after the mode is off.
     static func openItems(pendingProgressions: Int, deloadSuggested: Bool,

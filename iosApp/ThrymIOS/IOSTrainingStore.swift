@@ -84,6 +84,8 @@ final class IOSTrainingStore {
     var historyMode: IOSHistoryMode = .trainings
     /// Grows each time History has to return to its root, e.g. to drop an open workout detail.
     private(set) var historyRootRequest = 0
+    /// Grows each time the settings have to show the automatic backup.
+    private(set) var folderBackupRequest = 0
     /// Grows with each deleted exercise; the workout screen then reads its added exercises again.
     private(set) var exerciseDeletions = 0
     /// A start that first has to ask for a program, a week or training maxes.
@@ -137,6 +139,12 @@ final class IOSTrainingStore {
         historyMode = .achievements
         historyRootRequest &+= 1
         selectedTab = 2
+    }
+
+    /// Opens the settings at "Automatische Sicherung".
+    func showFolderBackup() {
+        folderBackupRequest &+= 1
+        selectedTab = 4
     }
 
     private func refreshLoadProblem() {

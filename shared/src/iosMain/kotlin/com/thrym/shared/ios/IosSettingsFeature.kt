@@ -170,6 +170,19 @@ class IosSettingsFeature {
         controller.updateLastSuccessfulExportEpochMillis(currentEpochMillis())
     }
 
+    /** "An Backup erinnern": an automatic backup into the user's folder counts like an export. */
+    fun backupReminderDue(lastFolderBackupEpochMillis: Long?): Boolean {
+        val preferences = preferencesRepository.currentPreferences
+        return isBackupReminderDue(
+            reminderEnabled = preferences.backupReminderEnabled,
+            lastSuccessfulExportEpochMillis = listOfNotNull(
+                preferences.lastSuccessfulExportEpochMillis,
+                lastFolderBackupEpochMillis,
+            ).maxOrNull(),
+            nowEpochMillis = currentEpochMillis(),
+        )
+    }
+
     fun updateReminder(enabled: Boolean, hour: Int, minute: Int, days: List<String>) {
         controller.updateReminderConfig(
             ReminderConfig(
@@ -343,7 +356,6 @@ class IosSettingsState(
     val intensitySystem: String,
     val lastSuccessfulExportEpochMillis: Long?,
     val backupReminderEnabled: Boolean,
-    val backupReminderDue: Boolean,
     val weeklyGoalEnabled: Boolean,
     /** Goal changes as `WeeklyGoalRules.encode` writes them; decode with `WeeklyGoalRules.decode`. */
     val weeklyGoalHistory: String,
@@ -737,11 +749,6 @@ private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettin
     intensitySystem = preferences.intensitySystem.name,
     lastSuccessfulExportEpochMillis = preferences.lastSuccessfulExportEpochMillis,
     backupReminderEnabled = preferences.backupReminderEnabled,
-    backupReminderDue = isBackupReminderDue(
-        reminderEnabled = preferences.backupReminderEnabled,
-        lastSuccessfulExportEpochMillis = preferences.lastSuccessfulExportEpochMillis,
-        nowEpochMillis = currentEpochMillis(),
-    ),
     weeklyGoalEnabled = preferences.weeklyGoalEnabled,
     weeklyGoalHistory = WeeklyGoalRules.encode(preferences.weeklyGoalHistory),
     autoApplyProgression = preferences.autoApplyProgression,

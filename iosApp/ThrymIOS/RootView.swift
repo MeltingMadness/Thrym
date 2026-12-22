@@ -56,6 +56,7 @@ struct RootView: View {
                 await training.repairMisfiledCheckIns()
                 await training.command("progression.generate")
             }
+            IOSFolderBackup.shared.catchUp()
             hasStarted = true
         }
         .crashReportPrompt(hasStarted: hasStarted, isBusy: workoutRunning || isShowingOnboarding)
@@ -95,6 +96,8 @@ struct RootView: View {
                     timeZoneId: TimeZone.current.identifier,
                     weekStartsSunday: settings.state.weekStart == "SUNDAY"
                 )
+                // iOS rarely ends the app, so coming back counts as opening it.
+                if hasStarted { IOSFolderBackup.shared.catchUp() }
             }
         }
         .environment(\.thrymAppearance, appearance)
