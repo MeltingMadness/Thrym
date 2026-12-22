@@ -120,17 +120,18 @@ data class ForeignPlanImportMergeResult(
  * plans without days are left out. "Superset n" becomes a superset group of the day, as the plan
  * editor stores them: consecutive exercises of the same label form a group (numbered 1, 2, … per
  * plan), a label on a single exercise is dropped. Importing a file twice creates its plans twice,
- * with numbered names.
+ * with numbered names. [localizedBuiltInNames] as in [ForeignImportSession].
  */
 class ForeignPlanImportSession(
     val current: BackupPayloadV1,
     val parsed: ParsedPlanImport,
     private val assistedNameSuffix: String = "assisted",
+    private val localizedBuiltInNames: Map<String, String> = emptyMap(),
 ) {
     val format: ForeignImportFormat get() = parsed.format
 
-    private val matcher = ExerciseMatcher(current.exercises, parsed.format)
-    private val catalog = ImportExerciseCatalog(current.exercises, assistedNameSuffix)
+    private val matcher = ExerciseMatcher(current.exercises, parsed.format, localizedBuiltInNames)
+    private val catalog = ImportExerciseCatalog(current.exercises, assistedNameSuffix, localizedBuiltInNames.keys)
     private val prepared: List<PreparedPlan>
     private val fileNotes: Map<ForeignPlanImportNoteReason, Int>
 
@@ -281,7 +282,7 @@ class ForeignPlanImportSession(
 
     /** The same import on top of [newCurrent]. Plan indexes and mapping keys stay the same. */
     fun rebasedOn(newCurrent: BackupPayloadV1): ForeignPlanImportSession =
-        ForeignPlanImportSession(newCurrent, parsed, assistedNameSuffix)
+        ForeignPlanImportSession(newCurrent, parsed, assistedNameSuffix, localizedBuiltInNames)
 
     /**
      * What importing [selection] with [targets] would create. A key missing in [targets] falls

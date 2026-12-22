@@ -53,16 +53,22 @@ enum IOSExerciseCreation {
     /// Stored (German) names of the built-in exercises plus their translation in every language
     /// the app ships, read from the compiled `Exercises` table of each `.lproj`. So a custom
     /// "Squat" is refused in the German UI too and does not show twice after switching to English.
-    static let builtInNamesInAllLanguages: [String] = {
-        var names = Set<String>()
+    static let builtInNamesInAllLanguages: [String] = Array(storedNamesByLocalizedName.keys)
+
+    /// Every name of `builtInNamesInAllLanguages` with the stored (German) name it stands for, so
+    /// the import from other apps knows "Tractions" as "Klimmzug".
+    static let storedNamesByLocalizedName: [String: String] = {
+        var names: [String: String] = [:]
         for language in Bundle.main.localizations where language != "Base" {
             guard let path = Bundle.main.path(forResource: language, ofType: "lproj"),
                   let url = Bundle(path: path)?.url(forResource: "Exercises", withExtension: "strings"),
                   let table = NSDictionary(contentsOf: url) as? [String: String] else { continue }
-            names.formUnion(table.keys)
-            names.formUnion(table.values)
+            for (stored, localized) in table {
+                names[stored] = stored
+                names[localized] = stored
+            }
         }
-        return Array(names)
+        return names
     }()
 
     /// The exercise a save just added: the shared store hands back the whole snapshot, not the

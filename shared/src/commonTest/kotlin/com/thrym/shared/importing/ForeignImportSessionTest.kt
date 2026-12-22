@@ -388,6 +388,53 @@ class ForeignImportSessionTest {
         assertEquals(listOf(120.0, 120.0), imported.filter { it.exerciseId == idOf("Kreuzheben") }.map { it.weightKg })
     }
 
+    /** What the platforms pass: names in the other app languages with the stored name. */
+    private val frenchNames = mapOf(
+        "Développé couché (barre)" to "Bankdrücken (Langhantel)",
+        "Tractions" to "Klimmzug",
+        "Tractions (assistées)" to "Klimmzug (assistiert)",
+    )
+
+    private fun frenchCsv(name: String, equipment: String) = alphaCsv
+        .replace("Pull-Up · Körpergewicht", "$name · $equipment")
+
+    @Test
+    fun aBuiltInExerciseIsKnownByItsNameInEveryAppLanguage() {
+        val session = ForeignImportSession(
+            current, parsed(frenchCsv("Tractions", "Körpergewicht")), zone,
+            assistedNameSuffix = "assistées", localizedBuiltInNames = frenchNames,
+        )
+        val pullUps = session.mappings.filter { it.sourceName == "Tractions" }.associateBy { it.isAssisted }
+        assertEquals(
+            ExerciseMatch(ExerciseImportTarget.Existing(idOf("Klimmzug")), ExerciseMatchConfidence.CERTAIN),
+            pullUps.getValue(false).match,
+        )
+        assertEquals(
+            ExerciseMatch(ExerciseImportTarget.Existing(idOf("Klimmzug (assistiert)")), ExerciseMatchConfidence.CERTAIN),
+            pullUps.getValue(true).match,
+        )
+        // Also after the review was built again on newer data.
+        assertEquals(session.mappings.map { it.match }, session.rebasedOn(current).mappings.map { it.match })
+    }
+
+    @Test
+    fun aNewExerciseCannotTakeTheNameOfABuiltInOneInAnotherAppLanguage() {
+        // Other equipment, so it is not the built-in one, but its name is taken all the same.
+        val session = ForeignImportSession(
+            current, parsed(frenchCsv("Développé couché (barre)", "Kurzhantel")), zone,
+            assistedNameSuffix = "assistées", localizedBuiltInNames = frenchNames,
+        )
+        val bench = session.mappings.first { it.sourceName == "Développé couché (barre)" && !it.isAssisted }
+        val proposal = assertIs<ExerciseImportTarget.NewExercise>(bench.match.target)
+        assertEquals("Développé couché (barre) (Kurzhantel)", proposal.name)
+        val review = ForeignImportReview(session)
+        assertEquals(
+            NewExerciseNameProblem.TAKEN,
+            review.setNewExercise(bench.key, proposal.copy(name = " développé  couché (barre)")),
+        )
+        assertNull(review.setNewExercise(bench.key, proposal.copy(name = "Développé couché à la barre")))
+    }
+
     @Test
     fun onlyAssistedSetsGoToTheAssistedExercise() {
         val session = ForeignImportSession(current, parsed(alphaCsv), zone, assistedNameSuffix = "assistiert")

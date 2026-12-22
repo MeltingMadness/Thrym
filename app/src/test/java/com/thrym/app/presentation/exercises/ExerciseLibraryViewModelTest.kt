@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.exercises
 
+import com.thrym.app.domain.error.ExerciseValidationException
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
@@ -91,6 +92,75 @@ class ExerciseLibraryViewModelTest {
         assertEquals("Pushup langsam", updated?.name)
         assertEquals(listOf(MuscleGroup.TRIZEPS), updated?.secondaryMuscleGroups)
         assertEquals("2s Pause unten", updated?.notes)
+    }
+
+    @Test
+    fun `a search that finds only archived exercises points to the archive`() = runTest {
+        val legPress = Exercise(
+            id = 30L,
+            name = "Beinpresse",
+            primaryMuscleGroup = MuscleGroup.QUADRIZEPS,
+            category = ExerciseCategory.MASCHINE,
+            isArchived = true
+        )
+        exerciseRepository.addExercise(legPress)
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        fun hint(): ExerciseArchiveFilter? {
+            advanceUntilIdle()
+            return viewModel.uiState.value.otherFilterWithMatches
+        }
+        assertNull("without a search there is no hint", hint())
+
+        viewModel.onSearchQueryChange("Beinpresse")
+        assertEquals(ExerciseArchiveFilter.ARCHIVED, hint())
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ARCHIVED)
+        assertNull(hint())
+
+        // Reactivated, it leaves the archive: the search there points back to the active exercises.
+        viewModel.reactivateExercise(30L)
+        assertEquals(ExerciseArchiveFilter.ACTIVE, hint())
+        viewModel.onSearchQueryChange("Gibt es nicht")
+        assertNull(hint())
+    }
+
+    @Test
+    fun `archived exercises are listed in the archive and can be reactivated`() = runTest {
+        val legPress = Exercise(
+            id = 30L,
+            name = "Beinpresse",
+            primaryMuscleGroup = MuscleGroup.QUADRIZEPS,
+            category = ExerciseCategory.MASCHINE,
+            isArchived = true
+        )
+        exerciseRepository.addExercise(legPress)
+        exerciseRepository.addExercise(legPress.copy(id = 31L, name = "Hackenschmidt", isArchived = false))
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+        fun listed() = viewModel.uiState.value.exercises.map { it.id }.toSet()
+        advanceUntilIdle()
+        assertEquals(setOf(31L), listed())
+
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ARCHIVED)
+        advanceUntilIdle()
+        assertEquals(setOf(30L), listed())
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ALL)
+        advanceUntilIdle()
+        assertEquals(setOf(30L, 31L), listed())
+
+        // A taken name is refused with a message, the exercise stays archived.
+        exerciseRepository.reactivateErrorToThrow =
+            ExerciseValidationException(ExerciseValidationException.Reason.DUPLICATE_NAME, "dev text")
+        viewModel.reactivateExercise(30L)
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.error)
+        assertTrue(requireNotNull(exerciseRepository.getExerciseById(30L)).isArchived)
+
+        exerciseRepository.reactivateErrorToThrow = null
+        viewModel.reactivateExercise(30L)
+        viewModel.onArchiveFilterSelected(ExerciseArchiveFilter.ACTIVE)
+        advanceUntilIdle()
+        assertEquals(setOf(30L, 31L), listed())
     }
 
     @Test
@@ -286,6 +356,35 @@ class ExerciseLibraryViewModelTest {
             )
         )
         assertNotNull("exercise must survive a failed delete", exerciseRepository.getExerciseById(5L))
+    }
+
+    @Test
+    fun `deleting an archived exercise that is still in use says why it stays`() = runTest {
+        exerciseRepository.addExercise(
+            Exercise(
+                id = 7L,
+                name = "Rudern",
+                primaryMuscleGroup = MuscleGroup.RUECKEN,
+                category = ExerciseCategory.LANGHANTEL,
+                isCustom = true,
+                isArchived = true
+            )
+        )
+        exerciseRepository.markReferenced(7L)
+        val viewModel = ExerciseLibraryViewModel(exerciseRepository, com.thrym.app.fakes.FakeStatisticsRepository(), strings = com.thrym.app.fakes.TestUiStrings)
+        backgroundScope.launch { viewModel.uiState.collect { } }
+
+        viewModel.deleteCustomExercise(7L)
+        advanceUntilIdle()
+
+        assertEquals(
+            com.thrym.app.fakes.TestUiStrings.get(
+                com.thrym.feature.exercises.R.string.exercises_delete_failed,
+                com.thrym.app.fakes.TestUiStrings.get(com.thrym.core.designsystem.R.string.error_exercise_archived_in_use)
+            ),
+            viewModel.uiState.value.error
+        )
+        assertNotNull(exerciseRepository.getExerciseById(7L))
     }
 
     @Test

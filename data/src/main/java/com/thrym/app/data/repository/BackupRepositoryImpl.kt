@@ -85,7 +85,8 @@ class BackupRepositoryImpl(
     private val progressionDao: ProgressionDao,
     private val readinessDataDao: ReadinessDataDao,
     private val trainingMaxDao: TrainingMaxDao,
-    private val buildInfo: BuildInfo
+    private val buildInfo: BuildInfo,
+    private val highestCountedSetId: HighestCountedSetId? = null
 ) : BackupRepository {
 
     private val mutex = Mutex()
@@ -176,6 +177,7 @@ class BackupRepositoryImpl(
         mutex.withLock {
             transactionRunner.runInTransaction {
                 progressionDao.deleteAllSuggestions()
+                highestCountedSetId?.invalidate()
                 personalRecordDao.deleteAll()
                 workoutSetDao.deleteAll()
                 readinessDataDao.deleteAll()
@@ -435,6 +437,7 @@ class BackupRepositoryImpl(
         if (data.progressionSuggestions.isNotEmpty()) {
             progressionDao.replaceAllSuggestions(data.progressionSuggestions)
         }
+        highestCountedSetId?.invalidate()
         if (data.personalRecords.isNotEmpty()) {
             personalRecordDao.replaceAll(data.personalRecords)
         }

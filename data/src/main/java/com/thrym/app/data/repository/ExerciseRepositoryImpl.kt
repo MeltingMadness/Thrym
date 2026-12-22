@@ -77,10 +77,23 @@ class ExerciseRepositoryImpl(
         if (!existing.isCustom) fail(Reason.NOT_CUSTOM_DELETE, "Only custom exercises can be deleted")
 
         if (isUsed(id)) {
+            if (existing.isArchived) fail(Reason.ARCHIVED_IN_USE, "Archived exercise $id is still in use")
             exerciseDao.archiveCustomExercise(id)
         } else {
             exerciseDao.deleteCustomExercise(id)
         }
+    }
+
+    override suspend fun reactivateExercise(id: Long) {
+        val existing = exerciseDao.getExerciseById(id)
+            ?: fail(Reason.NOT_FOUND, "Exercise $id not found")
+        if (!existing.isArchived) return
+        // Only the active exercises count, not the reserved names: a built-in has one of those itself.
+        val name = existing.name.trim().lowercase()
+        if (exerciseDao.getActiveExerciseNames(excludeId = id).any { it.trim().lowercase() == name }) {
+            fail(Reason.DUPLICATE_NAME, "An active exercise with this name already exists")
+        }
+        exerciseDao.reactivateExercise(id)
     }
 
     override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {

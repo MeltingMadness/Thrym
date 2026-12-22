@@ -114,7 +114,7 @@ class MetaPlanListViewModel(
                     val nextPlanId = resolveMetaPlanRotation(planIds, lastEventAtByPlanId).firstOrNull()
                     val memberPlans = planIds.mapNotNull(plansById::get)
                     val program = programData.programOf(metaPlan.id, memberPlans)
-                    val donePlanIds = programData.statuses.find { it.metaPlanId == metaPlan.id }?.donePlanIds.orEmpty()
+                    val status = programData.statuses.find { it.metaPlanId == metaPlan.id }
 
                     MetaPlanListItemUi(
                         metaPlan = metaPlan,
@@ -127,9 +127,8 @@ class MetaPlanListViewModel(
                                 lastDoneDaysAgo = lastStart?.daysAgo(today),
                                 weekState = when {
                                     program?.week == null -> null
-                                    plan.id !in donePlanIds -> ProgramWorkoutState.OPEN
-                                    // Skipping is an event of the rotation, but no workout.
-                                    (lastEventAtByPlanId[plan.id] ?: 0L) > (lastStart ?: 0L) -> ProgramWorkoutState.SKIPPED
+                                    status == null || plan.id !in status.donePlanIds -> ProgramWorkoutState.OPEN
+                                    plan.id in status.skippedPlanIds -> ProgramWorkoutState.SKIPPED
                                     else -> ProgramWorkoutState.DONE
                                 }
                             )

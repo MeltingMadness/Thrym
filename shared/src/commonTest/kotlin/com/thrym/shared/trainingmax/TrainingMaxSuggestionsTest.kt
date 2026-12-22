@@ -60,9 +60,9 @@ class TrainingMaxSuggestionsTest {
 
     @Test
     fun benchAndPressGoUpBySmallerSteps() {
-        val bench = card(1, 200, BENCH, wave, 55.0, tmRule("TM_CYCLE", 2.5), week = 1, weekCount = 3)
+        val bench = (1..3).map { card(it.toLong(), 200L * it, BENCH, wave, 55.0, tmRule("TM_CYCLE", 2.5), week = it, weekCount = 3) }
         val result = afterCycle(
-            bench,
+            *bench.toTypedArray(),
             exercises = listOf(exercise(BENCH, wave, tmRule("TM_CYCLE", 2.5))),
             trainingMaxes = listOf(max(BENCH, 55.0, 100)),
         )
@@ -135,6 +135,29 @@ class TrainingMaxSuggestionsTest {
     }
 
     @Test
+    fun aWeekThatWasLeftOutAsks() {
+        fun reason(vararg cards: TrainingMaxCard, trainingMax: BackupTrainingMax = squatMax) =
+            afterCycle(*cards, trainingMaxes = listOf(trainingMax)).single().reason
+
+        val asks = TrainingMaxReason.TOP_SET_MISSING
+        assertEquals(asks, reason(squat(1), squat(3)))
+        assertEquals(asks, reason(squat(1), squat(2)))
+        assertEquals(asks, reason(squat(1), squat(2), squat(3), squat(1, 500), squat(3, 600)))
+        assertEquals(asks, reason(squat(1), squat(2), squat(3), squat(2, 500), squat(3, 600)))
+        // The training max was corrected after the first week or after the cycle before.
+        assertEquals(asks, reason(squat(1), squat(3), trainingMax = max(SQUAT, 90.0, 250)))
+        assertEquals(asks, reason(squat(1), squat(2), squat(3), squat(2, 500), squat(3, 600), trainingMax = max(SQUAT, 90.0, 450)))
+
+        val done = TrainingMaxReason.CYCLE_COMPLETED
+        // Twice the same week, back to an earlier one, and a program that began in the last week.
+        assertEquals(done, reason(squat(1), squat(1, 210), squat(2), squat(3)))
+        assertEquals(done, reason(squat(1), squat(2), squat(1, 310), squat(2, 320), squat(3)))
+        assertEquals(done, reason(squat(3)))
+        // Corrected in the middle of a cycle.
+        assertEquals(done, reason(squat(1), squat(2), squat(3), trainingMax = max(SQUAT, 90.0, 250)))
+    }
+
+    @Test
     fun aSkippedWorkoutIsFineIfTheExerciseWasDoneInThatWeek() {
         // As in the beginner version: squat on days 1 and 3, day 2 has another exercise.
         val exercises = listOf(
@@ -177,7 +200,7 @@ class TrainingMaxSuggestionsTest {
             squat(2, 320, topReps = 1, isDeload = true),
             squat(1, 1_000, topReps = 1), // the new cycle
         )
-        assertEquals(TrainingMaxReason.CYCLE_COMPLETED, afterCycle(*others, squat(1, 100), squat(3)).single().reason)
+        assertEquals(TrainingMaxReason.CYCLE_COMPLETED, afterCycle(*others, squat(1, 100), squat(2, 305), squat(3)).single().reason)
     }
 
     @Test
@@ -201,7 +224,7 @@ class TrainingMaxSuggestionsTest {
             exercise(SQUAT, squatWave, tmRule("TM_CYCLE", 5.0), planId = 1),
             exercise(SQUAT, squatWave, tmRule("TM_CYCLE", 2.5, stallThreshold = 3, backoffPercent = 5.0), planId = 3),
         )
-        val done = afterCycle(squat(1), exercises = exercises).single()
+        val done = afterCycle(squat(1), squat(2), squat(3), exercises = exercises).single()
         assertEquals(92.5, done.suggestedKg)
         assertEquals(85.0, done.reducedKg) // 85.5
         assertEquals(TrainingMaxReason.WEEK_MISSED, afterCycle(squat(1, topReps = 1), squat(2, topReps = 1), exercises = exercises).single().reason)
@@ -210,27 +233,29 @@ class TrainingMaxSuggestionsTest {
     @Test
     fun aWeekWithoutAmrapSetNeedsAllItsSets() {
         val withEasyWeek = wave + listOf(40.0, 50.0, 60.0).map { PlannedSet(reps = 5, percent = it, week = 4) }
-        fun fourth(reps: Map<Int, Int?> = emptyMap()) =
-            afterCycle(squat(1), card(9, 500, SQUAT, withEasyWeek, 90.0, cycleRule, week = 4, weekCount = 4, reps = reps)).single().reason
+        fun fourth(reps: Map<Int, Int?> = emptyMap()) = afterCycle(
+            squat(1), squat(2), squat(3), card(9, 500, SQUAT, withEasyWeek, 90.0, cycleRule, week = 4, weekCount = 4, reps = reps),
+            exercises = listOf(exercise(SQUAT, withEasyWeek, cycleRule)),
+        ).single().reason
 
         assertEquals(TrainingMaxReason.CYCLE_COMPLETED, fourth())
         assertEquals(TrainingMaxReason.WEEK_MISSED, fourth(mapOf(1 to 4)))
         assertEquals(TrainingMaxReason.TOP_SET_MISSING, fourth(mapOf(1 to null)))
         // A week without a percentage of the own training max says nothing at all.
         val fixed = listOf(PlannedSet(reps = 5, weightKg = 40.0, week = 1))
-        assertEquals(TrainingMaxReason.CYCLE_COMPLETED, afterCycle(squat(1), card(9, 500, SQUAT, fixed, 90.0, cycleRule, reps = mapOf(0 to null))).single().reason)
+        assertEquals(TrainingMaxReason.CYCLE_COMPLETED, afterCycle(squat(1), card(9, 210, SQUAT, fixed, 90.0, cycleRule, reps = mapOf(0 to null)), squat(2), squat(3)).single().reason)
     }
 
     @Test
     fun twoProgramsShareTheTrainingMax() {
-        val second = squat(1, 1_500, metaPlanId = 11)
+        val second = (1..3).map { squat(it, 1_400L + it * 100, metaPlanId = 11) }
         val exercises = listOf(exercise(SQUAT, squatWave, cycleRule))
         val accepted = listOf(squatMax, max(SQUAT, 95.0, 1_200))
         val position = ProgramPosition(2, 1, 2_000, 2_000)
 
         val result = TrainingMaxSuggestions.afterCycle(
-            11, position, listOf(1), exercises, listOf(ProgramEvent(1, 1_500, isSkip = false)), accepted,
-            listOf(squat(1), second), METRIC,
+            11, position, listOf(1), exercises, second.map { ProgramEvent(1, it.startTime, isSkip = false) }, accepted,
+            listOf(squat(1)) + second, METRIC,
         )
         assertEquals(100.0, result.single().suggestedKg)
     }
@@ -317,8 +342,10 @@ class TrainingMaxSuggestionsTest {
     @Test
     fun equalWeightsBeforeTheTopSetDoNotReplaceIt() {
         // 75 % and 85 % of 22 kg are both 17.5 kg.
+        fun week(week: Int, reps: Map<Int, Int?> = emptyMap()) =
+            card(week.toLong(), 200L * week, SQUAT, wave, 22.0, cycleRule, week, weekCount = 3, reps = reps)
         fun reason(reps: Map<Int, Int?>) = afterCycle(
-            card(1, 200, SQUAT, wave, 22.0, cycleRule, week = 1, weekCount = 3, reps = reps),
+            week(1, reps), week(2), week(3),
             trainingMaxes = listOf(max(SQUAT, 22.0, 100)),
         ).single().reason
 

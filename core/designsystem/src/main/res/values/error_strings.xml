@@ -14,6 +14,7 @@
     <string name="error_exercise_too_many_secondary">At most three secondary muscle groups are allowed</string>
     <string name="error_exercise_primary_also_secondary">The primary muscle group can\'t also be secondary</string>
     <string name="error_exercise_cardio_category_locked">You can\'t switch between strength and cardio while sets or plans use this exercise</string>
+    <string name="error_exercise_archived_in_use">it\'s still used by workouts or plans and stays in the archive</string>
 
     <string name="error_intensity_rpe_range" tools:ignore="PluralsCandidate">RPE must be between %1$d and %2$d</string>
     <string name="error_intensity_rir_range" tools:ignore="PluralsCandidate">RIR must be between %1$d and %2$d</string>

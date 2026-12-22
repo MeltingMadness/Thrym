@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -27,6 +28,28 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsPreferencesControllerTest {
+
+    @Test
+    fun state_startsWithTheStoredPreferences() = runTest {
+        val repository = FakeSharedAppPreferencesRepository()
+        repository.updateAppearanceStyle(AppearanceStyle.EMBER)
+        repository.updateUnitSystem(UnitSystem.IMPERIAL)
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        val controller = SettingsPreferencesController(
+            scope = scope,
+            appPreferencesRepository = repository,
+            reminderScheduler = FakeSharedReminderScheduler(),
+            initialPreferences = repository.current
+        )
+
+        val published = mutableListOf<AppPreferences>()
+        val job = scope.launch { controller.state.collect { published += it.preferences } }
+        advanceUntilIdle()
+        job.cancel()
+        advanceUntilIdle()
+
+        assertEquals(listOf(repository.current), published)
+    }
 
     @Test
     fun updateThemeMode_persistsSelectedMode() = runTest {

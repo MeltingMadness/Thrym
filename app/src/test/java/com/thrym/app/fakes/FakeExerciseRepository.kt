@@ -1,5 +1,6 @@
 package com.thrym.app.fakes
 
+import com.thrym.app.domain.error.ExerciseValidationException
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.repository.ExerciseRepository
@@ -19,6 +20,9 @@ class FakeExerciseRepository : ExerciseRepository {
 
     /** When set, [deleteCustomExercise] throws this failure instead of deleting/archiving. */
     var deleteErrorToThrow: Throwable? = null
+
+    /** When set, [reactivateExercise] throws this failure instead of reactivating. */
+    var reactivateErrorToThrow: Throwable? = null
 
     /** When set, [addCustomExercise] throws this failure instead of adding. */
     var addErrorToThrow: Throwable? = null
@@ -82,11 +86,19 @@ class FakeExerciseRepository : ExerciseRepository {
 
     override suspend fun deleteCustomExercise(id: Long) {
         deleteErrorToThrow?.let { throw it }
+        if (id in referencedExerciseIds && exercises.value.any { it.id == id && it.isArchived }) {
+            throw ExerciseValidationException(ExerciseValidationException.Reason.ARCHIVED_IN_USE, "dev text")
+        }
         exercises.value = exercises.value.mapNotNull { current ->
             if (current.id != id) return@mapNotNull current
             if (!current.isCustom) return@mapNotNull current
             if (id in referencedExerciseIds) current.copy(isArchived = true) else null
         }
+    }
+
+    override suspend fun reactivateExercise(id: Long) {
+        reactivateErrorToThrow?.let { throw it }
+        exercises.value = exercises.value.map { if (it.id == id) it.copy(isArchived = false) else it }
     }
 
     override suspend fun setLoadDistribution(id: Long, enabled: Boolean) {

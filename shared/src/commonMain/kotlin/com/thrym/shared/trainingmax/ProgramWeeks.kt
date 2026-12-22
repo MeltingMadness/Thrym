@@ -104,6 +104,15 @@ object ProgramWeeks {
         return events.filter { it.isInWeekFrom(weekStartedAt) }.mapTo(mutableSetOf()) { it.planId }
     }
 
+    /** Those of [donePlanIds] whose last event in the current week is a skip. */
+    fun skippedPlanIds(position: ProgramPosition, events: List<ProgramEvent>): Set<Long> {
+        val weekStartedAt = position.weekStartedAt ?: return emptySet()
+        return events.filter { it.isInWeekFrom(weekStartedAt) }
+            .groupBy { it.planId }
+            .filterValues { ofPlan -> ofPlan.maxWith(compareBy({ it.at }, { !it.isSkip })).isSkip }
+            .keys
+    }
+
     /**
      * [events] split into the weeks they happened in, as [advance] went through them: a week ends
      * with the event that completes [planIds]. Past weeks are not stored and the plans may have
@@ -126,6 +135,37 @@ object ProgramWeeks {
             weeks.last() += event
         }
         return weeks
+    }
+
+    /**
+     * Whether a week of the program is missing among [weeks], the [pastWeeks] of a cycle that has
+     * ended: "change week" can jump over one, and its workout can be deleted. Only gaps from [since]
+     * on count. A program may begin in any week, and going back to an earlier one leaves none out.
+     * [weekNumber] as in [pastWeeks]; a week without a number may be any of those in between.
+     */
+    fun leavesOutAWeek(
+        weeks: List<List<ProgramEvent>>,
+        planIds: List<Long>,
+        weekCount: Int,
+        since: Long,
+        weekNumber: (ProgramEvent) -> Int?,
+    ): Boolean {
+        var last = 0
+        var next: Int? = null
+        weeks.forEach { week ->
+            val number = week.firstNotNullOfOrNull(weekNumber)
+            val expected = next
+            if (number == null) {
+                next = expected?.plus(1)
+                return@forEach
+            }
+            if (expected != null && number > expected && week.any { it.at >= since }) return true
+            val endedCycle = number == weekCount && week.map { it.planId }.containsAll(planIds)
+            last = number
+            next = if (endedCycle) 1 else number + 1
+        }
+        val expected = next ?: return false
+        return last < weekCount && expected <= weekCount
     }
 
     /**

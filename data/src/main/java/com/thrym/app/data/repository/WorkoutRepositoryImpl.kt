@@ -49,8 +49,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import java.time.LocalDateTime
 
 private fun SessionWithSets.toCompletedWorkoutSummary(): CompletedWorkoutSummary {
     val workSets = sets.filter { set ->
@@ -92,6 +90,13 @@ class WorkoutRepositoryImpl(
      */
     private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null,
     /**
+     * Real time. The way through a local date-time would put the second pass of the hour that
+     * happens twice in autumn one hour too early, and the end before the start.
+     */
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+    /** Must be the instance the backup and progression repositories use. Without it every set reads anew. */
+    private val highestCountedSetId: HighestCountedSetId? = null,
+    /**
      * Supplies the deload mode that is active when a session starts. The app wires
      * this to the preferences store; the default keeps unit tests free of prefs.
      *
@@ -128,7 +133,7 @@ class WorkoutRepositoryImpl(
                         "Training plan $planId does not exist"
                     }
                 }
-                val startTime = EpochConverter.toLong(LocalDateTime.now())
+                val startTime = nowEpochMillis()
                 val started = planId?.let {
                     trainingMaxRepository?.startPlan(it, metaPlanId, week, unit, autoApplyIncreases, startTime)
                         ?: TrainingMaxRepositoryImpl.StartedPlan(metaPlanId, trainingPlanDao.getExercisesForPlan(it))
@@ -184,12 +189,12 @@ class WorkoutRepositoryImpl(
             // move the completion timestamp or rebuild records against a different snapshot.
             if (session.endTime != null) return@runInTransaction
 
-            val nowMillis = EpochConverter.toLong(LocalDateTime.now())
-            val durationSeconds = ((nowMillis - session.startTime) / 1000).coerceAtLeast(0L)
+            // As in SharedStateStore.finishWorkout: a clock set back never ends it before its start.
+            val endTime = nowEpochMillis().coerceAtLeast(session.startTime)
             sessionDao.update(
                 session.copy(
-                    endTime = nowMillis,
-                    durationSeconds = durationSeconds
+                    endTime = endTime,
+                    durationSeconds = (endTime - session.startTime) / 1000
                 )
             )
             applyReplacementDecisions(sessionId, decisions)
@@ -313,8 +318,12 @@ class WorkoutRepositoryImpl(
                     .map { it.setNumber }
             )
             val id = setDao.insert(
-                WorkoutSetEntity.fromDomain(set)
-                    .copy(id = newSetId(), setNumber = setNumber, excludedFromExerciseHistory = excluded)
+                WorkoutSetEntity.fromDomain(set).copy(
+                    id = newSetId(),
+                    setNumber = setNumber,
+                    completedAt = EpochConverter.toLong(set.completedAt, notAfter = nowEpochMillis()),
+                    excludedFromExerciseHistory = excluded
+                )
             )
             // Same transaction as the insert: a set is never observable without the
             // intention the user chose for it.
@@ -335,9 +344,7 @@ class WorkoutRepositoryImpl(
      * goes above them (same rule as `nextWorkoutSetId` in `:shared`).
      */
     private suspend fun newSetId(): Long {
-        val highestCounted = progressionDao.getCountedSetIdsJson()
-            .flatMap { ids -> runCatching { Json.decodeFromString<List<Long>>(ids) }.getOrDefault(emptyList()) }
-            .maxOrNull() ?: 0L
+        val highestCounted = highestCountedSetId?.get() ?: HighestCountedSetId.read(progressionDao)
         return if (highestCounted > (setDao.getHighestSetId() ?: 0L)) highestCounted + 1L else 0L
     }
 
@@ -349,9 +356,7 @@ class WorkoutRepositoryImpl(
             val reconciled = reconcileLoadParts(stored, set)
             WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
             requireActiveSession(stored.sessionId)
-            // The flag is decided when the set is added; an edit keeps it.
-            val updated = WorkoutSetEntity.fromDomain(reconciled)
-                .copy(excludedFromExerciseHistory = stored.excludedFromExerciseHistory)
+            val updated = editedEntity(stored, reconciled)
             check(
                 updated.sessionId == stored.sessionId &&
                     updated.exerciseId == stored.exerciseId &&
@@ -377,8 +382,7 @@ class WorkoutRepositoryImpl(
             val reconciled = reconcileLoadParts(stored, set)
             WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
             requireCompletedSession(stored.sessionId)
-            val updated = WorkoutSetEntity.fromDomain(reconciled)
-                .copy(excludedFromExerciseHistory = stored.excludedFromExerciseHistory)
+            val updated = editedEntity(stored, reconciled)
             check(
                 updated.sessionId == stored.sessionId &&
                     updated.exerciseId == stored.exerciseId &&
@@ -428,6 +432,20 @@ class WorkoutRepositoryImpl(
             is LoadEditResult.Accepted -> set.withLoadParts(result.parts)
             is LoadEditResult.Rejected -> throw IllegalArgumentException(result.reason)
         }
+
+    /**
+     * The row of an edited set. The history flag is decided when the set is added; an edit keeps it.
+     * So does the stored time as long as it reads the same: the local time of a set cannot say
+     * which pass of a repeated hour it means.
+     */
+    private fun editedEntity(stored: WorkoutSetEntity, edited: WorkoutSet): WorkoutSetEntity {
+        val entity = WorkoutSetEntity.fromDomain(edited)
+        val sameTime = EpochConverter.toLocalDateTime(entity.completedAt) == EpochConverter.toLocalDateTime(stored.completedAt)
+        return entity.copy(
+            completedAt = if (sameTime) stored.completedAt else entity.completedAt,
+            excludedFromExerciseHistory = stored.excludedFromExerciseHistory
+        )
+    }
 
     private suspend fun requireCompletedSession(sessionId: Long): WorkoutSessionEntity {
         val session = sessionDao.getSessionById(sessionId)

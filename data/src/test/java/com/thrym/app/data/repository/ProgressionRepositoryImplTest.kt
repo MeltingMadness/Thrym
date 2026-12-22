@@ -1460,6 +1460,21 @@ class ProgressionRepositoryImplTest {
         assertEquals(first, suggestions.single { it.sourceSessionId == 9L })
     }
 
+    @Test
+    fun `a new outcome makes new sets ask again for the highest counted set id`() = runTest {
+        sessions[9] = completedSession(id = 9, endTime = 1_000)
+        targetsBySession[9] = listOf(target(id = 41, sessionId = 9))
+        setsBySession[9] = listOf(set(id = 1, sessionId = 9, snapshotId = 41))
+        coEvery { progressionDao.getCountedSetIdsJson() } answers { suggestions.map { it.countedSetIdsJson } }
+        assertEquals(0L, highestCountedSetId.get())
+
+        assertEquals(1, newRepository(ProgressionEngine()).generateOutcomesForSession(9).insertedCount)
+
+        assertEquals(1L, highestCountedSetId.get())
+    }
+
+    private val highestCountedSetId by lazy { HighestCountedSetId(progressionDao) }
+
     private fun newRepository(
         progressionEngine: ProgressionEngine,
         nowEpochMillis: () -> Long = { 7_000L }
@@ -1470,7 +1485,8 @@ class ProgressionRepositoryImplTest {
         trainingPlanDao = trainingPlanDao,
         engine = progressionEngine,
         transactionRunner = transactionRunner,
-        nowEpochMillis = nowEpochMillis
+        nowEpochMillis = nowEpochMillis,
+        highestCountedSetId = highestCountedSetId
     )
 
     private fun seedPending(

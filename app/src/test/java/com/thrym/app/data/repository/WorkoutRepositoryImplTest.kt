@@ -1331,6 +1331,28 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun `addSet liest die Progressionsergebnisse nicht bei jedem Satz neu`() = runTest {
+        val highestCounted = HighestCountedSetId(progressionDao)
+        val repo = WorkoutRepositoryImpl(
+            sessionDao, setDao, personalRecordDao, trainingPlanDao, progressionDao, transactionRunner,
+            highestCountedSetId = highestCounted
+        )
+        stubSwap()
+        coEvery { setDao.getHighestSetId() } returns 19L
+        coEvery { progressionDao.getCountedSetIdsJson() } returns listOf("[20,21]")
+
+        repeat(3) { repo.addSet(linkedSet()) }
+        coVerify(exactly = 3) { setDao.insert(match { it.id == 22L }) }
+        coVerify(exactly = 1) { progressionDao.getCountedSetIdsJson() }
+
+        // The workout with set 22 got an outcome, then the set was deleted again.
+        coEvery { progressionDao.getCountedSetIdsJson() } returns listOf("[20,21]", "[22]")
+        highestCounted.invalidate()
+        repo.addSet(linkedSet())
+        coVerify(exactly = 1) { setDao.insert(match { it.id == 23L }) }
+    }
+
+    @Test
     fun `restoreSet gibt das urspruengliche Kennzeichen mit`() = runTest {
         val restored = WorkoutSet(
             sessionId = 2L, exerciseId = 9L, setNumber = 1, reps = 8, weightKg = 60.0,

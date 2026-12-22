@@ -93,6 +93,7 @@ class ForeignImportViewModelTest {
             backupRepository = repository,
             appPreferencesRepository = preferences,
             progressionRepository = progression,
+            localizedBuiltInNames = { mapOf("Soulevé de terre" to "Kreuzheben") },
             computeDispatcher = dispatcher,
             timeZone = { TimeZone.of("Europe/Berlin") },
             clock = { 1_000_000L }
@@ -187,6 +188,20 @@ class ForeignImportViewModelTest {
         coVerify(exactly = 1) { progression.reconcileOutstandingSuggestions() }
         assertEquals(listOf(Triple(2, 6, 1)), imported)
         assertNull(viewModel.uiState.value.review)
+    }
+
+    @Test
+    fun `new exercise cannot take a built-in name of another app language`() = runTest {
+        repository.document = liftinCsv.encodeToByteArray()
+        viewModel.onFilePicked(mockk<Uri>(), "assisted")
+        advanceUntilIdle()
+        val curlKey = viewModel.uiState.value.review!!.rows.single { it.sourceName == "Jefferson Curl" }.key
+
+        viewModel.startNewExercise(curlKey)
+        viewModel.updateDraft(viewModel.uiState.value.draft!!.form.copy(name = "Soulevé de terre"))
+        viewModel.confirmDraft()
+
+        assertEquals(NewExerciseNameProblem.TAKEN, viewModel.uiState.value.draft!!.nameProblem)
     }
 
     @Test

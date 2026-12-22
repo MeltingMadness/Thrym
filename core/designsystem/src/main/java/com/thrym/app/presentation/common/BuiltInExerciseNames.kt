@@ -178,7 +178,17 @@ object BuiltInExerciseNames {
      * built-in "Deadlift" after a switch to English.
      */
     fun reservedNames(stringsPerLanguage: Collection<UiStrings>): Set<String> =
-        stringsPerLanguage.flatMapTo(linkedSetOf()) { localizedNames(it) }
+        canonicalNamesByLocalizedName(stringsPerLanguage).keys
+
+    /**
+     * The localized names of all built-ins in every language of [stringsPerLanguage], each with
+     * the stored canonical name, so an import knows "Tractions" as "Klimmzug".
+     */
+    fun canonicalNamesByLocalizedName(stringsPerLanguage: Collection<UiStrings>): Map<String, String> = buildMap {
+        for (strings in stringsPerLanguage) {
+            resByCanonicalName.forEach { (canonicalName, resId) -> put(strings.get(resId), canonicalName) }
+        }
+    }
 
     /**
      * Canonical names of the built-ins whose localized name contains [query] (case-insensitive).

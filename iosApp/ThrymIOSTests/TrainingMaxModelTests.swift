@@ -299,8 +299,21 @@ final class TrainingMaxModelTests: XCTestCase {
         let (store, imported) = try await importedStore()
         let squat = imported.planExercises[0].exerciseId
         let bench = imported.planExercises[2].exerciseId
-        // The last cycle is over and nobody has decided yet.
+        // Both weeks of the last cycle are done and nobody has decided yet.
         var content = imported
+        content.workoutSessions.append(ILWorkoutSession(
+            id: 2, startTime: 2_100, endTime: 2_400, durationSeconds: 1, name: "XCTest", planId: 1, metaPlanId: 1
+        ))
+        content.workoutPlanTargets.append(ILWorkoutPlanTarget(
+            id: 2, sessionId: 2, planId: 1, exerciseId: squat,
+            target: ILProgressionTarget(sets: 1, reps: 3, weightKg: 80),
+            setTargets: [ILPlannedSet(reps: 3, weightKg: 80, percent: 90, amrap: true, week: 2, trainingMaxKg: 90)],
+            progression: cycle
+        ))
+        content.workoutSets.append(ILWorkoutSet(
+            id: 3, sessionId: 2, exerciseId: squat, setNumber: 1, reps: 5, weightKg: 80, setType: "NORMAL",
+            completedAt: 2_300, planTargetSnapshotId: 2
+        ))
         content.metaTrainingPlans[0].programCycleStartedAt = 2_500
         content.metaTrainingPlans[0].programWeek = 1
         content.trainingMaxes.append(ILTrainingMax(id: 3, exerciseId: bench, valueKg: 60, recordedAt: 900))

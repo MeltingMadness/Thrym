@@ -96,6 +96,7 @@ internal fun GlassStatsHeader(subtitle: String?, onBack: () -> Unit) {
 internal fun GlassStatsHero(
     points: List<ChartDataPoint>,
     metric: ChartMetric,
+    metrics: List<ChartMetric>,
     unitSystem: UnitSystem,
     onMetricSelected: (ChartMetric) -> Unit
 ) {
@@ -188,7 +189,8 @@ internal fun GlassStatsHero(
             )
         }
 
-        Row(
+        // The title already names a single metric.
+        if (metrics.size > 1) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(23.dp))
@@ -197,7 +199,7 @@ internal fun GlassStatsHero(
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            ChartMetric.entries.forEach { option ->
+            metrics.forEach { option ->
                 val selected = option == metric
                 Box(
                     modifier = Modifier
@@ -271,14 +273,16 @@ internal fun maxWeightText(weightKg: Double, unitSystem: UnitSystem): String =
         WeightFormatting.formatWeight(weightKg, unitSystem)
     }
 
-/** Four equal record tiles in a 2 × 2 grid. */
+/** Equal record tiles in two columns: weight and reps, with 1RM and volume if [metrics] has them. */
 @Composable
-internal fun GlassRecordTiles(records: Map<RecordType, Double>, unitSystem: UnitSystem) {
-    val tiles = listOf(
-        stringResource(R.string.stats_best_1rm_label) to records[RecordType.MAX_E1RM]?.let { WeightFormatting.formatWeight(it, unitSystem) },
+internal fun GlassRecordTiles(records: Map<RecordType, Double>, metrics: List<ChartMetric>, unitSystem: UnitSystem) {
+    val tiles = listOfNotNull(
+        (stringResource(R.string.stats_best_1rm_label) to records[RecordType.MAX_E1RM]?.let { WeightFormatting.formatWeight(it, unitSystem) })
+            .takeIf { ChartMetric.E1RM in metrics },
         stringResource(R.string.stats_max_weight_label) to records[RecordType.MAX_WEIGHT]?.let { maxWeightText(it, unitSystem) },
         stringResource(R.string.stats_max_reps_label) to records[RecordType.MAX_REPS]?.toInt()?.toString(),
-        stringResource(R.string.stats_max_volume_label) to records[RecordType.MAX_VOLUME]?.let { WeightFormatting.formatVolume(it, unitSystem) }
+        (stringResource(R.string.stats_max_volume_label) to records[RecordType.MAX_VOLUME]?.let { WeightFormatting.formatVolume(it, unitSystem) })
+            .takeIf { ChartMetric.VOLUME in metrics }
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->

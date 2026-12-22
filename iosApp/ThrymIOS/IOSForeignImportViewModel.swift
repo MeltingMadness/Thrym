@@ -215,7 +215,11 @@ final class IOSForeignImportViewModel: ObservableObject {
         isBusy = true
         review = nil
         planReview = nil
-        feature.inspect(base64Data: base64Data, assistedNameSuffix: String(localized: "assistiert")) { [weak self] review, planReview, failure in
+        feature.inspect(
+            base64Data: base64Data,
+            assistedNameSuffix: String(localized: "assistiert"),
+            localizedBuiltInNames: IOSExerciseCreation.storedNamesByLocalizedName
+        ) { [weak self] review, planReview, failure in
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false

@@ -3,4 +3,10 @@
     <string name="exercises_load_failed">Não foi possível carregar os exercícios: %1$s</string>
     <string name="exercises_save_failed">Não foi possível salvar o exercício: %1$s</string>
     <string name="exercises_delete_failed">Não foi possível excluir o exercício: %1$s</string>
+    <string name="exercises_archive_filter_active">Ativo</string>
+    <string name="exercises_archive_filter_archived">Arquivados</string>
+    <string name="exercises_reactivate">Desarquivar</string>
+    <string name="exercises_reactivate_failed">Não foi possível desarquivar o exercício: %1$s</string>
+    <string name="exercises_show_archived">Ver exercícios arquivados</string>
+    <string name="exercises_show_active">Ver exercícios ativos</string>
 </resources>

@@ -1083,6 +1083,29 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `import and reset make new sets ask again for the highest counted set id`() {
+        val harness = Harness()
+        harness.stubSnapshotReads()
+        harness.stubMutations()
+        harness.documentIo.bytes = json.encodeToString(
+            BackupPayloadV1.serializer(),
+            validProgressionPayload()
+        ).encodeToByteArray()
+        coEvery { harness.progressionDao.getCountedSetIdsJson() } returns emptyList()
+        runBlocking {
+            assertEquals(0L, harness.highestCountedSetId.get())
+
+            coEvery { harness.progressionDao.getCountedSetIdsJson() } returns listOf("[20,21,22]")
+            harness.repository.importBackup(URI, harness.repository.previewImport(URI).sha256)
+            assertEquals(22L, harness.highestCountedSetId.get())
+
+            coEvery { harness.progressionDao.getCountedSetIdsJson() } returns emptyList()
+            harness.repository.resetUserData()
+            assertEquals(0L, harness.highestCountedSetId.get())
+        }
+    }
+
+    @Test
     fun `reset deletes user data and custom exercises in one transaction without wiping the catalog`() {
         val harness = Harness()
         harness.stubMutations()
@@ -1488,6 +1511,7 @@ class BackupRepositoryImplTest {
             private set
         var currentProgressionSuggestions = emptyList<ProgressionSuggestionEntity>()
             private set
+        val highestCountedSetId = HighestCountedSetId(progressionDao)
         val repository = BackupRepositoryImpl(
             transactionRunner = transactionRunner,
             documentIo = documentIo,
@@ -1501,7 +1525,8 @@ class BackupRepositoryImplTest {
             progressionDao = progressionDao,
             readinessDataDao = readinessDataDao,
             trainingMaxDao = trainingMaxDao,
-            buildInfo = BuildInfo(versionName = "1.0", versionCode = 1)
+            buildInfo = BuildInfo(versionName = "1.0", versionCode = 1),
+            highestCountedSetId = highestCountedSetId
         )
 
         init {

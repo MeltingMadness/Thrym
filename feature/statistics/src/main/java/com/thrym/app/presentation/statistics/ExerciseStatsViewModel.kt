@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.thrym.app.presentation.common.tracksAddedLoad
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -92,7 +93,14 @@ data class ExerciseStatsUiState(
     val cardio: CardioExerciseStats? = null,
     val isLoading: Boolean = true,
     val error: String? = null
-)
+) {
+    /**
+     * The metrics this exercise offers. With a load relative to bodyweight only the added load is
+     * known, and a 1RM or a volume of it alone says nothing, as for the records of a workout.
+     */
+    val metrics: List<ChartMetric>
+        get() = if (exercise?.tracksAddedLoad == true) listOf(ChartMetric.WEIGHT) else ChartMetric.entries
+}
 
 class ExerciseStatsViewModel(
     savedStateHandle: SavedStateHandle,
@@ -101,9 +109,6 @@ class ExerciseStatsViewModel(
     private val appPreferencesRepository: AppPreferencesRepository,
     private val strings: UiStrings
 ) : ViewModel() {
-
-    private fun LocalDateTime.toEpochMillis(): Long =
-        atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private val exerciseId: Long = savedStateHandle["exerciseId"] ?: -1L
 
@@ -120,7 +125,7 @@ class ExerciseStatsViewModel(
             try {
                 val exercise = exerciseRepository.getExerciseById(exerciseId)
                 if (exercise?.category?.isCardio == true) {
-                    val blocks = statisticsRepository.getCardioSets(LocalDateTime.now().toEpochMillis(), exerciseId)
+                    val blocks = statisticsRepository.getCardioSets(System.currentTimeMillis(), exerciseId)
                     _uiState.value = _uiState.value.copy(
                         exercise = exercise,
                         cardio = CardioFigures.exercise(blocks, CardioProfile.forExercise(exercise.name)),
@@ -176,7 +181,7 @@ class ExerciseStatsViewModel(
 
         val weekSets = statisticsRepository.getWorkSetsCompletedBetween(
             startOfWeekMillis,
-            LocalDateTime.now().toEpochMillis()
+            System.currentTimeMillis()
         )
         val exercises = exerciseRepository.getExercisesByIds(weekSets.map { it.exerciseId }.distinct())
         val relevantGroups = setOf(exercise.primaryMuscleGroup) + exercise.secondaryMuscleGroups
@@ -220,7 +225,7 @@ class ExerciseStatsViewModel(
     private suspend fun loadHistoricalSets(): List<WorkoutSet> =
         statisticsRepository.getCompletedSetsForExerciseList(
             exerciseId = exerciseId,
-            nowEpochMillis = LocalDateTime.now().toEpochMillis()
+            nowEpochMillis = System.currentTimeMillis()
         )
             .filter { !it.isWarmup && it.reps > 0 }
             .sortedWith(compareByDescending<WorkoutSet> { it.completedAt }.thenByDescending { it.id })
@@ -263,7 +268,7 @@ class ExerciseStatsViewModel(
                 first = e1rmSeries.first().toFloat(),
                 latest = e1rmSeries.last().toFloat(),
                 best = e1rmSeries.max().toFloat()
-            )
+            ).takeIf { ChartMetric.E1RM in _uiState.value.metrics }
         )
     }
 

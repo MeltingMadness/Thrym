@@ -30,6 +30,7 @@ import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.repository.ReadinessProjectionSource
 import com.thrym.app.domain.repository.ReadinessRepository
+import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.fakes.FakeAppPreferencesRepository
@@ -80,16 +81,17 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
+import java.util.TimeZone
 import io.mockk.every
 import kotlinx.datetime.LocalDate as KxLocalDate
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.unmockkObject
-import io.mockk.unmockkStatic
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
@@ -127,9 +129,10 @@ class DashboardViewModelTest {
     private fun createViewModel(
         statistics: StatisticsRepository = statsRepo,
         strings: com.thrym.app.presentation.common.UiStrings = TestUiStrings,
-        gamification: com.thrym.app.domain.repository.GamificationRepository = com.thrym.app.fakes.FakeGamificationRepository()
+        gamification: com.thrym.app.domain.repository.GamificationRepository = com.thrym.app.fakes.FakeGamificationRepository(),
+        workouts: WorkoutRepository = workoutRepo
     ) = DashboardViewModel(
-        workoutRepo,
+        workouts,
         statistics,
         exerciseRepo,
         preferencesRepo,
@@ -1781,42 +1784,71 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `in the second pass of the repeated hour the dashboard counts up to the real time`() = runTest {
+        // On 25 October 2026 the hour from 02:00 to 03:00 happens twice in Berlin.
+        val savedZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
+        try {
+            val now = Instant.parse("2026-10-25T01:20:00Z").toEpochMilli() // 02:20 winter time
+            val asked = mutableListOf<Long>()
+            val workouts = object : WorkoutRepository by workoutRepo {
+                override suspend fun getLastCompletedSessionBefore(untilEpochMillis: Long): WorkoutSession? {
+                    asked += untilEpochMillis
+                    return workoutRepo.getLastCompletedSessionBefore(untilEpochMillis)
+                }
+            }
+            statsRepo.addExerciseSet(
+                WorkoutSet(
+                    sessionId = 1L, exerciseId = 9L, setNumber = 1, reps = 10, weightKg = 50.0,
+                    completedAt = LocalDateTime.of(2026, 10, 25, 2, 50) // summer time, 30 minutes ago
+                )
+            )
+            statsRepo.markSessionCompleted(1L)
+
+            val vm = createViewModel(workouts = workouts)
+            vm.nowEpochMillisProvider = { now }
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(setOf(now), asked.toSet())
+            assertEquals(500.0, vm.uiState.value.weeklyVolume.last().second, 0.0)
+        } finally {
+            TimeZone.setDefault(savedZone)
+        }
+    }
+
+    @Test
     fun `a new week moves the whole dashboard on when the app is resumed`() = runTest {
         val sunday = LocalDateTime.of(2026, 12, 20, 20, 0)
         val monday = LocalDateTime.of(2026, 12, 21, 7, 0)
-        mockkStatic(LocalDateTime::class)
-        try {
-            every { LocalDateTime.now() } returns sunday
-            workoutRepo.addSession(
-                WorkoutSession(id = 1L, startTime = sunday.minusHours(3), endTime = sunday.minusHours(2), durationSeconds = 3600),
-                isActive = false
-            )
-            val vm = createViewModel()
-            vm.todayProvider = { sunday.toLocalDate() }
-            vm.refreshCheckInDay()
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals(1, vm.uiState.value.workoutsThisWeek)
-            assertEquals(1, vm.uiState.value.weeklyGoal?.completedThisWeek)
+        fun LocalDateTime.millis() = atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        workoutRepo.addSession(
+            WorkoutSession(id = 1L, startTime = sunday.minusHours(3), endTime = sunday.minusHours(2), durationSeconds = 3600),
+            isActive = false
+        )
+        val vm = createViewModel()
+        vm.nowEpochMillisProvider = { sunday.millis() }
+        vm.todayProvider = { sunday.toLocalDate() }
+        vm.refreshCheckInDay()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.workoutsThisWeek)
+        assertEquals(1, vm.uiState.value.weeklyGoal?.completedThisWeek)
 
-            every { LocalDateTime.now() } returns monday
-            vm.todayProvider = { monday.toLocalDate() }
-            // Something else notices the new day first, such as an answer to a set of the running workout.
-            readinessRepo.setSetIntention(1L, SetIntention.entries.first { it != SetIntention.UNKNOWN }, "")
-            testDispatcher.scheduler.advanceUntilIdle()
-            vm.refreshCheckInDay()
-            testDispatcher.scheduler.advanceUntilIdle()
+        vm.nowEpochMillisProvider = { monday.millis() }
+        vm.todayProvider = { monday.toLocalDate() }
+        // Something else notices the new day first, such as an answer to a set of the running workout.
+        readinessRepo.setSetIntention(1L, SetIntention.entries.first { it != SetIntention.UNKNOWN }, "")
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.refreshCheckInDay()
+        testDispatcher.scheduler.advanceUntilIdle()
 
-            val state = vm.uiState.value
-            assertEquals(monday.toLocalDate(), state.checkIn.today)
-            assertEquals(monday.toLocalDate(), state.weekDays.single { it.isToday }.date)
-            assertEquals(0, state.workoutsThisWeek)
-            assertEquals(0, state.weeklyGoal?.completedThisWeek)
-            // The muscle volume showed the running week, so it goes on showing the running week.
-            assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.currentWeekStart)
-            assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.weekStart)
-        } finally {
-            unmockkStatic(LocalDateTime::class)
-        }
+        val state = vm.uiState.value
+        assertEquals(monday.toLocalDate(), state.checkIn.today)
+        assertEquals(monday.toLocalDate(), state.weekDays.single { it.isToday }.date)
+        assertEquals(0, state.workoutsThisWeek)
+        assertEquals(0, state.weeklyGoal?.completedThisWeek)
+        // The muscle volume showed the running week, so it goes on showing the running week.
+        assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.currentWeekStart)
+        assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.weekStart)
     }
 
     @Test

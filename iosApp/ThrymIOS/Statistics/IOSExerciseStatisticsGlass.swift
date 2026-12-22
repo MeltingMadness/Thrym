@@ -9,6 +9,7 @@ private let statsInk = Color(red: 11 / 255, green: 13 / 255, blue: 18 / 255)
 struct IOSExerciseGlassHero: View {
     let sessions: [ILExerciseAnalyticsSession]
     @Binding var metric: IOSExerciseMetric
+    let metrics: [IOSExerciseMetric]
     let unitSystem: String
 
     @Environment(\.colorScheme) private var colorScheme
@@ -94,11 +95,11 @@ struct IOSExerciseGlassHero: View {
             }
 
             IOSWorkoutGlassIntensityBar(
-                options: IOSExerciseMetric.allCases.map(\.glassTitle),
+                options: metrics.map(\.glassTitle),
                 selection: Binding(
                     get: { metric.glassTitle },
                     set: { title in
-                        if let chosen = IOSExerciseMetric.allCases.first(where: { $0.glassTitle == title }) { metric = chosen }
+                        if let chosen = metrics.first(where: { $0.glassTitle == title }) { metric = chosen }
                     }
                 )
             )
@@ -158,9 +159,11 @@ extension IOSExerciseMetric {
     }
 }
 
-/// Four equal record tiles (best value per record type) in a 2 × 2 grid.
+/// Equal record tiles (best value per record type) in two columns: weight and reps, with 1RM and
+/// volume if `metrics` has them.
 struct IOSExerciseGlassRecordTiles: View {
     let records: [ILPersonalRecord]
+    let metrics: [IOSExerciseMetric]
     let unitSystem: String
 
     /// The tile is narrow, so support reads "−20 kg"; 0 kg is the first set without support.
@@ -170,14 +173,14 @@ struct IOSExerciseGlassRecordTiles: View {
 
     var body: some View {
         let best = Dictionary(grouping: records, by: { $0.type.uppercased() }).mapValues { $0.map(\.value).max() ?? 0 }
-        let tiles: [(String, String)] = [
-            (String(localized: "BESTES 1RM"), best["MAX_E1RM"].map { ilWeightText($0, unitSystem: unitSystem) } ?? "–"),
-            (String(localized: "MAX. GEWICHT"), best["MAX_WEIGHT"].map(maxWeightText) ?? "–"),
-            (String(localized: "MAX. WDH"), best["MAX_REPS"].map { "\(Int($0))" } ?? "–"),
-            (String(localized: "MAX. VOLUMEN"), best["MAX_VOLUME"].map { ilVolumeText($0.rounded(), unitSystem: unitSystem) } ?? "–")
+        let tiles: [(IOSExerciseMetric, String, String)] = [
+            (.e1rm, String(localized: "BESTES 1RM"), best["MAX_E1RM"].map { ilWeightText($0, unitSystem: unitSystem) } ?? "–"),
+            (.weight, String(localized: "MAX. GEWICHT"), best["MAX_WEIGHT"].map(maxWeightText) ?? "–"),
+            (.reps, String(localized: "MAX. WDH"), best["MAX_REPS"].map { "\(Int($0))" } ?? "–"),
+            (.volume, String(localized: "MAX. VOLUMEN"), best["MAX_VOLUME"].map { ilVolumeText($0.rounded(), unitSystem: unitSystem) } ?? "–")
         ]
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            ForEach(tiles, id: \.0) { label, value in
+            ForEach(tiles.filter { metrics.contains($0.0) }, id: \.0) { _, label, value in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(label)
                         .font(.geist(.caption, weight: .bold))

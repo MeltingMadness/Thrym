@@ -52,7 +52,11 @@ final class ForeignImportTests: XCTestCase {
         using feature: IosForeignImportFeature
     ) async -> (IosForeignImportReview?, IosForeignPlanImportReview?, IosForeignImportFailure?) {
         await withCheckedContinuation { continuation in
-            feature.inspect(base64Data: Data(text.utf8).base64EncodedString(), assistedNameSuffix: "assisted") { review, planReview, failure in
+            feature.inspect(
+                base64Data: Data(text.utf8).base64EncodedString(),
+                assistedNameSuffix: "assisted",
+                localizedBuiltInNames: IOSExerciseCreation.storedNamesByLocalizedName
+            ) { review, planReview, failure in
                 continuation.resume(returning: (review, planReview, failure))
             }
         }
@@ -143,6 +147,12 @@ final class ForeignImportTests: XCTestCase {
 
         XCTAssertEqual(
             feature.setNewExercise(key: bench.key, name: "Kreuzheben", primaryMuscleGroup: "RUECKEN",
+                                   category: "LANGHANTEL", secondaryMuscleGroups: [], notes: ""),
+            "TAKEN"
+        )
+        // The name of a built-in exercise in another app language is taken as well.
+        XCTAssertEqual(
+            feature.setNewExercise(key: bench.key, name: "Développé couché (barre)", primaryMuscleGroup: "BRUST",
                                    category: "LANGHANTEL", secondaryMuscleGroups: [], notes: ""),
             "TAKEN"
         )

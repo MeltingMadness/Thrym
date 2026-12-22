@@ -2580,6 +2580,41 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `only the workout that ended the cycle offers its training maxes`() = runTest {
+        val program = 7L
+        val started = LocalDateTime.now().minusHours(1)
+        val startedAt = started.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        suspend fun offeredAfter(workoutId: Long, newCycleStartedAt: Long): List<Long> {
+            workoutRepo.addSession(WorkoutSession(id = workoutId, startTime = started, planId = 3L, metaPlanId = program), isActive = true)
+            workoutRepo.addSetDirectly(exerciseSet(id = workoutId * 10, sessionId = workoutId, reps = 3, weightKg = 80.0))
+            val trainingMaxes = com.thrym.app.fakes.FakeTrainingMaxRepository().apply {
+                programs.value = listOf(com.thrym.shared.trainingmax.ProgramStatus(program, 2, 1, 3, emptyList()))
+                suggestions.value = listOf(
+                    com.thrym.shared.trainingmax.OpenTrainingMaxSuggestion(
+                        metaPlanId = program,
+                        suggestion = com.thrym.shared.trainingmax.TrainingMaxSuggestion(
+                            exerciseId = testExercise.id, scheme = "TM_CYCLE", currentKg = 80.0,
+                            suggested = com.thrym.shared.trainingmax.TrainingMaxChange.INCREASE,
+                            reason = com.thrym.shared.trainingmax.TrainingMaxReason.CYCLE_COMPLETED,
+                            increasedKg = 82.5, reducedKg = 72.5, decisionNotBefore = newCycleStartedAt
+                        )
+                    )
+                )
+            }
+            val vm = createViewModel(
+                trainingMaxes = trainingMaxes, savedStateHandle = SavedStateHandle(mapOf("sessionId" to workoutId))
+            )
+            vm.finishWorkout()
+            testDispatcher.scheduler.advanceUntilIdle()
+            return vm.trainingMaxReview.state.value.items.map { it.suggestion.exerciseId }
+        }
+
+        assertEquals(listOf(testExercise.id), offeredAfter(50L, newCycleStartedAt = startedAt + 1_000))
+        // Postponed there, they wait at the meta plan and not after each workout of the new cycle.
+        assertEquals(emptyList<Long>(), offeredAfter(51L, newCycleStartedAt = startedAt))
+    }
+
+    @Test
     fun `finishWorkout with sets calls finishWorkout instead of deleteSession`() = runTest {
         workoutRepo.addSetDirectly(
             com.thrym.app.domain.model.WorkoutSet(

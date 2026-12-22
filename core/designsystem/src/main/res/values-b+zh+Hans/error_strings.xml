@@ -11,6 +11,7 @@
     <string name="error_exercise_too_many_secondary">最多可选三个次要肌群</string>
     <string name="error_exercise_primary_also_secondary">主要肌群不能同时是次要肌群</string>
     <string name="error_exercise_cardio_category_locked">已有训练组或计划使用此动作时，无法在力量与有氧之间切换</string>
+    <string name="error_exercise_archived_in_use">仍有训练或计划使用此动作，它会保留在归档中</string>
     <string name="error_intensity_rpe_range">RPE 须在 %1$d 到 %2$d 之间</string>
     <string name="error_intensity_rir_range">RIR 须在 %1$d 到 %2$d 之间</string>
     <string name="error_plan_apply_session_not_found">未找到训练</string>

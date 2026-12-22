@@ -12,6 +12,7 @@
     <string name="error_exercise_too_many_secondary">Maximal drei sekundäre Muskelgruppen erlaubt</string>
     <string name="error_exercise_primary_also_secondary">Primäre Muskelgruppe darf nicht gleichzeitig sekundär sein</string>
     <string name="error_exercise_cardio_category_locked">Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt</string>
+    <string name="error_exercise_archived_in_use">Trainings oder Pläne nutzen sie noch, sie bleibt im Archiv</string>
 
     <string name="error_intensity_rpe_range">RPE muss zwischen %1$d und %2$d liegen</string>
     <string name="error_intensity_rir_range">RIR muss zwischen %1$d und %2$d liegen</string>

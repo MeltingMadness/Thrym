@@ -187,6 +187,25 @@ class TrainingProgramStoreTest {
     }
 
     @Test
+    fun aSkippedPlanStaysSkippedAfterWorkoutsThatDoNotCount() = runTest {
+        val (squatDay, _, program) = waveProgram()
+        val other = metaPlan("Anderes Programm", squatDay)
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to 55.0))
+        tick()
+        assertTrue(store.skipMetaPlan(program, squatDay))
+        fun status() = TrainingPrograms.statuses(data).single { it.metaPlanId == program }.let { it.donePlanIds to it.skippedPlanIds }
+        val skipped = listOf(squatDay) to listOf(squatDay)
+
+        train(squatDay, program, isDeload = true)
+        assertEquals(skipped, status())
+        train(squatDay, other)
+        assertEquals(skipped, status())
+        // Trained in the program after all.
+        train(squatDay, program)
+        assertEquals(listOf(squatDay) to emptyList(), status())
+    }
+
+    @Test
     fun deletingTheLastOpenPlanFinishesTheWeek() = runTest {
         val (squatDay, benchDay, program) = waveProgram()
         store.setTrainingMaxes(mapOf(SQUAT to 90.0))
@@ -335,6 +354,40 @@ class TrainingProgramStoreTest {
             open().map { it.reason to it.suggested },
         )
         assertEquals(emptyMap(), store.applyAutomaticTrainingMaxIncreases(UnitSystem.METRIC))
+    }
+
+    @Test
+    fun aWeekLeftOutWithChangeWeekIsNoCompletedCycle() = runTest {
+        val plan = plan("Kniebeuge", planExercise(SQUAT, wave, cycleRule))
+        val program = metaPlan("5-3-1", plan)
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0))
+        train(plan, program)
+        store.setProgramWeek(program, 3)
+        train(plan, program)
+
+        assertEquals(2, position(program).cycle)
+        assertEquals(TrainingMaxReason.TOP_SET_MISSING, open().single().reason)
+        assertEquals(emptyMap(), store.applyAutomaticTrainingMaxIncreases(UnitSystem.METRIC))
+    }
+
+    @Test
+    fun aDeletedWorkoutLeavesItsWeekOut() = runTest {
+        val (squatDay, benchDay, program) = waveProgram()
+        store.setTrainingMaxes(mapOf(SQUAT to 90.0, BENCH to 55.0))
+        val squats = (1..3).map {
+            val squat = train(squatDay, program)
+            train(benchDay, program)
+            squat
+        }
+        fun reasons() = open().associate { it.exerciseId to it.reason }
+        assertEquals(setOf(TrainingMaxReason.CYCLE_COMPLETED), reasons().values.toSet())
+
+        // The bench was done in every week.
+        store.deleteSession(squats[1])
+        val squatAsks = mapOf(SQUAT to TrainingMaxReason.TOP_SET_MISSING, BENCH to TrainingMaxReason.CYCLE_COMPLETED)
+        assertEquals(squatAsks, reasons())
+        store.deleteSession(squats[2])
+        assertEquals(squatAsks, reasons())
     }
 
     @Test

@@ -37,6 +37,7 @@ fun Throwable.userMessageOrNull(strings: UiStrings): String? = when (this) {
         ExerciseValidationException.Reason.TOO_MANY_SECONDARY_GROUPS -> strings.get(R.string.error_exercise_too_many_secondary)
         ExerciseValidationException.Reason.PRIMARY_ALSO_SECONDARY -> strings.get(R.string.error_exercise_primary_also_secondary)
         ExerciseValidationException.Reason.CARDIO_CATEGORY_LOCKED -> strings.get(R.string.error_exercise_cardio_category_locked)
+        ExerciseValidationException.Reason.ARCHIVED_IN_USE -> strings.get(R.string.error_exercise_archived_in_use)
     }
     is IntensityRangeException -> when (reason) {
         IntensityRangeException.Reason.RPE_OUT_OF_RANGE -> strings.get(

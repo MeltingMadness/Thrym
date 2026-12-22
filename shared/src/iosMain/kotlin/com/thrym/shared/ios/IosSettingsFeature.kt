@@ -85,6 +85,7 @@ class IosSettingsFeature {
         scope = scope,
         appPreferencesRepository = preferencesRepository,
         reminderScheduler = reminderScheduler,
+        initialPreferences = preferencesRepository.currentPreferences,
     )
 
     init {
