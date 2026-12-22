@@ -869,12 +869,28 @@ class ProgressionRepositoryImplTest {
 
     @Test
     fun `review skips suggestions whose hydrated evidence identity differs from the stored source`() = runTest {
-        pendingRows.value = listOf(suggestion(id = 1, countedSetIdsJson = "[10]"))
+        seedPending(id = 1)
+        pendingRows.value = suggestions.map { it.copy(countedSetIdsJson = "[10]") }
+        hydratedSets = listOf(set(id = 10, exerciseId = 7, snapshotId = 41))
+        assertEquals(1, repository.observeReviewItems(null).first().size)
+
         hydratedSets = listOf(set(id = 10, exerciseId = 8, snapshotId = 41))
 
-        val items = repository.observeReviewItems(null).first()
+        assertTrue(repository.observeReviewItems(null).first().isEmpty())
+    }
 
-        assertTrue(items.isEmpty())
+    @Test
+    fun `history keeps a decided result whose counted set id belongs to another set now`() = runTest {
+        sessionRows.value = listOf(suggestion(id = 1, countedSetIdsJson = "[10,20]"))
+        hydratedSets = listOf(
+            set(id = 10, snapshotId = 41),
+            // The counted set 20 was deleted; after an import its id went to a set of today.
+            set(id = 20, sessionId = 12, snapshotId = 99)
+        )
+
+        val item = repository.observeReviewItems(9).first().single()
+
+        assertEquals(listOf(10L), item.countedSets.map { it.id })
     }
 
     @Test

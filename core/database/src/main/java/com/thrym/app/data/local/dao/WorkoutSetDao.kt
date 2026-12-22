@@ -34,6 +34,9 @@ interface WorkoutSetDao {
     @Insert
     suspend fun insert(set: WorkoutSetEntity): Long
 
+    @Query("SELECT MAX(id) FROM workout_sets")
+    suspend fun getHighestSetId(): Long?
+
     @Update
     suspend fun update(set: WorkoutSetEntity)
 

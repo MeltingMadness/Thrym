@@ -388,6 +388,29 @@ class BackupPayloadValidatorTest {
     }
 
     @Test
+    fun `a decided suggestion may name an evidence id that another set took over`() {
+        // Android gave the id of a deleted counted set to a new set after an import on a new
+        // device. Files written in that state must stay importable.
+        val valid = validPayloadWithProgression()
+        val reusedByAFreeSet = valid.copy(
+            workoutSets = valid.workoutSets.map { it.copy(planTargetSnapshotId = null) }
+        )
+        val reusedByAWarmup = valid.copy(
+            workoutSets = valid.workoutSets.map { it.copy(planTargetSnapshotId = null, isWarmup = true, setType = "WARMUP") }
+        )
+        listOf(reusedByAFreeSet, reusedByAWarmup).forEach { reused ->
+            val decided = reused.copy(
+                progressionSuggestions = reused.progressionSuggestions.map {
+                    it.copy(status = "REJECTED", decidedAtEpochMillis = it.createdAtEpochMillis)
+                }
+            )
+
+            assertEquals(emptyList(), BackupPayloadValidator.validate(decided, CURRENT_SCHEMA_VERSION).errors)
+            assertFalse(BackupPayloadValidator.validate(reused, CURRENT_SCHEMA_VERSION).isValid)
+        }
+    }
+
+    @Test
     fun `validator rejects warmup sets as progression evidence`() {
         val valid = validPayloadWithProgression()
         val warmupEvidence = valid.copy(

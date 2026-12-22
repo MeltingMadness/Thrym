@@ -13,6 +13,7 @@ import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.ProgressionSuggestionEntity
 import com.thrym.app.data.local.entity.ProgressionTargetColumns
 import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
+import com.thrym.app.data.local.entity.WorkoutSetEntity
 import com.thrym.app.domain.model.PreviousProgressionOutcome
 import com.thrym.app.domain.model.ProgressionConfig
 import com.thrym.app.domain.model.ProgressionContext
@@ -702,10 +703,18 @@ class ProgressionRepositoryImpl(
             setDao.getSetsByIds(allIds).associateBy { it.id }
         }
         return rowsWithIds.mapNotNull { (row, expectedIds) ->
-            val countedSets = expectedIds.mapNotNull { id -> setsById[id]?.toDomain() }
+            // Behind the id of a deleted set there may be another set by now. For a decided row
+            // that is a deleted set, as in the backup validator; a pending row is skipped.
+            val countedSets = expectedIds.mapNotNull { id -> setsById[id] }
+                .filter { set -> row.status == ProgressionSuggestionStatus.PENDING.name || set.isEvidenceOf(row) }
+                .map { it.toDomain() }
             runCatching { mapper.toDomain(row, countedSets) }.getOrNull()
         }
     }
+
+    private fun WorkoutSetEntity.isEvidenceOf(row: ProgressionSuggestionEntity): Boolean =
+        sessionId == row.sourceSessionId && exerciseId == row.exerciseId &&
+            planTargetSnapshotId == row.sourceTargetSnapshotId
 
     private fun ProgressionSuggestionEntity.hasExactDuplicatedSource(
         target: WorkoutPlanTargetEntity

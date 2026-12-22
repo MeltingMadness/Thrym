@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
 import java.time.LocalDateTime
 
 private fun SessionWithSets.toCompletedWorkoutSummary(): CompletedWorkoutSummary {
@@ -311,7 +312,8 @@ class WorkoutRepositoryImpl(
                     .map { it.setNumber }
             )
             val id = setDao.insert(
-                WorkoutSetEntity.fromDomain(set).copy(setNumber = setNumber, excludedFromExerciseHistory = excluded)
+                WorkoutSetEntity.fromDomain(set)
+                    .copy(id = newSetId(), setNumber = setNumber, excludedFromExerciseHistory = excluded)
             )
             // Same transaction as the insert: a set is never observable without the
             // intention the user chose for it.
@@ -324,6 +326,19 @@ class WorkoutRepositoryImpl(
             }
             id
         }
+
+    /**
+     * The id for a new set, 0 to let the database count on. Decided progression results keep the
+     * ids of their counted sets after such a set was deleted. The database counter knows them on
+     * the device where they were given out, but not after an import on another one, so the new set
+     * goes above them (same rule as `nextWorkoutSetId` in `:shared`).
+     */
+    private suspend fun newSetId(): Long {
+        val highestCounted = progressionDao.getCountedSetIdsJson()
+            .flatMap { ids -> runCatching { Json.decodeFromString<List<Long>>(ids) }.getOrDefault(emptyList()) }
+            .maxOrNull() ?: 0L
+        return if (highestCounted > (setDao.getHighestSetId() ?: 0L)) highestCounted + 1L else 0L
+    }
 
     override suspend fun updateSet(set: WorkoutSet, intention: SetIntention?) {
         transactionRunner.runInTransaction {

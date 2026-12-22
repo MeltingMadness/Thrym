@@ -598,23 +598,25 @@ object BackupPayloadValidator {
         }
         countedIds.forEach { setId ->
             val set = setsById[setId]
+            val belongs = set != null &&
+                set.planTargetSnapshotId == suggestion.sourceTargetSnapshotId &&
+                set.sessionId == suggestion.sourceSessionId &&
+                set.exerciseId == suggestion.exerciseId
             when {
+                // Pending rows are actionable and therefore must retain complete evidence.
+                // Once a row is no longer pending (decided, informational, or stale), its
+                // counted ids remain historical provenance; the referenced set may
+                // legitimately have been deleted later without changing the source
+                // target/configuration snapshot. A set of something else behind such an id is
+                // the same case: Android gave ids of deleted sets out again after an import.
+                !belongs && suggestion.status != "PENDING" -> Unit
                 set == null -> {
-                    // Pending rows are actionable and therefore must retain complete evidence.
-                    // Once a row is no longer pending (decided, informational, or stale), its
-                    // counted ids remain historical provenance; the referenced set may
-                    // legitimately have been deleted later without changing the source
-                    // target/configuration snapshot.
-                    if (suggestion.status == "PENDING") {
-                        errors += "Progression suggestion ${suggestion.id} references missing workout set $setId"
-                    }
+                    errors += "Progression suggestion ${suggestion.id} references missing workout set $setId"
                 }
                 !com.thrym.shared.progression.isProgressionWorkSet(set.resolvedSetType(), suggestion.sourceProgression.ruleRevision) -> {
                     errors += "Progression suggestion ${suggestion.id} references ${set.resolvedSetType()} set $setId"
                 }
-                set.planTargetSnapshotId != suggestion.sourceTargetSnapshotId ||
-                    set.sessionId != suggestion.sourceSessionId ||
-                    set.exerciseId != suggestion.exerciseId -> {
+                !belongs -> {
                     errors += "Workout set $setId does not belong to progression suggestion ${suggestion.id}"
                 }
             }

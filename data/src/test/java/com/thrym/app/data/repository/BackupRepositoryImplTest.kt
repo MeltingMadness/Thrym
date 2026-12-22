@@ -1167,6 +1167,33 @@ class BackupRepositoryImplTest {
         isArchived = isArchived,
     )
 
+    /**
+     * The rows of a device that gave the id of a deleted counted set (20) to a new set, which
+     * could happen after an import on a new device.
+     */
+    @Test
+    fun `export whose counted set id belongs to another set can be imported again`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(1L, "Bankdruecken", "BRUST", "TRIZEPS", "LANGHANTEL", false),
+            session = WorkoutSessionEntity(
+                id = 10L, startTime = 1000L, endTime = 2000L, durationSeconds = 1L, name = "Push",
+                notes = "", planId = 5L, metaPlanId = null
+            ),
+            sets = listOf(progressionSetEntities().single().copy(planTargetSnapshotId = null, completedAt = 1900L)),
+            trainingPlan = progressionPlanEntity(),
+            planExercise = progressionPlanExerciseEntity(),
+            target = progressionTargetEntity(),
+            suggestion = acceptedEditedProgressionSuggestionEntity()
+        )
+        runBlocking { harness.repository.exportBackup(URI) }
+        harness.documentIo.bytes = requireNotNull(harness.documentIo.writtenBytes)
+
+        val preview = runBlocking { harness.repository.previewImport(URI) }
+
+        assertEquals(emptyList<String>(), preview.validationErrors)
+    }
+
     private fun validPayload(): BackupPayloadV1 = BackupPayloadV1(
         formatVersion = 1,
         schemaVersion = 11,

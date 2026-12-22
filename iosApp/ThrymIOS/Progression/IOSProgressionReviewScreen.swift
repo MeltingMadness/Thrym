@@ -227,7 +227,8 @@ struct IOSProgressionReviewScreen: View {
         let ids = Set(suggestion.countedSetIds)
         guard !ids.isEmpty else { return [] }
         return data.workoutSets
-            .filter { ids.contains($0.id) }
+            // Behind the id of a deleted set there may be another set by now.
+            .filter { ids.contains($0.id) && $0.planTargetSnapshotId == suggestion.sourceTargetSnapshotId }
             .sorted {
                 if $0.setNumber != $1.setNumber { return $0.setNumber < $1.setNumber }
                 return $0.completedAt < $1.completedAt

@@ -1300,6 +1300,23 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun `addSet vergibt keine Satz-ID, auf die ein Progressionsergebnis noch verweist`() = runTest {
+        // After an import on a new device the id counter only knows the imported sets. The
+        // counted sets 20 and 21 were deleted before the export.
+        stubSwap()
+        coEvery { setDao.getHighestSetId() } returns 19L
+        coEvery { progressionDao.getCountedSetIdsJson() } returns listOf("[3,4]", "[20,21]")
+
+        repository.addSet(linkedSet())
+        coVerify(exactly = 1) { setDao.insert(match { it.id == 22L }) }
+
+        // Once a set has a higher id, the database counts on by itself.
+        coEvery { setDao.getHighestSetId() } returns 22L
+        repository.addSet(linkedSet())
+        coVerify(exactly = 1) { setDao.insert(match { it.id == 0L }) }
+    }
+
+    @Test
     fun `restoreSet gibt das urspruengliche Kennzeichen mit`() = runTest {
         val restored = WorkoutSet(
             sessionId = 2L, exerciseId = 9L, setNumber = 1, reps = 8, weightKg = 60.0,

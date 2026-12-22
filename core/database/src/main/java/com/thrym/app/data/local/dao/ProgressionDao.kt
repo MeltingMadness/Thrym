@@ -40,6 +40,10 @@ interface ProgressionDao {
     @Query("SELECT sourceSessionId, outcomeType, reasonCode FROM progression_suggestions WHERE status = 'ACCEPTED'")
     suspend fun getAcceptedOutcomes(): List<AcceptedProgressionOutcome>
 
+    /** The counted set ids of every stored outcome, also of sets that were deleted since. */
+    @Query("SELECT countedSetIdsJson FROM progression_suggestions WHERE countedSetIdsJson != '[]'")
+    suspend fun getCountedSetIdsJson(): List<String>
+
     @Query("SELECT * FROM workout_plan_targets WHERE sessionId = :sessionId ORDER BY orderIndex, id")
     fun observeTargetsForSession(sessionId: Long): Flow<List<WorkoutPlanTargetEntity>>
 
