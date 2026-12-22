@@ -13,6 +13,7 @@ struct IOSHistoryScreen: View {
     /// Opened workout details; empty at the root, so the dashboard can return here.
     @State private var path: [Int64] = []
     @State private var dateFilter: IOSHistoryDateFilter = .all
+    /// As chosen in the menu; `activePlanID` is what counts.
     @State private var selectedPlanID: Int64?
     @State private var sessionToDelete: ILWorkoutSession?
     @State private var alert: IOSHistoryAlert?
@@ -27,16 +28,23 @@ struct IOSHistoryScreen: View {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var activePlanID: Int64? {
+        IOSHistoryPlanFilter.active(selectedPlanID, plans: store.data?.trainingPlans ?? [])
+    }
+
+    private var hasFilter: Bool { hasSearchFilter || dateFilter != .all || activePlanID != nil }
+
     private var completedSessions: [ILWorkoutSession] {
         guard let data = store.data else { return [] }
         let now = Date()
+        let activePlanID = activePlanID
         return data.workoutSessions
             .filter { session in
                 guard session.endTime != nil, dateFilter.includes(session.startDate, now: now) else {
                     return false
                 }
-                guard let selectedPlanID else { return true }
-                return session.planId == selectedPlanID
+                guard let activePlanID else { return true }
+                return session.planId == activePlanID
             }
             .filter { session in
                 guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -60,8 +68,8 @@ struct IOSHistoryScreen: View {
     }
 
     private var selectedPlanName: String? {
-        guard let selectedPlanID else { return nil }
-        return availablePlans.first(where: { $0.id == selectedPlanID })?.name
+        guard let activePlanID else { return nil }
+        return availablePlans.first(where: { $0.id == activePlanID })?.name
     }
 
     /// The switcher shows only with the game elements on; without them History is the workouts.
@@ -113,7 +121,7 @@ struct IOSHistoryScreen: View {
                             Button {
                                 selectedPlanID = nil
                             } label: {
-                                Label("Alle Pläne", systemImage: selectedPlanID == nil ? "checkmark" : "rectangle.stack")
+                                Label("Alle Pläne", systemImage: activePlanID == nil ? "checkmark" : "rectangle.stack")
                             }
                             if !availablePlans.isEmpty {
                                 Divider()
@@ -123,7 +131,7 @@ struct IOSHistoryScreen: View {
                                     } label: {
                                         Label(
                                             plan.name,
-                                            systemImage: selectedPlanID == plan.id ? "checkmark" : "rectangle.stack"
+                                            systemImage: activePlanID == plan.id ? "checkmark" : "rectangle.stack"
                                         )
                                     }
                                 }
@@ -163,6 +171,10 @@ struct IOSHistoryScreen: View {
             } message: {
                 Text("Alle Sätze, Notizen und Fortschrittsdaten dieses Trainings werden entfernt.")
             }
+        }
+        // A new plan can get the id of a deleted one and must not inherit its filter.
+        .onChange(of: activePlanID) { _, id in
+            if id == nil { selectedPlanID = nil }
         }
         // The level card on the dashboard opens History at its root.
         .onChange(of: store.historyRootRequest) { _, _ in
@@ -207,12 +219,12 @@ struct IOSHistoryScreen: View {
         } else if completedSessions.isEmpty {
             // Also after a search or filter emptied a scrolled list: nothing is under the switcher.
             ContentUnavailableView(
-                !hasSearchFilter && dateFilter == .all ? String(localized: "Noch keine abgeschlossenen Trainings") : String(localized: "Keine passenden Trainings"),
+                !hasFilter ? String(localized: "Noch keine abgeschlossenen Trainings") : String(localized: "Keine passenden Trainings"),
                 systemImage: "clock.arrow.circlepath",
                 description: Text(
-                    !hasSearchFilter && dateFilter == .all
+                    !hasFilter
                         ? String(localized: "Abgeschlossene Sessions erscheinen hier. Eine aktive Session bleibt im Training-Bereich.")
-                        : String(localized: "Passe Suche oder Zeitraum an.")
+                        : String(localized: "Passe Suche oder Filter an.")
                 )
             )
             .onAppear { contentScrolled = false }

@@ -142,3 +142,10 @@ struct IOSHistoryExerciseGroup: Identifiable, Equatable {
             .map(\.group)
     }
 }
+
+enum IOSHistoryPlanFilter {
+    /// The plan the list is filtered by. A deleted plan is in no menu any more, so its filter is off.
+    static func active(_ selectedPlanID: Int64?, plans: [ILTrainingPlan]) -> Int64? {
+        selectedPlanID.flatMap { id in plans.contains { $0.id == id } ? id : nil }
+    }
+}

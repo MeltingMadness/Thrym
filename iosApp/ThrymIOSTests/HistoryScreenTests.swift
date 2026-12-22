@@ -21,4 +21,12 @@ final class HistoryScreenTests: XCTestCase {
         XCTAssertEqual(groups.first?.sets.map(\.id), [1, 3])
         XCTAssertTrue(IOSHistoryExerciseGroup.groups(of: []).isEmpty)
     }
+
+    func testADeletedPlanNoLongerFiltersTheHistory() {
+        let plans = [ILTrainingPlan(id: 2, name: "Push", createdAt: 1)]
+
+        XCTAssertEqual(IOSHistoryPlanFilter.active(2, plans: plans), 2)
+        XCTAssertNil(IOSHistoryPlanFilter.active(nil, plans: plans))
+        XCTAssertNil(IOSHistoryPlanFilter.active(3, plans: plans))
+    }
 }
