@@ -207,6 +207,20 @@ enum IOSWorkoutRestTimerPersistence {
         clearLegacy()
     }
 
+    /// The timers of `persisted` that belong on screen again. A plan row keeps its timer while it has
+    /// open sets; an ad-hoc row has no fixed final set and keeps it until the user dismisses it.
+    /// A rest that started before the workout belongs to an earlier one with the same id.
+    static func restorable(
+        _ persisted: [String: IOSWorkoutRestTimer], for session: ILWorkoutSession, rows: [IOSWorkoutExerciseRow]
+    ) -> [String: IOSWorkoutRestTimer] {
+        persisted.filter { rowKey, timer in
+            guard timer.sessionID == session.id, timer.startedAtEpochMillis >= session.startTime,
+                  let row = rows.first(where: { $0.id == rowKey }) else { return false }
+            guard let remaining = row.remainingPlannedSets else { return row.target == nil }
+            return remaining > 0
+        }
+    }
+
     private static func loadLegacy(sessionID: Int64) -> IOSWorkoutRestTimer? {
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: sessionIDKey) != nil,
@@ -319,7 +333,8 @@ struct IOSWorkoutRestTimerView: View {
         let delayMillis = max(0, deadline - now)
         if delayMillis > 0 {
             do {
-                try await Task.sleep(nanoseconds: UInt64(delayMillis) * 1_000_000)
+                // As in `IOSWorkoutRestCompletionWatcher`: a clock that goes on while the phone sleeps.
+                try await Task.sleep(for: .milliseconds(delayMillis))
             } catch {
                 return
             }

@@ -6,11 +6,11 @@ import com.thrym.shared.workout.isStrengthSet
 import kotlin.math.abs
 
 /**
- * The sets the stored personal records count: no warm-ups, no cardio, reps not negative, a valid
- * weight, and not excluded from exercise history.
+ * The sets the stored personal records count: no warm-ups, no cardio, at least one rep (as on
+ * Android), a valid weight, and not excluded from exercise history.
  */
 internal fun BackupWorkoutSet.countsForPersonalRecords(): Boolean =
-    countsForExerciseHistory() && resolvedSetType() != WARMUP_SET_TYPE && isStrengthSet && reps >= 0 &&
+    countsForExerciseHistory() && resolvedSetType() != WARMUP_SET_TYPE && isStrengthSet && reps > 0 &&
         SetLoad.isValidWeightKg(weightKg)
 
 /**

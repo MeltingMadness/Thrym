@@ -19,14 +19,35 @@ enum IOSExerciseCreation {
         by exercises: [ILExercise],
         reservedNames: [String] = builtInNamesInAllLanguages
     ) -> Bool {
-        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !wanted.isEmpty else { return false }
-        let matches = { (candidate: String) in
-            candidate.trimmingCharacters(in: .whitespacesAndNewlines)
-                .compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        return exercises.contains { !$0.isArchived && (isSameName($0.name, name) || isSameName($0.displayName, name)) } ||
+            reservedNames.contains { isSameName($0, name) }
+    }
+
+    /// Whether saving [exercise] gives its name to two active exercises: a new one, a renamed one
+    /// or an archived one that comes back. An unchanged name is no reason to refuse other
+    /// changes, and it may be that of a built-in exercise which came later.
+    static func isNameTaken(
+        saving exercise: ILExercise,
+        in exercises: [ILExercise],
+        reservedNames: [String] = builtInNamesInAllLanguages
+    ) -> Bool {
+        guard let stored = exercises.first(where: { $0.id == exercise.id }) else {
+            return isNameTaken(exercise.name, by: exercises, reservedNames: reservedNames)
         }
-        return exercises.contains { !$0.isArchived && (matches($0.name) || matches($0.displayName)) } ||
-            reservedNames.contains(where: matches)
+        let isRenamed = !isSameName(stored.name, exercise.name)
+        guard isRenamed || (stored.isArchived && !exercise.isArchived) else { return false }
+        return isNameTaken(
+            exercise.name,
+            by: exercises.filter { $0.id != exercise.id },
+            reservedNames: isRenamed ? reservedNames : []
+        )
+    }
+
+    private static func isSameName(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.trimmingCharacters(in: .whitespacesAndNewlines).compare(
+            rhs.trimmingCharacters(in: .whitespacesAndNewlines), options: [.caseInsensitive, .diacriticInsensitive]
+        ) == .orderedSame
     }
 
     /// Stored (German) names of the built-in exercises plus their translation in every language
@@ -120,6 +141,18 @@ struct IOSExerciseEditorPresentation: Identifiable {
     }
 }
 
+/// What the exercise editor saves. It asks before closing only when this differs from what it
+/// loaded, which includes a prefilled name.
+private struct IOSExerciseForm: Equatable {
+    let name: String
+    let primaryMuscle: String
+    let secondaryMuscles: Set<String>
+    let category: String
+    let notes: String
+    let isArchived: Bool
+    let loadDistribution: Bool
+}
+
 /// Creates or edits an exercise: name, category, primary and up to three secondary muscle
 /// groups, note, archive flag and the load distribution switch. Used by the exercise library
 /// and the exercise picker.
@@ -149,12 +182,19 @@ struct IOSExerciseEditorScreen: View {
     @State private var loadDistribution = false
     @State private var isSaving = false
     @State private var errorMessage: String?
-    @State private var hasLoaded = false
+    /// The form as loaded; nil until then.
+    @State private var loadedForm: IOSExerciseForm?
     @State private var showDeleteConfirmation = false
     /// Groups the editor lists: the selectable ones plus any group the edited exercise already
     /// has that is no longer offered (the legacy "BEINE"), so opening and saving an exercise
     /// never changes its groups behind the user's back.
     @State private var muscleGroups = ILMuscleGroups.selectable
+    private var form: IOSExerciseForm {
+        IOSExerciseForm(
+            name: name, primaryMuscle: primaryMuscle, secondaryMuscles: selectedSecondaryMuscles, category: category,
+            notes: notes, isArchived: isArchived, loadDistribution: loadDistribution
+        )
+    }
     private var categories: [String] {
         ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT", "ASSISTIERT"] + (allowsCardio ? ["CARDIO"] : [])
     }
@@ -262,11 +302,8 @@ struct IOSExerciseEditorScreen: View {
         .onChange(of: primaryMuscle) { _, newPrimary in
             selectedSecondaryMuscles.remove(newPrimary)
         }
+        .editorDismissal(hasChanges: loadedForm.map { $0 != form } ?? false, isBusy: isSaving) { dismiss() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Abbrechen") { dismiss() }
-                    .thrymToolbarDismiss()
-            }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {
                     Task { await save() }
@@ -310,8 +347,8 @@ struct IOSExerciseEditorScreen: View {
     }
 
     private func loadIfNeeded() {
-        guard !hasLoaded else { return }
-        hasLoaded = true
+        guard loadedForm == nil else { return }
+        defer { loadedForm = form }
         guard let exercise else {
             name = initialName
             let start = Self.startingKind(of: template, categories: categories, muscleGroups: muscleGroups)
@@ -370,12 +407,6 @@ struct IOSExerciseEditorScreen: View {
             }
             return
         }
-        // Android rejects a duplicate name in its repository; the shared iOS store does not,
-        // and a name prefilled from a search makes one likely.
-        if exercise == nil, IOSExerciseCreation.isNameTaken(trimmedName, by: store.data?.exercises ?? []) {
-            errorMessage = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
-            return
-        }
         var saved = exercise ?? ILExercise(isCustom: true)
         saved.name = trimmedName
         saved.primaryMuscleGroup = primaryMuscle
@@ -385,6 +416,12 @@ struct IOSExerciseEditorScreen: View {
         saved.isArchived = isArchived
         // Turning it off keeps the distributions already stored on sets.
         saved.loadDistribution = loadDistribution && offersLoadDistribution
+        // Android rejects a duplicate name in its repository; the shared iOS store does not,
+        // and a name prefilled from a search makes one likely.
+        if IOSExerciseCreation.isNameTaken(saving: saved, in: store.data?.exercises ?? []) {
+            errorMessage = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
+            return
+        }
         isSaving = true
         defer { isSaving = false }
         let knownIDs = Set((store.data?.exercises ?? []).map(\.id))
@@ -403,7 +440,7 @@ struct IOSExerciseEditorScreen: View {
         guard let exercise, exercise.isCustom, !isSaving else { return }
         isSaving = true
         defer { isSaving = false }
-        if await store.command("exercise.delete", fields: ["id": exercise.id]) {
+        if await store.deleteExercise(id: exercise.id) {
             dismiss()
         } else {
             errorMessage = store.errorMessage ?? String(localized: "Die Übung konnte nicht gelöscht werden.")

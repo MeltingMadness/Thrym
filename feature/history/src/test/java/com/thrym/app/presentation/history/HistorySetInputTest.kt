@@ -50,6 +50,14 @@ class HistorySetInputTest {
         assertEquals(45.36, result.input.weightKg, 0.01)
     }
 
+    /** The repository refuses such a set; the dialog has to name the field instead of a failed save. */
+    @Test
+    fun `0 Wiederholungen sind eine ungueltige Wiederholungszahl`() {
+        assertEquals(HistorySetInputResult.InvalidReps, parse(reps = "0"))
+        assertEquals(HistorySetInputResult.InvalidReps, parse(reps = "-1"))
+        assertEquals(1, (parse(reps = "1") as HistorySetInputResult.Valid).input.reps)
+    }
+
     @Test
     fun `Unterstuetzung wird ohne Vorzeichen eingegeben und negativ gespeichert`() {
         val result = parse(weight = "20", assistance = true) as HistorySetInputResult.Valid

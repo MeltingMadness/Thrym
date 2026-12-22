@@ -45,4 +45,15 @@ final class LocalDayGuardTests: XCTestCase {
         XCTAssertTrue(guardValue.observe(ilCurrentLocalDate(instant, calendar: plusTwoCalendar)))
         XCTAssertEqual(guardValue.currentDate, "2023-11-15")
     }
+
+    /// The day keys of `:shared` and of backups are Gregorian, whatever calendar the device shows.
+    func testTheLocalDateIsGregorianWithAnyDeviceCalendar() {
+        let instant = Date(timeIntervalSince1970: 1_700_000_000) // 2023-11-14T22:13:20Z
+        for identifier in [Calendar.Identifier.buddhist, .japanese, .persian, .islamicUmmAlQura] {
+            var calendar = Calendar(identifier: identifier)
+            calendar.timeZone = TimeZone(secondsFromGMT: 2 * 60 * 60)!
+
+            XCTAssertEqual(ilCurrentLocalDate(instant, calendar: calendar), "2023-11-15", "\(identifier)")
+        }
+    }
 }

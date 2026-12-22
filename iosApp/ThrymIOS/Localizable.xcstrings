@@ -19106,54 +19106,54 @@
       },
       "shouldTranslate": false
     },
-    "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht.": {
+    "0 bedeutet bis zum Versagen; 9 bedeutet sehr leicht.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht."
+            "value": "0 bedeutet bis zum Versagen; 9 bedeutet sehr leicht."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 means to failure; 10 means very easy."
+            "value": "0 means to failure; 9 means very easy."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 significa al fallo; 10 significa muy fácil."
+            "value": "0 significa al fallo; 9 significa muy fácil."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 signifie jusqu'à l'échec ; 10 signifie très facile."
+            "value": "0 signifie jusqu'à l'échec ; 9 signifie très facile."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 は限界まで、10 はとても楽という意味です。"
+            "value": "0 は限界まで、9 はとても楽という意味です。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 significa até a falha; 10 significa muito fácil."
+            "value": "0 significa até a falha; 9 significa muito fácil."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 — до отказа; 10 — очень легко."
+            "value": "0 — до отказа; 9 — очень легко."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 表示力竭；10 表示非常轻松。"
+            "value": "0 表示力竭；9 表示非常轻松。"
           }
         }
       }
@@ -32296,6 +32296,58 @@
         }
       }
     },
+    "Deine Änderungen gehen verloren, wenn du den Editor verlässt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderungen gehen verloren, wenn du den Editor verlässt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your changes will be lost if you leave the editor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perderás los cambios si sales del editor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes modifications seront perdues si tu quittes l’éditeur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エディタを離れると変更は失われます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suas alterações serão perdidas se você sair do editor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения будут потеряны, если выйти из редактора."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开编辑器后，你的更改将丢失。"
+          }
+        }
+      }
+    },
     "Deload": {
       "localizations": {
         "de": {
@@ -35893,6 +35945,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法更改周次。"
+          }
+        }
+      }
+    },
+    "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The target reps must be between min reps and max reps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las repeticiones objetivo deben estar entre las repeticiones mínimas y máximas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les répétitions cibles doivent être comprises entre les répétitions min et max."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標回数は最低回数から最大回数までにしてください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As repetições-alvo devem estar entre as repetições mínimas e máximas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевое число повторений должно быть между минимумом и максимумом."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标次数须在最少次数与最多次数之间。"
           }
         }
       }
@@ -64200,58 +64304,6 @@
         }
       }
     },
-    "Passe Suche oder Zeitraum an.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passe Suche oder Zeitraum an."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjust your search or time range."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajusta la búsqueda o el periodo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifie ta recherche ou la période."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "検索または期間を変更してください。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajuste a busca ou o período."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Измени поиск или период."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "调整搜索或时间范围。"
-          }
-        }
-      }
-    },
     "Pause": {
       "localizations": {
         "de": {
@@ -86204,6 +86256,58 @@
         }
       }
     },
+    "Weiter bearbeiten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep editing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir editando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer à modifier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集を続ける"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar editando"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить редактирование"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续编辑"
+          }
+        }
+      }
+    },
     "Weiter trainieren": {
       "localizations": {
         "de": {
@@ -96724,6 +96828,58 @@
         }
       },
       "shouldTranslate": false
+    },
+    "Änderungen verwerfen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen verwerfen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard changes?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descartar cambios?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner les modifications ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更を破棄しますか？"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar alterações?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменить изменения?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃更改？"
+          }
+        }
+      }
     },
     "Öffnet den Plan": {
       "localizations": {

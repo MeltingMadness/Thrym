@@ -30,6 +30,7 @@ import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.WeightFormatting
+import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.core.designsystem.R
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadDistribution
@@ -111,7 +112,7 @@ internal fun parseHistorySetInput(
             ?.let { SetLoad.signedWeightKg(WeightFormatting.convertToKg(it, unitSystem), assistance) }
             ?: return HistorySetInputResult.InvalidWeight
     }
-    val reps = repsText.trim().toIntOrNull()?.takeIf { it >= 0 }
+    val reps = repsText.trim().toIntOrNull()?.takeIf(WorkoutNumericValidation::isValidReps)
         ?: return HistorySetInputResult.InvalidReps
     val rpe = when {
         intensitySystem == IntensitySystem.OFF -> currentRpe

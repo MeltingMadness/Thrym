@@ -21,6 +21,8 @@ struct IOSLoadPartsFields: View {
     var showsSum = true
     /// Each change focuses the first invalid field, else "Ladung oben".
     var focusRequest = 0
+    /// Whether one of the three fields holds the focus.
+    var onFocusChange: (Bool) -> Void = { _ in }
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -48,6 +50,7 @@ struct IOSLoadPartsFields: View {
         .onChange(of: focusRequest) { _, _ in
             focused = IOSLoadPosition.allCases.first(where: input.isInvalid) ?? .top
         }
+        .onChange(of: focused != nil) { _, isFocused in onFocusChange(isFocused) }
         .toolbar {
             // The decimal pad has no return key: "Nächstes Feld" walks Ladung oben →
             // Ladung Mitte → Ladung unten, "Fertig" closes the keyboard. Only the fields that hold the focus

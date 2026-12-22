@@ -45,6 +45,18 @@ final class IndividualSetTargetsTests: XCTestCase {
         XCTAssertTrue(makeRow(sets: sets + [ILWorkoutSet(id: 4, setType: "NORMAL")]).isComplete)
     }
 
+    /// "3/3" once the back-off set of 1 warm-up, 2 work sets and 1 back-off set is logged.
+    func testCardProgressCountsEveryPlannedWorkSlot() {
+        func set(_ id: Int64, _ type: String) -> ILWorkoutSet { ILWorkoutSet(id: id, setType: type) }
+        let work = [set(1, "WARMUP"), set(2, "NORMAL"), set(3, "FAILURE")]
+        XCTAssertEqual(makeRow(sets: [set(1, "WARMUP")]).completedTargetSets, 0)
+        XCTAssertEqual(makeRow(sets: work).completedTargetSets, 2)
+        XCTAssertEqual(makeRow(sets: work + [set(4, "BACKOFF")]).completedTargetSets, 3)
+        XCTAssertEqual(makeRow(sets: work + [set(4, "NORMAL")]).completedTargetSets, 3)
+        // An extra work set counts on, a drop set the plan does not ask for does not.
+        XCTAssertEqual(makeRow(sets: work + [set(4, "BACKOFF"), set(5, "NORMAL"), set(6, "DROP_SET")]).completedTargetSets, 4)
+    }
+
     func testAllPlannedSetsDoneNeedsPlannedSetsAndNoOpenSlot() {
         let allSlots = [
             ILWorkoutSet(id: 1, setType: "WARMUP"),

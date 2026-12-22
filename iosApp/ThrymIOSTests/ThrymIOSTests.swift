@@ -50,6 +50,19 @@ final class ThrymIOSTests: XCTestCase {
         XCTAssertEqual(enteredRIR, 8)
     }
 
+    func testTheIntensityHintNamesOnlyValuesTheFieldAccepts() throws {
+        for system in ["RIR", "RPE"] {
+            let hint = iosWorkoutIntensityHint(system)
+            let numbers = hint.components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty }
+            XCTAssertFalse(numbers.isEmpty, hint)
+            for number in numbers {
+                XCTAssertNoThrow(try iosWorkoutStoredIntensityForSave(
+                    existingRPE: nil, inputText: number, configuredSystem: system, planTarget: nil
+                ), hint)
+            }
+        }
+    }
+
     func testVisibleIntensityRejectsValuesOutsideScale() {
         XCTAssertThrowsError(
             try iosWorkoutStoredIntensityForSave(

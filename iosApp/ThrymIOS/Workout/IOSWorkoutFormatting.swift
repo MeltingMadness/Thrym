@@ -102,23 +102,49 @@ extension ILWorkoutSet {
     var volumeKg: Double { SetLoad.shared.volumeKg(weightKg: weightKg, reps: Int32(clamping: max(0, reps))) }
 }
 
+extension Sequence where Element == ILWorkoutSet {
+    /// The volume of a workout: warm-ups stay out, as in the history and the statistics.
+    var workVolumeKg: Double { filter(\.iosCountsAsWorkSet).reduce(0) { $0 + $1.volumeKg } }
+}
+
+extension ILWorkoutSession {
+    /// Tells this workout apart from every other one in what is remembered about it on screen. The
+    /// store gives a free id again after a deletion, a reset or an import, so the id alone is not enough.
+    var instanceKey: String { "\(id)-\(startTime)" }
+}
+
 /// A weight field that holds either a load or, in an assisted exercise, the support. The user
 /// never types a sign: the field shows `SetLoad.enteredKg`, and `assistance` is decided once from
 /// the category and the prefilled weight, so it does not change while typing.
 struct IOSWeightEntry: Equatable {
     let assistance: Bool
+    /// The stored weight the field was prefilled with.
+    private let prefilledKg: Double?
 
     init(assistance: Bool) {
         self.assistance = assistance
+        prefilledKg = nil
     }
 
     init(category: String, prefilledKg: Double) {
         assistance = SetLoad.shared.entersAssistance(category: category, weightKg: prefilledKg)
+        self.prefilledKg = prefilledKg
     }
 
     /// Text of the field for a stored weight, in the user's unit and without a sign.
     static func text(kilograms: Double, unitSystem: String) -> String {
         IOSNumber.format(IOSWeight.display(kg: SetLoad.shared.enteredKg(weightKg: kilograms), unit: unitSystem))
+    }
+
+    /// The weight to store for the text of the field; nil for invalid input. A field that still
+    /// shows the prefilled weight keeps it exactly: rounded for display, 100 kg shown as 220.46 lb
+    /// would come back as 99.999 kg.
+    func kilograms(text: String, unitSystem: String) -> Double? {
+        if let prefilledKg, text == Self.text(kilograms: prefilledKg, unitSystem: unitSystem),
+           SetLoad.shared.isValidWeightKg(weightKg: prefilledKg) {
+            return prefilledKg
+        }
+        return kilograms(entered: IOSNumber.parse(text), unitSystem: unitSystem)
     }
 
     /// The weight to store for the number in the field; nil when it is negative or out of range.
@@ -180,13 +206,6 @@ func iosWorkoutInputWeightToKg(
     unitSystem.uppercased() == "IMPERIAL" ? value / 2.2046226218 : value
 }
 
-func iosWorkoutWeightInInputUnit(
-    kilograms: Double,
-    unitSystem: String
-) -> Double {
-    unitSystem.uppercased() == "IMPERIAL" ? kilograms * 2.2046226218 : kilograms
-}
-
 func iosWorkoutFormatIntensity(
     storedRPE: Double?,
     intensitySystem: String
@@ -232,6 +251,13 @@ enum IOSWorkoutIntensityInputError: Error, Equatable {
         case .invalidRIR: return String(localized: "RIR muss zwischen 0 und 9 liegen.")
         }
     }
+}
+
+/// What the ends of the intensity scale mean; the numbers are the ones the field accepts.
+func iosWorkoutIntensityHint(_ intensitySystem: String) -> String {
+    intensitySystem == "RIR"
+        ? String(localized: "0 bedeutet bis zum Versagen; 9 bedeutet sehr leicht.")
+        : String(localized: "RPE 10 entspricht maximaler Anstrengung.")
 }
 
 /// Converts the visible editor value to canonical RPE while preserving a value from a hidden

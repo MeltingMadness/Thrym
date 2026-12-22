@@ -126,17 +126,17 @@ extension IOSWorkoutExerciseRow {
     }
 }
 
-/// The values the active line starts with, as field texts.
+/// The values the open entry starts with, as field texts.
 struct IOSWorkoutSimplePrefill: Equatable {
     let weight: String
     let loads: IOSLoadPartsInput
     let reps: String
 
-    init(row: IOSWorkoutExerciseRow, unitSystem: String) {
-        let kilograms = row.defaultWeightKg
-        weight = row.knowsNoReplacementWeight || (kilograms == 0 && row.needsEnteredWeight)
+    /// The detailed view shows a 0 kg prefill, the active line asks for the weight then.
+    init(row: IOSWorkoutExerciseRow, unitSystem: String, isDetailed: Bool = false) {
+        weight = !isDetailed && row.defaultWeightKg == 0 && row.needsEnteredWeight
             ? ""
-            : IOSWeightEntry.text(kilograms: kilograms, unitSystem: unitSystem)
+            : row.entryWeightText(unitSystem: unitSystem)
         loads = row.usesLoadDistribution
             ? IOSLoadPartsInput(parts: row.defaultLoadParts, unitSystem: unitSystem)
             : IOSLoadPartsInput()
@@ -220,9 +220,10 @@ final class IOSWorkoutEntryDrafts {
         cardio = cardio.filter { !$0.key.hasPrefix(prefix) }
     }
 
-    /// Identity of an active line: another set, or a field that changes its meaning, is a new one.
+    /// Identity of an open entry: another exercise in the slot, another set, or a field that changes
+    /// its meaning, is a new one.
     nonisolated static func entryID(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String) -> String {
-        "\(sessionID)-\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)"
+        "\(sessionID)-\(row.id)-\(row.exercise.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)"
     }
 }
 
@@ -276,6 +277,13 @@ final class IOSWorkoutLogTapGuard {
 
     func block(now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         blockedUntil = now + Self.settleSeconds
+    }
+
+    /// Takes a tap: the second one of a double tap is refused.
+    func accept(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard isOpen(now: now) else { return false }
+        block(now: now)
+        return true
     }
 
     func isOpen(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {

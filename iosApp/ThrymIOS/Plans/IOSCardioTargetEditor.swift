@@ -41,7 +41,8 @@ struct IOSCardioTargetDraft: Equatable {
     }
 }
 
-/// Blocks and target of a cardio exercise in a plan. Leaving the sheet changes nothing.
+/// Blocks and target of a cardio exercise in a plan. Leaving the sheet changes nothing
+/// in the plan, but asks first when something was entered.
 struct IOSCardioTargetEditor: View {
     @Environment(\.dismiss) private var dismiss
     let exerciseName: String
@@ -102,8 +103,8 @@ struct IOSCardioTargetEditor: View {
             .thrymScreenBackground()
             .navigationTitle("Ziel je Block")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: draft != initial) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() }.thrymToolbarDismiss() }
                 ToolbarItem(placement: .confirmationAction) { Button("Übernehmen", action: apply) }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

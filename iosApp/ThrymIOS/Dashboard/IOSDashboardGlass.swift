@@ -11,13 +11,9 @@ struct IOSDashboardWeekDay: Identifiable, Equatable {
 
     /// Seven days from `weekStart` ("yyyy-MM-dd"); a day counts as trained when a
     /// completed workout started on it, the same rule as the week counter.
-    static func week(startingAt weekStart: String, sessions: [ILWorkoutSession], now: Date = Date()) -> [IOSDashboardWeekDay] {
-        let calendar = Calendar.current
-        let parser = DateFormatter()
-        parser.calendar = calendar
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        parser.dateFormat = "yyyy-MM-dd"
-        guard let start = parser.date(from: weekStart) else { return [] }
+    static func week(startingAt weekStart: String, sessions: [ILWorkoutSession], now: Date = Date(), calendar: Calendar = .current) -> [IOSDashboardWeekDay] {
+        // `weekStart` is Gregorian, the calendar of the device need not be.
+        guard let start = ilAnalyticsDate(weekStart, timeZone: calendar.timeZone) else { return [] }
         let trainedDays = Set(
             sessions
                 .filter { $0.endTime != nil && $0.startDate <= now }
