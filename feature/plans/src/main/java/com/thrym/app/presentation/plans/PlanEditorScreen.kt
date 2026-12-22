@@ -321,6 +321,7 @@ fun PlanEditorScreen(
                     TextButton(
                         onClick = {
                             showDiscardDialog = false
+                            viewModel.discardChanges()
                             onBack()
                         },
                         colors = ThrymInteractiveColors.textButton()

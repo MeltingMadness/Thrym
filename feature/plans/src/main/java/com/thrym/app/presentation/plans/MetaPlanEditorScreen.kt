@@ -250,6 +250,7 @@ fun MetaPlanEditorScreen(
                     androidx.compose.material3.TextButton(
                         onClick = {
                             showDiscardDialog = false
+                            viewModel.discardChanges()
                             onBack()
                         },
                         colors = ThrymInteractiveColors.textButton()

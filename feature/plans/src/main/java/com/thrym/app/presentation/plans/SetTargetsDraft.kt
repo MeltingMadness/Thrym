@@ -6,8 +6,11 @@ import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.workout.SetLoad
 import java.util.Locale
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** One row of [SetTargetsDraft], with its numbers as text so that no keystroke is lost. */
+@Serializable
 data class SetDraft(
     val kind: String = "NORMAL",
     val weight: String = "0",
@@ -29,6 +32,7 @@ data class SetDraft(
 }
 
 /** The [text] a stored weight was prefilled with. It is rounded, [weightKg] is not. */
+@Serializable
 data class PrefilledWeight(val text: String, val weightKg: Double)
 
 sealed interface SetTargetsResult {
@@ -44,6 +48,7 @@ enum class SetTargetsProblem { VALUES, PERCENT, WEEK_GAP, WEEK_EMPTY }
  * The form of the individual set targets of one exercise. [weekCount] is 0 while every week has the
  * same sets; the form then has no weeks at all.
  */
+@Serializable
 data class SetTargetsDraft(
     val rows: List<SetDraft>,
     val weekCount: Int = 0,
@@ -183,12 +188,14 @@ data class SetTargetsDraft(
 }
 
 /** The open form for the individual sets of one exercise. The plan draft changes only on applying it. */
+@Serializable
 data class SetTargetsEditorUi(
     val exerciseIndex: Int,
     val draft: SetTargetsDraft,
     /** The unit of the weights in [draft]. */
     val unitSystem: UnitSystem,
     /** What was wrong at the last attempt to apply it. */
+    @Transient
     val problem: SetTargetsResult.Invalid? = null
 )
 

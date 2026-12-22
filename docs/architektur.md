@@ -66,6 +66,7 @@ Gewichte werden immer in **kg** gespeichert. Die Umrechnung nach lb passiert nur
 - **Ein Satz mit Planplatz hat die Übung des Platzes.** Ersetzt B im Training die Übung A, hängen B's Sätze an keinem Snapshot; der Platz zeigt sie über `replacementExerciseId`. Details: [`features/uebung-ersetzen.md`](features/uebung-ersetzen.md).
 - **Cardio zählt nicht als Kraft.** `isLogged` fragt, ob etwas gemacht wurde, `isStrengthSet`, ob ein Satz für Volumen, Rekorde und Muskelgruppen zählt. Details: [`features/cardio.md`](features/cardio.md).
 - **Import ist fail-closed.** Ein ungültiges Backup verändert keine Daten.
+- **Ungespeicherte Pläne überstehen das Prozessende (Android).** Plan- und Meta-Plan-Editor legen ihre Eingaben samt offenem Blatt „Satzvorgaben“ oder „Progression“ als JSON in den `SavedStateHandle` (`EditorDrafts.kt` in `feature/plans`), höchstens 200 kB. Beim Speichern und Verwerfen wird der Entwurf gelöscht.
 
 ## Reihenfolge im laufenden Training
 

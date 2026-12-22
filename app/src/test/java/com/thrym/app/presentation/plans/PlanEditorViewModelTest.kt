@@ -23,6 +23,7 @@ import com.thrym.app.fakes.FakeAppPreferencesRepository
 import com.thrym.app.fakes.FakeExerciseRepository
 import com.thrym.app.fakes.FakeMetaTrainingPlanRepository
 import com.thrym.app.fakes.FakeTrainingPlanRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -81,9 +82,15 @@ class PlanEditorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(planId: Long = 0L): PlanEditorViewModel {
+    private fun createViewModel(planId: Long = 0L): PlanEditorViewModel =
+        createViewModel(SavedStateHandle(mapOf("planId" to planId)))
+
+    /** What a new process gets: everything the view model put into its saved state. */
+    private fun SavedStateHandle.afterProcessDeath() = SavedStateHandle(keys().associateWith { get<Any?>(it) })
+
+    private fun createViewModel(savedStateHandle: SavedStateHandle): PlanEditorViewModel {
         return PlanEditorViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("planId" to planId)),
+            savedStateHandle = savedStateHandle,
             planRepository = fakePlanRepo,
             exerciseRepository = fakeExerciseRepo,
             metaPlanRepository = fakeMetaPlanRepo,
@@ -760,6 +767,176 @@ class PlanEditorViewModelTest {
     }
 
     @Test
+    fun `an unsaved new plan survives process death`() = runTest {
+        val handle = SavedStateHandle(mapOf("planId" to 0L))
+        val vm = createViewModel(handle)
+        advanceUntilIdle()
+        vm.updatePlanName("Push A")
+        vm.updateCategory("Kraft")
+        vm.addExercise(mockExercise1)
+        vm.addExercise(mockExercise2)
+        vm.groupWithPrevious(1)
+        vm.updateRestSeconds(0, 90)
+        vm.updateTargetSetsInput(0, "")
+        vm.updateTargetWeightInput(1, "72,")
+        vm.openProgressionEditor(0)
+        vm.selectProgressionScheme(ProgressionScheme.DOUBLE)
+        vm.saveProgressionEditor()
+        advanceUntilIdle()
+
+        val restored = createViewModel(handle.afterProcessDeath())
+        advanceUntilIdle()
+
+        assertEquals(vm.uiState.value, restored.uiState.value)
+        assertEquals("Push A" to 2, restored.uiState.value.planName to restored.uiState.value.exercises.size)
+        assertTrue(restored.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `changes to a stored plan survive process death`() = runTest {
+        val planId = seedPlanExercise(ProgressionConfig.Linear(WeightStep(2.5, UnitSystem.METRIC, 2.5), successThreshold = 2))
+        val handle = SavedStateHandle(mapOf("planId" to planId))
+        val vm = createViewModel(handle)
+        advanceUntilIdle()
+        vm.updatePlanName("Umbenannt")
+        vm.addExercise(mockExercise2)
+        advanceUntilIdle()
+
+        val restored = createViewModel(handle.afterProcessDeath())
+        advanceUntilIdle()
+        assertEquals(vm.uiState.value, restored.uiState.value)
+
+        restored.savePlan()
+        advanceUntilIdle()
+        val stored = fakePlanRepo.getPlanById(planId)!!
+        assertEquals("Umbenannt", stored.name)
+        assertEquals(listOf(1L, 2L), stored.exercises.map { it.exerciseId })
+        assertEquals(2, (stored.exercises.first().progressionConfig as ProgressionConfig.Linear).successThreshold)
+    }
+
+    @Test
+    fun `an open form of the individual sets survives process death`() = runTest {
+        val planId = seedPlanExercise(ProgressionConfig.Manual(), targetWeightKg = 100.0)
+        val handle = SavedStateHandle(mapOf("planId" to planId))
+        preferencesRepository.updateUnitSystem(UnitSystem.IMPERIAL)
+        val vm = createViewModel(handle)
+        advanceUntilIdle()
+        vm.openSetTargets(0)
+        vm.rememberReference(mockExercise2)
+        vm.updateSetTargetsDraft { form -> form.addWeek().update(1) { it.copy(usesPercent = true, percent = "82.", referenceId = 2L) } }
+        advanceUntilIdle()
+
+        val restored = createViewModel(handle.afterProcessDeath())
+        advanceUntilIdle()
+
+        assertEquals(vm.uiState.value, restored.uiState.value)
+        assertFalse("The plan itself is unchanged", restored.uiState.value.hasUnsavedChanges)
+        restored.updateSetTargetsDraft { form -> form.update(1) { it.copy(percent = "82.5") } }
+        restored.applySetTargets()
+        val sets = restored.uiState.value.exercises.single().planExercise.setTargets
+        assertEquals("The untouched weight is not rounded", 100.0, sets.first().weightKg, 0.0)
+        assertEquals(82.5 to 2L, sets[1].percent to sets[1].percentOfExerciseId)
+    }
+
+    @Test
+    fun `every progression and an open progression form survive process death`() = runTest {
+        val step = WeightStep(5.0, UnitSystem.IMPERIAL, WeightFormatting.convertToKg(5.0, UnitSystem.IMPERIAL))
+        val policy = FailurePolicy(stallThreshold = 3, backoffPercent = 7.5)
+        val configs = listOf(
+            ProgressionConfig.Manual(ruleRevision = 2),
+            ProgressionConfig.Linear(step, policy, ruleRevision = 1, successThreshold = 2),
+            ProgressionConfig.DoubleProgression(8, 12, step, policy),
+            ProgressionConfig.TotalReps(30, step, policy),
+            ProgressionConfig.RpeRir(8.5, 0.5, step, policy),
+            ProgressionConfig.TrainingMax(ProgressionScheme.TM_AMRAP, step, policy),
+            ProgressionConfig.Invalid(ProgressionScheme.LINEAR, 9, "Schritt fehlt", rawScheme = "ALT")
+        )
+        val planId = fakePlanRepo.seed(TrainingPlan(name = "Alle", exercises = configs.mapIndexed { index, config ->
+            PlanExercise(exerciseId = 1L, exerciseName = mockExercise1.name, orderIndex = index, progressionConfig = config)
+        }))
+        val handle = SavedStateHandle(mapOf("planId" to planId))
+        val vm = createViewModel(handle)
+        advanceUntilIdle()
+        vm.openProgressionEditor(1)
+        vm.updateProgressionField(ProgressionField.BACKOFF_PERCENT, "12,")
+        advanceUntilIdle()
+
+        val restored = createViewModel(handle.afterProcessDeath())
+        advanceUntilIdle()
+
+        assertEquals(configs, restored.uiState.value.exercises.map { it.planExercise.progressionConfig })
+        assertEquals(vm.uiState.value, restored.uiState.value)
+    }
+
+    @Test
+    fun `an edited cardio target survives process death`() = runTest {
+        val planId = cardioPlan(CardioBlock(durationSeconds = 1200, distanceMeters = 5012.3))
+        val handle = SavedStateHandle(mapOf("planId" to planId))
+        val vm = createViewModel(handle)
+        advanceUntilIdle()
+        vm.updateCardioDraft(0, vm.uiState.value.exercises.single().cardio!!.draft.copy(time = "25:"))
+        vm.updateTargetSetsInput(0, "2")
+        advanceUntilIdle()
+
+        val restored = createViewModel(handle.afterProcessDeath())
+        advanceUntilIdle()
+
+        assertEquals(vm.uiState.value, restored.uiState.value)
+    }
+
+    @Test
+    fun `no draft comes back after saving or discarding`() = runTest {
+        val handle = SavedStateHandle(mapOf("planId" to 0L))
+        val vm = createViewModel(handle)
+        advanceUntilIdle()
+        vm.updatePlanName("Push A")
+        vm.addExercise(mockExercise1)
+        advanceUntilIdle()
+        val discarded = handle.afterProcessDeath()
+        val saveGate = CompletableDeferred<Unit>()
+        fakePlanRepo.saveGate = saveGate
+
+        vm.savePlan()
+        advanceUntilIdle()
+        // The process may end before the editor learns that the plan is stored.
+        assertEquals(setOf("planId"), handle.keys())
+        saveGate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isSaved)
+        assertEquals(setOf("planId"), handle.keys())
+
+        val restored = createViewModel(discarded)
+        advanceUntilIdle()
+        assertEquals("Push A", restored.uiState.value.planName)
+        restored.discardChanges()
+        advanceUntilIdle()
+        val again = createViewModel(discarded.afterProcessDeath())
+        advanceUntilIdle()
+        assertEquals("" to 0, again.uiState.value.planName to again.uiState.value.exercises.size)
+    }
+
+    @Test
+    fun `the draft of a long program stays small and one that is too large is given up`() = runTest {
+        val handle = SavedStateHandle(mapOf("planId" to 0L))
+        val vm = createViewModel(handle)
+        advanceUntilIdle()
+        fun draftSize() = (handle.keys() - "planId").sumOf { handle.get<ByteArray>(it)!!.size }
+        fun addLongExercise(setsPerWeek: Int) {
+            vm.addExercise(mockExercise1)
+            vm.updateSetTargets(vm.uiState.value.exercises.lastIndex, (1..12).flatMap { week ->
+                List(setsPerWeek) { PlannedSet(reps = 5, percent = 82.5, week = week, amrap = true) }
+            })
+        }
+        repeat(8) { addLongExercise(setsPerWeek = 6) }
+        advanceUntilIdle()
+        assertTrue("${draftSize()} bytes", draftSize() in 1..60_000)
+
+        repeat(60) { addLongExercise(setsPerWeek = 8) }
+        advanceUntilIdle()
+        assertEquals(0, draftSize())
+    }
+
+    @Test
     fun `reorder preserves each exercises progression config`() = runTest {
         val viewModel = createViewModel()
         viewModel.addExercise(mockExercise1)
@@ -1332,6 +1509,8 @@ class PlanEditorViewModelTest {
         private val delegate = FakeTrainingPlanRepository()
         var saveCallCount: Int = 0
             private set
+        /** Holds back the end of a save until it is completed. */
+        var saveGate: CompletableDeferred<Unit>? = null
 
         override fun getAllPlans(): Flow<List<TrainingPlan>> = delegate.getAllPlans()
 
@@ -1339,6 +1518,7 @@ class PlanEditorViewModelTest {
 
         override suspend fun savePlan(plan: TrainingPlan): Long {
             saveCallCount++
+            saveGate?.await()
             return delegate.savePlan(plan)
         }
 

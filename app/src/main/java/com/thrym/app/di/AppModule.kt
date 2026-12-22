@@ -201,6 +201,7 @@ val appModule = module {
     viewModelOf(::WorkoutDetailViewModel)
     viewModelOf(::ExerciseStatsViewModel)
     viewModelOf(::PlanEditorViewModel)
+    viewModelOf(::MetaPlanEditorViewModel)
     viewModelOf(::ProgressionReviewViewModel)
 
     // ViewModels WITHOUT SavedStateHandle — viewModelOf() for consistency
@@ -210,7 +211,6 @@ val appModule = module {
     viewModelOf(::AchievementsViewModel)
     viewModelOf(::TrainingPlanListViewModel)
     viewModelOf(::MetaPlanListViewModel)
-    viewModelOf(::MetaPlanEditorViewModel)
     viewModelOf(::PlanTemplatePreviewViewModel)
     viewModelOf(::SettingsViewModel)
     viewModel { ForeignImportViewModel(get(), get(), get()) }
