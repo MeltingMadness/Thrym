@@ -78,7 +78,11 @@ import kotlinx.coroutines.flow.map
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+
+/** `Lazy<Map<String, String>>`: built-in names in every app language with their stored names. */
+private val localizedBuiltInNames = named("localizedBuiltInNames")
 
 val appModule = module {
     single<com.thrym.app.presentation.common.UiStrings> {
@@ -113,19 +117,22 @@ val appModule = module {
     single<BuiltInCatalogVersionStore> { SharedPreferencesCatalogVersionStore(androidContext()) }
     single { BuiltInCatalogMaintenance(transactionRunner = get(), exerciseDao = get(), versionStore = get()) }
 
-    single<ExerciseRepository> {
+    // The built-in names of every shipped language, not only the current one, so the duplicate
+    // check and the import do not depend on the UI language.
+    single(localizedBuiltInNames) {
         val context = androidContext().applicationContext
-        // Reserve the built-in names of every shipped language, not only the current one, so
-        // the duplicate check does not depend on the UI language at creation time.
-        val reservedNames by lazy {
-            BuiltInExerciseNames.reservedNames(
+        lazy {
+            BuiltInExerciseNames.canonicalNamesByLocalizedName(
                 BuiltInExerciseNames.shippedLanguages.map { language ->
                     val configuration = Configuration(context.resources.configuration).apply { setLocale(language) }
                     ResourcesUiStrings(context.createConfigurationContext(configuration).resources)
                 }
             )
         }
-        ExerciseRepositoryImpl(get()) { reservedNames }
+    }
+    single<ExerciseRepository> {
+        val names = get<Lazy<Map<String, String>>>(localizedBuiltInNames)
+        ExerciseRepositoryImpl(get()) { names.value.keys }
     }
     single<WorkoutRepository> {
         val appPreferencesRepository = get<AppPreferencesRepository>()
@@ -213,6 +220,9 @@ val appModule = module {
     viewModelOf(::MetaPlanListViewModel)
     viewModelOf(::PlanTemplatePreviewViewModel)
     viewModelOf(::SettingsViewModel)
-    viewModel { ForeignImportViewModel(get(), get(), get()) }
+    viewModel {
+        val names = get<Lazy<Map<String, String>>>(localizedBuiltInNames)
+        ForeignImportViewModel(get(), get(), get(), localizedBuiltInNames = { names.value })
+    }
     viewModelOf(::OnboardingViewModel)
 }

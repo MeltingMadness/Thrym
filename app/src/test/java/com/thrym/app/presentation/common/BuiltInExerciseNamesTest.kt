@@ -97,6 +97,15 @@ class BuiltInExerciseNamesTest {
     }
 
     @Test
+    fun `a localized name leads to the stored name`() {
+        val names = BuiltInExerciseNames.canonicalNamesByLocalizedName(listOf(TestUiStrings.german, TestUiStrings))
+
+        assertEquals("Kreuzheben", names["Deadlift"])
+        assertEquals("Kreuzheben", names["Kreuzheben"])
+        assertEquals(BuiltInExerciseNames.canonicalNames, names.values.toSet())
+    }
+
+    @Test
     fun `shipped languages match the per-app language config`() {
         val root = generateSequence(File(".").absoluteFile) { it.parentFile }
             .first { File(it, "settings.gradle.kts").isFile }

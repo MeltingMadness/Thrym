@@ -14,9 +14,13 @@ import com.thrym.shared.workout.SetLoad
 internal class ImportExerciseCatalog(
     private val exercises: List<BackupExercise>,
     private val assistedNameSuffix: String,
+    localizedBuiltInNames: Set<String> = emptySet(),
 ) {
     /** Match keys of every stored exercise name, archived ones included. */
     private val takenNameKeys: Set<String> = exercises.map { BuiltInExerciseNameTable.matchKey(it.name) }.toSet()
+
+    /** The built-in names of the other app languages; `BuiltInExerciseNameTable` knows German and English. */
+    private val localizedNameKeys: Set<String> = localizedBuiltInNames.map(BuiltInExerciseNameTable::matchKey).toSet()
 
     /** Null if [name] can be used for a new exercise of an import. */
     fun nameProblem(name: String): NewExerciseNameProblem? {
@@ -25,8 +29,10 @@ internal class ImportExerciseCatalog(
         return if (isNameTaken(trimmed)) NewExerciseNameProblem.TAKEN else null
     }
 
-    fun isNameTaken(name: String): Boolean =
-        BuiltInExerciseNameTable.matchKey(name) in takenNameKeys || BuiltInExerciseNameTable.find(name) != null
+    fun isNameTaken(name: String): Boolean {
+        val key = BuiltInExerciseNameTable.matchKey(name)
+        return key in takenNameKeys || key in localizedNameKeys || BuiltInExerciseNameTable.find(name) != null
+    }
 
     /**
      * The active exercise named [name], if any. Proposals and the user's names are free (see

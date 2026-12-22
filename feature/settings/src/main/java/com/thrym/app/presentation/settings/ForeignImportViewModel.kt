@@ -107,6 +107,11 @@ class ForeignImportViewModel(
     private val backupRepository: BackupRepository,
     private val appPreferencesRepository: AppPreferencesRepository,
     private val progressionRepository: ProgressionRepository,
+    /**
+     * Names of the built-in exercises in every app language with their stored names: such an
+     * exercise is matched to the built-in one, and no new exercise may take the name.
+     */
+    private val localizedBuiltInNames: () -> Map<String, String> = { emptyMap() },
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val clock: () -> Long = { System.currentTimeMillis() }
@@ -136,8 +141,10 @@ class ForeignImportViewModel(
                 withContext(computeDispatcher) {
                     when (val parsed = ForeignImport.parse(bytes, zone)) {
                         is ForeignImportResult.Failure -> parsed
-                        is ForeignImportResult.Success -> ForeignImportSession(current, parsed.import, zone, assistedNameSuffix)
-                        is ForeignImportResult.PlansSuccess -> ForeignPlanImportSession(current, parsed.import, assistedNameSuffix)
+                        is ForeignImportResult.Success ->
+                            ForeignImportSession(current, parsed.import, zone, assistedNameSuffix, localizedBuiltInNames())
+                        is ForeignImportResult.PlansSuccess ->
+                            ForeignPlanImportSession(current, parsed.import, assistedNameSuffix, localizedBuiltInNames())
                     }
                 }
             }

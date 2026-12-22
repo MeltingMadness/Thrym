@@ -45,7 +45,8 @@ data class ExerciseMatch(
 /**
  * Proposes a Thrym exercise for an exercise name of another app, in this order:
  * 1. an exercise of the user with the same name (case and spacing ignored), custom or built-in;
- * 2. a built-in exercise whose German, English or alias name matches (`BuiltInExerciseNameTable`);
+ * 2. a built-in exercise whose German, English or alias name matches (`BuiltInExerciseNameTable`),
+ *    or its name in another app language (`localizedBuiltInNames`, shown name to stored name);
  * 3. the same words after normalizing (umlauts, plural, word order, equipment words);
  * 4. the app's alias table ([ForeignExerciseAliases]), certain or as a suggestion; an alias without
  *    equipment also counts for a name with equipment that its exercise fits;
@@ -71,6 +72,7 @@ data class ExerciseMatch(
 class ExerciseMatcher(
     exercises: List<BackupExercise>,
     private val format: ForeignImportFormat,
+    localizedBuiltInNames: Map<String, String> = emptyMap(),
 ) {
     private val exercises = exercises.sortedBy { it.id }
     private val byMatchKey: Map<String, BackupExercise> = buildMap {
@@ -81,6 +83,8 @@ class ExerciseMatcher(
     private val builtInByCanonicalName: Map<String, BackupExercise> =
         this.exercises.filter { !it.isCustom }.associateBy { it.name }
     private val activeExercises = this.exercises.filterNot { it.isArchived }
+    private val canonicalNameByLocalizedKey: Map<String, String> =
+        localizedBuiltInNames.mapKeys { BuiltInExerciseNameTable.matchKey(it.key) }
 
     /** Candidate names per exercise: the stored name, and for built-ins the English name and aliases. */
     private val candidates: List<Candidate> = activeExercises.flatMap { exercise ->
@@ -116,8 +120,8 @@ class ExerciseMatcher(
             ?.takeIf { fitsEquipment(it, sourceEquipment) }
             ?.let { return certain(it) }
 
-        BuiltInExerciseNameTable.find(name)?.let { builtIn ->
-            builtInByCanonicalName[builtIn.canonicalName]
+        builtInName(name)?.let { canonicalName ->
+            builtInByCanonicalName[canonicalName]
                 ?.takeIf { fitsEquipment(it, sourceEquipment) }
                 ?.let { return certain(it) }
         }
@@ -179,8 +183,17 @@ class ExerciseMatcher(
             candidate.name.key == normalized.key ||
                 (core.isNotEmpty() && namesAssistance(candidate.rawName) && coreWithoutAssistance(candidate.rawName) == core)
         }?.let { return certain(it.exercise) }
+        // A name of another app language stands for the stored name ("Tractions" for "Klimmzug").
+        canonicalNameByLocalizedKey[BuiltInExerciseNameTable.matchKey(name)]?.takeIf { it != name }
+            ?.let(::assistedMatch)?.takeIf { it.confidence == ExerciseMatchConfidence.CERTAIN }
+            ?.let { return it }
         return ExerciseMatch(assistedNewExercise(name), ExerciseMatchConfidence.NONE)
     }
+
+    /** Stored name of the built-in exercise that is called [name] in any app language or by an alias. */
+    private fun builtInName(name: String): String? =
+        BuiltInExerciseNameTable.find(name)?.canonicalName
+            ?: canonicalNameByLocalizedKey[BuiltInExerciseNameTable.matchKey(name)]
 
     /**
      * Whether sets with support fit [exercise]. Not a custom exercise with equipment: its sets hold

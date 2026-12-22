@@ -40,12 +40,14 @@ class IosForeignImportFeature {
      * Reads the picked file and opens a review on top of the current training data: a workout
      * review, or for a plan export a plan review (exactly one of the three results is set).
      * [assistedNameSuffix] marks the assisted variant in the name of a new exercise
-     * ("assistiert"), in the app language.
+     * ("assistiert"), in the app language. [localizedBuiltInNames] are the names of the built-in
+     * exercises in every app language with their stored names.
      */
     @OptIn(ExperimentalEncodingApi::class)
     fun inspect(
         base64Data: String,
         assistedNameSuffix: String,
+        localizedBuiltInNames: Map<String, String>,
         onResult: (IosForeignImportReview?, IosForeignPlanImportReview?, IosForeignImportFailure?) -> Unit,
     ) {
         review = null
@@ -61,9 +63,13 @@ class IosForeignImportFeature {
                         is ForeignImportResult.Failure ->
                             IosForeignImportFailure(parsed.failure.reason.name, parsed.failure.supportedApps)
                         is ForeignImportResult.Success ->
-                            ForeignImportReview(ForeignImportSession(current, parsed.import, zone, assistedNameSuffix))
+                            ForeignImportReview(
+                                ForeignImportSession(current, parsed.import, zone, assistedNameSuffix, localizedBuiltInNames),
+                            )
                         is ForeignImportResult.PlansSuccess ->
-                            ForeignPlanImportReview(ForeignPlanImportSession(current, parsed.import, assistedNameSuffix))
+                            ForeignPlanImportReview(
+                                ForeignPlanImportSession(current, parsed.import, assistedNameSuffix, localizedBuiltInNames),
+                            )
                     }
                 }
             }.getOrElse { IosForeignImportFailure(IosForeignImportFailure.UNREADABLE, emptyList()) }
