@@ -87,6 +87,44 @@ final class WorkoutScreenStateTests: XCTestCase {
         XCTAssertEqual(activeRestActivityIDs, before)
     }
 
+    /// The bar with "Fertig" floats above the keyboard; the check has to stay clear of both.
+    func testTheWholeSimpleLineRisesAboveTheKeyboard() async throws {
+        let store = try await resetStore()
+        IOSWorkoutRestTimerPersistence.clear()
+        try await startWorkout(in: store)
+        IOSWorkoutAddedExercisePersistence.save([1, 2, 3, 4, 5], for: try XCTUnwrap(store.data?.activeSession))
+        let settings = IOSSettingsViewModel()
+        try await showWorkout(store, settings: settings)
+        settings.state.workoutLoggingStyle = "SIMPLE"
+        try await settle()
+
+        var keyboardTop: CGFloat?
+        let observer = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main
+        ) { note in
+            let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+            MainActor.assumeIsolated { keyboardTop = frame?.minY }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        XCTAssertEqual(textFields.count, 2, "one open line with weight and reps")
+        let weight = try XCTUnwrap(textFields.first)
+        weight.becomeFirstResponder()
+        try await settle()
+        try await settle()
+
+        guard let keyboardTop, keyboardTop < window?.bounds.height ?? 0 else {
+            throw XCTSkip("The simulator uses a hardware keyboard")
+        }
+        // The check is 56 points high and sits on the same centre line as the field.
+        let checkBottom = weight.convert(weight.bounds, to: nil).midY + 28
+        XCTAssertLessThanOrEqual(checkBottom + 48, keyboardTop)
+    }
+
+    func testAnEntryTallerThanTheRoomAboveTheKeyboardStays() {
+        XCTAssertTrue(IOSWorkoutKeyboardClearance.fits(height: 90, keyboardTop: 407))
+        XCTAssertFalse(IOSWorkoutKeyboardClearance.fits(height: 300, keyboardTop: 407))
+    }
+
     // MARK: Helpers
 
     private var activeRestActivityIDs: [String] {
@@ -95,6 +133,7 @@ final class WorkoutScreenStateTests: XCTestCase {
 
     /// An empty store; the data the app had before comes back after the test.
     private func resetStore() async throws -> IOSTrainingStore {
+        IOSWorkoutAddedExercisePersistence.clear()
         let store = IOSTrainingStore()
         let feature = IosTrainingFeature()
         defer { feature.close() }
@@ -114,12 +153,12 @@ final class WorkoutScreenStateTests: XCTestCase {
         XCTAssertEqual(store.data?.activeSession?.id, 1)
     }
 
-    private func showWorkout(_ store: IOSTrainingStore) async throws {
+    private func showWorkout(_ store: IOSTrainingStore, settings: IOSSettingsViewModel? = nil) async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: NavigationStack { IOSWorkoutScreen() }
             .environment(store)
-            .environmentObject(IOSSettingsViewModel()))
+            .environmentObject(settings ?? IOSSettingsViewModel()))
         window.makeKeyAndVisible()
         self.window = window
         try await settle()
@@ -128,10 +167,12 @@ final class WorkoutScreenStateTests: XCTestCase {
     private func settle() async throws { try await Task.sleep(for: .seconds(1)) }
 
     /// Each strength exercise that is open for logging has two fields.
-    private var fieldCount: Int {
+    private var fieldCount: Int { textFields.count }
+
+    private var textFields: [UITextField] {
         func all(in view: UIView) -> [UITextField] {
             (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(all(in:))
         }
-        return window.map(all(in:))?.count ?? 0
+        return window.map(all(in:)) ?? []
     }
 }

@@ -434,6 +434,7 @@ private struct IOSWorkoutCardioBlockEntry: View {
         }
         .accessibilityElement(children: .contain)
         .modifier(IOSCardioKeyboardBar(focus: $focus, isInterval: entry.draft.isInterval))
+        .modifier(IOSWorkoutKeyboardClearance(rowID: row.id, isFocused: focus != nil))
         // A corrected earlier block may change the start of this one; typed values stay.
         .onChange(of: row.cardioPrefill) { _, prefill in entry = entry.restored(prefill: prefill) }
         .onChange(of: entry) { _, entry in drafts.cardio[entryID] = entry }

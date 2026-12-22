@@ -124,6 +124,7 @@ Sonst gilt für Übungen mit Prozentsätzen:
 - Im Kopf der Übung steht „Woche 2 · TM 90 kg“, am aktiven Satz „90 % von 90 kg“, bei AMRAP mit Ziel: „80 kg × 3+ · 90 % von 90 kg“. Darunter erklärt ein Satz das Plus.
 - Das Wiederholungsfeld eines AMRAP-Satzes ist leer und zeigt „3+“ als Platzhalter. „+“ beginnt bei der Mindestzahl. Der Haken ohne Eingabe oder mit 0 speichert nicht, sondern setzt den Cursor ins Feld und sagt, was fehlt. Die Mindestzahl kommt aus `PlannedSet.reps`, nie aus dem Platzhaltertext.
 - Android: Ist die Tastatur offen, verschwindet die Pausenleiste (Liquid Glass), und die ganze Satzzeile rückt über die Tastatur. Die Pause läuft weiter. Reicht die Breite der Leiste nicht, trägt ihr Knopf statt „Überspringen“ ein Symbol.
+- iOS: Beim Tippen in ein Feld rückt die ganze Satzzeile samt Haken über die Tastatur und die Leiste mit „Fertig“ (`IOSWorkoutKeyboardClearance`, auch für den Cardio-Block). Ist die Zeile dafür zu hoch, bleibt nur das Feld sichtbar.
 - „Letzte Sätze“ zeigt bei Prozentkarten nur Sätze derselben Planposition, weil das Gewicht sonst aus einer anderen Karte stammt.
 - Steht dieselbe Übung auf zwei Karten, heißen sie „Teil 1 von 2“ und „Teil 2 von 2“.
 - Im Deload gilt `TrainingMaxTargets.forDeload`.

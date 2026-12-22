@@ -733,6 +733,7 @@ struct IOSWorkoutScreen: View {
             }
             .padding(.top, 8)
         }
+        .environment(\.workoutScrollProxy, proxy)
         .scrollDismissesKeyboard(.interactively)
         .modifier(IOSWorkoutHeadTimeVisibility(isHidden: $headTimeHidden))
         .overlay(alignment: .top) {
@@ -2075,9 +2076,57 @@ struct IOSWorkoutCardScrollRequest: Equatable {
     static func cardID(_ rowID: String) -> String { "card-\(rowID)" }
     /// The set entry of a card, the target of the superset jump.
     static func entryID(_ rowID: String) -> String { "entry-\(rowID)" }
+    /// The set entry with the room the bar above the keyboard needs, see `IOSWorkoutKeyboardClearance`.
+    static func keyboardEntryID(_ rowID: String) -> String { "keyboard-entry-\(rowID)" }
 
     /// The superset jump: one calm glide (Android uses the same 550 ms ease in and out).
     static let supersetAnimation = Animation.easeInOut(duration: 0.55)
+}
+
+extension EnvironmentValues {
+    /// Scrolls the running workout; nil outside of it.
+    @Entry var workoutScrollProxy: ScrollViewProxy?
+}
+
+/// Lifts the whole entry above the keyboard once a field in it has the focus. The system only
+/// lifts the field, and from iOS 26 the bar with "Fertig" floats over the content: it covered the
+/// button that logs. The scroll is minimal, so an entry in full view does not move.
+struct IOSWorkoutKeyboardClearance: ViewModifier {
+    let rowID: String
+    let isFocused: Bool
+
+    /// Height of the floating bar and a little air.
+    nonisolated static let barHeight: CGFloat = 60
+    /// Status bar and Dynamic Island.
+    nonisolated static let topInset: CGFloat = 62
+
+    @Environment(\.workoutScrollProxy) private var proxy
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.thrymTheme) private var theme
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .background {
+                Color.clear
+                    .id(IOSWorkoutCardScrollRequest.keyboardEntryID(rowID))
+                    .padding(.bottom, -Self.barHeight)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+                guard isFocused, let proxy,
+                      let keyboard = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                      Self.fits(height: height, keyboardTop: keyboard.minY) else { return }
+                withAnimation(reduceMotion || theme.reducedMotion ? nil : .snappy) {
+                    proxy.scrollTo(IOSWorkoutCardScrollRequest.keyboardEntryID(rowID))
+                }
+            }
+    }
+
+    /// An entry too tall for the room above the keyboard stays where the system put its field.
+    nonisolated static func fits(height: CGFloat, keyboardTop: CGFloat) -> Bool {
+        height + barHeight <= keyboardTop - topInset
+    }
 }
 
 /// Simple view: ends a tap that has done its job and keeps the block that opens in sight. The

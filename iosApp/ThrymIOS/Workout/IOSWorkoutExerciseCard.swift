@@ -493,6 +493,7 @@ struct IOSWorkoutInlineSetEntry: View {
         // An effort chosen on one scale would be read, and saved, as a value of the other.
         .onChange(of: intensityScale) { _, _ in intensity = "" }
         .onChange(of: draft) { _, draft in drafts?[entryID] = draft }
+        .modifier(IOSWorkoutKeyboardClearance(rowID: row.id, isFocused: focusedField != nil))
     }
 
     private var entryID: String {
