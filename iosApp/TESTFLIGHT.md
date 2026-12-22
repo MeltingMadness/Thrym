@@ -11,7 +11,8 @@ Voraussetzung: In Xcode → Settings → Apple Accounts ist das Konto des bezahl
    `xcodebuild archive -project iosApp/ThrymIOS.xcodeproj -scheme ThrymIOS -configuration Release -destination 'generic/platform=iOS' -archivePath <pfad>/Thrym.xcarchive -allowProvisioningUpdates`
 3. Hochladen mit einer `ExportOptions.plist` mit `method` `app-store-connect`, `destination` `upload`, `teamID` und `signingStyle` `automatic`:
    `xcodebuild -exportArchive -archivePath <pfad>/Thrym.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath <pfad>/upload -allowProvisioningUpdates`
-4. Apple verarbeitet den Build in etwa 10 bis 30 Minuten. Danach erscheint er für die Gruppe „Intern“ in der TestFlight-App.
+4. Das `.xcarchive` mit seinen `dSYMs/` je Build dauerhaft außerhalb des Repositorys aufheben, benannt nach Version und Build-Nummer. Ohne die dSYM genau dieses Builds ist ein Absturzbericht nicht auswertbar (siehe [`docs/release-envelope.md`](../docs/release-envelope.md#symbole-je-build-aufheben)).
+5. Apple verarbeitet den Build in etwa 10 bis 30 Minuten. Danach erscheint er für die Gruppe „Intern“ in der TestFlight-App.
 
 ## Bereits vorbereitete App
 
@@ -21,7 +22,7 @@ Voraussetzung: In Xcode → Settings → Apple Accounts ist das Konto des bezahl
 - Widget-Extension `ThrymWidgets` (Bundle-ID `com.thrym.ios.widgets`, aus `$(THRYM_BUNDLE_ID).widgets`) für den Pausentimer auf dem Sperrbildschirm. Mit automatischer Signierung und `-allowProvisioningUpdates` legt Xcode die App-ID und das Profil beim Archivieren selbst an.
 - Sprachen: Englisch, Deutsch, Französisch, Spanisch, Portugiesisch (Brasilien), Russisch, vereinfachtes Chinesisch und Japanisch (seit Build 8).
 - Export-Compliance: `ITSAppUsesNonExemptEncryption` ist in `Info.plist` auf `false` gesetzt. Thrym nutzt keine eigene Verschlüsselung, nur die von iOS; App Store Connect fragt deshalb nicht bei jedem Build nach.
-- Privacy-Manifest (`iosApp/ThrymIOS/PrivacyInfo.xcprivacy`) beschreibt app-eigene UserDefaults für Einstellungen und Timer mit `CA92.1`.
+- Privacy-Manifest (`iosApp/ThrymIOS/PrivacyInfo.xcprivacy`) beschreibt app-eigene UserDefaults für Einstellungen und Timer mit `CA92.1` und die Systemlaufzeit (`ProcessInfo.systemUptime`, Schutz vor Doppeltipps) mit `35F9.1`.
 - Simulator-Builds sind keine auf iPhones installierbaren TestFlight-Builds. Ein unsigniertes Gerätearchiv ist ebenfalls noch kein hochladbarer TestFlight-Build.
 
 ## Ersten TestFlight-Build hochladen (erledigt, zum Nachlesen)
@@ -38,11 +39,11 @@ Keine erfundenen Kontaktdaten oder pauschalen Compliance-Antworten eintragen. Di
 
 ## Gehobener Store
 
-Ein neuer Build kann `Application Support/Thrym/training-state.json` beim ersten Start auf ein neueres Schema heben. Ältere Builds können den Store danach nicht mehr lesen, ein Zurück auf einen älteren TestFlight-Build geht nur über eine Neuinstallation und ein Backup, das dieser Build lesen kann. Zuletzt geschah das mit Schema 19 („Übung ersetzen“ und Alternativen, vorher 18 mit Trainingsmaximum, Kategorien und Cardio). In die Testhinweise eines solchen Builds gehört deshalb: vor dem Update ein Backup exportieren, danach nicht auf einen älteren Build zurückgehen.
+Ein neuer Build kann `Application Support/Thrym/training-state.json` beim ersten Start auf ein neueres Schema heben. Ältere Builds können den Store danach nicht mehr lesen, ein Zurück auf einen älteren TestFlight-Build geht nur über eine Neuinstallation und ein Backup, das dieser Build lesen kann. Zuletzt geschah das mit Schema 19 („Übung ersetzen“ und Alternativen, vorher 18 mit Trainingsmaximum, Kategorien und Cardio). Vor dem Heben sichert die App die alte Datei als Wiederherstellungspunkt „Vor einem App-Update“. Das schützt vor einem Fehler beim Heben, ist aber kein Weg zurück auf einen älteren Build: Die Kopie liegt in der App und verschwindet mit einer Neuinstallation. In die Testhinweise eines solchen Builds gehört deshalb: vor dem Update ein Backup exportieren, danach nicht auf einen älteren Build zurückgehen.
 
 ## Entwurf für „Was soll getestet werden?“
 
-Bitte testet Trainingspläne und Meta-Rotationen, Satzlogging und RPE-Eingabe, Pausentimer einschließlich Deload, Verlauf und Muskelgruppen-Wochenvolumen sowie Progressionsvorschläge. Neu sind „Übung ersetzen“ im Menü einer Übung im Plan-Training und Alternativen im Plan-Editor: Tauscht eine Übung mit „Ja“ und mit „Nein“, per Chip und zurück, und prüft beim Beenden alle drei Optionen. Achtet besonders auf die Gewichtsreihe 4 / 5,5 / 7 / 8,5 kg und das gezielte Steigern des Gewichts. Die App gibt es in acht Sprachen (Englisch, Deutsch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch, Japanisch); meldet fehlende oder falsche Übersetzungen. Bei Problemen bitte Bildschirm, Schritte und erwartetes Ergebnis nennen. Für Import-/Wiederherstellungstests zunächst ein Backup erstellen und möglichst Testdaten verwenden. Wer IronLog genutzt hat: dort ein Backup exportieren und in Thrym importieren. Einstellungen sind nicht im Backup und müssen neu gesetzt werden.
+Bitte testet Trainingspläne und Meta-Rotationen, Satzlogging und RPE-Eingabe, Pausentimer einschließlich Deload, Verlauf und Muskelgruppen-Wochenvolumen sowie Progressionsvorschläge. Neu sind „Übung ersetzen“ im Menü einer Übung im Plan-Training und Alternativen im Plan-Editor: Tauscht eine Übung mit „Ja“ und mit „Nein“, per Chip und zurück, und prüft beim Beenden alle drei Optionen. Ebenfalls neu ist „Automatische Sicherung“ in den Einstellungen: Wählt einen Ordner, am besten in iCloud Drive oder einer anderen Cloud-App, beendet ein Training und schaut nach, ob „Zuletzt gesichert“ stimmt und die Datei auf einem anderen Gerät ankommt. Unter „Wiederherstellungspunkte“ stehen jetzt mehrere Stände zur Wahl. Fragt Thrym nach einem Absturz, ob ihr den Bericht ansehen wollt, schickt ihn bitte ab. Achtet besonders auf die Gewichtsreihe 4 / 5,5 / 7 / 8,5 kg und das gezielte Steigern des Gewichts. Die App gibt es in acht Sprachen (Englisch, Deutsch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch, Japanisch); meldet fehlende oder falsche Übersetzungen. Bei Problemen bitte Bildschirm, Schritte und erwartetes Ergebnis nennen. Für Import-/Wiederherstellungstests zunächst ein Backup erstellen und möglichst Testdaten verwenden. Wer IronLog genutzt hat: dort ein Backup exportieren und in Thrym importieren. Einstellungen sind nicht im Backup und müssen neu gesetzt werden.
 
 ## Apple-Quellen
 
