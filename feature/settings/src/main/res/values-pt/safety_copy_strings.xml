@@ -11,4 +11,13 @@
     </plurals>
     <string name="settings_error_safety_copy_failed">Não foi possível criar o backup de segurança interno. Nada foi alterado. Libere espaço e tente de novo.</string>
     <string name="settings_error_safety_copy_unavailable">Este backup de segurança está danificado ou não existe mais. Nada foi alterado. Escolha outro.</string>
+    <string name="damaged_data_restart_title">Seus dados de treino estão danificados</string>
+    <string name="damaged_data_restart_text">O Thrym não consegue mais lê-los com segurança e precisa reiniciar. Depois você pode restaurar um backup de segurança interno.</string>
+    <string name="damaged_data_restart_confirm">Reiniciar</string>
+    <string name="damaged_data_title">Seus dados de treino estavam danificados</string>
+    <string name="damaged_data_text">O Thrym não conseguia mais lê-los e recomeçou com dados vazios. O arquivo danificado foi guardado, não excluído.</string>
+    <string name="damaged_data_copy">Último backup de segurança: %1$s, %2$s.</string>
+    <string name="damaged_data_no_copy">Não há backup de segurança interno neste aparelho. Se você exportou um backup, pode importá-lo nas configurações.</string>
+    <string name="damaged_data_failed">Não deu certo. Tente de novo ou continue sem dados: todos os backups de segurança estão nas configurações.</string>
+    <string name="damaged_data_continue">Continuar sem dados</string>
 </resources>

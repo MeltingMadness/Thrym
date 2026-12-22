@@ -10,4 +10,13 @@
     </plurals>
     <string name="settings_error_safety_copy_failed">Das interne Sicherheitsbackup konnte nicht angelegt werden. Es wurde nichts geändert. Gib etwas Speicher frei und versuche es erneut.</string>
     <string name="settings_error_safety_copy_unavailable">Dieses Sicherheitsbackup ist beschädigt oder nicht mehr vorhanden. Es wurde nichts geändert. Wähle ein anderes.</string>
+    <string name="damaged_data_restart_title">Deine Trainingsdaten sind beschädigt</string>
+    <string name="damaged_data_restart_text">Thrym kann sie nicht mehr zuverlässig lesen und muss neu starten. Danach kannst du ein internes Sicherheitsbackup wiederherstellen.</string>
+    <string name="damaged_data_restart_confirm">Neu starten</string>
+    <string name="damaged_data_title">Deine Trainingsdaten waren beschädigt</string>
+    <string name="damaged_data_text">Thrym konnte sie nicht mehr lesen und hat mit leeren Daten neu begonnen. Die beschädigte Datei wurde aufgehoben, nicht gelöscht.</string>
+    <string name="damaged_data_copy">Neuestes Sicherheitsbackup: %1$s, %2$s.</string>
+    <string name="damaged_data_no_copy">Auf diesem Gerät gibt es kein internes Sicherheitsbackup. Wenn du ein Backup exportiert hast, kannst du es in den Einstellungen importieren.</string>
+    <string name="damaged_data_failed">Das hat nicht geklappt. Versuche es erneut oder mach ohne Daten weiter: Alle Sicherheitsbackups stehen in den Einstellungen.</string>
+    <string name="damaged_data_continue">Ohne Daten weiter</string>
 </resources>

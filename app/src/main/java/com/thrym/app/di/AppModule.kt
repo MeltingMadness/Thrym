@@ -68,6 +68,7 @@ import com.thrym.app.presentation.plans.PlanEditorViewModel
 import com.thrym.app.presentation.plans.PlanTemplatePreviewViewModel
 import com.thrym.app.presentation.plans.TrainingPlanListViewModel
 import com.thrym.app.presentation.progression.ProgressionReviewViewModel
+import com.thrym.app.presentation.settings.DamagedDataViewModel
 import com.thrym.app.presentation.settings.ForeignImportViewModel
 import com.thrym.app.presentation.settings.SettingsViewModel
 import com.thrym.app.presentation.statistics.ExerciseStatsViewModel
@@ -236,6 +237,7 @@ val appModule = module {
     viewModelOf(::MetaPlanListViewModel)
     viewModelOf(::PlanTemplatePreviewViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::DamagedDataViewModel)
     viewModel {
         val names = get<Lazy<Map<String, String>>>(localizedBuiltInNames)
         ForeignImportViewModel(get(), get(), get(), localizedBuiltInNames = { names.value })

@@ -11,4 +11,13 @@
     </plurals>
     <string name="settings_error_safety_copy_failed">No se pudo crear la copia de seguridad interna. No se cambió nada. Libera espacio y vuelve a intentarlo.</string>
     <string name="settings_error_safety_copy_unavailable">Esta copia de seguridad está dañada o ya no existe. No se cambió nada. Elige otra.</string>
+    <string name="damaged_data_restart_title">Tus datos de entrenamiento están dañados</string>
+    <string name="damaged_data_restart_text">Thrym ya no puede leerlos de forma fiable y tiene que reiniciarse. Después puedes restaurar una copia de seguridad interna.</string>
+    <string name="damaged_data_restart_confirm">Reiniciar</string>
+    <string name="damaged_data_title">Tus datos de entrenamiento estaban dañados</string>
+    <string name="damaged_data_text">Thrym ya no podía leerlos y ha empezado de nuevo con datos vacíos. El archivo dañado se ha conservado, no se ha eliminado.</string>
+    <string name="damaged_data_copy">Última copia de seguridad: %1$s, %2$s.</string>
+    <string name="damaged_data_no_copy">No hay ninguna copia de seguridad interna en este dispositivo. Si exportaste una copia de seguridad, puedes importarla en los ajustes.</string>
+    <string name="damaged_data_failed">No ha funcionado. Vuelve a intentarlo o continúa sin datos: todas las copias de seguridad están en los ajustes.</string>
+    <string name="damaged_data_continue">Continuar sin datos</string>
 </resources>

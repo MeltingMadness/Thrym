@@ -11,4 +11,13 @@
     </plurals>
     <string name="settings_error_safety_copy_failed">La sauvegarde de sécurité interne n’a pas pu être créée. Rien n’a été modifié. Libère de l’espace de stockage et réessaie.</string>
     <string name="settings_error_safety_copy_unavailable">Cette sauvegarde de sécurité est endommagée ou n’existe plus. Rien n’a été modifié. Choisis-en une autre.</string>
+    <string name="damaged_data_restart_title">Tes données d’entraînement sont endommagées</string>
+    <string name="damaged_data_restart_text">Thrym ne peut plus les lire de façon fiable et doit redémarrer. Tu pourras ensuite restaurer une sauvegarde de sécurité interne.</string>
+    <string name="damaged_data_restart_confirm">Redémarrer</string>
+    <string name="damaged_data_title">Tes données d’entraînement étaient endommagées</string>
+    <string name="damaged_data_text">Thrym ne pouvait plus les lire et a recommencé avec des données vides. Le fichier endommagé a été conservé, pas supprimé.</string>
+    <string name="damaged_data_copy">Dernière sauvegarde de sécurité : %1$s, %2$s.</string>
+    <string name="damaged_data_no_copy">Il n’y a pas de sauvegarde de sécurité interne sur cet appareil. Si tu as exporté une sauvegarde, tu peux l’importer dans les réglages.</string>
+    <string name="damaged_data_failed">Cela n’a pas fonctionné. Réessaie ou continue sans données : toutes les sauvegardes de sécurité sont dans les réglages.</string>
+    <string name="damaged_data_continue">Continuer sans données</string>
 </resources>

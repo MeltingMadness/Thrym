@@ -9,4 +9,13 @@
     </plurals>
     <string name="settings_error_safety_copy_failed">内部安全バックアップを作成できませんでした。何も変更されていません。空き容量を増やしてもう一度お試しください。</string>
     <string name="settings_error_safety_copy_unavailable">この安全バックアップは破損しているか、もう存在しません。何も変更されていません。別のものを選んでください。</string>
+    <string name="damaged_data_restart_title">トレーニングデータが破損しています</string>
+    <string name="damaged_data_restart_text">Thrym はデータを正しく読み取れなくなったため、再起動が必要です。その後、内部安全バックアップを復元できます。</string>
+    <string name="damaged_data_restart_confirm">再起動</string>
+    <string name="damaged_data_title">トレーニングデータが破損していました</string>
+    <string name="damaged_data_text">Thrym はデータを読み取れなくなり、空のデータで新しく始めました。破損したファイルは削除せずに保管しています。</string>
+    <string name="damaged_data_copy">最新の安全バックアップ：%1$s、%2$s。</string>
+    <string name="damaged_data_no_copy">このデバイスに内部安全バックアップはありません。書き出したバックアップがあれば、設定から読み込めます。</string>
+    <string name="damaged_data_failed">うまくいきませんでした。もう一度試すか、データなしで続けてください。安全バックアップはすべて設定にあります。</string>
+    <string name="damaged_data_continue">データなしで続ける</string>
 </resources>
