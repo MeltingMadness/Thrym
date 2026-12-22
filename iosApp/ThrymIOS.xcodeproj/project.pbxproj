@@ -25,6 +25,7 @@
 		16F460EF488659B9FB452659 /* LoadDistributionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6504838E554DFEBB5BD93C82 /* LoadDistributionTests.swift */; };
 		16F8D3640E3FA77FE0B6F81B /* IOSCardioSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B237C2706B425E2CBA87E8E /* IOSCardioSummary.swift */; };
 		1802BD33CECE7BE69B56A701 /* IOSCardioSetEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC3B20EEAE7A82B5B1EAA90 /* IOSCardioSetEditor.swift */; };
+		18452040A64E55A45E941928 /* IOSCrashReports.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842194BF8A971A6BD5723175 /* IOSCrashReports.swift */; };
 		192B8743C56BB3F4B847BD6F /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C017FD1A064E1D9A97999E /* SettingsScreen.swift */; };
 		1CF1BA2B1248BF288E5A57B0 /* IOSMetaPlanCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B106CB309ABD10AF055C4C /* IOSMetaPlanCard.swift */; };
 		1D1B8BFC87B8D1FD03E24DDF /* IOSDashboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874028C4CE3BFF2B2CADF5A7 /* IOSDashboardLayout.swift */; };
@@ -58,6 +59,7 @@
 		3B92B4C4923BAC7A4E2C935E /* WorkoutCardEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E972A3DB56358882A2AC3F42 /* WorkoutCardEntryTests.swift */; };
 		3C42F80D58FA4AB91F0FC9D3 /* TrainingMaxModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF2529489F86957572B1B87E /* TrainingMaxModelTests.swift */; };
 		3E4CE13DCF91E45C46CC3F1D /* RecoveryBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 128A227D306B2165DD3B529E /* RecoveryBridgeTests.swift */; };
+		411C20F50E70C7B0E209A994 /* CrashReportsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 705A06C6608F6A69E91A3C62 /* CrashReportsTests.swift */; };
 		42A9BFE8D4D5FE20EB594202 /* MuscleGroupsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2444C51358968741EE5B9ACC /* MuscleGroupsTests.swift */; };
 		44060FDDCFA0710F19A60307 /* IOSPlansScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07378224E535901D2D24DF77 /* IOSPlansScreen.swift */; };
 		44C153C045B18FAF40FBA1BF /* RestTimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F88E0EDB441034C5C1CEF2 /* RestTimerLiveActivity.swift */; };
@@ -290,6 +292,7 @@
 		6DDEE657B9E610EEE48DAF5D /* IOSWorkoutScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutScreen.swift; sourceTree = "<group>"; };
 		6E1ACCB615522D96F293E7FC /* TrainingMaxFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingMaxFlowTests.swift; sourceTree = "<group>"; };
 		6E973396BDB4A73499017E50 /* MuscleGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleGroups.swift; sourceTree = "<group>"; };
+		705A06C6608F6A69E91A3C62 /* CrashReportsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportsTests.swift; sourceTree = "<group>"; };
 		72F88E0EDB441034C5C1CEF2 /* RestTimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerLiveActivity.swift; sourceTree = "<group>"; };
 		75E0A0239FD723026B32549E /* IOSPlannedSetsText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSPlannedSetsText.swift; sourceTree = "<group>"; };
 		77310F08568D6480968597B9 /* PlanRestTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRestTimeTests.swift; sourceTree = "<group>"; };
@@ -305,6 +308,7 @@
 		7DA5F4FB5C938AB9BA998184 /* Exercises.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Exercises.xcstrings; sourceTree = "<group>"; };
 		80AEE8232159C992682399E7 /* IOSWorkoutFinishCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutFinishCard.swift; sourceTree = "<group>"; };
 		841455556169E067F0073017 /* RollingVolumeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollingVolumeTests.swift; sourceTree = "<group>"; };
+		842194BF8A971A6BD5723175 /* IOSCrashReports.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSCrashReports.swift; sourceTree = "<group>"; };
 		8711026ED0493C4B8652075A /* IOSRollingVolumeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSRollingVolumeCard.swift; sourceTree = "<group>"; };
 		874028C4CE3BFF2B2CADF5A7 /* IOSDashboardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSDashboardLayout.swift; sourceTree = "<group>"; };
 		88FB03540790A61495233D34 /* IOSRecognitionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSRecognitionViews.swift; sourceTree = "<group>"; };
@@ -519,6 +523,7 @@
 		87B14BF5AA78530FF3D9326F /* Reports */ = {
 			isa = PBXGroup;
 		children = (
+			842194BF8A971A6BD5723175 /* IOSCrashReports.swift */,
 			FA8B7F9F49A4B48599886524 /* IOSReportViews.swift */,
 		);
 			path = Reports;
@@ -706,6 +711,7 @@
 			7895A2550F6ED77BA59949FE /* BodyweightLoadTests.swift */,
 			5A5B2360F20262D076B60233 /* CardioPlanAndCategoryTests.swift */,
 			C6EF5BF1111035D3BB6D5711 /* CardioWorkoutTests.swift */,
+			705A06C6608F6A69E91A3C62 /* CrashReportsTests.swift */,
 			440E37EB8111ACE6D593A0C4 /* DashboardLayoutTests.swift */,
 			D9874E75EFD4E071277479B2 /* DashboardWeekStripTests.swift */,
 			51CF23553452F85AEF450DDD /* EditorDismissalTests.swift */,
@@ -992,6 +998,7 @@
 				2732DB878A34ED8E29A19355 /* IOSProgressionReviewScreen.swift in Sources */, 
 				515FB9D6ABB9F036712ADAC0 /* IOSRecognition.swift in Sources */, 
 				FB2B6513D8F4578DED6A854F /* IOSRecognitionViews.swift in Sources */, 
+				18452040A64E55A45E941928 /* IOSCrashReports.swift in Sources */, 
 				2C53FAA522AEF8D65E9B6F89 /* IOSReportViews.swift in Sources */, 
 				F32F3DD90666C2C9C1FBA170 /* IOSCardioStatistics.swift in Sources */, 
 				45E45BC954D143A102E6FFC3 /* IOSExerciseStatisticsGlass.swift in Sources */, 
@@ -1055,6 +1062,7 @@
 				5E2AC9B49488759F6D6D13C3 /* BodyweightLoadTests.swift in Sources */, 
 				133C2B59C550206530D43474 /* CardioPlanAndCategoryTests.swift in Sources */, 
 				82F85B5D9FDEEC0FD43C2E9F /* CardioWorkoutTests.swift in Sources */, 
+				411C20F50E70C7B0E209A994 /* CrashReportsTests.swift in Sources */, 
 				D167A249339DAA97801D5701 /* DashboardLayoutTests.swift in Sources */, 
 				2851A4E549A9EC0DD9E63BED /* DashboardWeekStripTests.swift in Sources */, 
 				F00DE1573112FCAE94FE7D4F /* EditorDismissalTests.swift in Sources */, 

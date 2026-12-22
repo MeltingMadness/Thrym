@@ -109,3 +109,40 @@ struct IOSProblemReportSection: View {
         }
     }
 }
+
+extension View {
+    /// Asks once after a crash whether the user wants to see the report.
+    func crashReportPrompt(hasStarted: Bool, isBusy: Bool) -> some View {
+        modifier(IOSCrashReportPrompt(hasStarted: hasStarted, isBusy: isBusy))
+    }
+}
+
+private struct IOSCrashReportPrompt: ViewModifier {
+    let hasStarted: Bool
+    /// During a workout or the onboarding the report waits for a later start.
+    let isBusy: Bool
+
+    @ObservedObject private var reports = IOSCrashReports.shared
+    @State private var waiting: IOSReport?
+    @State private var isAsking = false
+    @State private var shown: IOSReport?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: hasStarted && reports.hasReport, initial: true) { _, isReady in
+                guard isReady, !isBusy, let text = reports.take() else { return }
+                waiting = IOSReport(kind: .crash, text: text)
+                isAsking = true
+            }
+            .background {
+                Color.clear
+                    .alert("Thrym ist beim letzten Mal abgestürzt. Bericht ansehen?", isPresented: $isAsking, presenting: waiting) { report in
+                        Button("Bericht ansehen") { shown = report }
+                        Button("Bericht verwerfen", role: .cancel) {}
+                    } message: { _ in
+                        Text("Darin stehen App-Version, Gerät und die Stelle im Code, keine Trainingsdaten. Der Bericht bleibt auf deinem Gerät, bis du ihn selbst verschickst.")
+                    }
+                    .sheet(item: $shown) { IOSReportSheet(report: $0) }
+            }
+    }
+}

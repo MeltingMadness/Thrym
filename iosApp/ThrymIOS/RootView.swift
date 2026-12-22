@@ -6,6 +6,7 @@ struct RootView: View {
     @StateObject private var settings = IOSSettingsViewModel()
     @AppStorage(IOSOnboarding.completedKey) private var onboardingCompleted = false
     @State private var isShowingOnboarding = false
+    @State private var hasStarted = false
 
     var body: some View {
         TabView(selection: $training.selectedTab) {
@@ -55,7 +56,9 @@ struct RootView: View {
                 await training.repairMisfiledCheckIns()
                 await training.command("progression.generate")
             }
+            hasStarted = true
         }
+        .crashReportPrompt(hasStarted: hasStarted, isBusy: workoutRunning || isShowingOnboarding)
         // As on Android, a running workout keeps the screen on in the whole app, also during
         // the full-screen pause and on other tabs.
         .onAppear { updateIdleTimer() }
