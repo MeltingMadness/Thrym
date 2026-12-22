@@ -53,7 +53,7 @@ final class TrainingDataFilesTests: XCTestCase {
 
     func testAFolderThatRefusesWritesKeepsTheOldFile() async throws {
         let vault = open()
-        try await vault.saveDailyCopy()
+        try await vault.resetUserData()
         let copy = try XCTUnwrap(vault.copies().first)
         let bytes = try Data(contentsOf: stateFile)
         let before = try names()
@@ -61,14 +61,13 @@ final class TrainingDataFilesTests: XCTestCase {
 
         await XCTAssertThrowsErrorAsync(try await vault.resetUserData())
         await XCTAssertThrowsErrorAsync(try await vault.restore(fileName: copy.fileName))
-        await XCTAssertThrowsErrorAsync(try await vault.saveDailyCopy())
 
         XCTAssertEqual(try Data(contentsOf: stateFile), bytes)
         XCTAssertEqual(try names(), before)
     }
 
     func testADamagedFileIsPutAsideBeforeACopyReplacesIt() async throws {
-        try await open().saveDailyCopy()
+        try await open().resetUserData()
         let truncated = try Data(contentsOf: stateFile).dropLast(100)
         // Neither JSON nor UTF-8 text.
         for damaged in [Data(truncated), Data([0xFF, 0xFE, 0x00, 0xD8])] {

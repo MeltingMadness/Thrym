@@ -45,8 +45,8 @@ final class RecoveryBridgeTests: XCTestCase {
         )
         XCTAssertEqual(importedData.exercises.first?.name, firstExercise.name + " (Import)")
 
-        let copy = try XCTUnwrap(feature.safetyCopies()?.first)
-        XCTAssertEqual(copy.kind, "BEFORE_CHANGE")
+        // The imported data get a copy of their own in the background, so this one need not be the newest.
+        let copy = try XCTUnwrap(feature.safetyCopies()?.first { $0.kind == "BEFORE_CHANGE" })
         XCTAssertEqual(Int(copy.workoutCount), baseline.workoutSessions.count)
 
         let restored = await restore(copy, using: feature)
