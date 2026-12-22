@@ -14,9 +14,9 @@ import java.io.IOException
  *
  * [writeVerified] first writes the payload to a temp file in the app cache and
  * verifies its SHA-256 there, and only then copies the verified bytes to the
- * target URI. Opening the target with the default "w" mode truncates an
- * existing document at that URI -- that truncation is part of the
- * ContentResolver API contract and cannot be avoided here. The temp-file round
+ * target URI. The target is opened with "wt": since Android 10 the default "w"
+ * mode no longer truncates, so the end of a larger existing document would stay
+ * behind the new one. The temp-file round
  * trip shrinks the window in which the target document is truncated or left
  * partially written, and the readback check after the copy remains the
  * authoritative verification.
@@ -78,7 +78,7 @@ class ContentResolverBackupDocumentIo(
     }
 
     private fun writeAndVerify(uri: Uri, bytes: ByteArray, expectedSha256: String) {
-        val output = contentResolver.openOutputStream(uri)
+        val output = contentResolver.openOutputStream(uri, "wt")
             ?: throw IOException("Backup output stream could not be opened")
         output.use { stream ->
             stream.write(bytes)
