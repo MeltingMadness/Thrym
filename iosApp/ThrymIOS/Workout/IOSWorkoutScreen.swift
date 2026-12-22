@@ -455,7 +455,7 @@ struct IOSWorkoutScreen: View {
         if let data {
             if data.activeSession == nil, let session = data.workoutSessions.first(where: { $0.id == Int64(completedSessionID) && $0.endTime != nil }) {
                 IOSWorkoutCompletionScreen(session: session, rows: exerciseLayout(session: session, data: data).rows, unitSystem: settings.state.unitSystem,
-                    onClose: closeCompletion)
+                    tapGuard: logTapGuard, onClose: closeCompletion)
             } else if let session = data.activeSession {
                 activeWorkout(session: session, data: data)
             } else {
@@ -1883,6 +1883,8 @@ struct IOSWorkoutScreen: View {
                 IOSRestTimerLockScreen.shared.reconcile(activeSessionID: nil)
                 adHocExerciseIDs = []
                 IOSWorkoutAddedExercisePersistence.clear()
+                // The completion screen has a button where "Beenden" was.
+                logTapGuard.block()
             } else {
                 localErrorMessage = store.errorMessage ?? String(localized: "Training konnte nicht beendet werden.")
             }
@@ -1909,6 +1911,7 @@ struct IOSWorkoutScreen: View {
     }
 
     private func closeCompletion() {
+        guard logTapGuard.isOpen() else { return }
         completedSessionID = 0
         exerciseOrder = nil
         IOSWorkoutExerciseOrderPersistence.clear()

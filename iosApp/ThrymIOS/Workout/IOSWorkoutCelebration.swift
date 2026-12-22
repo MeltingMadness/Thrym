@@ -84,6 +84,8 @@ struct IOSWorkoutCelebration: View {
     let highlights: [IOSWorkoutHighlightText]
     let more: Int
     let unitSystem: String
+    /// Closed for a moment after "Beenden", so a double tap does not skip the first step.
+    let tapGuard: IOSWorkoutLogTapGuard
     let onFinish: () -> Void
 
     @Environment(\.thrymTheme) private var theme
@@ -109,7 +111,7 @@ struct IOSWorkoutCelebration: View {
             HStack {
                 stepIndicator
                 Spacer()
-                Button("Überspringen", action: onFinish)
+                Button("Überspringen") { if tapGuard.isOpen() { onFinish() } }
                     .font(.geist(.body, weight: .semibold))
             }
             ZStack {
@@ -153,6 +155,7 @@ struct IOSWorkoutCelebration: View {
     }
 
     private func advance() {
+        guard tapGuard.isOpen() else { return }
         guard step < steps.count - 1 else {
             onFinish()
             return

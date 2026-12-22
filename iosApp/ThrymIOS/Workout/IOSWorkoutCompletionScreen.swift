@@ -108,6 +108,8 @@ struct IOSWorkoutCompletionScreen: View {
     let session: ILWorkoutSession
     let rows: [IOSWorkoutExerciseRow]
     let unitSystem: String
+    /// The workout's guard: a double tap on "Beenden" must not reach the buttons here.
+    let tapGuard: IOSWorkoutLogTapGuard
     let onClose: () -> Void
     @State private var showPlanChanges = false
     @State private var editPlan = false
@@ -175,8 +177,11 @@ struct IOSWorkoutCompletionScreen: View {
                     IOSWorkoutRecords.highlightText($0, summary: recordSummary, facts: facts, unitSystem: unitSystem)
                 },
                 more: Int(highlights.more),
-                unitSystem: unitSystem
+                unitSystem: unitSystem,
+                tapGuard: tapGuard
             ) {
+                // The summary has "Fertig" where the celebration's button was.
+                tapGuard.block()
                 recordsCelebratedSession = session.instanceKey
                 celebratedSession = session.instanceKey
             }
