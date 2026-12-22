@@ -53,22 +53,26 @@ interface MetaTrainingPlanDao {
     @Query("SELECT * FROM meta_plan_items WHERE metaPlanId = :metaPlanId ORDER BY orderIndex ASC")
     suspend fun getItemsForMetaPlan(metaPlanId: Long): List<MetaPlanItemEntity>
 
+    /**
+     * Every finished workout and every skip of a meta plan. Not only the last ones: which of them
+     * lie in the future is known only when they are read, see [getLastRotationEventsForMetaPlan].
+     */
     @Query(
         """
-        SELECT trainingPlanId, metaPlanId, MAX(eventAt) AS lastEventAt
-        FROM (
-            SELECT planId AS trainingPlanId, metaPlanId, startTime AS eventAt
-            FROM workout_sessions
-            WHERE endTime IS NOT NULL AND planId IS NOT NULL AND metaPlanId IS NOT NULL
-            UNION ALL
-            SELECT trainingPlanId, metaPlanId, skippedAt AS eventAt
-            FROM meta_plan_skips
-        )
-        GROUP BY trainingPlanId, metaPlanId
+        SELECT planId AS trainingPlanId, metaPlanId, startTime AS lastEventAt
+        FROM workout_sessions
+        WHERE endTime IS NOT NULL AND planId IS NOT NULL AND metaPlanId IS NOT NULL
+        UNION ALL
+        SELECT trainingPlanId, metaPlanId, skippedAt AS lastEventAt
+        FROM meta_plan_skips
         """
     )
-    fun observeLastRotationEventPerMetaPlanSubPlan(): Flow<List<LastMetaPlanRotationEventRow>>
+    fun observeRotationEvents(): Flow<List<LastMetaPlanRotationEventRow>>
 
+    /**
+     * Events after [now] come from a clock that was ahead. They do not count, or their workout
+     * would stay at the end of the rotation until that time has come (as in the iOS store).
+     */
     @Query(
         """
         SELECT trainingPlanId, metaPlanId, MAX(eventAt) AS lastEventAt
@@ -82,10 +86,14 @@ interface MetaTrainingPlanDao {
             FROM meta_plan_skips
             WHERE metaPlanId = :metaPlanId
         )
+        WHERE eventAt <= :now
         GROUP BY trainingPlanId, metaPlanId
         """
     )
-    suspend fun getLastRotationEventsForMetaPlan(metaPlanId: Long): List<LastMetaPlanRotationEventRow>
+    suspend fun getLastRotationEventsForMetaPlan(metaPlanId: Long, now: Long): List<LastMetaPlanRotationEventRow>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE endTime IS NULL)")
+    suspend fun hasActiveSession(): Boolean
 
     @Insert
     suspend fun insertMetaPlanSkip(skip: MetaPlanSkipEntity)
@@ -228,7 +236,8 @@ interface MetaTrainingPlanDao {
     /**
      * Persists a skip only when the expected sub-plan is still the current rotation
      * target. All reads and the insert run inside one Room transaction so stale UI
-     * state and double taps cannot produce a second effective event.
+     * state and double taps cannot produce a second effective event. During a workout
+     * nothing is skipped: it is the current one of the rotation.
      */
     @Transaction
     suspend fun skipCurrentSubPlanIfCurrent(
@@ -236,12 +245,15 @@ interface MetaTrainingPlanDao {
         expectedTrainingPlanId: Long,
         skippedAt: Long
     ): Boolean {
+        if (hasActiveSession()) return false
+        // A workout can be in a meta plan more than once and counts only once here.
         val orderedIds = getItemsForMetaPlan(metaPlanId)
             .sortedBy { it.orderIndex }
             .map { it.trainingPlanId }
+            .distinct()
         if (orderedIds.size < 2) return false
 
-        val anchors = getLastRotationEventsForMetaPlan(metaPlanId)
+        val anchors = getLastRotationEventsForMetaPlan(metaPlanId, skippedAt)
             .associate { it.trainingPlanId to it.lastEventAt }
         val current = resolveMetaPlanRotation(orderedIds, anchors).firstOrNull()
         if (current != expectedTrainingPlanId) return false
