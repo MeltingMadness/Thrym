@@ -386,9 +386,14 @@ struct IOSWorkoutGlassRestDock: View {
                                 .trim(from: 0, to: fraction)
                                 .stroke(glassTeal, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
+                            // The ring does not grow, so its time stops growing before it is cut off.
                             Text(pauseClock(seconds))
                                 .font(.geist(size: 15, weight: .bold))
                                 .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                                .padding(.horizontal, 6)
                         }
                         .frame(width: 56, height: 56)
                         VStack(alignment: .leading, spacing: 2) {
@@ -411,6 +416,8 @@ struct IOSWorkoutGlassRestDock: View {
                 Button(action: onSkip) {
                     Text("Überspringen")
                         .font(.geist(.subheadline, weight: .heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(dark ? glassInk : .white)
                         .padding(.horizontal, 18)
                         .frame(minHeight: 48)
@@ -420,6 +427,8 @@ struct IOSWorkoutGlassRestDock: View {
                 .accessibilityLabel("Pause für \(exerciseName) überspringen")
             }
             .padding(8)
+            // One floating row: beyond this size name and button have no room side by side.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .liquidGlass(.strong, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
         }
     }
