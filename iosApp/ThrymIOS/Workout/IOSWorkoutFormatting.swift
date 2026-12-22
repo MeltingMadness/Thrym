@@ -253,8 +253,6 @@ enum IOSWorkoutIntensityInputError: Error, Equatable {
     }
 }
 
-/// Converts the visible editor value to canonical RPE while preserving a value from a hidden
-/// OFF field. A blank visible value remains an intentional clear and therefore returns `nil`.
 /// What the ends of the intensity scale mean; the numbers are the ones the field accepts.
 func iosWorkoutIntensityHint(_ intensitySystem: String) -> String {
     intensitySystem == "RIR"
@@ -262,6 +260,8 @@ func iosWorkoutIntensityHint(_ intensitySystem: String) -> String {
         : String(localized: "RPE 10 entspricht maximaler Anstrengung.")
 }
 
+/// Converts the visible editor value to canonical RPE while preserving a value from a hidden
+/// OFF field. A blank visible value remains an intentional clear and therefore returns `nil`.
 func iosWorkoutStoredIntensityForSave(
     existingRPE: Double?,
     inputText: String,
