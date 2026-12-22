@@ -709,7 +709,7 @@ struct IOSWorkoutInlineSetEntry: View {
             : nil
         let enteredKg = row.usesLoadDistribution
             ? loadParts?.totalKg
-            : weightEntry.kilograms(entered: IOSNumber.parse(weight), unitSystem: unitSystem)
+            : weightEntry.kilograms(text: weight, unitSystem: unitSystem)
         guard !busy, let count = IOSNumber.parseInt(reps), count > 0,
               let kg = enteredKg else { error = String(localized: "Bitte Gewicht und Wiederholungen prüfen."); return }
         guard kg.isFinite else { error = String(localized: "Gewicht ist ungültig."); return }

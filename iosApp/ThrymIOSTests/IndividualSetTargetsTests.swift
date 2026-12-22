@@ -41,7 +41,6 @@ final class IndividualSetTargetsTests: XCTestCase {
         XCTAssertFalse(unfinished.isComplete)
         let completed = makeRow(sets: sets + [ILWorkoutSet(id: 4, setType: "BACKOFF")])
         XCTAssertTrue(completed.isComplete)
-        XCTAssertEqual(completed.completedNormalSets, 2)
         XCTAssertTrue(makeRow(sets: sets + [ILWorkoutSet(id: 4, setType: "NORMAL")]).isComplete)
     }
 

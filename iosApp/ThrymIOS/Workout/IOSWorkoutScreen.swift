@@ -224,10 +224,6 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
         sets.last(where: { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) })
     }
 
-    var completedNormalSets: Int {
-        sets.filter { [IOSWorkoutSetType.normal, .failure].contains(resolvedIOSWorkoutSetType($0)) }.count
-    }
-
     /// Progress of the detailed card toward `displayTarget.sets`, which counts every planned slot but
     /// the warm-ups: the work sets, plus the sets that fill another such slot, e.g. a back-off set.
     var completedTargetSets: Int {
@@ -295,7 +291,8 @@ struct IOSWorkoutScreen: View {
     @EnvironmentObject private var settings: IOSSettingsViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @SceneStorage("thrym.workout.completedSessionID") private var completedSessionID = 0
+    /// The workout (`instanceKey`) whose completion screen is open; empty without one.
+    @SceneStorage("thrym.workout.completedSession") private var completedSession = ""
     @State private var isFinishing = false
     @State private var showingExercisePicker = false
     @State private var showingNotes = false
@@ -395,7 +392,7 @@ struct IOSWorkoutScreen: View {
             .navigationTitle(screenTitle)
             .navigationBarTitleDisplayMode(.inline)
             // A running Liquid Glass workout shows its own head instead of the bar.
-            .toolbar(appearance == .liquidGlass && (activeSession != nil || completedSessionID != 0) ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(appearance == .liquidGlass && (activeSession != nil || !completedSession.isEmpty) ? .hidden : .automatic, for: .navigationBar)
             .sheet(isPresented: $showingExercisePicker) {
                 exercisePickerSheet
             }
@@ -464,7 +461,7 @@ struct IOSWorkoutScreen: View {
     @ViewBuilder
     private var screenContent: some View {
         if let data {
-            if data.activeSession == nil, let session = data.workoutSessions.first(where: { $0.id == Int64(completedSessionID) && $0.endTime != nil }) {
+            if data.activeSession == nil, let session = data.workoutSessions.first(where: { $0.instanceKey == completedSession && $0.endTime != nil }) {
                 IOSWorkoutCompletionScreen(session: session, rows: exerciseLayout(session: session, data: data).rows, unitSystem: settings.state.unitSystem,
                     tapGuard: logTapGuard, onClose: closeCompletion)
             } else if let session = data.activeSession {
@@ -600,8 +597,8 @@ struct IOSWorkoutScreen: View {
             restoredTimersSession = nil
             IOSWorkoutRestTimerPersistence.clear()
             // The completion screen keeps the order of the workout it shows.
-            if completedSessionID != 0,
-               let completed = data?.workoutSessions.first(where: { $0.id == Int64(completedSessionID) && $0.endTime != nil }) {
+            if !completedSession.isEmpty,
+               let completed = data?.workoutSessions.first(where: { $0.instanceKey == completedSession && $0.endTime != nil }) {
                 exerciseOrder = IOSWorkoutExerciseOrderPersistence.load(for: completed)
             } else {
                 exerciseOrder = nil
@@ -613,8 +610,8 @@ struct IOSWorkoutScreen: View {
         // A new workout ends the completion screen of the previous one. Loading the new
         // workout's order removes the stored order of that screen, so it must not come back,
         // for example after the new workout is discarded.
-        if completedSessionID != 0, completedSessionID != Int(activeSession.id) {
-            completedSessionID = 0
+        if !completedSession.isEmpty, completedSession != activeSession.instanceKey {
+            completedSession = ""
         }
         adHocExerciseIDs = IOSWorkoutAddedExercisePersistence.load(for: activeSession)
         exerciseOrder = IOSWorkoutExerciseOrderPersistence.load(for: activeSession)
@@ -1889,10 +1886,10 @@ struct IOSWorkoutScreen: View {
             let success = await store.finishWorkout(sessionID: session.id, decisions: decisions)
             if success {
                 if store.data?.workoutSessions.contains(where: { $0.id == session.id }) == true {
-                    completedSessionID = Int(session.id)
+                    completedSession = session.instanceKey
                     // The completion screen lists the exercises in this order. The store
                     // observer can publish the finished session first, and the restore that
-                    // follows would then drop the order before `completedSessionID` is set.
+                    // follows would then drop the order before `completedSession` is set.
                     exerciseOrder = order
                     if let order {
                         IOSWorkoutExerciseOrderPersistence.save(order, for: session)
@@ -1938,7 +1935,7 @@ struct IOSWorkoutScreen: View {
 
     private func closeCompletion() {
         guard logTapGuard.isOpen() else { return }
-        completedSessionID = 0
+        completedSession = ""
         exerciseOrder = nil
         IOSWorkoutExerciseOrderPersistence.clear()
     }

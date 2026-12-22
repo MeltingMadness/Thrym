@@ -124,6 +124,15 @@ final class WorkoutCardEntryTests: XCTestCase {
         }
     }
 
+    /// 80 kg are shown as 176.37 lb. Logged untouched they stay 80 kg, a typed value is converted.
+    func testAnUntouchedPrefillInPoundsKeepsItsKilograms() throws {
+        let row = row()
+        let shown = row.entryWeightText(unitSystem: "IMPERIAL")
+        XCTAssertEqual(row.weightEntry.kilograms(text: shown, unitSystem: "IMPERIAL"), 80)
+        let typed = try XCTUnwrap(row.weightEntry.kilograms(text: "180", unitSystem: "IMPERIAL"))
+        XCTAssertEqual(typed, 180 / 2.2046226218, accuracy: 0.001)
+    }
+
     // MARK: Helpers
 
     private func loggedSet(weightKg: Double, reps: Int = 8) -> ILWorkoutSet {
