@@ -62,6 +62,18 @@ internal fun ExerciseWithSets.openSlotCount(): Int {
     return PlannedSets.matchedIndices(slots, sets.filter { it.isLogged }.map { it.setType.name }).count { it == null }
 }
 
+/**
+ * Progress toward the sets of the plan target, which count every planned slot but the warm-ups: the
+ * work sets, plus the sets that fill another such slot, e.g. a backoff set. Same as on iOS.
+ */
+internal fun ExerciseWithSets.completedTargetSets(): Int {
+    val kinds = loggedSets.map { it.setType }
+    val slots = planTarget?.loggingSlots().orEmpty()
+    val filled = PlannedSets.matchedIndices(slots, kinds.map { it.name })
+        .filterIndexed { index, match -> match != null && slots[index].isWorkSet }
+    return (filled + kinds.indices.filter { kinds[it].isCountedWorkSet }).distinct().size
+}
+
 /** Percentages, weeks and cardio stay in the plan as they are, so there is nothing to take over for them. */
 // A replaced slot was done with another exercise: its sets say nothing about the planned one.
 private val ExerciseWithSets.takesPerformedValues: Boolean

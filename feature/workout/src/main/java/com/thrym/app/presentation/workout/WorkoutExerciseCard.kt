@@ -186,7 +186,6 @@ internal fun ExerciseCard(
     }
     var showPreviousSession by remember(exerciseWithSets.key) { mutableStateOf(false) }
     val loggedSets = exerciseWithSets.loggedSets
-    val completedWorkSets = loggedSets.count { (it.setType == SetType.NORMAL || it.setType == SetType.FAILURE) }
     val slots = planTarget?.loggingSlots().orEmpty()
     val targetSetCount = slots.size
 
@@ -272,7 +271,7 @@ internal fun ExerciseCard(
                         color = MaterialTheme.semanticText.success
                     )
                 }
-                if (expanded && !usesPercent && completedWorkSets >= planTarget.target.sets) {
+                if (expanded && !usesPercent && exerciseWithSets.completedTargetSets() >= planTarget.target.sets) {
                     Text(
                         text = stringResource(id = R.string.workout_target_completed),
                         style = MaterialTheme.typography.bodySmall,
