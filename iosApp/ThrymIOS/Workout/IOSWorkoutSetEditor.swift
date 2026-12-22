@@ -57,6 +57,21 @@ struct IOSWorkoutSetEditor: View {
     /// The fields as prefilled; see `IOSWorkoutSimpleCorrection.value`.
     @State private var initialWeightText = ""
     @State private var initialIntensityText = ""
+    /// All fields as prefilled, to ask before entries are lost; nil until then.
+    @State private var initialEntry: Entry?
+
+    private struct Entry: Equatable {
+        let weight: String
+        let load: IOSLoadPartsInput
+        let reps: String
+        let intensity: String
+        let setType: IOSWorkoutSetType
+        let intention: ILSetIntention
+    }
+
+    private var entry: Entry {
+        Entry(weight: weightText, load: loadInput, reps: repsText, intensity: intensityText, setType: setType, intention: intention)
+    }
 
     init(
         context: IOSWorkoutSetEditorContext,
@@ -262,11 +277,8 @@ struct IOSWorkoutSetEditor: View {
             .navigationTitle(isEditing ? String(localized: "Satz bearbeiten") : String(localized: "Satz hinzufügen"))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { applyEnvironmentDefaults() }
+            .editorDismissal(hasChanges: initialEntry.map { $0 != entry } ?? false, isBusy: isSaving) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                        .thrymToolbarDismiss()
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isSaving ? String(localized: "Speichern …") : String(localized: "Speichern")) {
                         Task { await save() }
@@ -394,5 +406,6 @@ struct IOSWorkoutSetEditor: View {
         }
         initialWeightText = weightText
         initialIntensityText = intensityText
+        initialEntry = entry
     }
 }

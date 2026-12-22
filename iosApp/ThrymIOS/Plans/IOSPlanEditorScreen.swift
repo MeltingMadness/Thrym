@@ -11,8 +11,8 @@ struct IOSPlanEditorScreen: View {
     @State private var name = ""
     @State private var category: String?
     @State private var rows: [IOSPlanExerciseDraft] = []
-    @State private var hasLoaded = false
-    @State private var hasEdits = false
+    /// The form as loaded; nil until then.
+    @State private var loadedForm: IOSPlanForm?
     @State private var errorMessage: String?
     @State private var exercisePicker: IOSExercisePickerPresentation?
     @State private var progressionEditor: IOSProgressionEditorPresentation?
@@ -22,6 +22,8 @@ struct IOSPlanEditorScreen: View {
 
     private var data: ILTrainingData? { store.data }
     private var existingPlan: ILTrainingPlan? { data?.trainingPlans.first(where: { $0.id == planID }) }
+    private var form: IOSPlanForm { IOSPlanForm(name: name, category: category, rows: rows) }
+    private var hasChanges: Bool { loadedForm.map { $0 != form } ?? false }
     private var isInMetaPlan: Bool {
         existingPlan.map { plan in data?.metaPlanItems.contains { $0.trainingPlanId == plan.id } == true } ?? false
     }
@@ -37,7 +39,6 @@ struct IOSPlanEditorScreen: View {
                 Section("Plan") {
                     TextField("Name", text: $name)
                         .textInputAutocapitalization(.words)
-                        .onChange(of: name) { _, _ in hasEdits = true }
 
                     // A plan in a meta-plan is listed only there, where its category shows nowhere.
                     if !isInMetaPlan {
@@ -45,7 +46,6 @@ struct IOSPlanEditorScreen: View {
                             kind: .plan, entryID: planID, entryName: name, category: $category,
                             existing: IOSPlanCategories.names(store.planOverview.freePlans.map(\.category))
                         )
-                        .onChange(of: category) { _, _ in hasEdits = true }
                     }
 
                     if let plan = existingPlan {
@@ -75,7 +75,6 @@ struct IOSPlanEditorScreen: View {
                                 onUngroup: { ungroup(row.wrappedValue) },
                                 onProgression: { openProgression(of: row.wrappedValue) }
                             )
-                            .onChange(of: row.wrappedValue) { _, _ in hasEdits = true }
                         }
                         .onMove(perform: moveRows)
                     }
@@ -112,11 +111,8 @@ struct IOSPlanEditorScreen: View {
         .thrymScreenBackground()
         .navigationTitle(planID == nil ? String(localized: "Neuer Plan") : String(localized: "Plan bearbeiten"))
         .navigationBarTitleDisplayMode(.inline)
+        .editorDismissal(hasChanges: hasChanges, isBusy: isSaving || isDeleting) { dismiss() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Abbrechen") { dismiss() }
-                    .thrymToolbarDismiss()
-            }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {
                     Task { await save() }
@@ -154,7 +150,6 @@ struct IOSPlanEditorScreen: View {
                 ) { draft in
                     guard let index = rows.firstIndex(where: { $0.id == presentation.rowID }) else { return }
                     rows[index].progression = draft
-                    hasEdits = true
                 }
             }
         }
@@ -170,8 +165,7 @@ struct IOSPlanEditorScreen: View {
     }
 
     private func loadIfNeeded() {
-        guard !hasLoaded else { return }
-        hasLoaded = true
+        guard loadedForm == nil else { return }
         name = existingPlan?.name ?? ""
         category = existingPlan?.category
         let records = data?.planExercises
@@ -180,7 +174,7 @@ struct IOSPlanEditorScreen: View {
         let categories = Dictionary((data?.exercises ?? []).map { ($0.id, $0.category) }, uniquingKeysWith: { first, _ in first })
         rows = records.map { IOSPlanExerciseDraft(record: $0, category: categories[$0.exerciseId] ?? "", unitSystem: unitSystem) }
         rows.normalizeSupersets()
-        hasEdits = false
+        loadedForm = form
     }
 
     private func exerciseName(for id: Int64) -> String {
@@ -189,7 +183,6 @@ struct IOSPlanEditorScreen: View {
 
     private func add(_ exercise: ILExercise) {
         rows.append(IOSPlanExerciseDraft(exerciseID: exercise.id, category: exercise.category, unitSystem: unitSystem))
-        hasEdits = true
     }
 
     private func openProgression(of row: IOSPlanExerciseDraft) {
@@ -205,7 +198,6 @@ struct IOSPlanEditorScreen: View {
     private func remove(_ row: IOSPlanExerciseDraft) {
         rows.removeAll { $0.id == row.id }
         rows.normalizeSupersets()
-        hasEdits = true
     }
 
     private func move(_ row: IOSPlanExerciseDraft, by offset: Int) {
@@ -214,13 +206,11 @@ struct IOSPlanEditorScreen: View {
         guard rows.indices.contains(target) else { return }
         rows.swapAt(index, target)
         rows.normalizeSupersets()
-        hasEdits = true
     }
 
     private func moveRows(from offsets: IndexSet, to destination: Int) {
         rows.move(fromOffsets: offsets, toOffset: destination)
         rows.normalizeSupersets()
-        hasEdits = true
     }
 
     private func groupWithPrevious(_ row: IOSPlanExerciseDraft) {
@@ -230,14 +220,12 @@ struct IOSPlanEditorScreen: View {
         rows[index - 1].supersetGroupID = nextGroup
         rows[index].supersetGroupID = nextGroup
         rows.normalizeSupersets()
-        hasEdits = true
     }
 
     private func ungroup(_ row: IOSPlanExerciseDraft) {
         guard let index = rows.firstIndex(where: { $0.id == row.id }) else { return }
         rows[index].supersetGroupID = nil
         rows.normalizeSupersets()
-        hasEdits = true
     }
 
     private func save() async {
@@ -266,7 +254,6 @@ struct IOSPlanEditorScreen: View {
         plan.name = trimmedName
         plan.category = category
         if await store.savePlan(plan, exercises: planExercises) {
-            hasEdits = false
             dismiss()
         } else {
             errorMessage = store.errorMessage ?? String(localized: "Der Plan konnte nicht gespeichert werden.")
@@ -283,6 +270,13 @@ struct IOSPlanEditorScreen: View {
             errorMessage = store.errorMessage ?? String(localized: "Der Plan konnte nicht gelöscht werden.")
         }
     }
+}
+
+/// What the plan editor saves. It asks before closing only when this differs from what it loaded.
+struct IOSPlanForm: Equatable {
+    var name: String
+    var category: String?
+    var rows: [IOSPlanExerciseDraft]
 }
 
 private struct IOSPlanExerciseRow: View {
@@ -613,6 +607,7 @@ private struct IOSProgressionEditorSheet: View {
     let targetReps: Int?
     let unitSystem: String
     let onApply: (IOSProgressionDraft) -> Void
+    private let initialDraft: IOSProgressionDraft
     @State private var draft: IOSProgressionDraft
     @State private var validationMessage: String?
 
@@ -623,6 +618,7 @@ private struct IOSProgressionEditorSheet: View {
         unitSystem: String,
         onApply: @escaping (IOSProgressionDraft) -> Void
     ) {
+        self.initialDraft = initialDraft
         self.rules = rules
         self.targetReps = targetReps
         self.unitSystem = unitSystem
@@ -727,11 +723,8 @@ private struct IOSProgressionEditorSheet: View {
         .thrymScreenBackground()
         .navigationTitle("Progression")
         .navigationBarTitleDisplayMode(.inline)
+        .editorDismissal(hasChanges: draft != initialDraft) { dismiss() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Abbrechen") { dismiss() }
-                    .thrymToolbarDismiss()
-            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Übernehmen") {
                     switch draft.validatedConfig(targetReps: targetReps) {

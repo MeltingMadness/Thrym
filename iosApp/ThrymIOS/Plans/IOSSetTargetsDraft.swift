@@ -65,6 +65,11 @@ struct IOSSetTargetsDraft: Equatable {
     private(set) var weekCount: Int
     var selectedWeek: Int
 
+    /// Whether other sets would be saved; the week the form shows does not count.
+    func hasChanges(since initial: IOSSetTargetsDraft) -> Bool {
+        rows != initial.rows || weekCount != initial.weekCount
+    }
+
     init(sets: [ILPlannedSet], category: String, unitSystem: String) {
         rows = sets.map { set in
             IOSSetDraft(

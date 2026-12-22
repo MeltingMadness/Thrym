@@ -177,8 +177,10 @@
 		E63106D6A91B30D36DC0C6D4 /* WorkoutSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07CAD650A17F339284E046A /* WorkoutSummaryTests.swift */; };
 		EF006EA5B97A36CE4ECACDAF /* PlanExerciseDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2193DBC5FB1DA11CEDE58B5 /* PlanExerciseDraftTests.swift */; };
 		EFEFDF4CFC853E1764F495EE /* ThrymIOSTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91D5C61121DECAF869D90FF /* ThrymIOSTests.swift */; };
+		F00DE1573112FCAE94FE7D4F /* EditorDismissalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51CF23553452F85AEF450DDD /* EditorDismissalTests.swift */; };
 		F32F3DD90666C2C9C1FBA170 /* IOSCardioStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C33B616A1CC9579E75D996 /* IOSCardioStatistics.swift */; };
 		F5EFDCBB5F7B686E21C71463 /* RestDockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1FC166F267E80756524FF8 /* RestDockTests.swift */; };
+		FA9380E2A7C0E438DB9B1C78 /* ThrymDiscardChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4908DD514FAFC569F56FC575 /* ThrymDiscardChanges.swift */; };
 		FB2B6513D8F4578DED6A854F /* IOSRecognitionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88FB03540790A61495233D34 /* IOSRecognitionViews.swift */; };
 		FB8C56C26D7DEF0FE091E019 /* WorkoutLastSetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D2C3D7F2108D243F350B81 /* WorkoutLastSetsTests.swift */; };
 		FD50B76635636105C5BCEB8D /* PlanAlternativesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15D25DC92352CA81407B853D /* PlanAlternativesTests.swift */; };
@@ -261,10 +263,12 @@
 		41B6ED0FBB5FDD0EF4C4A318 /* ThrymFilterChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymFilterChip.swift; sourceTree = "<group>"; };
 		440E37EB8111ACE6D593A0C4 /* DashboardLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardLayoutTests.swift; sourceTree = "<group>"; };
 		480EFA64640DCC677788A06F /* IOSGamification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSGamification.swift; sourceTree = "<group>"; };
+		4908DD514FAFC569F56FC575 /* ThrymDiscardChanges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymDiscardChanges.swift; sourceTree = "<group>"; };
 		4962E29F512124C8B5C10963 /* IndividualSetTargetsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndividualSetTargetsTests.swift; sourceTree = "<group>"; };
 		4A4606377CB77A2E72601B5B /* IOSHistoryAchievements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSHistoryAchievements.swift; sourceTree = "<group>"; };
 		4C0C2DFD69E501F76BC3A76B /* ThrymModeSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymModeSwitcher.swift; sourceTree = "<group>"; };
 		4E5787FDE5840DAA96D9C88B /* IOSTrainingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSTrainingStore.swift; sourceTree = "<group>"; };
+		51CF23553452F85AEF450DDD /* EditorDismissalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorDismissalTests.swift; sourceTree = "<group>"; };
 		53D896C0836A94711F0BCD09 /* IOSCardioFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSCardioFields.swift; sourceTree = "<group>"; };
 		543F401A78D5C96A1EF9C75C /* ThrymMetricRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrymMetricRing.swift; sourceTree = "<group>"; };
 		5520C40CCE8B86DFAAFF21F1 /* Geist-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Geist-SemiBold.ttf; sourceTree = "<group>"; };
@@ -533,6 +537,7 @@
 		children = (
 			2A36BABB35BEF916C5D233BF /* Fonts */,
 			2359EA6854A042AFE4135A8C /* ThrymCard.swift */,
+			4908DD514FAFC569F56FC575 /* ThrymDiscardChanges.swift */,
 			41B6ED0FBB5FDD0EF4C4A318 /* ThrymFilterChip.swift */,
 			02C24432BBA49DFDD9176238 /* ThrymFont.swift */,
 			89590DC86A5380D96E31FBB3 /* ThrymLiquidGlass.swift */,
@@ -695,6 +700,7 @@
 			C6EF5BF1111035D3BB6D5711 /* CardioWorkoutTests.swift */,
 			440E37EB8111ACE6D593A0C4 /* DashboardLayoutTests.swift */,
 			D9874E75EFD4E071277479B2 /* DashboardWeekStripTests.swift */,
+			51CF23553452F85AEF450DDD /* EditorDismissalTests.swift */,
 			F82746BA2B8B358877C9053B /* ExerciseCreationTests.swift */,
 			F8B516F6F542CE6506348215 /* ExerciseDisplayNameTests.swift */,
 			17B40D3F4A6C8D647AF128C4 /* ExerciseReplacementTests.swift */,
@@ -933,6 +939,7 @@
 				7022F82939E5099EE7259E8D /* IOSDashboardScreen.swift in Sources */, 
 				3B24B3818F5BC61A3108FC8F /* IOSWeeklyVolumeTrendCard.swift in Sources */, 
 				5EC635BE001AEBD56C864D1C /* ThrymCard.swift in Sources */, 
+				FA9380E2A7C0E438DB9B1C78 /* ThrymDiscardChanges.swift in Sources */, 
 				9754B89F103C70C3647750D3 /* ThrymFilterChip.swift in Sources */, 
 				0CBA1C2ABF0D7495C137673E /* ThrymFont.swift in Sources */, 
 				84AAFA20CF75D4386C505FCB /* ThrymLiquidGlass.swift in Sources */, 
@@ -1042,6 +1049,7 @@
 				82F85B5D9FDEEC0FD43C2E9F /* CardioWorkoutTests.swift in Sources */, 
 				D167A249339DAA97801D5701 /* DashboardLayoutTests.swift in Sources */, 
 				2851A4E549A9EC0DD9E63BED /* DashboardWeekStripTests.swift in Sources */, 
+				F00DE1573112FCAE94FE7D4F /* EditorDismissalTests.swift in Sources */, 
 				9585F822C86AF9F6E44ECA40 /* ExerciseCreationTests.swift in Sources */, 
 				6D4718E6C37028AAA5148B9D /* ExerciseDisplayNameTests.swift in Sources */, 
 				08DED6A00EDC66496B4A1EF5 /* ExerciseReplacementTests.swift in Sources */, 

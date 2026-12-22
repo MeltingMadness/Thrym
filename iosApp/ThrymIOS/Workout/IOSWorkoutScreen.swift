@@ -2305,11 +2305,8 @@ private struct IOSWorkoutNotesSheet: View {
             .padding()
             .navigationTitle("Notizen")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: notes != initialNotes) { dismiss() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                        .thrymToolbarDismiss()
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") {
                         onSave(notes.trimmingCharacters(in: .whitespacesAndNewlines))

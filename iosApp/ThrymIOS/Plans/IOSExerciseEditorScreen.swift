@@ -141,6 +141,18 @@ struct IOSExerciseEditorPresentation: Identifiable {
     }
 }
 
+/// What the exercise editor saves. It asks before closing only when this differs from what it
+/// loaded, which includes a prefilled name.
+private struct IOSExerciseForm: Equatable {
+    let name: String
+    let primaryMuscle: String
+    let secondaryMuscles: Set<String>
+    let category: String
+    let notes: String
+    let isArchived: Bool
+    let loadDistribution: Bool
+}
+
 /// Creates or edits an exercise: name, category, primary and up to three secondary muscle
 /// groups, note, archive flag and the load distribution switch. Used by the exercise library
 /// and the exercise picker.
@@ -170,12 +182,19 @@ struct IOSExerciseEditorScreen: View {
     @State private var loadDistribution = false
     @State private var isSaving = false
     @State private var errorMessage: String?
-    @State private var hasLoaded = false
+    /// The form as loaded; nil until then.
+    @State private var loadedForm: IOSExerciseForm?
     @State private var showDeleteConfirmation = false
     /// Groups the editor lists: the selectable ones plus any group the edited exercise already
     /// has that is no longer offered (the legacy "BEINE"), so opening and saving an exercise
     /// never changes its groups behind the user's back.
     @State private var muscleGroups = ILMuscleGroups.selectable
+    private var form: IOSExerciseForm {
+        IOSExerciseForm(
+            name: name, primaryMuscle: primaryMuscle, secondaryMuscles: selectedSecondaryMuscles, category: category,
+            notes: notes, isArchived: isArchived, loadDistribution: loadDistribution
+        )
+    }
     private var categories: [String] {
         ["LANGHANTEL", "KURZHANTEL", "MASCHINE", "KABEL", "EIGENGEWICHT", "ASSISTIERT"] + (allowsCardio ? ["CARDIO"] : [])
     }
@@ -283,11 +302,8 @@ struct IOSExerciseEditorScreen: View {
         .onChange(of: primaryMuscle) { _, newPrimary in
             selectedSecondaryMuscles.remove(newPrimary)
         }
+        .editorDismissal(hasChanges: loadedForm.map { $0 != form } ?? false, isBusy: isSaving) { dismiss() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Abbrechen") { dismiss() }
-                    .thrymToolbarDismiss()
-            }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {
                     Task { await save() }
@@ -331,8 +347,8 @@ struct IOSExerciseEditorScreen: View {
     }
 
     private func loadIfNeeded() {
-        guard !hasLoaded else { return }
-        hasLoaded = true
+        guard loadedForm == nil else { return }
+        defer { loadedForm = form }
         guard let exercise else {
             name = initialName
             let start = Self.startingKind(of: template, categories: categories, muscleGroups: muscleGroups)

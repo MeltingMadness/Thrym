@@ -27,7 +27,8 @@ struct IOSMetaPlanEditorScreen: View {
     }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var hasUnsavedChanges: Bool {
-        trimmedName != existingPlan?.name || category != existingPlan?.category || items.map(\.trainingPlanID) != storedItems.map(\.trainingPlanId)
+        hasLoaded && IOSMetaPlanForm(name: name, category: category, planIDs: items.map(\.trainingPlanID))
+            != IOSMetaPlanForm(plan: existingPlan, items: storedItems)
     }
     private var availablePlans: [ILTrainingPlan] {
         (data?.trainingPlans ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -97,11 +98,8 @@ struct IOSMetaPlanEditorScreen: View {
         .thrymScreenBackground()
         .navigationTitle(metaPlanID == nil ? String(localized: "Neuer Meta-Plan") : String(localized: "Meta-Plan bearbeiten"))
         .navigationBarTitleDisplayMode(.inline)
+        .editorDismissal(hasChanges: hasUnsavedChanges, isBusy: isSaving || isDeleting || isStarting) { dismiss() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Abbrechen") { dismiss() }
-                    .thrymToolbarDismiss()
-            }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isSaving ? String(localized: "Speichert …") : String(localized: "Sichern")) {
                     Task { await save() }
@@ -246,6 +244,24 @@ struct IOSMetaPlanEditorScreen: View {
         } else {
             errorMessage = store.errorMessage ?? String(localized: "Der Meta-Plan konnte nicht gelöscht werden.")
         }
+    }
+}
+
+/// What the meta-plan editor saves, to compare the form with the stored meta-plan.
+struct IOSMetaPlanForm: Equatable {
+    let name: String
+    let category: String?
+    let planIDs: [Int64]
+
+    init(name: String, category: String?, planIDs: [Int64]) {
+        self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.category = category
+        self.planIDs = planIDs
+    }
+
+    /// The stored meta-plan; an empty form without one.
+    init(plan: ILMetaTrainingPlan?, items: [ILMetaPlanItem]) {
+        self.init(name: plan?.name ?? "", category: plan?.category, planIDs: items.map(\.trainingPlanId))
     }
 }
 

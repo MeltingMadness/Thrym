@@ -957,6 +957,9 @@ private struct IOSHistorySetEditor: View {
     @State private var repsText: String
     @State private var rpeText: String
     @State private var intention: ILSetIntention
+    /// Weight, reps and RPE as prefilled.
+    private let initialTexts: [String]
+    private let initialIntention: ILSetIntention
     @State private var errorMessage: String?
 
     init(set: ILWorkoutSet, exercise: ILExercise?, unitSystem: String, isWorking: Bool, intention: ILSetIntention, onSave: @escaping (ILWorkoutSet, ILSetIntention) -> Void, onCancel: @escaping () -> Void) {
@@ -973,9 +976,18 @@ private struct IOSHistorySetEditor: View {
         self.onSave = onSave
         self.onCancel = onCancel
         _intention = State(initialValue: intention)
-        _weightText = State(initialValue: IOSWeightEntry.text(kilograms: set.weightKg, unitSystem: unitSystem))
-        _repsText = State(initialValue: "\(set.reps)")
-        _rpeText = State(initialValue: set.rpe.map { IOSNumber.format($0, fractionDigits: 1) } ?? "")
+        initialIntention = intention
+        initialTexts = [
+            IOSWeightEntry.text(kilograms: set.weightKg, unitSystem: unitSystem), "\(set.reps)",
+            set.rpe.map { IOSNumber.format($0, fractionDigits: 1) } ?? ""
+        ]
+        _weightText = State(initialValue: initialTexts[0])
+        _repsText = State(initialValue: initialTexts[1])
+        _rpeText = State(initialValue: initialTexts[2])
+    }
+
+    private var hasChanges: Bool {
+        [weightText, repsText, rpeText] != initialTexts || loadInput != initialLoadInput || intention != initialIntention
     }
 
     var body: some View {
@@ -1020,12 +1032,8 @@ private struct IOSHistorySetEditor: View {
             }
             .navigationTitle("Satz bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
+            .editorDismissal(hasChanges: hasChanges, isBusy: isWorking, onDismiss: onCancel)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", action: onCancel)
-                        .thrymToolbarDismiss()
-                        .disabled(isWorking)
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") { save() }
                         .disabled(isWorking)
@@ -1101,12 +1109,8 @@ private struct IOSSessionNotesEditor: View {
                 .padding(12)
                 .navigationTitle("Notiz bearbeiten")
                 .navigationBarTitleDisplayMode(.inline)
+                .editorDismissal(hasChanges: notes != initialNotes, isBusy: isWorking, onDismiss: onCancel)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Abbrechen", action: onCancel)
-                            .thrymToolbarDismiss()
-                            .disabled(isWorking)
-                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Speichern") { onSave(notes) }
                             .disabled(isWorking)
