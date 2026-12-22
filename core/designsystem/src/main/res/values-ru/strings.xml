@@ -337,13 +337,11 @@
     <string name="settings_reminder_days_title">Дни недели</string>
     <string name="settings_backup_export">Экспорт резервной копии</string>
     <string name="settings_backup_import">Импорт резервной копии</string>
-    <string name="settings_backup_recovery_restore">Восстановить последнюю страховочную копию</string>
-    <string name="settings_recovery_backup_available">Доступна внутренняя страховочная копия от %1$s</string>
     <string name="settings_recovery_backup_none">Внутренней страховочной копии нет.</string>
     <string name="settings_data_reset">Сбросить данные</string>
     <string name="settings_build_info">Версия %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">Сбросить данные?</string>
-    <string name="settings_reset_dialog_text">Все тренировки, подходы, планы, личные рекорды и свои упражнения будут удалены. Встроенный каталог упражнений сохранится.</string>
+    <string name="settings_reset_dialog_text">Все тренировки, подходы, планы, личные рекорды и свои упражнения будут удалены. Встроенный каталог упражнений сохранится. Сначала создаётся проверенная внутренняя страховочная копия, её можно восстановить здесь, в настройках.</string>
     <string name="settings_reset_dialog_confirm">Сбросить</string>
     <string name="settings_reset_dialog_cancel">Отмена</string>
     <string name="settings_import_dialog_title">Импортировать резервную копию?</string>
@@ -354,7 +352,7 @@
     <string name="settings_import_dialog_invalid_header">Невозможно импортировать эту копию:</string>
     <string name="settings_import_dialog_confirm">Импортировать</string>
     <string name="settings_import_dialog_cancel">Отмена</string>
-    <string name="settings_recovery_dialog_title">Восстановить последнюю страховочную копию?</string>
+    <string name="settings_recovery_dialog_title">Восстановить эту страховочную копию?</string>
     <string name="settings_recovery_dialog_text">Все текущие данные тренировок будут заменены состоянием от %1$s. Сначала создаётся проверенная внутренняя страховочная копия текущих данных.</string>
     <string name="settings_recovery_dialog_confirm">Восстановить</string>
     <string name="settings_recovery_dialog_cancel">Отмена</string>

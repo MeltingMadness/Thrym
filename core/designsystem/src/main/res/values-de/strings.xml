@@ -355,14 +355,12 @@
 
     <string name="settings_backup_export">Backup exportieren</string>
     <string name="settings_backup_import">Backup importieren</string>
-    <string name="settings_backup_recovery_restore">Letztes Sicherheitsbackup wiederherstellen</string>
-    <string name="settings_recovery_backup_available">Internes Sicherheitsbackup vom %1$s verfügbar</string>
     <string name="settings_recovery_backup_none">Kein internes Sicherheitsbackup vorhanden.</string>
     <string name="settings_data_reset">Nutzerdaten zurücksetzen</string>
     <string name="settings_build_info">Version %1$s (%2$d)</string>
 
     <string name="settings_reset_dialog_title">Nutzerdaten zurücksetzen?</string>
-    <string name="settings_reset_dialog_text">Alle Sessions, Sätze, Pläne, Rekorde und selbst erstellte Übungen werden gelöscht. Der integrierte Übungskatalog bleibt erhalten.</string>
+    <string name="settings_reset_dialog_text">Alle Sessions, Sätze, Pläne, Rekorde und selbst erstellte Übungen werden gelöscht. Der integrierte Übungskatalog bleibt erhalten. Vorher wird ein verifiziertes internes Sicherheitsbackup erstellt, das du hier in den Einstellungen wiederherstellen kannst.</string>
     <string name="settings_reset_dialog_confirm">Zurücksetzen</string>
     <string name="settings_reset_dialog_cancel">Abbrechen</string>
 
@@ -375,7 +373,7 @@
     <string name="settings_import_dialog_confirm">Importieren</string>
     <string name="settings_import_dialog_cancel">Abbrechen</string>
 
-    <string name="settings_recovery_dialog_title">Letztes Sicherheitsbackup wiederherstellen?</string>
+    <string name="settings_recovery_dialog_title">Dieses Sicherheitsbackup wiederherstellen?</string>
     <string name="settings_recovery_dialog_text">Alle aktuellen Workout-Daten werden durch den Stand vom %1$s ersetzt. Vorher wird ein verifiziertes internes Sicherheitsbackup der aktuellen Daten erstellt.</string>
     <string name="settings_recovery_dialog_confirm">Wiederherstellen</string>
     <string name="settings_recovery_dialog_cancel">Abbrechen</string>

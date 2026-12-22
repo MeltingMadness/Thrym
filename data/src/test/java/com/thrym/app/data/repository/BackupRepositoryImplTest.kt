@@ -7,6 +7,8 @@ import com.thrym.app.data.backup.BackupHashMismatchException
 import com.thrym.app.data.backup.BackupPayloadValidator
 import com.thrym.app.data.backup.BackupSchemaTooNewException
 import com.thrym.app.data.backup.RecoveryBackupStore
+import com.thrym.app.data.backup.SafetyCopyFailedException
+import com.thrym.app.data.backup.SafetyCopyUnavailableException
 import com.thrym.app.data.backup.sha256Hex
 import com.thrym.app.data.db.TransactionRunner
 import com.thrym.app.data.local.dao.ExerciseDao
@@ -51,6 +53,7 @@ import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
+import com.thrym.shared.backup.SafetyCopyKind
 import com.thrym.shared.importing.ForeignImport
 import com.thrym.shared.importing.ForeignImportResult
 import com.thrym.shared.importing.ForeignPlanImportReview
@@ -797,12 +800,85 @@ class BackupRepositoryImplTest {
     }
 
     @Test
-    fun `restore returns null when no recovery snapshot exists`() {
+    fun `restoring a damaged copy changes nothing`() {
         val harness = Harness()
+        harness.stubSnapshotReads()
+        harness.stubMutations()
 
-        val result = runBlocking { harness.repository.restoreLatestRecovery() }
+        assertThrows(SafetyCopyUnavailableException::class.java) {
+            runBlocking { harness.repository.restoreSafetyCopy(RecoveryBackup(1L, "gone", 1L)) }
+        }
 
-        assertNull(result)
+        assertTrue(harness.events.isEmpty())
+        assertTrue(harness.recoveryStore.saved.isEmpty())
+    }
+
+    @Test
+    fun `restore replaces the data with the chosen copy and never prunes it`() {
+        val harness = Harness()
+        harness.stubSnapshotReads()
+        harness.stubMutations()
+        val copies = listOf("Älter", "Neuer").map { name ->
+            val payload = validPayload()
+            val bytes = json.encodeToString(
+                BackupPayloadV1.serializer(),
+                payload.copy(exercises = payload.exercises.map { it.copy(notes = name) })
+            ).encodeToByteArray()
+            runBlocking { harness.recoveryStore.save(bytes, SafetyCopyKind.DAILY, workoutCount = 1) }
+        }
+        val restored = slot<List<ExerciseEntity>>()
+        coEvery { harness.exerciseDao.replaceAll(capture(restored)) } returns Unit
+
+        runBlocking { harness.repository.restoreSafetyCopy(copies.first()) }
+
+        assertEquals("Älter", restored.captured.first().notes)
+        assertEquals(copies.first(), harness.recoveryStore.kept.last())
+        assertEquals(SafetyCopyKind.BEFORE_CHANGE, harness.recoveryStore.metas.last().kind)
+    }
+
+    @Test
+    fun `copy after a workout holds the current data and its number of workouts`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(session = WorkoutSessionEntity(id = 10L, startTime = 1000L, endTime = 2000L, name = "Push"))
+
+        val copy = runBlocking { harness.repository.saveSafetyCopy(SafetyCopyKind.DAILY) }
+
+        assertEquals(SafetyCopyKind.DAILY, copy?.kind)
+        assertEquals(1, copy?.workoutCount)
+        val payload = json.decodeFromString(BackupPayloadV1.serializer(), harness.recoveryStore.saved.single().decodeToString())
+        assertEquals(listOf("Push"), payload.workoutSessions.map { it.name })
+    }
+
+    @Test
+    fun `without a workout there is no copy after a workout`() {
+        val harness = Harness()
+        harness.stubSnapshotReads()
+
+        assertNull(runBlocking { harness.repository.saveSafetyCopy(SafetyCopyKind.DAILY) })
+        assertTrue(harness.recoveryStore.saved.isEmpty())
+    }
+
+    @Test
+    fun `reset without a safety copy deletes nothing`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(session = WorkoutSessionEntity(id = 10L, startTime = 1000L, endTime = 2000L, name = "Push"))
+        harness.stubMutations()
+        harness.recoveryStore.failSave = IOException("No space left on device")
+
+        assertThrows(SafetyCopyFailedException::class.java) {
+            runBlocking { harness.repository.resetUserData() }
+        }
+
+        assertTrue(harness.events.none { it.startsWith("delete-") })
+        coVerify(exactly = 0) { harness.trainingMaxDao.deleteAll() }
+        coVerify(exactly = 0) { harness.readinessDataDao.deleteAll() }
+
+        harness.recoveryStore.failSave = null
+        runBlocking { harness.repository.resetUserData() }
+
+        assertEquals(1, harness.recoveryStore.metas.single().workoutCount)
+        assertEquals(SafetyCopyKind.BEFORE_CHANGE, harness.recoveryStore.metas.single().kind)
+        coVerify(exactly = 1) { harness.workoutSessionDao.deleteAll() }
     }
 
     @Test
@@ -814,16 +890,11 @@ class BackupRepositoryImplTest {
             BackupPayloadV1.serializer(),
             validPayload()
         ).encodeToByteArray()
-        harness.recoveryStore.saved += recoveryBytes
-        harness.recoveryStore.latestMeta = RecoveryBackup(
-            timestampMillis = 1L,
-            sha256 = recoveryBytes.sha256Hex(),
-            sizeBytes = recoveryBytes.size.toLong()
-        )
+        runBlocking {
+            val copy = harness.recoveryStore.save(recoveryBytes, SafetyCopyKind.BEFORE_CHANGE, workoutCount = 1)
+            harness.repository.restoreSafetyCopy(copy)
+        }
 
-        val restored = runBlocking { harness.repository.restoreLatestRecovery() }
-
-        assertTrue(restored != null)
         assertEquals(2, harness.recoveryStore.saved.size)
         coVerify(exactly = 1) { harness.exerciseDao.deleteAll() }
         coVerify(exactly = 2) { harness.exerciseDao.getAllExercisesList() }
@@ -894,9 +965,8 @@ class BackupRepositoryImplTest {
         assertEquals("PENDING", harness.currentProgressionSuggestions.single().status)
         assertEquals(3, harness.currentProgressionSets.size)
 
-        val restored = runBlocking { harness.repository.restoreLatestRecovery() }
+        runBlocking { harness.repository.restoreSafetyCopy(harness.repository.safetyCopies().first()) }
 
-        assertTrue(restored != null)
         assertEquals(listOf(recoveryTarget), harness.currentProgressionTargets)
         assertEquals(recoverySets, harness.currentProgressionSets)
         assertEquals(listOf(recoverySuggestion), harness.currentProgressionSuggestions)
@@ -1753,27 +1823,39 @@ class BackupRepositoryImplTest {
         var failSave: Throwable? = null
         val saved = mutableListOf<ByteArray>()
         val deleted = mutableListOf<RecoveryBackup>()
-        var latestMeta: RecoveryBackup? = null
+        val metas = mutableListOf<RecoveryBackup>()
+        val kept = mutableListOf<RecoveryBackup?>()
 
-        override suspend fun latest(): RecoveryBackup? = latestMeta
+        override suspend fun list(): List<RecoveryBackup> = metas.reversed()
 
-        override suspend fun save(bytes: ByteArray): RecoveryBackup {
+        override suspend fun save(
+            bytes: ByteArray,
+            kind: SafetyCopyKind,
+            workoutCount: Int,
+            keep: RecoveryBackup?
+        ): RecoveryBackup {
             failSave?.let { throw it }
             saved += bytes
             val meta = RecoveryBackup(
                 timestampMillis = saved.size.toLong(),
                 sha256 = bytes.sha256Hex(),
-                sizeBytes = bytes.size.toLong()
+                sizeBytes = bytes.size.toLong(),
+                kind = kind,
+                workoutCount = workoutCount
             )
-            latestMeta = meta
+            metas += meta
+            kept += keep
             return meta
         }
 
-        override suspend fun loadLatestBytes(): ByteArray? = saved.lastOrNull()
+        override suspend fun load(backup: RecoveryBackup): ByteArray =
+            saved.firstOrNull { it.sha256Hex() == backup.sha256 } ?: throw SafetyCopyUnavailableException()
+
+        override suspend fun keepAsBeforeChange(backup: RecoveryBackup) = Unit
 
         override suspend fun delete(backup: RecoveryBackup) {
             deleted += backup
-            latestMeta = null
+            metas -= backup
         }
     }
 

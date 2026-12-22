@@ -45,6 +45,7 @@ import com.thrym.app.presentation.navigation.BottomNavBar
 import com.thrym.app.presentation.navigation.ThrymNavHost
 import com.thrym.app.presentation.navigation.Screen
 import com.thrym.app.presentation.onboarding.OnboardingGate
+import com.thrym.app.presentation.settings.DamagedDataDialog
 import com.thrym.app.domain.util.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
@@ -242,6 +243,7 @@ class MainActivity : ComponentActivity() {
                         ) { appShell() }
                     }
                 }
+                DamagedDataDialog()
             }
         }
     }

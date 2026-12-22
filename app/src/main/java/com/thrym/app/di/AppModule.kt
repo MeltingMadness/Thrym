@@ -6,11 +6,13 @@ import com.thrym.app.BuildConfig
 import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.ContentResolverBackupDocumentIo
 import com.thrym.app.data.backup.FileRecoveryBackupStore
+import com.thrym.app.data.backup.FinishedWorkoutBackup
 import com.thrym.app.data.backup.RecoveryBackupStore
 import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
 import com.thrym.app.data.catalog.SharedPreferencesCatalogVersionStore
 import com.thrym.app.data.db.RoomTransactionRunner
 import com.thrym.app.data.db.TransactionRunner
+import com.thrym.app.data.local.DatabaseSafeguard
 import com.thrym.app.data.local.ThrymDatabase
 import com.thrym.app.data.preferences.AppPreferencesRepositoryImpl
 import com.thrym.app.data.preferences.OnboardingRepositoryImpl
@@ -32,6 +34,7 @@ import com.thrym.app.data.repository.HighestCountedSetId
 import com.thrym.app.data.repository.WorkoutRepositoryImpl
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupRepository
+import com.thrym.app.domain.repository.DatabaseCare
 import com.thrym.app.domain.repository.DeloadRepository
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.IncidentReportRepository
@@ -65,6 +68,7 @@ import com.thrym.app.presentation.plans.PlanEditorViewModel
 import com.thrym.app.presentation.plans.PlanTemplatePreviewViewModel
 import com.thrym.app.presentation.plans.TrainingPlanListViewModel
 import com.thrym.app.presentation.progression.ProgressionReviewViewModel
+import com.thrym.app.presentation.settings.DamagedDataViewModel
 import com.thrym.app.presentation.settings.ForeignImportViewModel
 import com.thrym.app.presentation.settings.SettingsViewModel
 import com.thrym.app.presentation.statistics.ExerciseStatsViewModel
@@ -74,6 +78,9 @@ import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
 import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreenPort
 import com.thrym.app.presentation.workout.lockscreen.createRestTimerLockScreen
 import com.thrym.shared.catalog.BuiltInCatalogVersionStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.koin.android.ext.koin.androidContext
@@ -100,7 +107,9 @@ val appModule = module {
         }
     }
     single { BuildInfo(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE) }
-    single { ThrymDatabase.create(androidContext()) }
+    single { DatabaseSafeguard(androidContext()) }
+    single<DatabaseCare> { get<DatabaseSafeguard>() }
+    single { ThrymDatabase.create(androidContext(), get()) }
     single { get<ThrymDatabase>().exerciseDao() }
     single { get<ThrymDatabase>().workoutSessionDao() }
     single { get<ThrymDatabase>().workoutSetDao() }
@@ -137,15 +146,18 @@ val appModule = module {
     }
     // One instance for all three: the backup and progression repositories tell it about changes.
     single { HighestCountedSetId(get()) }
+    single { FinishedWorkoutBackup(get(), CoroutineScope(SupervisorJob() + Dispatchers.IO)) }
     single<WorkoutRepository> {
         val appPreferencesRepository = get<AppPreferencesRepository>()
+        val finishedWorkoutBackup = get<FinishedWorkoutBackup>()
         WorkoutRepositoryImpl(
             get(), get(), get(), get(), get(), get(),
             // Set intentions are persisted through the readiness store inside the
             // same Room transaction as the set itself.
             get<ReadinessRepository>(),
             get<TrainingMaxRepositoryImpl>(),
-            highestCountedSetId = get()
+            highestCountedSetId = get(),
+            onWorkoutFinished = finishedWorkoutBackup::onWorkoutFinished
         ) {
             // Captured at session start so history keeps the deload context that was
             // in effect back then, instead of re-deriving it from the current switch.
@@ -225,6 +237,7 @@ val appModule = module {
     viewModelOf(::MetaPlanListViewModel)
     viewModelOf(::PlanTemplatePreviewViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::DamagedDataViewModel)
     viewModel {
         val names = get<Lazy<Map<String, String>>>(localizedBuiltInNames)
         ForeignImportViewModel(get(), get(), get(), localizedBuiltInNames = { names.value })

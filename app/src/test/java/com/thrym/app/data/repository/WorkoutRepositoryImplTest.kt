@@ -1048,6 +1048,28 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun `finishWorkout meldet ein beendetes Training genau einmal und erst nach dem Speichern`() = runTest {
+        val runner = TrackingTransactionRunner()
+        val committedAtCall = mutableListOf<Int>()
+        val repo = WorkoutRepositoryImpl(
+            sessionDao,
+            setDao,
+            personalRecordDao,
+            trainingPlanDao,
+            progressionDao,
+            runner,
+            onWorkoutFinished = { committedAtCall += runner.completed }
+        )
+        coEvery { sessionDao.getSessionById(12L) } returnsMany listOf(activeSession(12L), completedSession(12L), null)
+        coEvery { sessionDao.update(any()) } returns Unit
+        coEvery { setDao.getExerciseIdsForSession(12L) } returns emptyList()
+
+        repeat(3) { repo.finishWorkout(12L) }
+
+        assertEquals(listOf(1), committedAtCall)
+    }
+
+    @Test
     fun `addSet weist nicht endliche oder ungueltige RPE-Werte vor Insert zurueck`() = runTest {
         val invalidValues = listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, 10.5)
 
@@ -1773,10 +1795,11 @@ class WorkoutRepositoryImplTest {
 
     private class TrackingTransactionRunner : TransactionRunner {
         var invocations = 0
+        var completed = 0
 
         override suspend fun <T> runInTransaction(block: suspend () -> T): T {
             invocations++
-            return block()
+            return block().also { completed++ }
         }
     }
 

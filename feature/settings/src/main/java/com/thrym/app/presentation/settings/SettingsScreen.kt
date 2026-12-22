@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import com.thrym.core.designsystem.R
@@ -117,7 +118,6 @@ fun SettingsScreen(
     val use24Hour = rememberIs24HourFormat()
     val snackbarHostState = remember { SnackbarHostState() }
     val dims = thrymDimens
-    val recoveryBackup = state.recoveryBackup
 
     var incidentSummary by rememberSaveable { mutableStateOf("") }
     var incidentDetails by rememberSaveable { mutableStateOf("") }
@@ -180,6 +180,12 @@ fun SettingsScreen(
             }
             snackbarHostState.showSnackbar(message)
         }
+    }
+
+    // The view model outlives a switch of tabs, and every finished workout adds a copy.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshRecoveryBackup()
+        onPauseOrDispose { }
     }
 
     LaunchedEffect(Unit) {
@@ -897,23 +903,14 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (recoveryBackup != null) {
-                        Text(
-                            text = stringResource(
-                                id = R.string.settings_recovery_backup_available,
-                                formatEpochMillis(recoveryBackup.timestampMillis)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(
-                            onClick = viewModel::showRecoveryRestoreDialog,
+                    state.recoveryBackups.forEach { copy ->
+                        SafetyCopyRow(
+                            copy = copy,
                             enabled = !state.isBusy,
-                            colors = ThrymInteractiveColors.textButton()
-                        ) {
-                            Text(stringResource(id = R.string.settings_backup_recovery_restore))
-                        }
-                    } else {
+                            onRestore = { viewModel.askToRestore(copy) }
+                        )
+                    }
+                    if (state.recoveryBackups.isEmpty()) {
                         Text(
                             text = stringResource(id = R.string.settings_recovery_backup_none),
                             style = MaterialTheme.typography.bodySmall,
@@ -1049,7 +1046,8 @@ fun SettingsScreen(
             )
         }
 
-        if (state.showRecoveryRestoreDialog && recoveryBackup != null) {
+        val recoveryToRestore = state.recoveryToRestore
+        if (recoveryToRestore != null) {
             AlertDialog(
                 onDismissRequest = viewModel::dismissRecoveryRestoreDialog,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1058,13 +1056,13 @@ fun SettingsScreen(
                     Text(
                         stringResource(
                             id = R.string.settings_recovery_dialog_text,
-                            formatEpochMillis(recoveryBackup.timestampMillis)
+                            formatEpochMillis(recoveryToRestore.timestampMillis)
                         )
                     )
                 },
                 confirmButton = {
                     TextButton(
-                        onClick = viewModel::restoreLatestRecovery,
+                        onClick = viewModel::restoreRecovery,
                         enabled = !state.isBusy,
                         colors = ThrymInteractiveColors.textButton()
                     ) {
@@ -1112,7 +1110,7 @@ private val FOREIGN_IMPORT_MIME_TYPES = arrayOf(
 )
 
 @Composable
-private fun formatEpochMillis(millis: Long): String =
+internal fun formatEpochMillis(millis: Long): String =
     Instant.ofEpochMilli(millis)
         .atZone(ZoneId.systemDefault())
         .format(rememberDateTimeFormatter())

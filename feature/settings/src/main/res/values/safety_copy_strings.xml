@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_copy_before_change">Before data was replaced or deleted</string>
+    <string name="safety_copy_before_upgrade">After an app update</string>
+    <string name="safety_copy_daily">After a workout</string>
+    <string name="safety_copy_restore">Restore</string>
+    <plurals name="safety_copy_workouts">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <string name="settings_error_safety_copy_failed">The internal safety backup couldn\'t be created. Nothing was changed. Free up some storage and try again.</string>
+    <string name="settings_error_safety_copy_unavailable">This safety backup is damaged or no longer available. Nothing was changed. Choose another one.</string>
+    <string name="damaged_data_restart_title">Your training data is damaged</string>
+    <string name="damaged_data_restart_text">Thrym can\'t read it reliably anymore and has to restart. After that you can restore an internal safety backup.</string>
+    <string name="damaged_data_restart_confirm">Restart</string>
+    <string name="damaged_data_title">Your training data was damaged</string>
+    <string name="damaged_data_text">Thrym couldn\'t read it anymore and started over with empty data. The damaged file was kept, not deleted.</string>
+    <string name="damaged_data_copy">Newest safety backup: %1$s, %2$s.</string>
+    <string name="damaged_data_no_copy">There is no internal safety backup on this device. If you exported a backup, you can import it in the settings.</string>
+    <string name="damaged_data_failed">That didn\'t work. Try again or continue without data: all safety backups are in the settings.</string>
+    <string name="damaged_data_continue">Continue without data</string>
+</resources>

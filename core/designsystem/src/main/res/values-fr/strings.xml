@@ -335,13 +335,11 @@
     <string name="settings_reminder_days_title">Jours de la semaine</string>
     <string name="settings_backup_export">Exporter une sauvegarde</string>
     <string name="settings_backup_import">Importer une sauvegarde</string>
-    <string name="settings_backup_recovery_restore">Restaurer la dernière sauvegarde de sécurité</string>
-    <string name="settings_recovery_backup_available">Sauvegarde de sécurité interne du %1$s disponible</string>
     <string name="settings_recovery_backup_none">Aucune sauvegarde de sécurité interne disponible.</string>
     <string name="settings_data_reset">Réinitialiser les données</string>
     <string name="settings_build_info">Version %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">Réinitialiser les données ?</string>
-    <string name="settings_reset_dialog_text">Toutes les séances, séries, plans, records personnels et exercices personnalisés seront supprimés. Le catalogue d\'exercices intégré est conservé.</string>
+    <string name="settings_reset_dialog_text">Toutes les séances, séries, plans, records personnels et exercices personnalisés seront supprimés. Le catalogue d\'exercices intégré est conservé. Une sauvegarde de sécurité interne vérifiée est d’abord créée ; tu peux la restaurer ici, dans les réglages.</string>
     <string name="settings_reset_dialog_confirm">Réinitialiser</string>
     <string name="settings_reset_dialog_cancel">Annuler</string>
     <string name="settings_import_dialog_title">Importer la sauvegarde ?</string>
@@ -352,7 +350,7 @@
     <string name="settings_import_dialog_invalid_header">Impossible d\'importer cette sauvegarde :</string>
     <string name="settings_import_dialog_confirm">Importer</string>
     <string name="settings_import_dialog_cancel">Annuler</string>
-    <string name="settings_recovery_dialog_title">Restaurer la dernière sauvegarde de sécurité ?</string>
+    <string name="settings_recovery_dialog_title">Restaurer cette sauvegarde de sécurité ?</string>
     <string name="settings_recovery_dialog_text">Toutes les données d\'entraînement actuelles seront remplacées par l\'état du %1$s. Une sauvegarde de sécurité interne vérifiée de tes données actuelles est d\'abord créée.</string>
     <string name="settings_recovery_dialog_confirm">Restaurer</string>
     <string name="settings_recovery_dialog_cancel">Annuler</string>

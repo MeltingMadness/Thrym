@@ -1,16 +1,20 @@
 package com.thrym.app
 
 import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
+import com.thrym.app.data.local.DatabaseSafeguard
 import com.thrym.app.data.reminder.TrainingReminderNotifier
 import com.thrym.app.di.appModule
 import com.thrym.app.domain.repository.AppPreferencesRepository
+import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
 import com.thrym.app.presentation.workout.lockscreen.RestTimerNotificationChannels
+import com.thrym.shared.backup.SafetyCopyKind
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +40,7 @@ class ThrymApplication : android.app.Application() {
         TrainingReminderNotifier.ensureChannel(this)
         RestTimerNotificationChannels.ensure(this)
         upgradeBuiltInCatalog()
+        saveCopyAfterDatabaseUpgrade()
         reconcileLockScreenRest()
     }
 
@@ -76,6 +81,20 @@ class ThrymApplication : android.app.Application() {
         applicationScope.launch {
             runCatching { maintenance.upgradeInstalledCatalog() }
                 .onFailure { error -> AppLogger.e(TAG, "Built-in catalog upgrade failed", error) }
+        }
+    }
+
+    /**
+     * The raw copy from before a database upgrade is for emergencies only. This one, saved right
+     * after it, is listed in the settings and can be restored.
+     */
+    private fun saveCopyAfterDatabaseUpgrade() {
+        val safeguard = get<DatabaseSafeguard>()
+        val backups = get<BackupRepository>()
+        applicationScope.launch {
+            safeguard.upgraded.first { it }
+            runCatching { backups.saveSafetyCopy(SafetyCopyKind.BEFORE_UPGRADE) }
+                .onFailure { error -> AppLogger.e(TAG, "Safety copy after the database upgrade failed", error) }
         }
     }
 

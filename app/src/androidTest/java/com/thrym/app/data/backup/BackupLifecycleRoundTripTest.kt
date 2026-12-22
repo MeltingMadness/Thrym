@@ -35,6 +35,7 @@ import com.thrym.app.data.local.entity.WorkoutSetEntity
 import com.thrym.app.data.repository.BackupRepositoryImpl
 import com.thrym.app.data.seed.ExerciseSeedData
 import com.thrym.app.domain.repository.BackupImportPreview
+import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.util.BuildInfo
 import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupMetaPlanItem
@@ -51,6 +52,7 @@ import com.thrym.shared.backup.BackupTrainingPlan
 import com.thrym.shared.backup.BackupWorkoutSession
 import com.thrym.shared.backup.BackupWorkoutPlanTarget
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.backup.SafetyCopyKind
 import com.thrym.shared.catalog.BuiltInCatalogUpgrades
 import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.plans.PlannedSet
@@ -81,7 +83,7 @@ import java.util.UUID
  * database -> preview + hash-guarded import -> full canonical parity of all
  * twelve tables plus PRAGMA foreign_key_check. A second test verifies that the
  * import produced a real file in the recovery store and that
- * restoreLatestRecovery brings back the exact pre-import state.
+ * restoring it brings back the exact pre-import state.
  */
 @RunWith(AndroidJUnit4::class)
 class BackupLifecycleRoundTripTest {
@@ -175,7 +177,7 @@ class BackupLifecycleRoundTripTest {
         }
 
     @Test
-    fun importCreatesRealRecoveryFileAndRestoreLatestRecoveryReturnsPreImportState() =
+    fun importCreatesRealRecoveryFileAndRestoreReturnsPreImportState() =
         runBlocking {
             harness = Harness(context)
             harness.seedFullDomain()
@@ -219,12 +221,11 @@ class BackupLifecycleRoundTripTest {
             // A real FileRecoveryBackupStore file must now exist and be hash-verified.
             val stored = harness.listRecoveryFiles()
             assertEquals("exactly one recovery file after one import", 1, stored.size)
-            val latest = requireNotNull(harness.repository.latestRecovery()) {
-                "latestRecovery must be available"
-            }
+            val latest = harness.repository.safetyCopies().single()
+            assertEquals(SafetyCopyKind.BEFORE_CHANGE, latest.kind)
             val storedName = stored.single()
             val fileNameMatch = requireNotNull(RECOVERY_FILE_NAME.matchEntire(storedName)) {
-                "recovery file name must match recovery-<timestamp>-<64hex>.json: $storedName"
+                "recovery file name must match recovery-<timestamp>-<64hex>-<kind>-<workouts>.json: $storedName"
             }
             assertNotNull(
                 "recovery file name must contain a numeric timestamp",
@@ -232,7 +233,7 @@ class BackupLifecycleRoundTripTest {
             )
             assertEquals(latest.sha256, fileNameMatch.groupValues[2])
             assertEquals(
-                sha256Hex(requireNotNull(harness.loadLatestBytes())),
+                sha256Hex(harness.loadRecovery(latest)),
                 latest.sha256
             )
 
@@ -259,16 +260,14 @@ class BackupLifecycleRoundTripTest {
                 "post-import mutation must clear skips",
                 harness.readMetaPlanSkips().isEmpty()
             )
-            val restored = harness.repository.restoreLatestRecovery()
-                ?: throw AssertionError("restore must return the recovery metadata")
-            assertEquals(latest.sha256, restored.sha256)
+            harness.repository.restoreSafetyCopy(latest)
             assertEquals(
                 "restore must first save a fresh recovery snapshot of the current state",
                 2,
                 harness.listRecoveryFiles().size
             )
 
-            // restoreLatestRecovery must restore the exact pre-import mutated state.
+            // The restore must bring back the exact pre-import mutated state.
             assertEquals(preImportPlanName, harness.readPlanName())
             assertEquals(preImportSetCount, harness.readSetCount())
             assertEquals(
@@ -752,7 +751,7 @@ class BackupLifecycleRoundTripTest {
                 ?.map { it.name }
                 ?: emptyList()
 
-        suspend fun loadLatestBytes(): ByteArray? = recoveryStore.loadLatestBytes()
+        suspend fun loadRecovery(copy: RecoveryBackup): ByteArray = recoveryStore.load(copy)
 
         fun close() {
             database.close()
@@ -794,7 +793,7 @@ class BackupLifecycleRoundTripTest {
         const val RECORD_ID = 8001L
         const val POST_IMPORT_SET_ID = 7004L
         const val MUTATED_PLAN_NAME = "Gate3 Renamed Before Import"
-        val RECOVERY_FILE_NAME = Regex("^recovery-(\\d+)-([0-9a-f]{64})\\.json$")
+        val RECOVERY_FILE_NAME = Regex("^recovery-(\\d+)-([0-9a-f]{64})-BEFORE_CHANGE-\\d+\\.json$")
     }
 }
 

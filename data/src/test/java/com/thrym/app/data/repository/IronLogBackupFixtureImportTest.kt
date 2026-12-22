@@ -38,6 +38,7 @@ import com.thrym.app.domain.util.BuildInfo
 import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
+import com.thrym.shared.backup.SafetyCopyKind
 import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.plans.PlannedSets
@@ -358,9 +359,14 @@ class IronLogBackupFixtureImportTest {
                 override suspend fun readBytes(uri: Uri): ByteArray = document
             },
             recoveryStore = object : RecoveryBackupStore {
-                override suspend fun latest(): RecoveryBackup? = null
+                override suspend fun list(): List<RecoveryBackup> = emptyList()
 
-                override suspend fun save(bytes: ByteArray): RecoveryBackup {
+                override suspend fun save(
+                    bytes: ByteArray,
+                    kind: SafetyCopyKind,
+                    workoutCount: Int,
+                    keep: RecoveryBackup?
+                ): RecoveryBackup {
                     recoveries += bytes
                     return RecoveryBackup(
                         timestampMillis = recoveries.size.toLong(),
@@ -369,7 +375,9 @@ class IronLogBackupFixtureImportTest {
                     )
                 }
 
-                override suspend fun loadLatestBytes(): ByteArray? = recoveries.lastOrNull()
+                override suspend fun load(backup: RecoveryBackup): ByteArray = recoveries.last()
+
+                override suspend fun keepAsBeforeChange(backup: RecoveryBackup) = Unit
 
                 override suspend fun delete(backup: RecoveryBackup) = Unit
             },
