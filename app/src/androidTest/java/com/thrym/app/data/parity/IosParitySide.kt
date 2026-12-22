@@ -130,7 +130,7 @@ class IosParitySide(private val environment: ParityEnvironment) : ParitySide {
             is ParityAction.SwitchDeload -> if (action.on) {
                 store.snapshot().workoutSessions.firstOrNull { it.endTime == null }?.let { store.markSessionDeload(it.id) }
             }
-            ParityAction.ResetData -> store.resetUserData()
+            ParityAction.ResetData -> store.resetUserData(saveRecovery = {})
             ParityAction.RestartApp -> {
                 store = open()
                 catchUp()

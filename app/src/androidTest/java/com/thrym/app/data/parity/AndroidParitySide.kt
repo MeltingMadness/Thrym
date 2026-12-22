@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.RecoveryBackupStore
+import com.thrym.app.data.backup.SafetyCopyUnavailableException
 import com.thrym.app.data.db.RoomTransactionRunner
 import com.thrym.app.data.local.ThrymDatabase
 import com.thrym.app.data.local.entity.PlanExerciseEntity
@@ -42,6 +43,7 @@ import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.BackupPlanExercise
 import com.thrym.shared.backup.BackupWorkoutSet
+import com.thrym.shared.backup.SafetyCopyKind
 import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.plans.PlannedSets
 import com.thrym.shared.progression.ProgressionAutoApply
@@ -110,7 +112,7 @@ class AndroidParitySide(private val environment: ParityEnvironment) : ParitySide
     private fun backupRepository(document: MemoryDocument) = BackupRepositoryImpl(
         transactionRunner = transactions,
         documentIo = document,
-        recoveryStore = MemoryRecoveryStore(),
+        recoveryStore = NoRecoveryStore(),
         exerciseDao = database.exerciseDao(),
         workoutSessionDao = database.workoutSessionDao(),
         workoutSetDao = database.workoutSetDao(),
@@ -356,22 +358,26 @@ private class MemoryDocument : BackupDocumentIo {
     override suspend fun readBytes(uri: Uri): ByteArray = bytes
 }
 
-/** The safety copies of an import have their own tests, so nothing is written to disk here. */
-private class MemoryRecoveryStore : RecoveryBackupStore {
-    private var latest: Pair<RecoveryBackup, ByteArray>? = null
+/** The safety copies have their own tests, so nothing is kept here. */
+private class NoRecoveryStore : RecoveryBackupStore {
+    override suspend fun list(): List<RecoveryBackup> = emptyList()
 
-    override suspend fun latest(): RecoveryBackup? = latest?.first
+    override suspend fun save(
+        bytes: ByteArray,
+        kind: SafetyCopyKind,
+        workoutCount: Int,
+        keep: RecoveryBackup?
+    ) = RecoveryBackup(
+        timestampMillis = 0L,
+        sha256 = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+        sizeBytes = bytes.size.toLong(),
+        kind = kind,
+        workoutCount = workoutCount
+    )
 
-    override suspend fun save(bytes: ByteArray): RecoveryBackup =
-        RecoveryBackup(timestampMillis = 0L, sha256 = sha256(bytes), sizeBytes = bytes.size.toLong())
-            .also { latest = it to bytes }
+    override suspend fun load(backup: RecoveryBackup): ByteArray = throw SafetyCopyUnavailableException()
 
-    private fun sha256(bytes: ByteArray) =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    override suspend fun keepAsBeforeChange(backup: RecoveryBackup) = Unit
 
-    override suspend fun loadLatestBytes(): ByteArray? = latest?.second
-
-    override suspend fun delete(backup: RecoveryBackup) {
-        latest = null
-    }
+    override suspend fun delete(backup: RecoveryBackup) = Unit
 }

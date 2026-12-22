@@ -37,6 +37,7 @@ import com.thrym.app.data.local.entity.WorkoutPlanTargetEntity
 import com.thrym.app.data.local.entity.WorkoutSessionEntity
 import com.thrym.app.data.local.entity.WorkoutSetEntity
 import com.thrym.app.domain.repository.RecoveryBackup
+import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.BuildInfo
 import com.thrym.shared.backup.BackupExercise
 import com.thrym.shared.backup.BackupMetaPlanItem
@@ -69,12 +70,11 @@ import com.thrym.shared.readinessdata.SetIntentionRecord
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
-import io.mockk.mockk
-import io.mockk.unmockkObject
-import io.mockk.mockkObject
 import io.mockk.every
-import com.thrym.app.domain.util.AppLogger
+import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
+import io.mockk.unmockkObject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
