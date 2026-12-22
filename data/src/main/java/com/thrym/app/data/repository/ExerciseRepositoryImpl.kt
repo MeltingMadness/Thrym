@@ -83,8 +83,11 @@ class ExerciseRepositoryImpl(
         val existing = exerciseDao.getExerciseById(id)
             ?: fail(Reason.NOT_FOUND, "Exercise $id not found")
         if (!existing.isArchived) return
-        // The name does not change, so only the active exercises count, not the reserved names.
-        validateUniqueName(name = existing.name, excludeId = id, previousName = existing.name)
+        // Only the active exercises count, not the reserved names: a built-in has one of those itself.
+        val name = existing.name.trim().lowercase()
+        if (exerciseDao.getActiveExerciseNames(excludeId = id).any { it.trim().lowercase() == name }) {
+            fail(Reason.DUPLICATE_NAME, "An active exercise with this name already exists")
+        }
         exerciseDao.reactivateExercise(id)
     }
 
