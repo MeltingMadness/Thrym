@@ -85,7 +85,12 @@ fun isBackupReminderDue(
 class SettingsPreferencesController(
     scope: CoroutineScope,
     private val appPreferencesRepository: SharedAppPreferencesRepository,
-    private val reminderScheduler: SharedReminderScheduler
+    private val reminderScheduler: SharedReminderScheduler,
+    /**
+     * What [state] holds until the repository has answered. A platform that can read the stored
+     * preferences at once passes them, so its first subscriber does not see the defaults.
+     */
+    initialPreferences: AppPreferences = AppPreferences()
 ) {
     val state: StateFlow<SettingsPreferencesState> =
         appPreferencesRepository.preferences
@@ -93,7 +98,7 @@ class SettingsPreferencesController(
             .stateIn(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = SettingsPreferencesState()
+                initialValue = SettingsPreferencesState(initialPreferences)
             )
 
     private val controllerScope = scope
