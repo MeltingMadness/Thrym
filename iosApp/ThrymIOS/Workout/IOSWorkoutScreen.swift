@@ -425,7 +425,7 @@ struct IOSWorkoutScreen: View {
                         .interactiveDismissDisabled(isFinishing)
                 }
             }
-            .task(id: activeSession?.id) {
+            .task(id: activeSession?.instanceKey) {
                 await restorePresentationState()
             }
             .onChange(of: settings.state.deloadMode) { _, _ in reconcileRestTimerAfterTargetChange() }
@@ -433,7 +433,7 @@ struct IOSWorkoutScreen: View {
             // on other tabs the end notification shows instead.
             .onAppear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(true, part: .screen) }
             .onDisappear { RestTimerNotificationDelegate.shared.setWorkoutScreenVisible(false, part: .screen) }
-            .onChange(of: activeSession?.id) { _, _ in
+            .onChange(of: activeSession?.instanceKey) { _, _ in
                 deletedSet = nil
                 undoToken = nil
                 addedFocusRowID = nil
@@ -579,6 +579,8 @@ struct IOSWorkoutScreen: View {
     private func restorePresentationState() async {
         guard let activeSession else {
             adHocExerciseIDs = []
+            // Unreadable data says nothing about the workout: its added exercises stay stored.
+            if data != nil { IOSWorkoutAddedExercisePersistence.clear() }
             restTimers = [:]
             IOSWorkoutRestTimerPersistence.clear()
             // The completion screen keeps the order of the workout it shows.
@@ -598,7 +600,7 @@ struct IOSWorkoutScreen: View {
         if completedSessionID != 0, completedSessionID != Int(activeSession.id) {
             completedSessionID = 0
         }
-        loadAdHocExercises(for: activeSession.id)
+        adHocExerciseIDs = IOSWorkoutAddedExercisePersistence.load(for: activeSession)
         exerciseOrder = IOSWorkoutExerciseOrderPersistence.load(for: activeSession)
         if let data {
             restoreRestTimers(for: activeSession, data: data)
@@ -1147,7 +1149,7 @@ struct IOSWorkoutScreen: View {
                 let addedKey = "adhoc-\(exerciseID)"
                 if adHocExerciseIDs.contains(exerciseID) {
                     adHocExerciseIDs.removeAll { $0 == exerciseID }
-                    saveAdHocExercises(for: session.id)
+                    IOSWorkoutAddedExercisePersistence.save(adHocExerciseIDs, for: session)
                 }
                 if var order = exerciseOrder, order.contains(addedKey) {
                     order.removeAll { $0 == addedKey }
@@ -1586,7 +1588,7 @@ struct IOSWorkoutScreen: View {
         let change = IOSWorkoutExerciseLayout.adding(exercises.map(\.id), to: adHocExerciseIDs)
         if !change.appended.isEmpty {
             adHocExerciseIDs.append(contentsOf: change.appended)
-            saveAdHocExercises(for: session.id)
+            IOSWorkoutAddedExercisePersistence.save(adHocExerciseIDs, for: session)
             // Without a stored order the default order already lists ad-hoc exercises as added.
             if var order = exerciseOrder {
                 order.append(contentsOf: change.appended.map { "adhoc-\($0)" }.filter { !order.contains($0) })
@@ -1856,7 +1858,7 @@ struct IOSWorkoutScreen: View {
                 IOSWorkoutRestTimerPersistence.clear(sessionID: session.id)
                 IOSRestTimerLockScreen.shared.reconcile(activeSessionID: nil)
                 adHocExerciseIDs = []
-                UserDefaults.standard.removeObject(forKey: adHocKey(for: session.id))
+                IOSWorkoutAddedExercisePersistence.clear()
             } else {
                 localErrorMessage = store.errorMessage ?? String(localized: "Training konnte nicht beendet werden.")
             }
@@ -1875,7 +1877,7 @@ struct IOSWorkoutScreen: View {
                 exerciseOrder = nil
                 IOSWorkoutExerciseOrderPersistence.clear()
                 adHocExerciseIDs = []
-                UserDefaults.standard.removeObject(forKey: adHocKey(for: session.id))
+                IOSWorkoutAddedExercisePersistence.clear()
             } else {
                 localErrorMessage = store.errorMessage ?? String(localized: "Training konnte nicht verworfen werden.")
             }
@@ -2034,24 +2036,6 @@ struct IOSWorkoutScreen: View {
             return
         }
         restoreRestTimers(for: session, data: data)
-    }
-
-    private func adHocKey(for sessionID: Int64) -> String {
-        "thrym.workout.adhocExercises.\(sessionID)"
-    }
-
-    private func loadAdHocExercises(for sessionID: Int64) {
-        let raw = UserDefaults.standard.string(forKey: adHocKey(for: sessionID)) ?? ""
-        adHocExerciseIDs = raw
-            .split(separator: ",")
-            .compactMap { Int64($0) }
-    }
-
-    private func saveAdHocExercises(for sessionID: Int64) {
-        UserDefaults.standard.set(
-            adHocExerciseIDs.map(String.init).joined(separator: ","),
-            forKey: adHocKey(for: sessionID)
-        )
     }
 }
 

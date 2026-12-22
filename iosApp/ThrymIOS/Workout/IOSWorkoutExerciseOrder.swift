@@ -40,6 +40,54 @@ enum IOSWorkoutExerciseOrderPersistence {
     }
 }
 
+/// The exercises added to the running workout, in the order they were added. Like the order above
+/// they belong to one workout, so the start time is stored with the id.
+enum IOSWorkoutAddedExercisePersistence {
+    static let key = "thrym.workout.addedExercises"
+    /// Before, each workout had its own key with only the ids ("1,2").
+    static let legacyKeyPrefix = "thrym.workout.adhocExercises."
+
+    private struct Payload: Codable {
+        let sessionID: Int64
+        let sessionStart: Int64
+        var exerciseIDs: [Int64]
+    }
+
+    /// The ids of `session`. What belongs to another workout is removed.
+    static func load(for session: ILWorkoutSession, defaults: UserDefaults = .standard) -> [Int64] {
+        guard let payload = payload(defaults) else {
+            let ids = (defaults.string(forKey: legacyKeyPrefix + "\(session.id)") ?? "").split(separator: ",").compactMap { Int64($0) }
+            clear(defaults: defaults)
+            if !ids.isEmpty { save(ids, for: session, defaults: defaults) }
+            return ids
+        }
+        guard payload.sessionID == session.id, payload.sessionStart == session.startTime else {
+            clear(defaults: defaults)
+            return []
+        }
+        return payload.exerciseIDs
+    }
+
+    static func save(_ exerciseIDs: [Int64], for session: ILWorkoutSession, defaults: UserDefaults = .standard) {
+        store(Payload(sessionID: session.id, sessionStart: session.startTime, exerciseIDs: exerciseIDs), defaults)
+    }
+
+    static func clear(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: key)
+        for legacy in defaults.dictionaryRepresentation().keys where legacy.hasPrefix(legacyKeyPrefix) {
+            defaults.removeObject(forKey: legacy)
+        }
+    }
+
+    private static func payload(_ defaults: UserDefaults) -> Payload? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Payload.self, from: $0) }
+    }
+
+    private static func store(_ payload: Payload, _ defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(payload) { defaults.set(data, forKey: key) }
+    }
+}
+
 /// Rows and render groups of a workout in display order. The rows come in the default order
 /// (targets by `(orderIndex, id)`, then ad-hoc exercises); `SessionExerciseOrder.arrange`
 /// builds the units from that order, so a stored order can move blocks but never merge, split

@@ -61,6 +61,27 @@ final class WorkoutExerciseOrderTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: key))
     }
 
+    func testAddedExercisesBelongToOneWorkout() {
+        let session = ILWorkoutSession(id: 7, startTime: 1_760_000_000_000)
+        IOSWorkoutAddedExercisePersistence.save([9, 4], for: session, defaults: defaults)
+        XCTAssertEqual(IOSWorkoutAddedExercisePersistence.load(for: session, defaults: defaults), [9, 4])
+
+        // A reset or an import can reuse the id.
+        let next = ILWorkoutSession(id: 7, startTime: session.startTime + 1)
+        XCTAssertEqual(IOSWorkoutAddedExercisePersistence.load(for: next, defaults: defaults), [])
+        XCTAssertEqual(IOSWorkoutAddedExercisePersistence.load(for: session, defaults: defaults), [])
+    }
+
+    func testAddedExercisesOfAWorkoutRunningDuringTheUpdateAreKept() {
+        let session = ILWorkoutSession(id: 7, startTime: 1_000)
+        defaults.set("9,4", forKey: "thrym.workout.adhocExercises.7")
+        defaults.set("3", forKey: "thrym.workout.adhocExercises.6")
+        XCTAssertEqual(IOSWorkoutAddedExercisePersistence.load(for: session, defaults: defaults), [9, 4])
+        XCTAssertNil(defaults.object(forKey: "thrym.workout.adhocExercises.7"))
+        XCTAssertNil(defaults.object(forKey: "thrym.workout.adhocExercises.6"))
+        XCTAssertEqual(IOSWorkoutAddedExercisePersistence.load(for: session, defaults: defaults), [9, 4])
+    }
+
     func testDefaultLayoutKeepsTheSupersetBlockAndTodaysGroupIDs() {
         let rows = [
             row("target-1"),
