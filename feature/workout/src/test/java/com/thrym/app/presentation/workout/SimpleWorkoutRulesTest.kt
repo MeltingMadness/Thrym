@@ -153,10 +153,25 @@ class SimpleWorkoutRulesTest {
     fun `the pause names the set as the table does`() {
         // The warm-up has no slot: the next set is number 2, not 3.
         val row = planned(sets = 3, logged = listOf(set(1, SetType.WARMUP), set(2, SetType.NORMAL)))
-        assertEquals(2, row.simpleNextSetNumber())
+        assertEquals(2, row.nextSetNumber(simpleView = true))
         assertEquals(2, rows(row).first { it is SimpleSetRow.Active }.number)
-        assertEquals(2, free(logged = listOf(set(1, SetType.NORMAL))).simpleNextSetNumber())
-        assertEquals(1, free().simpleNextSetNumber())
+        assertEquals(2, free(logged = listOf(set(1, SetType.NORMAL))).nextSetNumber(simpleView = true))
+        assertEquals(1, free().nextSetNumber(simpleView = true))
+    }
+
+    @Test
+    fun `after a deleted set the next one has the number it gets when it is stored`() {
+        // Set 1 of three was deleted.
+        val free = free(logged = listOf(set(2, SetType.NORMAL), set(3, SetType.NORMAL)))
+        assertEquals(4, free.nextStoredSetNumber())
+        assertEquals(4, free.nextSetNumber(simpleView = false))
+        // The simple view counts the lines of its table instead.
+        assertEquals(3, free.nextSetNumber(simpleView = true))
+        assertEquals(1, free().nextStoredSetNumber())
+        // Plan slots keep their place in both views.
+        val planned = planned(sets = 3, logged = listOf(set(2, SetType.NORMAL)))
+        assertEquals(2, planned.nextSetNumber(simpleView = false))
+        assertEquals(2, planned.nextSetNumber(simpleView = true))
     }
 
     @Test

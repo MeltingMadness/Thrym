@@ -31,6 +31,7 @@ import com.thrym.app.domain.model.PreviousExerciseSession
 import com.thrym.app.domain.model.PreviousSessionScope
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.model.WorkoutPlanTarget
 import com.thrym.app.domain.model.WorkoutSession
 import com.thrym.app.domain.model.WorkoutSet
@@ -594,9 +595,11 @@ class ActiveWorkoutViewModel(
                 restTimersRestored,
                 restTimers.timers,
                 exercisesWithSets,
-                appPreferencesRepository.preferences.map { it.lockScreenRestTimerEnabled }.distinctUntilChanged()
-            ) { restored, timers, rows, enabled ->
-                if (!restored) null else lockScreenRestSnapshot(timers, rows, enabled)
+                appPreferencesRepository.preferences
+                    .map { it.lockScreenRestTimerEnabled to (it.workoutLoggingStyle == WorkoutLoggingStyle.SIMPLE) }
+                    .distinctUntilChanged()
+            ) { restored, timers, rows, (enabled, simpleView) ->
+                if (!restored) null else lockScreenRestSnapshot(timers, rows, enabled, simpleView)
             }
                 .filterNotNull()
                 .distinctUntilChanged()
@@ -623,7 +626,8 @@ class ActiveWorkoutViewModel(
     private fun lockScreenRestSnapshot(
         timers: Map<WorkoutExerciseKey, RestTimerUi>,
         rows: List<ExerciseWithSets>,
-        enabled: Boolean
+        enabled: Boolean,
+        simpleView: Boolean
     ): LockScreenRestSnapshot? {
         if (timers.isNotEmpty() && rows.isEmpty()) return null
         val rowsByKey = rows.associateBy { it.key }
@@ -638,7 +642,7 @@ class ActiveWorkoutViewModel(
                     key = key.stableListKey(),
                     exerciseName = row?.let { strings.exerciseName(it.exercise) }
                         ?: strings.get(UxR.string.workout_glass_pause),
-                    nextSetNumber = (row?.sets?.count { it.isLogged } ?: 0) + 1,
+                    nextSetNumber = row?.nextSetNumber(simpleView) ?: 1,
                     startEpochMillis = timer.startTime.toEpochMilli(),
                     durationSeconds = timer.durationSeconds
                 )
@@ -1222,7 +1226,8 @@ class ActiveWorkoutViewModel(
             null
         }
 
-    fun deleteSet(setId: Long) {
+    /** [shownNumber]: the number the row shows, for the message; without it the stored one. */
+    fun deleteSet(setId: Long, shownNumber: Int? = null) {
         viewModelScope.launch {
             mutationMutex.withLock {
                 if (!sessionIsMutable()) return@withLock
@@ -1234,12 +1239,12 @@ class ActiveWorkoutViewModel(
                     workoutRepository.deleteSet(setId)
                     if (deleted != null) {
                         deletedSets[setId] = deleted to deletedIntention
-                        _events.emit(WorkoutEvent.SetDeleted(setId, deleted.setNumber, sets.cardioBlockNumber(deleted)))
+                        _events.emit(WorkoutEvent.SetDeleted(setId, shownNumber ?: deleted.setNumber, sets.cardioBlockNumber(deleted)))
                     }
                 } catch (e: Exception) {
                     setError(
                         message = strings.get(UxR.string.workout_set_delete_failed, e.toUserDetail(strings)),
-                        retry = WorkoutRetryDescriptor.DeleteSet(setId = setId)
+                        retry = WorkoutRetryDescriptor.DeleteSet(setId = setId, shownNumber = shownNumber)
                     )
                 }
             }
@@ -1665,7 +1670,7 @@ class ActiveWorkoutViewModel(
                 loadParts = retry.loadParts,
                 cardio = retry.cardio
             )
-            is WorkoutRetryDescriptor.DeleteSet -> deleteSet(retry.setId)
+            is WorkoutRetryDescriptor.DeleteSet -> deleteSet(retry.setId, retry.shownNumber)
             is WorkoutRetryDescriptor.FinishWorkout -> finishWorkout(retry.decisions)
         }
     }

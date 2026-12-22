@@ -110,7 +110,7 @@ internal fun ExerciseCard(
     setBadges: Map<Long, SessionSetBadge> = emptyMap(),
     onLogSet: (Int, Double, SetType, String, Long, SetIntention?, LoadParts?) -> Unit,
     onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
-    onDeleteSet: (Long) -> Unit,
+    onDeleteSet: (Long, Int) -> Unit,
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls? = null,
     /** Applied to the input of the next planned set, the target of the superset jump. */
@@ -415,7 +415,7 @@ internal fun ExerciseCard(
                     val extraRow = "${exerciseWithSets.entryKey}-extra"
                     val showExtraInput = entries.isOpen(extraRow)
                     AnimatedVisibility(visible = showExtraInput) {
-                        val nextExtraSetNumber = loggedSets.size + 1
+                        val nextExtraSetNumber = exerciseWithSets.nextStoredSetNumber()
                         val draft = exerciseWithSets.extraSetDraft(unitSystem)
                         val entry = draft.entry
                         ActiveSetCockpitCard(
@@ -481,7 +481,7 @@ internal fun ExerciseCard(
 
                     Spacer(modifier = Modifier.height(dims.spacingXs))
 
-                    val nextSetNumber = loggedSets.size + 1
+                    val nextSetNumber = exerciseWithSets.nextStoredSetNumber()
                     val draft = exerciseWithSets.freeSetDraft(unitSystem)
                     val entry = draft.entry
                     ActiveSetCockpitCard(

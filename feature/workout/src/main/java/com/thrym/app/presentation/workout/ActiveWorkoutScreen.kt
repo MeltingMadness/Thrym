@@ -125,9 +125,7 @@ private fun RestDockRow.glassPauseInfo(exercises: List<ExerciseWithSets>, simple
     return GlassPauseInfo(
         timer = timer,
         exerciseName = exercise?.cardName().orEmpty(),
-        // The simple view numbers its table by plan slot.
-        nextSetNumber = exercise?.takeIf { simpleView }?.simpleNextSetNumber()
-            ?: ((exercise?.sets?.count { it.isLogged } ?: 0) + 1)
+        nextSetNumber = exercise?.nextSetNumber(simpleView) ?: 1
     )
 }
 

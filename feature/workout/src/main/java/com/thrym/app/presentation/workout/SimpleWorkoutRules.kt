@@ -138,13 +138,21 @@ private fun ExerciseWithSets.openSlotDrafts(
 internal fun List<SimpleSetRow>.offersAnotherSet(): Boolean =
     none { it is SimpleSetRow.Active && it.setType == SetType.NORMAL }
 
-/** Number of the set to log next as the table shows it, for the pause screen. */
-internal fun ExerciseWithSets.simpleNextSetNumber(): Int {
-    val logged = loggedSets
-    val openSlot = PlannedSets.matchedIndices(planTarget?.loggingSlots().orEmpty(), logged.map { it.setType.name })
+/** Number of the next plan slot to log, counted from 1; null without a plan or an open slot. */
+private fun ExerciseWithSets.nextSlotNumber(): Int? =
+    PlannedSets.matchedIndices(planTarget?.loggingSlots().orEmpty(), loggedSets.map { it.setType.name })
         .indexOfFirst { it == null }
-    return (if (openSlot >= 0) openSlot else logged.size) + 1
-}
+        .takeIf { it >= 0 }?.plus(1)
+
+/**
+ * Number the next set without a plan slot is stored with. Not the count: a deleted set leaves a
+ * gap, and the detailed view shows such sets with their stored number.
+ */
+internal fun ExerciseWithSets.nextStoredSetNumber(): Int = (loggedSets.maxOfOrNull { it.setNumber } ?: 0) + 1
+
+/** Number of the set to log next as the open view shows it, for the pause and the lock screen. */
+internal fun ExerciseWithSets.nextSetNumber(simpleView: Boolean): Int =
+    nextSlotNumber() ?: if (simpleView || exercise.category.isCardio) loggedSets.size + 1 else nextStoredSetNumber()
 
 /** Progress of a closed block, an exercise or a whole superset. [planned] is 0 without a plan. */
 internal data class SimpleBlockProgress(val logged: Int, val planned: Int, val done: Boolean)

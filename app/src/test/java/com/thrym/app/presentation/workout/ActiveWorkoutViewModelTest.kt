@@ -815,6 +815,27 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `deleteSet meldet die Nummer der Zeile, auch beim Wiederholen`() = runTest {
+        val vm = createViewModel()
+        val deleted = mutableListOf<WorkoutEvent.SetDeleted>()
+        backgroundScope.launch(testDispatcher) {
+            vm.events.collect { if (it is WorkoutEvent.SetDeleted) deleted += it }
+        }
+        repeat(3) { vm.logSet(exerciseId = 1L, reps = 8, weightKg = 80.0) }
+        val sets = workoutRepo.getSetsForSessionList(sessionId)
+        // The simple view and plan rows count positions: once set 1 is gone, set 2 is row 1.
+        vm.deleteSet(sets[0].id, shownNumber = 1)
+        vm.deleteSet(sets[1].id, shownNumber = 1)
+        workoutRepo.failDeleteSet = true
+        vm.deleteSet(sets[2].id, shownNumber = 1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        workoutRepo.failDeleteSet = false
+        vm.retryLastError()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(sets.map { WorkoutEvent.SetDeleted(it.id, 1) }, deleted)
+    }
+
+    @Test
     fun `undoDeleteSet stellt den genannten Satz wieder her, auch wenn danach ein weiterer geloescht wurde`() = runTest {
         val vm = createViewModel()
         val deleted = mutableListOf<WorkoutEvent.SetDeleted>()

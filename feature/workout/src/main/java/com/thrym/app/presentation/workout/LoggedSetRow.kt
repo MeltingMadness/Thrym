@@ -93,7 +93,8 @@ internal fun LoggedSetRow(
     isUpdating: Boolean,
     updateSuccessCount: Int,
     onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
-    onDeleteSet: (Long) -> Unit,
+    /** With the number this row shows. */
+    onDeleteSet: (Long, Int) -> Unit,
     haptic: com.thrym.app.presentation.common.HapticFeedbackHelper,
     /** Simple workout view: a table row, and a correction without type, intention and plates. */
     simple: SimpleSetInput? = null
@@ -169,7 +170,7 @@ internal fun LoggedSetRow(
             onDelete = {
                 haptic.reject()
                 entries.close(entryRow)
-                onDeleteSet(set.id)
+                onDeleteSet(set.id, displayNumber)
             },
             simple = simple
         )

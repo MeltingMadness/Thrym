@@ -75,7 +75,7 @@ internal fun SimpleExerciseCard(
     entries: SetEntries,
     onLogSet: (Int, Double, SetType, String, Long, SetIntention?, LoadParts?) -> Unit,
     onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
-    onDeleteSet: (Long) -> Unit,
+    onDeleteSet: (Long, Int) -> Unit,
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls?,
     /** Applied to the active row, the target of the jump to this exercise. */

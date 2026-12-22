@@ -184,6 +184,17 @@ class DetailedWorkoutFlowTest {
         waitOrDump { count(open) == 1 && count(cancel) == 0 }
     }
 
+    @Test fun theButtonNamesTheNumberTheSetGetsAfterADeletion() {
+        val sessionId = freeWorkout()
+        show(sessionId)
+        deleteSet("80")
+        val log = hasText(text(R.string.workout_log_set_button_short, 4), substring = true) and isEnabled()
+        await(log)
+        ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 3 } }
+        assertEquals(listOf(2, 3, 4), runBlocking { workouts.getSetsForSessionList(sessionId).map { it.setNumber }.sorted() })
+    }
+
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {
         lateinit var navigation: NavHostController
         val sessionId = runBlocking { workouts.startWorkout("Leer", null) }

@@ -171,7 +171,7 @@ sealed interface WorkoutRetryDescriptor {
         val cardio: CardioBlock? = null
     ) : WorkoutRetryDescriptor
 
-    data class DeleteSet(val setId: Long) : WorkoutRetryDescriptor
+    data class DeleteSet(val setId: Long, val shownNumber: Int? = null) : WorkoutRetryDescriptor
 
     data class FinishWorkout(
         val discardEmptySession: Boolean,
