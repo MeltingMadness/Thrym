@@ -82,6 +82,15 @@ final class WorkoutExerciseOrderTests: XCTestCase {
         XCTAssertEqual(IOSWorkoutAddedExercisePersistence.load(for: session, defaults: defaults), [9, 4])
     }
 
+    func testAnExerciseDeletedBeforeTheListWasTakenOverLeavesItToo() {
+        let session = ILWorkoutSession(id: 7, startTime: 1_000)
+        defaults.set("9,4,19", forKey: "thrym.workout.adhocExercises.7")
+
+        IOSWorkoutAddedExercisePersistence.remove(exerciseID: 9, defaults: defaults)
+
+        XCTAssertEqual(IOSWorkoutAddedExercisePersistence.load(for: session, defaults: defaults), [4, 19])
+    }
+
     func testDefaultLayoutKeepsTheSupersetBlockAndTodaysGroupIDs() {
         let rows = [
             row("target-1"),

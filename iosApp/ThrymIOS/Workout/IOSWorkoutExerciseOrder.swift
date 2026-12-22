@@ -56,7 +56,7 @@ enum IOSWorkoutAddedExercisePersistence {
     /// The ids of `session`. What belongs to another workout is removed.
     static func load(for session: ILWorkoutSession, defaults: UserDefaults = .standard) -> [Int64] {
         guard let payload = payload(defaults) else {
-            let ids = (defaults.string(forKey: legacyKeyPrefix + "\(session.id)") ?? "").split(separator: ",").compactMap { Int64($0) }
+            let ids = legacyIDs(forKey: legacyKeyPrefix + "\(session.id)", defaults)
             clear(defaults: defaults)
             if !ids.isEmpty { save(ids, for: session, defaults: defaults) }
             return ids
@@ -73,16 +73,29 @@ enum IOSWorkoutAddedExercisePersistence {
     }
 
     static func remove(exerciseID: Int64, defaults: UserDefaults = .standard) {
-        guard var payload = payload(defaults) else { return }
+        guard var payload = payload(defaults) else {
+            // Not taken over yet, see `load`.
+            for key in legacyKeys(defaults) {
+                let ids = legacyIDs(forKey: key, defaults).filter { $0 != exerciseID }
+                defaults.set(ids.map(String.init).joined(separator: ","), forKey: key)
+            }
+            return
+        }
         payload.exerciseIDs.removeAll { $0 == exerciseID }
         store(payload, defaults)
     }
 
     static func clear(defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: key)
-        for legacy in defaults.dictionaryRepresentation().keys where legacy.hasPrefix(legacyKeyPrefix) {
-            defaults.removeObject(forKey: legacy)
-        }
+        for legacy in legacyKeys(defaults) { defaults.removeObject(forKey: legacy) }
+    }
+
+    private static func legacyKeys(_ defaults: UserDefaults) -> [String] {
+        defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(legacyKeyPrefix) }
+    }
+
+    private static func legacyIDs(forKey key: String, _ defaults: UserDefaults) -> [Int64] {
+        (defaults.string(forKey: key) ?? "").split(separator: ",").compactMap { Int64($0) }
     }
 
     private static func payload(_ defaults: UserDefaults) -> Payload? {
