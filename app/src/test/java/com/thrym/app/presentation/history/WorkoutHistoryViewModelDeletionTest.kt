@@ -107,12 +107,36 @@ class WorkoutHistoryViewModelDeletionTest {
     }
 
     @Test
+    fun `a new day moves the lower bound of the time filter`() = runTest {
+        val newYearsEve = LocalDate.of(2026, 12, 31)
+        val vm = WorkoutHistoryViewModel(workoutRepo, planRepo, strings = com.thrym.app.fakes.TestUiStrings)
+        vm.currentDay.clock = { newYearsEve }
+        vm.currentDay.refresh()
+        vm.setTimeRange(HistoryTimeRange.THIS_YEAR)
+        backgroundScope.launch { vm.pagedWorkouts.collect { } }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(startOfDay(LocalDate.of(2026, 1, 1)), workoutRepo.lastPagedCompletedWorkoutSummariesFilter?.second)
+
+        vm.currentDay.clock = { newYearsEve.plusDays(1) }
+        vm.currentDay.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(startOfDay(LocalDate.of(2027, 1, 1)), workoutRepo.lastPagedCompletedWorkoutSummariesFilter?.second)
+
+        // The same bound keeps the list and with it the scroll position.
+        val calls = workoutRepo.getPagedCompletedWorkoutSummariesFilteredCallCount
+        vm.currentDay.clock = { newYearsEve.plusDays(2) }
+        vm.currentDay.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(calls, workoutRepo.getPagedCompletedWorkoutSummariesFilteredCallCount)
+    }
+
+    private fun startOfDay(day: LocalDate): Long =
+        day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    @Test
     fun `history time range converts to start of local calendar day`() {
-        val anchor = LocalDateTime.of(2026, 4, 15, 18, 30)
-        val expected = LocalDate.of(2026, 3, 16)
-            .atStartOfDay(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+        val anchor = LocalDate.of(2026, 4, 15)
+        val expected = startOfDay(LocalDate.of(2026, 3, 16))
 
         assertEquals(expected, HistoryTimeRange.LAST_30_DAYS.fromEpochMillis(anchor))
         assertEquals(null, HistoryTimeRange.ALL_TIME.fromEpochMillis(anchor))
