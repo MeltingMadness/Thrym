@@ -138,13 +138,21 @@ private fun ExerciseWithSets.openSlotDrafts(
 internal fun List<SimpleSetRow>.offersAnotherSet(): Boolean =
     none { it is SimpleSetRow.Active && it.setType == SetType.NORMAL }
 
-/** Number of the set to log next as the table shows it, for the pause screen. */
-internal fun ExerciseWithSets.simpleNextSetNumber(): Int {
-    val logged = loggedSets
-    val openSlot = PlannedSets.matchedIndices(planTarget?.loggingSlots().orEmpty(), logged.map { it.setType.name })
+/** Number of the next plan slot to log, counted from 1; null without a plan or an open slot. */
+private fun ExerciseWithSets.nextSlotNumber(): Int? =
+    PlannedSets.matchedIndices(planTarget?.loggingSlots().orEmpty(), loggedSets.map { it.setType.name })
         .indexOfFirst { it == null }
-    return (if (openSlot >= 0) openSlot else logged.size) + 1
-}
+        .takeIf { it >= 0 }?.plus(1)
+
+/**
+ * Number the next set without a plan slot is stored with. Not the count: a deleted set leaves a
+ * gap, and the detailed view shows such sets with their stored number.
+ */
+internal fun ExerciseWithSets.nextStoredSetNumber(): Int = (loggedSets.maxOfOrNull { it.setNumber } ?: 0) + 1
+
+/** Number of the set to log next as the open view shows it, for the pause and the lock screen. */
+internal fun ExerciseWithSets.nextSetNumber(simpleView: Boolean): Int =
+    nextSlotNumber() ?: if (simpleView || exercise.category.isCardio) loggedSets.size + 1 else nextStoredSetNumber()
 
 /** Progress of a closed block, an exercise or a whole superset. [planned] is 0 without a plan. */
 internal data class SimpleBlockProgress(val logged: Int, val planned: Int, val done: Boolean)
@@ -265,38 +273,4 @@ internal fun simpleWeightText(weightKg: Double?, assistanceColumn: Boolean, unit
         weightKg > 0.0 && assistanceColumn -> "+$number"
         else -> number
     }
-}
-
-/**
- * What the athlete typed into an active row of the simple view and has not logged yet. Opening
- * another exercise removes the row from the screen; without this the prefill would come back
- * unnoticed. Null means untouched: that field follows the prefill, also when it changes.
- */
-internal class SimpleSetDraft {
-    var weight: String? = null
-    var reps: String? = null
-    var loadParts: LoadPartsInput? = null
-    private var intensity: Pair<IntensitySystem, String>? = null
-
-    /** The chosen effort, only in the scale it was chosen in. */
-    fun intensity(system: IntensitySystem): String? = intensity?.takeIf { it.first == system }?.second
-
-    fun setIntensity(system: IntensitySystem, value: String) {
-        intensity = system to value
-    }
-
-    fun clear() {
-        weight = null
-        reps = null
-        loadParts = null
-        intensity = null
-    }
-}
-
-/** The drafts of one workout by row; the unit is part of the key, a typed 80 is not 80 lb. */
-internal class SimpleSetDrafts {
-    private val drafts = mutableMapOf<String, SimpleSetDraft>()
-
-    fun of(rowKey: String, unitSystem: UnitSystem): SimpleSetDraft =
-        drafts.getOrPut("$rowKey-$unitSystem") { SimpleSetDraft() }
 }

@@ -72,6 +72,16 @@ class CardioEntriesTest {
     }
 
     @Test
+    fun `a swap drops the entry of its slot`() {
+        val entries = CardioEntries()
+        entries.update(row(), UnitSystem.METRIC) { it.copy(rpe = 6.0) }
+        entries.dropSlot("other")
+        assertEquals(6.0, entries.of(row(), UnitSystem.METRIC).rpe!!, 0.0)
+        entries.dropSlot(row().key.stableListKey())
+        assertEquals(CardioEntry(), entries.of(row(), UnitSystem.METRIC))
+    }
+
+    @Test
     fun `a restored entry keeps its values but not the submission`() {
         val entries = CardioEntries()
         val typed = CardioDraft(isInterval = true, rounds = "6", work = "45", rest = "15")

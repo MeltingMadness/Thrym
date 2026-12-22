@@ -1,5 +1,6 @@
 package com.thrym.app.presentation.common
 
+import androidx.compose.runtime.saveable.SaverScope
 import com.thrym.app.domain.model.Exercise
 import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
@@ -143,4 +144,23 @@ class ExerciseFormTest {
         assertFalse(form.toCustomExercise().loadDistribution)
         assertEquals(ExerciseCategory.CARDIO, form.toCustomExercise().category)
     }
+
+    @Test
+    fun `a saved form comes back with every value`() {
+        val form = ExerciseForm(
+            name = "Antirotation Pull ",
+            primaryMuscleGroup = MuscleGroup.CORE,
+            secondaryMuscleGroups = setOf(MuscleGroup.SCHULTERN, MuscleGroup.BEINE),
+            category = ExerciseCategory.KABEL,
+            notes = "Griff eng",
+            legacyGroups = setOf(MuscleGroup.BEINE),
+            loadDistribution = true
+        )
+
+        assertEquals(form, restored(form))
+        assertEquals(ExerciseForm(), restored(ExerciseForm()))
+    }
+
+    private fun restored(form: ExerciseForm): ExerciseForm? =
+        ExerciseForm.Saver.restore(with(ExerciseForm.Saver) { SaverScope { true }.save(form) }!!)
 }

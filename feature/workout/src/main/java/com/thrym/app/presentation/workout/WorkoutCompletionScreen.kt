@@ -395,12 +395,12 @@ internal fun CardioNote(note: PlannedSetsLine, modifier: Modifier = Modifier) {
     )
 }
 
-/** The logged sets of an exercise for the summary; the blocks of a cardio exercise count by their place. */
+/** The logged sets of an exercise for the summary, counted by their place: the stored numbers have gaps after a deletion. */
 @Composable
 internal fun ExerciseWithSets.summaryLines(unitSystem: UnitSystem): List<SummarySetLine> {
     val strings = rememberUiStrings()
     return loggedSets.mapIndexed { index, set ->
-        val block = set.cardio ?: return@mapIndexed summarySetLine(set, unitSystem, exercise.tracksAddedLoad)
+        val block = set.cardio ?: return@mapIndexed summarySetLine(set, index + 1, unitSystem, exercise.tracksAddedLoad)
         val result = strings.cardioResult(block, cardioProfile, unitSystem)
         val number = stringResource(R.string.cardio_block_n, index + 1)
         SummarySetLine("$number · ${result.text}", "$number, ${result.description}")
@@ -493,16 +493,16 @@ internal data class SummarySetLine(val text: String, val description: String?) {
 
 /** "Set 1 · 50 kg (20 · 20 · 10) × 10 reps"; spoken with the three positions written out. */
 @Composable
-internal fun summarySetLine(set: WorkoutSet, unitSystem: UnitSystem, addedLoad: Boolean): SummarySetLine {
+internal fun summarySetLine(set: WorkoutSet, number: Int, unitSystem: UnitSystem, addedLoad: Boolean): SummarySetLine {
     val text = pluralStringResource(
         R.plurals.workout_summary_set_line,
         set.reps,
-        set.setNumber,
+        number,
         setLoadTextWithDistribution(set, unitSystem, addedLoad),
         set.reps
     )
     val description = setLoadContentDescription(set, unitSystem, addedLoad)?.let { load ->
-        pluralStringResource(R.plurals.workout_summary_set_line, set.reps, set.setNumber, load, set.reps)
+        pluralStringResource(R.plurals.workout_summary_set_line, set.reps, number, load, set.reps)
     }
     return SummarySetLine(text, description)
 }

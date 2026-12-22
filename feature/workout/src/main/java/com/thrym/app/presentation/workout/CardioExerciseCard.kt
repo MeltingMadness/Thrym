@@ -109,7 +109,7 @@ internal fun CardioExerciseCard(
     updateInFlightBySet: Map<Long, Int>,
     updateSuccessCountBySet: Map<Long, Int>,
     input: CardioCardInput,
-    onDeleteSet: (Long) -> Unit,
+    onDeleteSet: (Long, Int) -> Unit,
     haptic: HapticFeedbackHelper,
     moveControls: ExerciseMoveControls?,
     /** Applied to the open block, the target of the jump to this exercise. */
@@ -182,7 +182,7 @@ internal fun CardioExerciseCard(
                         isUpdating = (updateInFlightBySet[set.id] ?: 0) > 0,
                         updateSuccessCount = updateSuccessCountBySet[set.id] ?: 0,
                         input = input,
-                        onDelete = { onDeleteSet(set.id) },
+                        onDelete = { onDeleteSet(set.id, index + 1) },
                         haptic = haptic
                     )
                 }

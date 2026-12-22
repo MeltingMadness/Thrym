@@ -448,12 +448,17 @@ struct IOSWorkoutCompletionScreen: View {
             return Text(verbatim: "\(name) · \(line.unbroken)")
                 .accessibilityLabel(Text(verbatim: "\(name), \(line.spoken)"))
         }
-        let addedLoad = exercise.tracksAddedLoad
-        let visible = String(localized: "Satz \(set.setNumber) · \(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
+        let line = Self.setLineText(set, number: number, addedLoad: exercise.tracksAddedLoad, unitSystem: unitSystem)
+        return Text(verbatim: line.visible).accessibilityLabel(Text(verbatim: line.spoken))
+    }
+
+    /// `number` is the place among the logged sets; the stored number has gaps after a deletion.
+    static func setLineText(_ set: ILWorkoutSet, number: Int, addedLoad: Bool, unitSystem: String) -> (visible: String, spoken: String) {
+        let visible = String(localized: "Satz \(number) · \(iosSetValueText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
         let spoken = set.loadParts == nil
             ? visible
-            : String(localized: "Satz \(set.setNumber) · \(iosSetValueAccessibilityText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
-        return Text(verbatim: visible).accessibilityLabel(Text(verbatim: spoken))
+            : String(localized: "Satz \(number) · \(iosSetValueAccessibilityText(set: set, unitSystem: unitSystem, addedLoad: addedLoad))")
+        return (visible, spoken)
     }
 
     private func metric(_ title: String, _ value: String, spoken: String? = nil) -> some View {

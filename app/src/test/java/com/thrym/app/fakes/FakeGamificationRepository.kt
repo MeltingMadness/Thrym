@@ -29,8 +29,16 @@ class FakeGamificationRepository(
         return state
     }
 
-    override suspend fun celebrate(sessionId: Long): SessionCelebration? {
+    /** The sums passed to [celebrate], in its order. */
+    val celebratedXp = mutableListOf<Long?>()
+
+    /** Runs at the start of [celebrate], for a look at what is saved by then. */
+    var onCelebrate: suspend () -> Unit = {}
+
+    override suspend fun celebrate(sessionId: Long, celebratedXp: Long?): SessionCelebration? {
+        onCelebrate()
         celebratedSessions += sessionId
+        this.celebratedXp += celebratedXp
         return celebration
     }
 }

@@ -84,6 +84,28 @@ final class WorkoutSimpleLoggingTests: XCTestCase {
         XCTAssertEqual(freeRow().tableRows.map(\.number), [1])
     }
 
+    func testADeletedSetIsAnnouncedWithTheNumberOfItsLine() {
+        let sets = [set(1, type: "NORMAL", number: 1), set(3, type: "NORMAL", number: 3)]
+        XCTAssertEqual(freeRow(sets: sets).tableNumber(of: sets[1]), 2)
+        XCTAssertEqual(planRow(sets: sets).tableNumber(of: sets[1]), 2)
+        XCTAssertNil(freeRow().tableNumber(of: sets[1]))
+    }
+
+    func testTheSummaryNumbersTheSetsWithoutTheGapOfADeletion() {
+        let kept = set(3, type: "NORMAL", number: 3)
+        let line = IOSWorkoutCompletionScreen.setLineText(kept, number: 2, addedLoad: false, unitSystem: "METRIC")
+        let value = iosSetValueText(set: kept, unitSystem: "METRIC", addedLoad: false)
+        XCTAssertEqual(line.visible, String(localized: "Satz \(2) · \(value)"))
+        XCTAssertEqual(line.spoken, line.visible)
+        let distributed = ILWorkoutSet(id: 4, setNumber: 4, reps: 8, weightKg: 50, setType: "NORMAL", completedAt: 4,
+                                       loadTopKg: 20, loadMidKg: 20, loadBottomKg: 10)
+        let spoken = iosSetValueAccessibilityText(set: distributed, unitSystem: "METRIC", addedLoad: false)
+        XCTAssertEqual(
+            IOSWorkoutCompletionScreen.setLineText(distributed, number: 3, addedLoad: false, unitSystem: "METRIC").spoken,
+            String(localized: "Satz \(3) · \(spoken)")
+        )
+    }
+
     func testWeightCellsCarryASignOnlyAgainstTheirColumn() {
         XCTAssertEqual(iosTableWeightText(kilograms: -20, assistanceColumn: true, unitSystem: "METRIC"), "20")
         XCTAssertEqual(iosTableWeightText(kilograms: 5, assistanceColumn: true, unitSystem: "METRIC"), "+5")

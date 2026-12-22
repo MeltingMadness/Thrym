@@ -177,9 +177,9 @@ internal fun ExerciseWithSets.planSlotValueSource(draft: SetDraft): Int? = when 
     }
 }
 
-/** A set beyond the plan. */
+/** A set beyond the plan. A warm-up, drop or backoff set says nothing about the next work set. */
 internal fun ExerciseWithSets.extraSetDraft(unitSystem: UnitSystem): SetDraft {
-    val last = loggedSets.lastOrNull()
+    val last = loggedSets.lastOrNull { it.setType.isCountedWorkSet }
     val category = exercise.category.name
     val prefillKg = last?.weightKg ?: weightHintKg()
     val entry = weightEntry(category, prefillKg, weightHintKg(), unitSystem)
@@ -193,9 +193,9 @@ internal fun ExerciseWithSets.extraSetDraft(unitSystem: UnitSystem): SetDraft {
     )
 }
 
-/** The next set of an exercise without a plan. */
+/** The next set of an exercise without a plan: from its last work set, else from the last workout. */
 internal fun ExerciseWithSets.freeSetDraft(unitSystem: UnitSystem): SetDraft {
-    val last = loggedSets.lastOrNull()
+    val last = loggedSets.lastOrNull { it.setType.isCountedWorkSet }
     val category = exercise.category.name
     val prefillKg = last?.weightKg ?: previousSession?.sets?.let(::previousWorkoutWorkSetWeightKg)
         ?.let { SetLoad.prefillKg(category, it) }

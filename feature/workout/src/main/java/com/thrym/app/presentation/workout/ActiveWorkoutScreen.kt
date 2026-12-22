@@ -125,9 +125,7 @@ private fun RestDockRow.glassPauseInfo(exercises: List<ExerciseWithSets>, simple
     return GlassPauseInfo(
         timer = timer,
         exerciseName = exercise?.cardName().orEmpty(),
-        // The simple view numbers its table by plan slot.
-        nextSetNumber = exercise?.takeIf { simpleView }?.simpleNextSetNumber()
-            ?: ((exercise?.sets?.count { it.isLogged } ?: 0) + 1)
+        nextSetNumber = exercise?.nextSetNumber(simpleView) ?: 1
     )
 }
 
@@ -150,8 +148,7 @@ fun ActiveWorkoutScreen(
     // "Einfach" in the settings: only sets, weight and reps, see SimpleExerciseCard.
     val simpleView = preferences.workoutLoggingStyle == WorkoutLoggingStyle.SIMPLE
     val simpleTapGuard = remember { LogTapGuard() }
-    val activeSessionId = (state.sessionPhase as? ActiveWorkoutSessionPhase.Active)?.session?.id
-    val simpleDrafts = remember(activeSessionId, simpleView) { SimpleSetDrafts() }
+    val setEntries = rememberSaveable(saver = SetEntries.Saver) { SetEntries() }
     val cardioEntries = rememberSaveable(saver = CardioEntries.Saver) { CardioEntries() }
     RequestRestTimerNotificationPermission(
         restRunning = state.restTimers.isNotEmpty(),
@@ -230,6 +227,12 @@ fun ActiveWorkoutScreen(
                     view.announce(liveRecordTitle(uiStrings, event))
                 }
                 is WorkoutEvent.ExerciseFocus -> {
+                    if (!event.added) {
+                        // Swapped: what was typed for the exercise before must not come back with it.
+                        val slotKey = event.key.stableListKey()
+                        setEntries.dropSlot(slotKey)
+                        cardioEntries.dropSlot(slotKey)
+                    }
                     addFocusRequest = event to ((addFocusRequest?.second ?: 0) + 1)
                 }
                 is WorkoutEvent.SetDeleted -> {
@@ -242,7 +245,7 @@ fun ActiveWorkoutScreen(
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             finishScrollArmed[0] = false
-                            viewModel.undoDeleteSet()
+                            viewModel.undoDeleteSet(event.setId)
                         }
                     }
                 }
@@ -252,10 +255,12 @@ fun ActiveWorkoutScreen(
 
     LaunchedEffect(state.logSuccessSubmissions) {
         if (cardioEntries.dropLogged(state.logSuccessSubmissions)) haptic.confirm()
+        setEntries.dropLogged(state.logSuccessSubmissions)
     }
 
     LaunchedEffect(state.error) {
         val error = state.error ?: return@LaunchedEffect
+        setEntries.submissionFailed()
         val result = snackbarHostState.showSnackbar(
             message = error.message,
             actionLabel = error.retry?.let { context.getString(R.string.common_retry) },
@@ -268,12 +273,11 @@ fun ActiveWorkoutScreen(
         }
     }
 
-    LaunchedEffect(state.finishState) {
-        when (val finishState = state.finishState) {
-            is WorkoutFinishState.ReviewReady -> Unit
-            WorkoutFinishState.CompletedWithoutReview -> if (activeSession == null) onWorkoutFinished()
-            else -> Unit
-        }
+    // An empty workout is deleted when it is finished, so there is no summary to show. The finish
+    // state and the missing session come from two sources and may arrive in either order.
+    val emptyWorkoutDiscarded = activeSession == null && state.finishState == WorkoutFinishState.CompletedWithoutReview
+    LaunchedEffect(emptyWorkoutDiscarded) {
+        if (emptyWorkoutDiscarded) onWorkoutFinished()
     }
 
     val setBadges by viewModel.setBadges.collectAsStateWithLifecycle()
@@ -800,6 +804,7 @@ fun ActiveWorkoutScreen(
                                         // stay behind, while expansion and rest timer stay with the slot.
                                         key(exerciseWithSets.exercise.id) {
                                             ExerciseCard(
+                                                entries = setEntries,
                                                 exerciseWithSets = exerciseWithSets,
                                                 expanded = expanded,
                                                 onToggleExpanded = {
@@ -856,7 +861,6 @@ fun ActiveWorkoutScreen(
                                                     entryCoordinates[expansionKey] = it
                                                 },
                                                 simpleTapGuard = simpleTapGuard.takeIf { simpleView },
-                                                simpleDrafts = simpleDrafts,
                                                 cardio = CardioCardInput(
                                                     entries = cardioEntries,
                                                     tapGuard = simpleTapGuard,
@@ -1076,22 +1080,25 @@ fun ActiveWorkoutScreen(
                 // The slot is gone (e.g. the plan changed): nothing to replace.
                 LaunchedEffect(slot) { viewModel.dismissReplacePicker() }
             } else {
-                ExercisePickerSheet(
-                    onDismiss = viewModel::dismissReplacePicker,
-                    onExerciseSelected = { viewModel.pickReplacement(slot, it) },
-                    allowCreateCustomExercise = true,
-                    onCreationError = viewModel::reportPickerError,
-                    singleSelection = true,
-                    isOffered = offer.isOffered,
-                    pinnedExerciseIds = offer.pinnedIds,
-                    // A new exercise starts as the kind of exercise the slot plans.
-                    newExerciseForm = { name ->
-                        ExerciseForm.new(name).copy(
-                            category = offer.original.category,
-                            primaryMuscleGroup = offer.original.primaryMuscleGroup
-                        )
-                    }
-                )
+                // Its own saved search and form per slot.
+                key(slot) {
+                    ExercisePickerSheet(
+                        onDismiss = viewModel::dismissReplacePicker,
+                        onExerciseSelected = { viewModel.pickReplacement(slot, it) },
+                        allowCreateCustomExercise = true,
+                        onCreationError = viewModel::reportPickerError,
+                        singleSelection = true,
+                        isOffered = offer.isOffered,
+                        pinnedExerciseIds = offer.pinnedIds,
+                        // A new exercise starts as the kind of exercise the slot plans.
+                        newExerciseForm = { name ->
+                            ExerciseForm.new(name).copy(
+                                category = offer.original.category,
+                                primaryMuscleGroup = offer.original.primaryMuscleGroup
+                            )
+                        }
+                    )
+                }
             }
         }
 

@@ -374,6 +374,16 @@ class PlanEditorViewModel(
         _uiState.value = _uiState.value.copy(showExercisePicker = false)
     }
 
+    /**
+     * Appends the [exercises] ticked in the picker in their order and closes it. The picker stays
+     * on screen until the next frame, so a double tap on its button arrives twice: only the call
+     * that finds it open counts. The same exercise may be added again with a new selection.
+     */
+    fun addExercises(exercises: List<Exercise>) {
+        if (!_uiState.value.showExercisePicker) return
+        exercises.forEach(::addExercise)
+    }
+
     fun addExercise(exercise: Exercise) {
         if (_uiState.value.isSaving || _uiState.value.isSaved) return
         val current = _uiState.value.exercises

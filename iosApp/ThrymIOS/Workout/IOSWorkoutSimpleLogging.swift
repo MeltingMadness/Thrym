@@ -72,6 +72,14 @@ extension IOSWorkoutExerciseRow {
     /// Number of the active line; `nextSetNumber` would count extra sets too.
     var activeTableNumber: Int? { tableRows.first(where: \.isActive)?.number }
 
+    /// Number the table shows for a logged set; the stored one has gaps after a deletion.
+    func tableNumber(of set: ILWorkoutSet) -> Int? {
+        tableRows.first { row in
+            if case .logged(let logged) = row.state { return logged.id == set.id }
+            return false
+        }?.number
+    }
+
     private func loggedRow(_ set: ILWorkoutSet, number: Int) -> IOSWorkoutTableRow {
         IOSWorkoutTableRow(id: "set-\(set.id)", number: number, type: resolvedIOSWorkoutSetType(set), state: .logged(set))
     }
