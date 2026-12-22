@@ -44,6 +44,8 @@ enum class TrainingDataProblem(val message: String) {
  * If the file cannot be opened, [store] stays null and [problem] says why; the file is left alone.
  * [restore], [importBackup] and [resetUserData] still work then: they put the file aside under its
  * own name before they write a new one, except for data of a newer app, which they refuse.
+ *
+ * `@Throws` hands the errors to Swift; without it they would end the app there.
  */
 class TrainingDataVault(
     private val files: TrainingDataFiles,
@@ -77,6 +79,7 @@ class TrainingDataVault(
     }
 
     /** Tries again to open data that could not be opened. */
+    @Throws(Throwable::class)
     suspend fun reopen(): Unit = replaceMutex.withLock { if (store == null) open() }
 
     /** All copies, newest first. Reads no copy, so a damaged one is listed like the others. */
@@ -86,6 +89,7 @@ class TrainingDataVault(
     fun newestGoodCopy(): SafetyCopy? = archive.newestGood()
 
     /** Replaces the training data by the copy [fileName]. */
+    @Throws(Throwable::class)
     suspend fun restore(fileName: String): Unit = replaceMutex.withLock {
         val candidate = archive.read(fileName)
         val active = store
@@ -100,6 +104,7 @@ class TrainingDataVault(
      * Replaces the training data by a backup. [expected] is the graph the user saw in the preview,
      * null if there was none; a different current graph is not replaced.
      */
+    @Throws(Throwable::class)
     suspend fun importBackup(serialized: String, expected: BackupPayloadV1?): Unit = replaceMutex.withLock {
         val active = store
         if (active == null) {
@@ -111,6 +116,7 @@ class TrainingDataVault(
         }
     }
 
+    @Throws(Throwable::class)
     suspend fun resetUserData(): Unit = replaceMutex.withLock {
         val active = store
         if (active == null) {
@@ -134,6 +140,7 @@ class TrainingDataVault(
     }
 
     /** The copy after a finished workout; of one day only the newest stays. */
+    @Throws(Throwable::class)
     suspend fun saveDailyCopy() {
         val snapshot = store?.recoverySnapshot() ?: return
         copyMutex.withLock {

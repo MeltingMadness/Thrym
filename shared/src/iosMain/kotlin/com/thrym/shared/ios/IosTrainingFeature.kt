@@ -614,7 +614,7 @@ class IosTrainingFeature {
 
     /** The user sees a fixed, translatable text; the affected suggestion ids go to the log. */
     private fun staleProgression(suggestionIds: Collection<Long>): IllegalStateException {
-        NSLog("Thrym: stale progression suggestions %@", suggestionIds.sorted().joinToString(", "))
+        log("stale progression suggestions ${suggestionIds.sorted().joinToString(", ")}")
         return IllegalStateException("Progressionsvorschlag ist veraltet.")
     }
 
@@ -895,7 +895,8 @@ fun iosTrainingDataVault(
     log = ::log,
 )
 
-private fun log(text: String) = NSLog("Thrym: %@", text)
+/** A Kotlin string would reach `%@` as a C string and crash the app. */
+private fun log(text: String) = NSLog("Thrym: %@", NSString.create(string = text))
 
 /** Without the folder every write fails and is reported; the app still starts. */
 private fun applicationSupportFolder(): String {
