@@ -139,7 +139,7 @@ fun WorkoutHistoryScreen(
     val weekSummaries by viewModel.weekSummaries.collectAsStateWithLifecycle()
     val today by viewModel.currentDay.today.collectAsStateWithLifecycle()
     DayCheckEffect { viewModel.currentDay.refresh() }
-    var deleteSessionId by remember { mutableStateOf<Long?>(null) }
+    var deleteSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
     val appPreferencesRepository: AppPreferencesRepository = koinInject()
     val preferences by appPreferencesRepository.preferences.collectAsStateWithLifecycle(
         initialValue = AppPreferences()
