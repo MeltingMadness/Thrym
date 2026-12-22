@@ -46,7 +46,7 @@
   "privacy": {
     "title": "Datenschutzerklärung",
     "updated": "Stand: 22. Dezember 2026",
-    "summary": "Kurz gesagt: Thrym sendet keine Daten. Was du eingibst, bleibt auf deinem Gerät, außer du speicherst oder verschickst es selbst woanders hin. Wir bekommen nur, was du uns selbst per E-Mail schickst.",
+    "summary": "Kurz gesagt: Thrym sendet keine Daten. Was du eingibst, bleibt auf deinem Gerät, außer du speicherst es selbst woanders oder verschickst es. Wir bekommen nur, was du uns selbst per E-Mail schickst.",
     "sections": [
       [
         "Verantwortlicher",
@@ -152,7 +152,7 @@
       ],
       [
         "Wie ziehe ich auf ein neues Handy um?",
-        "Wähle in den Einstellungen „Backup exportieren“ und speichere die Datei dort, wo du sie vom neuen Handy aus erreichst. Nutzt du die automatische Sicherung, kannst du auch die neueste Datei aus deinem Ordner nehmen. Installiere Thrym auf dem neuen Handy und wähle „Backup importieren“; der Import ersetzt, was dort schon gespeichert ist. Das geht auch zwischen Android und iPhone. Wähle danach den Ordner der automatischen Sicherung neu. Einstellungen wie Einheiten und Design sind nicht im Backup. Lösche das alte Handy erst, wenn deine Trainings auf dem neuen zu sehen sind. Auf die direkte Übertragung beim Einrichten solltest du dich bei Android nicht verlassen: Ob Thrym dabei mitkommt, hängt vom Gerät ab."
+        "Wähle in den Einstellungen „Backup exportieren“ und speichere die Datei dort, wo du sie vom neuen Handy aus erreichst. Nutzt du die automatische Sicherung, kannst du auch die neueste Datei aus deinem Ordner nehmen. Installiere Thrym auf dem neuen Handy und wähle „Backup importieren“; der Import ersetzt, was dort schon gespeichert ist. Das geht auch zwischen Android und iPhone. Wähle danach den Ordner der automatischen Sicherung neu. Einstellungen wie Einheiten und Design sind nicht im Backup. Setz das alte Handy erst zurück, wenn deine Trainings auf dem neuen zu sehen sind. Auf die direkte Übertragung beim Einrichten solltest du dich bei Android nicht verlassen: Ob Thrym dabei mitkommt, hängt vom Gerät ab."
       ],
       [
         "Meine Trainings sind weg oder beschädigt. Was kann ich tun?",

@@ -1,6 +1,6 @@
 # Store-Auftritte
 
-Hier steht, woraus die Einträge von Thrym im App Store, bei Google Play und bei F-Droid bestehen, wo die Dateien liegen und was Martin in den Konsolen von Hand erledigen muss. Signierung und Release-Kette stehen in [`release-envelope.md`](../release-envelope.md), TestFlight in [`iosApp/TESTFLIGHT.md`](../../iosApp/TESTFLIGHT.md).
+Hier steht, woraus die Einträge von Thrym im App Store, bei Google Play und bei F-Droid bestehen, wo die Dateien liegen und was Martin in den Konsolen von Hand erledigen muss. Die Schritte zum ersten öffentlichen Release stehen in [`release/erstes-release.md`](../release/erstes-release.md), Signierung und Release-Kette in [`release-envelope.md`](../release-envelope.md), TestFlight in [`iosApp/TESTFLIGHT.md`](../../iosApp/TESTFLIGHT.md).
 
 ## Kernaussagen
 
@@ -8,11 +8,11 @@ Store-Texte, Bilder und Website tragen dieselben fünf Aussagen, in dieser Reihe
 
 1. **Für immer kostenlos.** Kein Abo, keine In-App-Käufe.
 2. **Open Source** unter der Apache License 2.0.
-3. **Deine Daten gehören dir.** Alles bleibt auf dem Gerät, kein Konto, kein Server.
+3. **Deine Daten gehören dir.** Thrym speichert auf dem Gerät, kein Konto, kein Server. Backups gehen nur dorthin, wo du sie haben willst.
 4. **Kein Tracking.**
 5. **Keine Werbung.**
 
-Danach kommen die Funktionen: schnelles Loggen, Pläne und Meta-Pläne, Progressions-Coach, Statistik, Pausentimer auf dem Sperrbildschirm, Import aus anderen Apps. Spielelemente (Level, XP, Heldenreise) sind ab Werk aus und werden nicht beworben, ebenso der Begleiter. Ton: sachlich, per Du, keine Ausrufezeichen, keine Superlative („die beste App …“).
+Danach kommen die Funktionen: schnelles Loggen, Pläne und Meta-Pläne, Progressions-Coach, Statistik, Pausentimer auf dem Sperrbildschirm, Import aus anderen Apps, automatische Sicherung in einen eigenen Ordner. Wo die Sicherung vorkommt, steht auch die Grenze: Ohne Backup außerhalb des Handys sind die Trainings weg, wenn es verloren geht. Spielelemente (Level, XP, Heldenreise) sind ab Werk aus und werden nicht beworben, ebenso der Begleiter. Ton: sachlich, per Du, keine Ausrufezeichen, keine Superlative („die beste App …“).
 
 ## Dateien
 
@@ -34,7 +34,7 @@ Sprachordner: Android `en-US`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, `zh-
 - Plattformunterschiede: Nur die Android-Texte sagen „fordert nicht einmal Internetzugriff an“ (iOS kennt keine solche Berechtigung, dort „funktioniert ohne Internetverbindung“). Der Pausentimer heißt auf Android „auf dem Sperrbildschirm, mit −15 s, +30 s und Überspringen“, auf iOS „auf dem Sperrbildschirm und in der Dynamic Island“. Sonst sind die Beschreibungen gleich; Android setzt Zwischentitel in `<b>`, iOS als einfache Zeile.
 - Längen (Zeichen): Name/Titel 30, Untertitel 30, Play-Kurzbeschreibung 80, Werbetext 170, Keywords 100 (durch Kommas, ohne Leerzeichen, ohne Wörter aus Name und Untertitel), Beschreibung 4000, Play-Änderungstext 500.
 - Keine Funktion nennen, die es nicht auf beiden Plattformen gibt, und keine, die standardmäßig aus und nicht für alle gedacht ist.
-- `changelogs/default.txt` ist der Änderungstext für Google Play. F-Droid liest `changelogs/<versionCode>.txt`; vor einem Release den Text als `<versionCode>.txt` anlegen (siehe [`release-envelope.md`](../release-envelope.md)).
+- `changelogs/default.txt` ist der Änderungstext für Google Play. F-Droid liest `changelogs/<versionCode>.txt`; vor einem Release den Text als `<versionCode>.txt` anlegen (siehe [`release-envelope.md`](../release-envelope.md)). Für das erste öffentliche Release liegt `16.txt` bereit. `default.txt`, `16.txt` und `release_notes.txt` (iOS) haben je Sprache denselben Text.
 
 ## Website (Datenschutz, Support)
 
@@ -48,7 +48,16 @@ Einmalig von Hand: **Settings → Pages → Build and deployment → Source: „
 
 In `site/config.json` stehen der Betreiber (`operator`, „Martin Zimmermann (m4zworks)“), die öffentliche Kontaktadresse (`email`, derzeit `support@m4zworks.de`; leer = nur GitHub-Issues), der Link zum Impressum (`imprint_url`, das Impressum von m4zworks), die Aufsichtsbehörde für das Beschwerderecht (`supervisory_authority`, LDI NRW) und die Store-Links (leer = nicht angezeigt; nach dem Start eintragen). Anschrift und Telefonnummer stehen bewusst nicht im Repository, sondern nur im Impressum. Die Datenschutzerklärung nennt den Betreiber als Verantwortlichen und verlinkt Impressum und Aufsichtsbehörde; jede Seite hat im Fuß einen Link zum Impressum. Platzhalter in den Texten (`{operator}`, `{email}`, `{imprint}`, `{authority}`) setzt `build.py` ein; ein unbekannter Platzhalter oder ein Schlüssel, der in einer Sprache fehlt, bricht den Build ab.
 
-Die Datenschutzerklärung beschreibt, was die App **tatsächlich** tut. Bekommt Thrym je eine Netzwerkfunktion, ein Konto, Analyse oder ein SDK eines Dritten, müssen vor dem Merge die Website (alle Sprachen), die Datenschutzangaben in App Store Connect und das Datensicherheitsformular von Google Play angepasst werden.
+Die Datenschutzerklärung beschreibt, was die App **tatsächlich** tut. Bekommt Thrym je eine Netzwerkfunktion, ein Konto, Analyse oder ein SDK eines Dritten, müssen vor dem Merge die Website (alle Sprachen), die Datenschutzangaben in App Store Connect und das Datensicherheitsformular von Google Play angepasst werden. Dasselbe gilt, wenn sich ändert, was in einem Problem- oder Absturzbericht steht (`ReportText` in `:shared`) oder wie er verschickt wird.
+
+### Datenschutzangaben und Berichte per Mail
+
+Geprüft am 22.12.2026 am Text von Apple und Google. Es geht um die Frage, ob „keine Daten erfasst“ stimmt, obwohl Nutzer einen Problem- oder Absturzbericht an `support@m4zworks.de` schicken können. Der Bericht öffnet sich in der Mail-App; Thrym überträgt nichts, und ohne Absenden in der Mail-App geht nichts hinaus.
+
+- **Apple** versteht unter „erfassen“, dass Daten vom Gerät übertragen werden und der Entwickler oder ein Partner länger darauf zugreifen kann, als die Anfrage es erfordert. Die App selbst überträgt nichts. Den Weg über die Mail-App spricht Apple nicht ausdrücklich an. Zählt man ihn mit, muss eine Datenart nur dann nicht angegeben werden, wenn alle Bedingungen erfüllt sind: kein Tracking und keine Werbung, selten und freiwillig, nicht Teil der Hauptfunktion, von der Person selbst in der Oberfläche der App eingegeben, klar erkennbar, jedes Mal neu entschieden und mit gut sichtbarem Namen oder Kontonamen im Formular. Freiwilliges Feedback und Support-Anfragen nennt Apple als Beispiele. Offen bleibt der letzte Punkt: Den Absender zeigt erst die Mail-App, nicht das Formular in Thrym. Auch hat die Person die technischen Angaben nicht selbst eingegeben. [Apple: App-Datenschutz](https://developer.apple.com/app-store/app-privacy-details/)
+- **Google** versteht unter „erfassen“, dass Daten **aus der App** vom Gerät übertragen werden. Das tut Thrym nicht. Als „teilen“ zählt auch die Weitergabe an eine andere App auf dem Gerät, also an die Mail-App oder eine Cloud-App hinter dem Sicherungsordner. Davon ausgenommen ist eine Weitergabe, die jemand selbst auslöst und erwartet. Beides trifft hier zu: Die Person tippt auf „Senden“ bzw. wählt den Ordner. Die Mail-App nennt Google nicht eigens. [Google: Datensicherheit](https://support.google.com/googleplay/android-developer/answer/10787469)
+
+**Empfehlung:** bei beiden „Nein“. Das ist eine Auslegung, keine Zusage von Apple oder Google. Wer bei Apple jede Unschärfe vermeiden will, gibt „Absturzdaten“, „Kundensupport“ und „E-Mail-Adresse“ mit dem Zweck „App-Funktionalität“ an; im Store steht dann nicht mehr „Keine Daten erfasst“. Die Entscheidung liegt bei Martin.
 
 ## Screenshots
 
@@ -96,9 +105,9 @@ Der App-Eintrag „Thrym“ (`com.thrym.ios`, Primärsprache Deutsch) existiert 
 
 1. **App-Informationen:** Name und Untertitel je Sprache aus `fastlane/metadata/ios/<locale>/`. Für jede der acht Sprachen eine Lokalisierung anlegen. Kategorie: primär „Gesundheit und Fitness“, sekundär „Sport“. Inhaltsrechte: keine Inhalte Dritter.
 2. **Altersfreigabe:** „Gesundheits- oder Wellness-Themen“ → **Ja**, denn Apple zählt dazu ausdrücklich Übungsempfehlungen, und der Progressions-Coach gibt welche. Sonst überall „Nein“ bzw. „Nie“ → 9+. Unter „App-Prüfungsrichtlinien“ zusätzlich: kein reguliertes Medizinprodukt.
-3. **App-Datenschutz:** Datenschutz-URL eintragen, dann „Erfasst ihr Daten von dieser App?“ → **Nein, wir erfassen keine Daten**. Apples eigene Absturzberichte und Analysen, denen Nutzer in iOS zustimmen, zählen nicht dazu.
+3. **App-Datenschutz:** Datenschutz-URL eintragen, dann „Erfasst ihr Daten von dieser App?“ → **Nein, wir erfassen keine Daten** (Begründung unter [Datenschutzangaben und Berichte per Mail](#datenschutzangaben-und-berichte-per-mail)). Apples eigene Absturzberichte und Analysen, denen Nutzer in iOS zustimmen, zählen nicht dazu.
 4. **Preise und Verfügbarkeit:** kostenlos. Länder: alle außer China (Festland). Dort verlangt Apple eine ICP-Registrierung; die chinesischen Texte gelten trotzdem in Singapur, Malaysia, Taiwan u. a.
-5. **EU-Händlerstatus (DSA):** unter Business angeben, ob du als Händler auftrittst. Als Händler zeigt der App Store in der EU Adresse, Telefon und E-Mail öffentlich an; als Nicht-Händler nicht. Für eine kostenlose Hobby-App ohne Einnahmen ist „kein Händler“ naheliegend, die Entscheidung liegt bei dir.
+5. **EU-Händlerstatus (DSA):** unter Business angeben, ob du als Händler auftrittst. Als Händler zeigt der App Store in der EU Adresse, Telefon und E-Mail öffentlich an; als Nicht-Händler nicht. Für eine kostenlose Hobby-App ohne Einnahmen ist „kein Händler“ naheliegend. Apple nennt aber auch den Zusammenhang mit einem Gewerbe oder Beruf als Merkmal ([Apple: Händlerstatus](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)). Die Entscheidung liegt bei dir.
 6. **Version 1.5.0 vorbereiten:** Screenshots (6,3 Zoll ist Pflicht, 6,9 Zoll optional; beide Größen über „Alle Größen in Medienverwaltung anzeigen“), App-Vorschauvideo (Deutsch eigenes, alle anderen Sprachen das englische, sonst erben sie das deutsche), Kopfzeile und Suchergebnis (optional, siehe oben), Werbetext, Beschreibung, Keywords, Support-URL, Marketing-URL aus den Dateien; Copyright „2026 Martin …“. „Neue Funktionen“ gibt es erst ab der zweiten Version.
 7. **App-Review-Informationen:** keine Anmeldung nötig; Kontakt (Name, Telefon, E-Mail) ist nur für Apple sichtbar. Notiz an die Prüfer, Vorschlag: „Thrym works fully offline and needs no account. To see a workout, open the Workout tab, start a free workout and add an exercise.“
 8. **Build** aus TestFlight auswählen, Exportkonformität ist schon beantwortet (`ITSAppUsesNonExemptEncryption` = `false`). Veröffentlichung: manuell nach Freigabe, phasenweise Veröffentlichung optional.
@@ -116,7 +125,7 @@ Nur nötig, wenn Thrym auch bei Google Play erscheint.
 3. **Signierung:** Play App Signing mit eigenem Upload-Schlüssel. Google signiert dann mit einem eigenen Schlüssel; Play-Installationen und APKs von F-Droid oder GitHub lassen sich nicht gegenseitig aktualisieren (siehe [`release-envelope.md`](../release-envelope.md)).
 4. **Store-Eintrag:** Texte und Bilder aus `fastlane/metadata/android/` (je Sprache eine Übersetzung anlegen). Kategorie „Gesundheit & Fitness“. Kontakt: E-Mail `support@m4zworks.de` (Pflicht, öffentlich), Website, Datenschutz-URL.
 5. **App-Inhalte:** Datenschutzerklärung (URL); Werbung: nein; App-Zugriff: alles ohne Anmeldung; Einstufung (IARC-Fragebogen): Kategorie „Alle anderen App-Typen“, überall „Nein“; Zielgruppe: ab 18 (keine Kinder, sonst gilt die Familienrichtlinie); Gesundheits-Apps-Erklärung: Fitness-Tracking, keine medizinischen Funktionen, kein Health Connect; Behörden-, Finanz-, Nachrichten-Funktionen: nein.
-6. **Datensicherheit:** „Erfasst oder teilt deine App erforderliche Nutzerdatentypen?“ → **Nein**. Kontolöschung: entfällt, es gibt keine Konten.
+6. **Datensicherheit:** „Erfasst oder teilt deine App erforderliche Nutzerdatentypen?“ → **Nein** (Begründung unter [Datenschutzangaben und Berichte per Mail](#datenschutzangaben-und-berichte-per-mail)). Kontolöschung: entfällt, es gibt keine Konten.
 7. **Geschlossener Test** mit dem AAB aus dem signierten Build, nach 14 Tagen Zugang zur Produktion beantragen.
 
 Mit fastlane: `fastlane supply --metadata_path fastlane/metadata/android --package_name com.thrym.app --skip_upload_apk --skip_upload_aab` lädt Texte und Bilder hoch.
@@ -127,4 +136,4 @@ Mit fastlane: `fastlane supply --metadata_path fastlane/metadata/android --packa
 2. **Release-Tag** `v<versionName>` und `changelogs/<versionCode>.txt` in allen Sprachen.
 3. **Merge Request an `fdroiddata`** mit `metadata/com.thrym.app.yml`: Kategorie „Sports & Health“, Lizenz `Apache-2.0`, `SourceCode`, `IssueTracker`, `Changelog` auf GitHub, `AutoUpdateMode: Version`, `UpdateCheckMode: Tags`, Build-Eintrag mit `subdir: app` und `gradle: [yes]`. Texte, Icon, Feature-Grafik und Screenshots holt F-Droid selbst aus `fastlane/metadata/android/`.
 4. Klären, ob F-Droid das nicht frei lizenzierte Logo als Anti-Feature `NonFreeAssets` markiert, und ob der Linux-Build ohne Kotlin/Native-Downloads auskommt (beides in [`release-envelope.md`](../release-envelope.md)).
-5. Google führt 2026/2027 schrittweise eine Pflicht-Registrierung für Android-Entwickler ein, auch für Apps außerhalb von Play. Vor dem F-Droid-Start den aktuellen Stand prüfen.
+5. Google führt 2026/2027 schrittweise eine Pflicht-Registrierung für Android-Entwickler ein, auch für Apps außerhalb von Play, also auch für die APK auf GitHub ([Zeitplan](https://developer.android.com/developer-verification)). Vor dem Start den aktuellen Stand prüfen.
