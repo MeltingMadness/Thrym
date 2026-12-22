@@ -66,6 +66,16 @@ interface WorkoutSetDao {
     @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId AND excludedFromExerciseHistory = 0 ORDER BY completedAt DESC")
     suspend fun getSetsForExerciseList(exerciseId: Long): List<WorkoutSetEntity>
 
+    /** A join instead of a list of ids: before Android 12, SQLite binds at most 999 values. */
+    @Query(
+        """
+        SELECT DISTINCT ws.sessionId FROM workout_sets ws
+        JOIN workout_sessions s ON s.id = ws.sessionId
+        WHERE ws.exerciseId = :exerciseId AND s.endTime IS NOT NULL
+        """
+    )
+    suspend fun getCompletedSessionIdsForExercise(exerciseId: Long): List<Long>
+
     /**
      * Returns only sets that are valid for historical exercise statistics: finished sessions,
      * and only sets that count toward the exercise's history.

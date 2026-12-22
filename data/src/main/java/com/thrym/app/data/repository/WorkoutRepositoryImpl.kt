@@ -672,11 +672,7 @@ class WorkoutRepositoryImpl(
         val completedSessionIds = if (allWorkSets.isEmpty()) {
             emptySet()
         } else {
-            sessionDao
-                .getSessionsByIds(allWorkSets.map { it.sessionId }.distinct())
-                .filter { it.endTime != null }
-                .map { it.id }
-                .toSet()
+            setDao.getCompletedSessionIdsForExercise(exerciseId).toSet()
         }
         val completedWorkSets = allWorkSets.filter { it.sessionId in completedSessionIds }
 

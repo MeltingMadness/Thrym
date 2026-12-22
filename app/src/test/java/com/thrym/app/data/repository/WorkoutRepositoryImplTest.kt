@@ -333,7 +333,7 @@ class WorkoutRepositoryImplTest {
             )
         )
         // The remaining set belongs to a completed session and therefore counts for records.
-        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
         coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_WEIGHT.name) } returns
             PersonalRecordEntity(id = 9L, exerciseId = exerciseId, type = RecordType.MAX_WEIGHT.name, value = 120.0, achievedAt = 500L)
         coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_REPS.name) } returns null
@@ -368,7 +368,7 @@ class WorkoutRepositoryImplTest {
                 excludedFromExerciseHistory = true
             )
         )
-        coEvery { sessionDao.getSessionsByIds(any()) } returns listOf(completedSession(2L), completedSession(3L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L, 3L)
         coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_WEIGHT.name) } returns
             PersonalRecordEntity(id = 9L, exerciseId = exerciseId, type = RecordType.MAX_WEIGHT.name, value = 120.0, achievedAt = 500L)
         coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_REPS.name) } returns null
@@ -429,7 +429,7 @@ class WorkoutRepositoryImplTest {
         )
         coEvery { setDao.getSetById(10L) } returns set
         coEvery { setDao.getSetsForExerciseList(1L) } returns listOf(set)
-        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
         coEvery { personalRecordDao.getRecord(1L, RecordType.MAX_WEIGHT.name) } returns
             PersonalRecordEntity(id = 9L, exerciseId = 1L, type = RecordType.MAX_WEIGHT.name, value = 100.0, achievedAt = 500L)
 
@@ -464,7 +464,7 @@ class WorkoutRepositoryImplTest {
                 completedAt = 1_000L
             )
         )
-        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
         coEvery { personalRecordDao.getRecord(exerciseId, RecordType.MAX_WEIGHT.name) } returns
             PersonalRecordEntity(id = 9L, exerciseId = exerciseId, type = RecordType.MAX_WEIGHT.name, value = 120.0, achievedAt = 500L)
 
@@ -536,7 +536,7 @@ class WorkoutRepositoryImplTest {
         )
         coEvery { setDao.getSetById(10L) } returns set
         coEvery { setDao.getSetsForExerciseList(1L) } returns listOf(set)
-        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
 
         repo.updateSet(set.toDomain())
 
@@ -641,10 +641,7 @@ class WorkoutRepositoryImplTest {
             )
         )
         // Both sessions are completed, so all sets are eligible for personal records.
-        coEvery { sessionDao.getSessionsByIds(listOf(2L, 3L)) } returns listOf(
-            completedSession(2L),
-            completedSession(3L)
-        )
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L, 3L)
 
         repo.addSet(newSet)
 
@@ -708,7 +705,7 @@ class WorkoutRepositoryImplTest {
                 completedAt = 1_000L
             )
         )
-        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
 
         repository.addSet(
             WorkoutSet(
@@ -776,7 +773,7 @@ class WorkoutRepositoryImplTest {
                 completedAt = 2_000L
             )
         )
-        coEvery { sessionDao.getSessionsByIds(listOf(3L)) } returns listOf(activeSession(3L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns emptyList()
 
         repository.addSet(
             WorkoutSet(
@@ -836,10 +833,7 @@ class WorkoutRepositoryImplTest {
                 completedAt = 2_000L
             )
         )
-        coEvery { sessionDao.getSessionsByIds(listOf(2L, 3L)) } returns listOf(
-            completedSession(2L),
-            activeSession(3L)
-        )
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
 
         repository.addSet(
             WorkoutSet(
@@ -878,7 +872,7 @@ class WorkoutRepositoryImplTest {
                 completedAt = 1_000L
             )
         )
-        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
         coEvery { personalRecordDao.getRecord(1L, RecordType.MAX_VOLUME.name) } returns
             PersonalRecordEntity(
                 id = 9L,
@@ -924,8 +918,7 @@ class WorkoutRepositoryImplTest {
                 completedAt = 1_000L
             )
         )
-        coEvery { sessionDao.getSessionsByIds(listOf(finishedSessionId)) } returns
-            listOf(completedSession(finishedSessionId))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(finishedSessionId)
 
         repository.finishWorkout(finishedSessionId)
 
@@ -938,6 +931,27 @@ class WorkoutRepositoryImplTest {
                         it.achievedAt == 1_000L
                 }
             )
+        }
+    }
+
+    /** SQLite before 3.32 (Android 8 to 11) binds at most 999 values per statement. */
+    @Test
+    fun `Rekorde einer Uebung mit 1000 Trainings brauchen keine Liste von Session-IDs`() = runTest {
+        val sets = (1L..1_000L).map { storedSet().copy(id = it, sessionId = it) }
+        coEvery { setDao.getSetById(1L) } returns sets.first()
+        coEvery { setDao.getSetsForExerciseList(7L) } returns sets
+        coEvery { setDao.getCompletedSessionIdsForExercise(7L) } returns sets.map { it.sessionId }
+        coEvery { sessionDao.getSessionById(1L) } returns completedSession(1L)
+        coEvery { personalRecordDao.getRecord(any(), any()) } returns null
+        coEvery { sessionDao.getSessionsByIds(any()) } answers {
+            check(firstArg<List<Long>>().size <= 999) { "too many SQL variables" }
+            emptyList()
+        }
+
+        repository.updateCompletedSet(sets.first().toDomain().copy(reps = 6))
+
+        coVerify(exactly = 1) {
+            personalRecordDao.insert(match { it.type == RecordType.MAX_VOLUME.name && it.value == 800.0 })
         }
     }
 
@@ -1668,7 +1682,7 @@ class WorkoutRepositoryImplTest {
             completedAt = id * 1_000L
         )
         coEvery { setDao.getSetsForExerciseList(1L) } returns listOf(assistedSet(1L, -25.0), assistedSet(2L, -20.0))
-        coEvery { sessionDao.getSessionsByIds(listOf(2L)) } returns listOf(completedSession(2L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
 
         repository.addSet(
             WorkoutSet(sessionId = 2L, exerciseId = 1L, setNumber = 2, reps = 8, weightKg = -20.0, setType = SetType.NORMAL)
