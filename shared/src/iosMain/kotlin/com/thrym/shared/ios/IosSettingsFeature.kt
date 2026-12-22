@@ -29,7 +29,6 @@ import com.thrym.shared.recognition.WeeklyGoalRules
 import com.thrym.shared.settings.SharedAppPreferencesRepository
 import com.thrym.shared.settings.SharedReminderScheduler
 import com.thrym.shared.settings.isBackupReminderDue
-import com.thrym.shared.store.ProgressionLifecycle
 import com.thrym.shared.store.SharedStateStore
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -248,33 +247,19 @@ class IosSettingsFeature {
         }
     }
 
-    /** Loads metadata for the most recent verified pre-import snapshot, if one exists. */
-    fun latestRecovery(onResult: (IosRecoveryBackup?, String?) -> Unit) {
-        scope.launch {
-            runCatching { backupRepository.latestRecovery() }
-                .onSuccess { recovery -> onResult(recovery, null) }
-                .onFailure { error ->
-                    onResult(
-                        null,
-                        error.message ?: "Wiederherstellungspunkt konnte nicht gelesen werden.",
-                    )
-                }
-        }
-    }
+    /** All internal safety copies, newest first, null if the folder cannot be read. */
+    fun safetyCopies(): List<IosSafetyCopy>? =
+        runCatching { IosTrainingStore.copies() }.getOrNull()?.map { it.toIos() }
 
-    /** Restores the latest verified snapshot after the SwiftUI confirmation dialog. */
-    fun restoreLatestRecovery(onResult: (IosRecoveryBackup?, String?) -> Unit) {
+    /** Replaces the training data by a copy after the SwiftUI confirmation dialog. */
+    fun restoreSafetyCopy(id: String, onResult: (Boolean, String?) -> Unit) {
         scope.launch {
-            runCatching { backupRepository.restoreLatestRecovery() }
-                .onSuccess { recovery ->
-                    onResult(recovery, null)
+            runCatching { IosTrainingStore.restore(id) }
+                .onSuccess {
+                    IosTrainingStore.clearError()
+                    onResult(true, null)
                 }
-                .onFailure { error ->
-                    onResult(
-                        null,
-                        error.message ?: "Wiederherstellungspunkt konnte nicht geladen werden.",
-                    )
-                }
+                .onFailure { error -> onResult(false, error.message) }
         }
     }
 
@@ -365,23 +350,6 @@ class IosBackupPreview(
     val progressionSuggestionCount: Int,
     val replacesExistingData: Boolean,
     val expectedSnapshot: BackupPayloadV1?,
-)
-
-/** Metadata for the latest verified pre-import training snapshot. */
-class IosRecoveryBackup(
-    val timestampMillis: Long,
-    val sizeBytes: Long,
-    val exerciseCount: Int,
-    val workoutSessionCount: Int,
-    val workoutSetCount: Int,
-    val trainingPlanCount: Int,
-    val planExerciseCount: Int,
-    val personalRecordCount: Int,
-    val metaPlanCount: Int,
-    val metaPlanItemCount: Int,
-    val metaPlanSkipCount: Int,
-    val workoutPlanTargetCount: Int,
-    val progressionSuggestionCount: Int,
 )
 
 class IosSettingsState(
@@ -763,73 +731,24 @@ private class IosBackupRepository : SharedBackupRepository {
     }
 
     override suspend fun importBackup(bytes: ByteArray) {
-        importBackup(bytes = bytes, expectedSnapshot = null)
+        IosTrainingStore.importBackup(bytes.decodeToString(), expected = null)
     }
 
-    suspend fun importBackup(bytes: ByteArray, expectedSnapshot: BackupPayloadV1?) {
-        importBackupInternal(bytes = bytes, expectedSnapshot = expectedSnapshot, enforceSnapshot = false)
-    }
-
+    /** Refuses the import if training data were loaded, or could not be loaded, since the preview. */
     suspend fun importBackupAfterPreview(bytes: ByteArray, expectedSnapshot: BackupPayloadV1?) {
-        importBackupInternal(bytes = bytes, expectedSnapshot = expectedSnapshot, enforceSnapshot = true)
-    }
-
-    private suspend fun importBackupInternal(
-        bytes: ByteArray,
-        expectedSnapshot: BackupPayloadV1?,
-        enforceSnapshot: Boolean,
-    ) {
-        val serialized = bytes.decodeToString()
-        val store = IosTrainingStore.current()
-        if (!enforceSnapshot) {
-            if (store == null) {
-                IosTrainingStore.recoverFromImport(serialized)
-            } else {
-                store.importJson(serialized)
-            }
-        } else if (store == null) {
+        if (IosTrainingStore.current() == null) {
             require(expectedSnapshot == null) {
                 "Trainingsdaten konnten zwischen Vorschau und Import nicht geladen werden."
             }
-            // recoverFromImport has its own mutex guard, so a store that appears after the
-            // preview is rejected instead of being overwritten by a stale confirmation.
-            IosTrainingStore.recoverFromImport(serialized)
         } else {
             requireNotNull(expectedSnapshot) {
                 "Trainingsdaten wurden zwischen Vorschau und Import geladen."
             }
-            store.importJsonIfUnchangedWithRecovery(serialized, expectedSnapshot) { recovery ->
-                // The callback runs while SharedStateStore holds its transaction mutex. It must
-                // only persist the supplied immutable snapshot and never re-enter the store.
-                IosTrainingStore.saveRecovery(recovery)
-            }
         }
-        IosTrainingStore.current()?.let { recoveredStore ->
-            val lifecycle = ProgressionLifecycle(recoveredStore)
-            lifecycle.generateMissingOutcomes()
-            lifecycle.reconcileOutstandingSuggestions()
-        }
+        IosTrainingStore.importBackup(bytes.decodeToString(), expectedSnapshot)
     }
 
-    suspend fun latestRecovery(): IosRecoveryBackup? = IosTrainingStore.latestRecovery()
-
-    suspend fun restoreLatestRecovery(): IosRecoveryBackup? {
-        val restored = IosTrainingStore.restoreLatestRecovery() ?: return null
-        IosTrainingStore.current()?.let { restoredStore ->
-            val lifecycle = ProgressionLifecycle(restoredStore)
-            lifecycle.generateMissingOutcomes()
-            lifecycle.reconcileOutstandingSuggestions()
-        }
-        return restored
-    }
-
-    override suspend fun resetUserData() {
-        val store = IosTrainingStore.current()
-            ?: throw IllegalStateException(
-                IosTrainingStore.currentError() ?: "Trainingsdaten konnten nicht geladen werden."
-            )
-        store.resetUserData()
-    }
+    override suspend fun resetUserData() = IosTrainingStore.resetUserData()
 }
 
 private class IosIncidentReportRepository(

@@ -430,7 +430,7 @@ class BuiltInCatalogUpgradesTest {
         val store = SharedStateStore(persistence, catalogVersionStore = MemoryVersionStore())
         assertTrue(store.snapshot().exercises.single { it.name == "Pallof Press" }.isCustom)
 
-        val reset = store.resetUserData()
+        val reset = store.resetUserData {}
 
         assertEquals(catalog, reset.exercises)
         assertFalse(reset.exercises.single { it.name == "Pallof Press" }.isCustom)

@@ -230,7 +230,7 @@ class TrainingMaxSchemaTest {
 
         assertEquals(listOf(1L), store.snapshot().trainingMaxes.map { it.id })
         assertTrue(store.snapshot().exercises.none { it.id == CURL })
-        store.resetUserData()
+        store.resetUserData {}
         assertEquals(emptyList(), store.snapshot().trainingMaxes)
     }
 
