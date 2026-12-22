@@ -760,6 +760,10 @@ class SharedStateStore(
             check(sameSettings && planTarget == target.target) {
                 "Plan wurde seit dem Training geändert. Bitte im Editor prüfen."
             }
+            // A logged set has no upper limit for its reps, a plan has one.
+            check(PlannedSets.valid(merged)) {
+                "Ein Satz im Plan darf höchstens 1000 Wiederholungen haben. Bitte korrigiere das Training im Verlauf."
+            }
             val work = merged.filter { it.kind != "WARMUP" }
             plan.copy(setTargets = merged, targetSets = work.size, targetReps = work.first().reps, targetWeightKg = work.first().weightKg,
                 progression = com.thrym.shared.backup.BackupProgressionConfig())

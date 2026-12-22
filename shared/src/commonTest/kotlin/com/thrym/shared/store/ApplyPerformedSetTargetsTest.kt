@@ -79,6 +79,20 @@ class ApplyPerformedSetTargetsTest {
         assertEquals(20.0, store.planRow(2L).targetWeightKg)
     }
 
+    /** The message is a key of the iOS string catalog. */
+    @Test
+    fun valuesNoPlanMayHoldAreRefusedWithAMessageForTheUser() = runTest {
+        val store = finishedWorkout(repsOfFirst = 1_212)
+
+        val error = assertFailsWith<IllegalStateException> { store.applyPerformedSetTargets(SESSION) }
+
+        assertEquals(
+            "Ein Satz im Plan darf höchstens 1000 Wiederholungen haben. Bitte korrigiere das Training im Verlauf.",
+            error.message,
+        )
+        assertEquals(20.0, store.planRow(2L).targetWeightKg)
+    }
+
     private suspend fun finishedWorkout(repsOfFirst: Int, weightOfFirst: Double = 100.0): SharedStateStore {
         val store = SharedStateStore(
             persistence = object : SharedStatePersistence {

@@ -23,6 +23,7 @@
     <string name="error_plan_apply_no_plan">This workout has no plan</string>
     <string name="error_plan_apply_plan_exercise_missing">The plan was changed. Please check it in the editor.</string>
     <string name="error_plan_apply_plan_changed">The plan changed after the workout. Please check it in the editor.</string>
+    <string name="error_plan_apply_values_out_of_range">A set in a plan can have at most 1000 reps. Please correct the workout in the history.</string>
     <string name="error_plan_in_use">Your current workout uses this plan. Finish it first, then you can delete the plan.</string>
 
     <string name="error_program_missing_training_max">This workout needs a training max that isn\'t set yet</string>

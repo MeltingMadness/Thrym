@@ -51,7 +51,8 @@ class PlanApplyException(
         SESSION_NOT_FINISHED,
         NO_PLAN,
         PLAN_EXERCISE_MISSING,
-        PLAN_CHANGED
+        PLAN_CHANGED,
+        VALUES_OUT_OF_RANGE
     }
 }
 

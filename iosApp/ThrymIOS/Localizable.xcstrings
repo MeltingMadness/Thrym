@@ -39039,6 +39039,60 @@
         }
       }
     },
+    "Ein Satz im Plan darf höchstens 1000 Wiederholungen haben. Bitte korrigiere das Training im Verlauf.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Satz im Plan darf höchstens 1000 Wiederholungen haben. Bitte korrigiere das Training im Verlauf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A set in a plan can have at most 1000 reps. Please correct the workout in the history."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una serie del plan puede tener como máximo 1000 repeticiones. Corrige el entrenamiento en el historial."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une série du plan peut avoir au maximum 1000 répétitions. Corrige la séance dans l'historique."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プランの1セットは最大1000回です。履歴でトレーニングを修正してください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma série do plano pode ter no máximo 1000 repetições. Corrija o treino no histórico."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В подходе плана может быть не больше 1000 повторений. Исправь тренировку в истории."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计划中的一组最多 1000 次。请在历史记录中更正此训练。"
+          }
+        }
+      }
+    },
     "Ein Tag für Drücken, einer für Ziehen und einer für die Beine, dazu je ein Tag für Ober- und Unterkörper. Das passt, wenn du regelmäßig trainierst und fünf Tage Zeit hast. Du machst jedes Workout einmal pro Woche und trainierst die großen Muskelgruppen so zweimal.": {
       "extractionState": "manual",
       "localizations": {

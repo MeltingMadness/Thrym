@@ -18,6 +18,7 @@
     <string name="error_plan_apply_no_plan">Este treino não tem plano</string>
     <string name="error_plan_apply_plan_exercise_missing">O plano foi alterado. Confira no editor.</string>
     <string name="error_plan_apply_plan_changed">O plano foi alterado depois do treino. Confira no editor.</string>
+    <string name="error_plan_apply_values_out_of_range">Uma série do plano pode ter no máximo 1000 repetições. Corrija o treino no histórico.</string>
     <string name="error_plan_in_use">Seu treino em andamento usa este plano. Termine-o primeiro para depois excluir o plano.</string>
     <string name="error_program_missing_training_max">Falta um máximo de treino para este treino</string>
     <string name="error_program_no_external_load">Percentuais do máximo de treino não funcionam em exercícios com peso corporal ou assistidos</string>

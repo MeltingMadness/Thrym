@@ -18,6 +18,7 @@
     <string name="error_plan_apply_no_plan">このトレーニングにはプランがありません</string>
     <string name="error_plan_apply_plan_exercise_missing">プランが変更されました。エディタで確認してください。</string>
     <string name="error_plan_apply_plan_changed">トレーニング後にプランが変更されました。エディタで確認してください。</string>
+    <string name="error_plan_apply_values_out_of_range">プランの1セットは最大1000回です。履歴でトレーニングを修正してください。</string>
     <string name="error_plan_in_use">進行中のトレーニングがこのプランを使用しています。先に終了すると、プランを削除できます。</string>
     <string name="error_program_missing_training_max">このトレーニングに必要なトレーニングマックスが未設定です</string>
     <string name="error_program_no_external_load">自重種目とアシスト種目では、トレーニングマックスの割合を使えません</string>

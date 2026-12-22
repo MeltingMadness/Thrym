@@ -56,6 +56,16 @@ class ApplyPerformedSetTargetsTest {
         assertEquals(emptyList<PlanExerciseEntity>(), written)
     }
 
+    @Test
+    fun `values no plan may hold are refused and nothing is written`() {
+        val dao = dao(repsOfFirst = 1_212, planWeightOfFirst = 100.0, acceptedWeight = null)
+
+        val error = assertThrows(PlanApplyException::class.java) { runTest { dao.applyPerformedSetTargets(SESSION) } }
+
+        assertEquals("VALUES_OUT_OF_RANGE", error.reason.name)
+        assertEquals(emptyList<PlanExerciseEntity>(), written)
+    }
+
     private fun dao(repsOfFirst: Int, planWeightOfFirst: Double, acceptedWeight: Double?): TrainingPlanDao = mockk {
         coEvery { applyPerformedSetTargets(any()) } answers { callOriginal() }
         coEvery { sessionForApply(SESSION) } returns WorkoutSessionEntity(id = SESSION, startTime = 1_000, endTime = 2_000, planId = PLAN)

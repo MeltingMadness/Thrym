@@ -18,6 +18,7 @@
     <string name="error_plan_apply_no_plan">此训练没有计划</string>
     <string name="error_plan_apply_plan_exercise_missing">计划已更改，请在编辑器中检查。</string>
     <string name="error_plan_apply_plan_changed">训练结束后计划已更改，请在编辑器中检查。</string>
+    <string name="error_plan_apply_values_out_of_range">计划中的一组最多 1000 次。请在历史记录中更正此训练。</string>
     <string name="error_plan_in_use">当前训练正在使用此计划。请先结束训练，再删除计划。</string>
     <string name="error_program_missing_training_max">此训练还缺少训练最大重量</string>
     <string name="error_program_no_external_load">自重动作和辅助动作不能使用训练最大重量的百分比</string>

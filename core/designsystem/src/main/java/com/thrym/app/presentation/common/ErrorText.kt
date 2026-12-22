@@ -57,6 +57,7 @@ fun Throwable.userMessageOrNull(strings: UiStrings): String? = when (this) {
             PlanApplyException.Reason.NO_PLAN -> R.string.error_plan_apply_no_plan
             PlanApplyException.Reason.PLAN_EXERCISE_MISSING -> R.string.error_plan_apply_plan_exercise_missing
             PlanApplyException.Reason.PLAN_CHANGED -> R.string.error_plan_apply_plan_changed
+            PlanApplyException.Reason.VALUES_OUT_OF_RANGE -> R.string.error_plan_apply_values_out_of_range
         }
     )
     is PlanInUseException -> strings.get(R.string.error_plan_in_use)

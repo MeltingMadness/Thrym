@@ -18,6 +18,7 @@
     <string name="error_plan_apply_no_plan">Cette séance n\'a pas de plan</string>
     <string name="error_plan_apply_plan_exercise_missing">Le plan a été modifié. Vérifie-le dans l\'éditeur.</string>
     <string name="error_plan_apply_plan_changed">Le plan a été modifié après la séance. Vérifie-le dans l\'éditeur.</string>
+    <string name="error_plan_apply_values_out_of_range">Une série du plan peut avoir au maximum 1000 répétitions. Corrige la séance dans l\'historique.</string>
     <string name="error_plan_in_use">Ta séance en cours utilise ce plan. Termine-la d’abord, puis tu pourras supprimer le plan.</string>
     <string name="error_program_missing_training_max">Il manque un max d’entraînement pour cette séance</string>
     <string name="error_program_no_external_load">Les pourcentages du max d’entraînement ne s’appliquent pas aux exercices au poids du corps ou assistés</string>

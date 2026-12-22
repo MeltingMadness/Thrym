@@ -80,6 +80,14 @@ interface TrainingPlanDao {
                     "Plan exercise for target ${target.id} changed since the workout"
                 )
             }
+            // A logged set has no upper limit for its reps, a plan has one. A backup with a plan
+            // above it could not be imported.
+            if (!com.thrym.shared.plans.PlannedSets.valid(merged)) {
+                throw PlanApplyException(
+                    PlanApplyException.Reason.VALUES_OUT_OF_RANGE,
+                    "Performed sets of target ${target.id} are no valid plan targets"
+                )
+            }
             val work = merged.filter { it.kind != "WARMUP" }
             plan.copy(setTargetsJson = com.thrym.shared.plans.PlannedSets.encode(merged), targetSets = work.size,
                 targetReps = work.first().reps, targetWeightKg = work.first().weightKg,
