@@ -150,8 +150,7 @@ fun ActiveWorkoutScreen(
     // "Einfach" in the settings: only sets, weight and reps, see SimpleExerciseCard.
     val simpleView = preferences.workoutLoggingStyle == WorkoutLoggingStyle.SIMPLE
     val simpleTapGuard = remember { LogTapGuard() }
-    val activeSessionId = (state.sessionPhase as? ActiveWorkoutSessionPhase.Active)?.session?.id
-    val simpleDrafts = remember(activeSessionId, simpleView) { SimpleSetDrafts() }
+    val setEntries = rememberSaveable(saver = SetEntries.Saver) { SetEntries() }
     val cardioEntries = rememberSaveable(saver = CardioEntries.Saver) { CardioEntries() }
     RequestRestTimerNotificationPermission(
         restRunning = state.restTimers.isNotEmpty(),
@@ -252,6 +251,7 @@ fun ActiveWorkoutScreen(
 
     LaunchedEffect(state.logSuccessSubmissions) {
         if (cardioEntries.dropLogged(state.logSuccessSubmissions)) haptic.confirm()
+        setEntries.dropLogged(state.logSuccessSubmissions)
     }
 
     LaunchedEffect(state.error) {
@@ -799,6 +799,7 @@ fun ActiveWorkoutScreen(
                                         // stay behind, while expansion and rest timer stay with the slot.
                                         key(exerciseWithSets.exercise.id) {
                                             ExerciseCard(
+                                                entries = setEntries,
                                                 exerciseWithSets = exerciseWithSets,
                                                 expanded = expanded,
                                                 onToggleExpanded = {
@@ -855,7 +856,6 @@ fun ActiveWorkoutScreen(
                                                     entryCoordinates[expansionKey] = it
                                                 },
                                                 simpleTapGuard = simpleTapGuard.takeIf { simpleView },
-                                                simpleDrafts = simpleDrafts,
                                                 cardio = CardioCardInput(
                                                     entries = cardioEntries,
                                                     tapGuard = simpleTapGuard,

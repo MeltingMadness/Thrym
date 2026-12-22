@@ -89,6 +89,8 @@ import com.thrym.app.presentation.theme.semanticText
 
 @Composable
 internal fun ActiveSetCockpitCard(
+    /** Keeps what is entered here until the set is saved, see [SetEntries]. */
+    typed: SetEntry,
     setNumber: Int,
     setType: SetType = SetType.NORMAL,
     onSetTypeChange: ((SetType) -> Unit)? = null,
@@ -164,25 +166,24 @@ internal fun ActiveSetCockpitCard(
     val weightStepText = WeightFormatting.formatNumber(weightStep)
     val weightSuffix = WeightFormatting.unitLabel(unitSystem)
 
-    var currentSetType by remember(setNumber, setType) { mutableStateOf(setType) }
-    var currentIntention by remember(setNumber) { mutableStateOf(defaultIntention) }
-    var intentionDirty by remember(setNumber) { mutableStateOf(false) }
+    var currentSetType by remember(setNumber, setType) { mutableStateOf(typed.setType ?: setType) }
+    var currentIntention by remember(setNumber) { mutableStateOf(typed.intention ?: defaultIntention) }
+    var intentionDirty by remember(setNumber) { mutableStateOf(typed.intention != null) }
     // Adopt a late-arriving stored answer only while the user has not chosen one.
     LaunchedEffect(defaultIntention) {
         if (!intentionDirty) currentIntention = defaultIntention
     }
-    val draft = simple?.draft
     val initialWeight = if ((addedLoad || assistance) && defaultWeight.isBlank()) "0" else defaultWeight
     var weightInput by remember(setNumber, initialWeight, assistance) {
-        val text = draft?.weight ?: initialWeight
+        val text = typed.weight ?: initialWeight
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
     var repsInput by remember(setNumber, defaultReps) {
-        val text = draft?.reps ?: defaultReps
+        val text = typed.reps ?: defaultReps
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
     var intensityInput by remember(setNumber, defaultIntensity) {
-        val text = draft?.intensity(intensitySystem) ?: defaultIntensity
+        val text = typed.intensity(intensitySystem) ?: defaultIntensity
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
     val locale = currentLocale()
@@ -190,8 +191,27 @@ internal fun ActiveSetCockpitCard(
         defaultLoadParts?.let { LoadPartsInput.fromParts(it, unitSystem, locale) } ?: LoadPartsInput()
     }
     // With the set number, because the next set often starts with the same three parts.
-    var loadPartsInput by remember(setNumber, initialLoadParts) { mutableStateOf(draft?.loadParts ?: initialLoadParts) }
+    var loadPartsInput by remember(setNumber, initialLoadParts) { mutableStateOf(typed.loadParts ?: initialLoadParts) }
     var activeSubmissionId by remember(setNumber) { mutableStateOf<Long?>(null) }
+
+    // Every change by the user goes through these; a moved cursor is none.
+    val changeWeight: (TextFieldValue) -> Unit = {
+        if (it.text != weightInput.text) typed.weight = it.text
+        weightInput = it
+    }
+    val changeReps: (TextFieldValue) -> Unit = {
+        if (it.text != repsInput.text) typed.reps = it.text
+        repsInput = it
+    }
+    val changeLoadParts: (LoadPartsInput) -> Unit = {
+        typed.loadParts = it
+        loadPartsInput = it
+    }
+    val changeIntensity: (String) -> Unit = {
+        typed.setIntensity(intensitySystem, it)
+        intensityInput = TextFieldValue(it, TextRange(it.length))
+        haptic.tick()
+    }
 
     LaunchedEffect(activeSubmissionId, completedSubmissions) {
         val submissionId = activeSubmissionId ?: return@LaunchedEffect
@@ -211,7 +231,7 @@ internal fun ActiveSetCockpitCard(
         val current = parseDecimal(weightInput.text) ?: weightPlaceholder?.let(::parseDecimal) ?: 0.0
         val next = maxOf(0.0, ((current + delta) * 100.0).roundToInt() / 100.0)
         val text = WeightFormatting.formatInputNumber(next)
-        weightInput = TextFieldValue(text, TextRange(text.length))
+        changeWeight(TextFieldValue(text, TextRange(text.length)))
         haptic.tick()
     }
 
@@ -222,7 +242,7 @@ internal fun ActiveSetCockpitCard(
         // The first "+" of an empty field with a minimum arrives at that minimum.
         val next = if (entered == null && amrapMinimum != null && delta > 0) current else maxOf(0, current + delta)
         val text = if (next > 0) next.toString() else ""
-        repsInput = TextFieldValue(text, TextRange(text.length))
+        changeReps(TextFieldValue(text, TextRange(text.length)))
         haptic.tick()
     }
 
@@ -260,6 +280,7 @@ internal fun ActiveSetCockpitCard(
         if (reps != null && reps > 0 && weightKg != null && weightKg >= 0 && weightKg.isFinite()) {
             val submissionId = nextSubmissionId()
             activeSubmissionId = submissionId
+            typed.submissionId = submissionId
             haptic.confirm()
             onLog(
                 reps,
@@ -304,34 +325,22 @@ internal fun ActiveSetCockpitCard(
             setType = currentSetType,
             isEditMode = isEditMode,
             weightInput = weightInput,
-            onWeightChange = {
-                if (it.text != weightInput.text) draft?.weight = it.text
-                weightInput = it
-            },
+            startsTouched = typed.weight != null || typed.loadParts != null,
+            onWeightChange = changeWeight,
             weightPlaceholder = weightPlaceholder,
             assistance = assistance,
             addedLoad = addedLoad,
             loadParts = if (loadDistribution) loadPartsInput else null,
-            onLoadPartsChange = {
-                draft?.loadParts = it
-                loadPartsInput = it
-            },
+            onLoadPartsChange = changeLoadParts,
             enteredWeight = enteredWeight,
             repsInput = repsInput,
-            onRepsChange = {
-                if (it.text != repsInput.text) draft?.reps = it.text
-                repsInput = it
-            },
+            onRepsChange = changeReps,
             repsPlaceholder = shownRepsPlaceholder,
             goal = goal,
             enteredReps = enteredReps,
             intensitySystem = intensitySystem,
             intensity = intensityInput.text,
-            onIntensityChange = {
-                draft?.setIntensity(intensitySystem, it)
-                intensityInput = TextFieldValue(it, TextRange(it.length))
-                haptic.tick()
-            },
+            onIntensityChange = changeIntensity,
             unitSystem = unitSystem,
             locked = locked,
             onLog = logAction,
@@ -403,7 +412,7 @@ internal fun ActiveSetCockpitCard(
                                         // Applying a coach suggestion is an explicit action. It
                                         // updates only the current draft and never overwrites a
                                         // saved or in-flight set by itself.
-                                        weightInput = nextValue
+                                        changeWeight(nextValue)
                                         haptic.tick()
                                     },
                                     enabled = !locked && activeSubmissionId == null,
@@ -435,7 +444,7 @@ internal fun ActiveSetCockpitCard(
             if (loadDistribution) {
                 LoadPartsInputFields(
                     input = loadPartsInput,
-                    onInputChange = { loadPartsInput = it },
+                    onInputChange = changeLoadParts,
                     unitSystem = unitSystem,
                     enabled = !locked,
                     glass = liquidGlass
@@ -455,7 +464,7 @@ internal fun ActiveSetCockpitCard(
                             label = stringResource(WorkoutR.string.workout_glass_reps),
                             shortLabel = stringResource(R.string.common_reps_short),
                             value = repsInput,
-                            onValueChange = { repsInput = it },
+                            onValueChange = changeReps,
                             placeholder = shownRepsPlaceholder,
                             fieldModifier = Modifier.focusRequester(repsFocus),
                             emptyDescription = emptyRepsDescription,
@@ -471,7 +480,7 @@ internal fun ActiveSetCockpitCard(
                     } else {
                         RepsField(
                             value = repsInput,
-                            onValueChange = { repsInput = it },
+                            onValueChange = changeReps,
                             emptyHint = shownRepsPlaceholder.takeIf { amrapMinimum != null },
                             emptyDescription = emptyRepsDescription,
                             enabled = !locked,
@@ -483,14 +492,7 @@ internal fun ActiveSetCockpitCard(
                     GlassIntensitySection(
                         intensitySystem = intensitySystem,
                         selected = intensityInput.text,
-                        onSelect = { value ->
-                            intensityInput = if (intensityInput.text == value) {
-                                TextFieldValue("", TextRange.Zero)
-                            } else {
-                                TextFieldValue(value, TextRange(value.length))
-                            }
-                            haptic.tick()
-                        }
+                        onSelect = { value -> changeIntensity(if (intensityInput.text == value) "" else value) }
                     )
                 }
             } else if (liquidGlass) {
@@ -504,7 +506,7 @@ internal fun ActiveSetCockpitCard(
                             }
                         ),
                         value = weightInput,
-                        onValueChange = { weightInput = it },
+                        onValueChange = changeWeight,
                         placeholder = weightPlaceholder,
                         unit = weightSuffix,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
@@ -527,7 +529,7 @@ internal fun ActiveSetCockpitCard(
                         label = stringResource(WorkoutR.string.workout_glass_reps),
                         shortLabel = stringResource(R.string.common_reps_short),
                         value = repsInput,
-                        onValueChange = { repsInput = it },
+                        onValueChange = changeReps,
                         placeholder = shownRepsPlaceholder,
                         fieldModifier = Modifier.focusRequester(repsFocus),
                         emptyDescription = emptyRepsDescription,
@@ -545,19 +547,12 @@ internal fun ActiveSetCockpitCard(
                     GlassIntensitySection(
                         intensitySystem = intensitySystem,
                         selected = intensityInput.text,
-                        onSelect = { value ->
-                            intensityInput = if (intensityInput.text == value) {
-                                TextFieldValue("", TextRange.Zero)
-                            } else {
-                                TextFieldValue(value, TextRange(value.length))
-                            }
-                            haptic.tick()
-                        }
+                        onSelect = { value -> changeIntensity(if (intensityInput.text == value) "" else value) }
                     )
                 }
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 androidx.compose.material3.OutlinedTextField(
-                    value = weightInput, onValueChange = { weightInput = it },
+                    value = weightInput, onValueChange = changeWeight,
                     label = {
                         Text(
                             when {
@@ -573,7 +568,7 @@ internal fun ActiveSetCockpitCard(
                 )
                 RepsField(
                     value = repsInput,
-                    onValueChange = { repsInput = it },
+                    onValueChange = changeReps,
                     emptyHint = shownRepsPlaceholder.takeIf { amrapMinimum != null },
                     emptyDescription = emptyRepsDescription,
                     enabled = !locked,
@@ -595,6 +590,7 @@ internal fun ActiveSetCockpitCard(
                         Surface(
                             onClick = {
                                 currentSetType = type
+                                typed.setType = type
                                 onSetTypeChange?.invoke(type)
                                 haptic.tick()
                             },
@@ -664,14 +660,7 @@ internal fun ActiveSetCockpitCard(
                                 val chipColor = rpeColor(rpe) ?: MaterialTheme.colorScheme.primary
 
                                 Surface(
-                                    onClick = {
-                                        intensityInput = if (isSelected) {
-                                            TextFieldValue("", TextRange.Zero)
-                                        } else {
-                                            TextFieldValue(rpeStr, TextRange(rpeStr.length))
-                                        }
-                                        haptic.tick()
-                                    },
+                                    onClick = { changeIntensity(if (isSelected) "" else rpeStr) },
                                     shape = RoundedCornerShape(8.dp),
                                     color = if (isSelected) chipColor else chipColor.copy(alpha = 0.12f),
                                     border = BorderStroke(
@@ -708,14 +697,7 @@ internal fun ActiveSetCockpitCard(
                                 val rirStr = rir.toString()
                                 val isSelected = intensityInput.text == rirStr
                                 Surface(
-                                    onClick = {
-                                        intensityInput = if (isSelected) {
-                                            TextFieldValue("", TextRange.Zero)
-                                        } else {
-                                            TextFieldValue(rirStr, TextRange(rirStr.length))
-                                        }
-                                        haptic.tick()
-                                    },
+                                    onClick = { changeIntensity(if (isSelected) "" else rirStr) },
                                     shape = RoundedCornerShape(8.dp),
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     border = BorderStroke(
@@ -818,6 +800,7 @@ internal fun ActiveSetCockpitCard(
                     onSelect = { intention ->
                         currentIntention = intention
                         intentionDirty = true
+                        typed.intention = intention
                         haptic.tick()
                     }
                 )

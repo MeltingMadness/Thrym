@@ -1,0 +1,121 @@
+package com.thrym.app.presentation.workout
+
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import com.thrym.app.domain.model.IntensitySystem
+import com.thrym.app.domain.model.SetType
+import com.thrym.app.domain.model.UnitSystem
+import com.thrym.app.presentation.common.LoadPartsInput
+import com.thrym.shared.readinessdata.SetIntention
+
+/**
+ * What the athlete entered for one set and has not saved yet, in either workout view. Null means
+ * untouched: that field follows the prefill, also when it changes.
+ */
+internal class SetEntry {
+    var weight: String? = null
+    var reps: String? = null
+    var loadParts: LoadPartsInput? = null
+    var setType: SetType? = null
+    var intention: SetIntention? = null
+
+    /** Set while the set is being stored. */
+    var submissionId: Long? = null
+    private var intensity: Pair<IntensitySystem, String>? = null
+
+    /** The chosen effort, only in the scale it was chosen in. */
+    fun intensity(system: IntensitySystem): String? = intensity?.takeIf { it.first == system }?.second
+
+    fun setIntensity(system: IntensitySystem, value: String) {
+        intensity = system to value
+    }
+
+    fun clear() {
+        weight = null
+        reps = null
+        loadParts = null
+        setType = null
+        intention = null
+        submissionId = null
+        intensity = null
+    }
+
+    private fun isUntouched() = weight == null && reps == null && loadParts == null && setType == null &&
+        intention == null && intensity == null
+
+    /** Null for an untouched entry. Submission numbers start again after a process death, so they are not kept. */
+    fun toSaved(): List<String?>? = if (isUntouched()) null else listOf(
+        weight, reps, loadParts?.top, loadParts?.mid, loadParts?.bottom, setType?.name, intention?.name,
+        intensity?.first?.name, intensity?.second
+    )
+
+    companion object {
+        const val SAVED_SIZE = 9
+
+        fun fromSaved(values: List<String?>) = SetEntry().apply {
+            weight = values[0]
+            reps = values[1]
+            loadParts = values[2]?.let { LoadPartsInput(it, values[3].orEmpty(), values[4].orEmpty()) }
+            setType = values[5]?.let(SetType::valueOf)
+            intention = values[6]?.let(SetIntention::valueOf)
+            values[7]?.let { setIntensity(IntensitySystem.valueOf(it), values[8].orEmpty()) }
+        }
+    }
+}
+
+/**
+ * The entries of one workout by row, and which corrections and further sets are open. The input
+ * cards leave the screen when they scroll away, are closed or another exercise opens, and all of
+ * them go when the phone is turned; without this the prefill would come back unnoticed. Also
+ * survives process death.
+ */
+internal class SetEntries {
+    /** The unit is part of the key: a typed 80 is not 80 lb. */
+    private data class Key(val row: String, val unitSystem: UnitSystem)
+
+    private val entries = mutableMapOf<Key, SetEntry>()
+    private val openRows = mutableStateListOf<String>()
+
+    fun of(row: String, unitSystem: UnitSystem): SetEntry = entries.getOrPut(Key(row, unitSystem)) { SetEntry() }
+
+    fun isOpen(row: String): Boolean = row in openRows
+
+    fun open(row: String) {
+        if (row !in openRows) openRows += row
+    }
+
+    /** Closes the form of [row] and drops what was entered there. */
+    fun close(row: String) {
+        openRows -= row
+        entries.filterKeys { it.row == row }.values.forEach(SetEntry::clear)
+    }
+
+    /** Drops the entries whose set is stored. */
+    fun dropLogged(submissions: Set<Long>) {
+        entries.filterValues { it.submissionId in submissions }.keys.forEach { close(it.row) }
+    }
+
+    companion object {
+        val Saver: Saver<SetEntries, Any> = listSaver<SetEntries, Any?>(
+            save = { holder ->
+                holder.entries.mapNotNull { (key, entry) ->
+                    entry.toSaved()?.let { listOf(key.row, key.unitSystem.name) + it }
+                }.let { saved -> listOf<Any?>(saved.size) + saved.flatten() + holder.openRows }
+            },
+            restore = { saved ->
+                val rowSize = SetEntry.SAVED_SIZE + 2
+                val entriesEnd = 1 + saved.first() as Int * rowSize
+                SetEntries().apply {
+                    saved.subList(1, entriesEnd).map { it as String? }.chunked(rowSize).forEach { values ->
+                        entries[Key(values[0]!!, UnitSystem.valueOf(values[1]!!))] = SetEntry.fromSaved(values.drop(2))
+                    }
+                    saved.drop(entriesEnd).mapTo(openRows) { it as String }
+                }
+            }
+        )
+    }
+}
+
+/** Identity of the exercise in [SetEntries]. With the exercise in it, values typed for A do not show up when B takes the slot. */
+internal val ExerciseWithSets.entryKey: String get() = "${key.stableListKey()}-${exercise.id}"

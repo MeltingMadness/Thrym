@@ -181,22 +181,6 @@ class SimpleWorkoutRulesTest {
     }
 
     @Test
-    fun `a draft keeps its row, unit and effort scale`() {
-        val drafts = SimpleSetDrafts()
-        drafts.of("row", UnitSystem.METRIC).apply {
-            weight = "85"
-            setIntensity(IntensitySystem.RPE, "8")
-        }
-        assertEquals("85", drafts.of("row", UnitSystem.METRIC).weight)
-        assertNull(drafts.of("row", UnitSystem.METRIC).reps)
-        assertNull(drafts.of("row", UnitSystem.IMPERIAL).weight)
-        assertEquals("8", drafts.of("row", UnitSystem.METRIC).intensity(IntensitySystem.RPE))
-        assertNull(drafts.of("row", UnitSystem.METRIC).intensity(IntensitySystem.RIR))
-        drafts.of("row", UnitSystem.METRIC).clear()
-        assertNull(drafts.of("row", UnitSystem.METRIC).weight)
-    }
-
-    @Test
     fun `a missing weight or missing reps move the focus instead of logging`() {
         assertEquals(SimpleLogStep.ENTER_WEIGHT, simpleLogStep(null, 8, weightTouched = false, untouchedZeroNeedsWeight = true))
         assertEquals(SimpleLogStep.ENTER_WEIGHT, simpleLogStep(null, null, weightTouched = true, untouchedZeroNeedsWeight = false))

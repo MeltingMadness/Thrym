@@ -266,37 +266,3 @@ internal fun simpleWeightText(weightKg: Double?, assistanceColumn: Boolean, unit
         else -> number
     }
 }
-
-/**
- * What the athlete typed into an active row of the simple view and has not logged yet. Opening
- * another exercise removes the row from the screen; without this the prefill would come back
- * unnoticed. Null means untouched: that field follows the prefill, also when it changes.
- */
-internal class SimpleSetDraft {
-    var weight: String? = null
-    var reps: String? = null
-    var loadParts: LoadPartsInput? = null
-    private var intensity: Pair<IntensitySystem, String>? = null
-
-    /** The chosen effort, only in the scale it was chosen in. */
-    fun intensity(system: IntensitySystem): String? = intensity?.takeIf { it.first == system }?.second
-
-    fun setIntensity(system: IntensitySystem, value: String) {
-        intensity = system to value
-    }
-
-    fun clear() {
-        weight = null
-        reps = null
-        loadParts = null
-        intensity = null
-    }
-}
-
-/** The drafts of one workout by row; the unit is part of the key, a typed 80 is not 80 lb. */
-internal class SimpleSetDrafts {
-    private val drafts = mutableMapOf<String, SimpleSetDraft>()
-
-    fun of(rowKey: String, unitSystem: UnitSystem): SimpleSetDraft =
-        drafts.getOrPut("$rowKey-$unitSystem") { SimpleSetDraft() }
-}

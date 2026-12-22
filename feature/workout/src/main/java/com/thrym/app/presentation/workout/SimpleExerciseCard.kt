@@ -25,6 +25,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +72,7 @@ internal fun SimpleExerciseCard(
     setIntentions: Map<Long, SetIntention>,
     setBadges: Map<Long, SessionSetBadge>,
     tapGuard: LogTapGuard,
-    drafts: SimpleSetDrafts,
+    entries: SetEntries,
     onLogSet: (Int, Double, SetType, String, Long, SetIntention?, LoadParts?) -> Unit,
     onUpdateSet: (Long, Int, Double, String, SetIntention?, LoadParts?) -> Unit,
     onDeleteSet: (Long) -> Unit,
@@ -91,9 +92,9 @@ internal fun SimpleExerciseCard(
     var showPreviousSession by remember { mutableStateOf(false) }
     // The type picked from the menu for one set. It goes once that set is stored: the row turns
     // as soon as the set is in the list, the state once the submission is confirmed.
-    var chosenType by remember { mutableStateOf<SetType?>(null) }
-    var chosenSubmission by remember { mutableStateOf<Long?>(null) }
-    var setCountAtSubmission by remember { mutableIntStateOf(0) }
+    var chosenType by rememberSaveable { mutableStateOf<SetType?>(null) }
+    var chosenSubmission by rememberSaveable { mutableStateOf<Long?>(null) }
+    var setCountAtSubmission by rememberSaveable { mutableIntStateOf(0) }
     // A type chosen or cancelled now has nothing to do with an earlier submission that failed.
     val chooseType = { type: SetType? ->
         chosenType = type
@@ -111,8 +112,7 @@ internal fun SimpleExerciseCard(
     val rows = simpleSetRows(exerciseWithSets, chosenType.takeUnless { chosenIsStored }, unitSystem)
     val activeRow = rows.firstNotNullOfOrNull { it as? SimpleSetRow.Active }
     val assistanceColumn = activeRow?.draft?.entry?.assistance ?: SetLoad.isAssisted(category)
-    // With the exercise in it, values typed for A do not show up when B takes the slot.
-    val exerciseKey = "${exerciseWithSets.key.stableListKey()}-${exercise.id}"
+    val exerciseKey = exerciseWithSets.entryKey
     val needsWeight = exerciseWithSets.untouchedZeroNeedsWeight()
 
     ThrymSurfaceCard(
@@ -167,6 +167,7 @@ internal fun SimpleExerciseCard(
                     is SimpleSetRow.Logged -> key("set-${row.set.id}") {
                         val set = row.set
                         LoggedSetRow(
+                            entries = entries,
                             set = set,
                             badge = setBadges[set.id],
                             displayNumber = row.number,
@@ -198,8 +199,8 @@ internal fun SimpleExerciseCard(
                     is SimpleSetRow.Active -> key("active-${row.number}-${row.setType}") {
                         val entry = row.draft.entry
                         val rowKey = "$exerciseKey-active-${row.number}-${row.setType}"
-                        val typed = drafts.of(rowKey, unitSystem)
                         ActiveSetCockpitCard(
+                            typed = entries.of(rowKey, unitSystem),
                             setNumber = row.number,
                             setType = row.setType,
                             defaultWeight = entry.text,
@@ -224,7 +225,6 @@ internal fun SimpleExerciseCard(
                                     chosenSubmission = submissionId
                                     setCountAtSubmission = setCount
                                 }
-                                typed.clear()
                                 onLogSet(reps, weightKg, setType, intensity, submissionId, intention, loadParts)
                             },
                             onCancelEdit = if (row.chosen && !isLogging) {
@@ -237,8 +237,7 @@ internal fun SimpleExerciseCard(
                                 tapGuard = tapGuard,
                                 assistanceColumn = assistanceColumn,
                                 showIntensity = exerciseWithSets.simpleViewAsksIntensity(row.setType),
-                                needsWeight = needsWeight,
-                                draft = typed
+                                needsWeight = needsWeight
                             ),
                             modifier = activeRowModifier
                         )

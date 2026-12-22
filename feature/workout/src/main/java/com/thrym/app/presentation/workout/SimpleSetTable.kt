@@ -102,9 +102,7 @@ internal class SimpleSetInput(
     /** Shows the RPE/RIR bar. A hidden value is kept as it is. */
     val showIntensity: Boolean,
     /** An exercise with equipment, see [untouchedZeroNeedsWeight]. */
-    val needsWeight: Boolean,
-    /** Keeps what was typed while another exercise is open; null for a correction. */
-    val draft: SimpleSetDraft? = null
+    val needsWeight: Boolean
 )
 
 /** Test tag of the reps field of the simple view; the weight field has [SET_WEIGHT_INPUT_TAG]. */
@@ -402,6 +400,8 @@ internal fun SimpleSetInputRow(
     setType: SetType,
     isEditMode: Boolean,
     weightInput: TextFieldValue,
+    /** The weight was entered before this row came back on screen. */
+    startsTouched: Boolean,
     onWeightChange: (TextFieldValue) -> Unit,
     weightPlaceholder: String?,
     assistance: Boolean,
@@ -428,7 +428,7 @@ internal fun SimpleSetInputRow(
 ) {
     val weightFocus = remember { FocusRequester() }
     val repsFocus = remember { FocusRequester() }
-    var weightTouched by remember { mutableStateOf(simple.draft?.weight != null || simple.draft?.loadParts != null) }
+    var weightTouched by remember { mutableStateOf(startsTouched) }
     val weight = enteredWeight.takeUnless {
         loadParts != null && clearedLoadNeedsWeight(loadParts, weightTouched, simple.needsWeight)
     }

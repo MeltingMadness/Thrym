@@ -4,13 +4,19 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
 import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavHostController
@@ -19,8 +25,17 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thrym.app.data.local.ThrymDatabase
 import com.thrym.app.data.preferences.appPreferencesDataStore
+import com.thrym.app.domain.model.Exercise
+import com.thrym.app.domain.model.ExerciseCategory
+import com.thrym.app.domain.model.MuscleGroup
+import com.thrym.app.domain.model.PlanExercise
+import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.domain.repository.ExerciseRepository
+import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.presentation.theme.ThrymTheme
+import com.thrym.app.presentation.workout.SET_WEIGHT_INPUT_TAG
 import com.thrym.core.designsystem.R
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -35,7 +50,10 @@ import org.koin.core.context.GlobalContext
 class DetailedWorkoutFlowTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
+    private val plans by lazy { GlobalContext.get().get<TrainingPlanRepository>() }
     private val workouts by lazy { GlobalContext.get().get<WorkoutRepository>() }
+    private val exercises by lazy { GlobalContext.get().get<ExerciseRepository>() }
+    private val weightField = hasTestTag(SET_WEIGHT_INPUT_TAG)
 
     private fun text(id: Int, vararg args: Any): String = ui.activity.getString(id, *args)
     private fun count(matcher: SemanticsMatcher) = ui.onAllNodes(matcher).fetchSemanticsNodes().size
@@ -50,6 +68,98 @@ class DetailedWorkoutFlowTest {
     @Before fun startClean() = runBlocking<Unit> {
         GlobalContext.get().get<ThrymDatabase>().clearAllTables()
         ApplicationProvider.getApplicationContext<Context>().appPreferencesDataStore.edit { it.clear() }
+    }
+
+    private suspend fun exercise(name: String) = exercises.addCustomExercise(
+        Exercise(name = name, primaryMuscleGroup = MuscleGroup.BRUST, category = ExerciseCategory.LANGHANTEL, isCustom = true)
+    )
+
+    /** A planned workout with one exercise, "Plan 1", 8 x 80 kg. */
+    private fun plannedWorkout(sets: Int): Pair<Long, Long> = runBlocking {
+        val planned = PlanExercise(exerciseId = exercise("Plan 1"), orderIndex = 0, targetSets = sets, targetReps = 8, targetWeightKg = 80.0)
+        val planId = plans.savePlan(TrainingPlan(name = "Plan", exercises = listOf(planned)))
+        planId to workouts.startWorkout("Plan", planId)
+    }
+
+    /** A workout without a plan, one exercise with the sets 80, 81 and 82 kg. */
+    private fun freeWorkout(): Long = runBlocking {
+        val exerciseId = exercise("Frei 1")
+        val sessionId = workouts.startWorkout("Frei", null)
+        (1..3).forEach { workouts.addSet(WorkoutSet(sessionId = sessionId, exerciseId = exerciseId, setNumber = it, reps = 8, weightKg = 79.0 + it)) }
+        sessionId
+    }
+
+    private fun show(sessionId: Long, planId: Long = 0L) = StateRestorationTester(ui).apply {
+        setContent {
+            ThrymTheme {
+                ThrymNavHost(navController = rememberNavController(), startDestination = Screen.ActiveWorkout.createRoute(sessionId, planId))
+            }
+        }
+    }
+
+    private fun enterWeight(text: String) {
+        await(weightField)
+        ui.onNode(weightField).performTextReplacement(text)
+        await(weightField and hasText(text))
+    }
+
+    private fun deleteSet(weight: String) {
+        // The row comes before the log button, which also names a weight.
+        val row = hasText("$weight kg", substring = true) and hasClickAction()
+        await(row)
+        ui.onAllNodes(row).onFirst().performScrollTo().performClick()
+        val delete = hasText(text(R.string.workout_delete_set_cd)) and isEnabled()
+        await(delete)
+        ui.onNode(delete).performScrollTo().performClick()
+        waitOrDump { count(delete) == 0 }
+    }
+
+    @Test fun enteredValuesSurviveTurningThePhone() {
+        val (planId, sessionId) = plannedWorkout(sets = 1)
+        val state = show(sessionId, planId)
+        enterWeight("91")
+        state.emulateSavedInstanceStateRestore()
+        await(weightField)
+        ui.onNode(weightField).assert(hasText("91"))
+    }
+
+    @Test fun enteredValuesSurviveClosingTheCard() {
+        val (planId, sessionId) = plannedWorkout(sets = 1)
+        show(sessionId, planId)
+        enterWeight("91")
+        val head = hasText("Plan 1") and hasClickAction()
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        waitOrDump { count(weightField) == 0 }
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        await(weightField)
+        ui.onNode(weightField).assert(hasText("91"))
+    }
+
+    @Test fun aLoggedSetLeavesNothingBehindInItsInput() {
+        val (planId, sessionId) = plannedWorkout(sets = 1)
+        show(sessionId, planId)
+        enterWeight("91")
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        await(log)
+        ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        // The slot is free again and starts with the plan, not with the value of the deleted set.
+        deleteSet("91")
+        await(weightField and hasText("80"))
+    }
+
+    @Test fun anOpenCorrectionSurvivesTurningThePhone() {
+        val state = show(freeWorkout())
+        val row = hasText("82 kg", substring = true) and hasClickAction()
+        await(row)
+        ui.onAllNodes(row).onFirst().performScrollTo().performClick()
+        val delete = hasText(text(R.string.workout_delete_set_cd))
+        await(delete)
+        // The correction comes before the input of the next set.
+        ui.onAllNodes(weightField).onFirst().performTextReplacement("85")
+        state.emulateSavedInstanceStateRestore()
+        await(delete)
+        ui.onAllNodes(weightField).onFirst().assert(hasText("85"))
     }
 
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {

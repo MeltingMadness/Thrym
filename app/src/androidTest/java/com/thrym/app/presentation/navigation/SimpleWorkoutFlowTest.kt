@@ -2,8 +2,8 @@ package com.thrym.app.presentation.navigation
 
 import android.content.Context
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.doubleClick
@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -48,6 +49,7 @@ import com.thrym.app.presentation.theme.ThrymTheme
 import com.thrym.app.presentation.workout.SET_WEIGHT_INPUT_TAG
 import com.thrym.app.presentation.workout.SIMPLE_REPS_INPUT_TAG
 import com.thrym.core.designsystem.R
+import com.thrym.feature.workout.R as WorkoutR
 import com.thrym.shared.plans.PlannedSet
 import com.thrym.shared.workout.LoadParts
 import com.thrym.shared.workout.LoadPosition
@@ -174,6 +176,36 @@ class SimpleWorkoutFlowTest {
         waitOrDump { storedSets(sessionId).size == 1 }
         storedSets(sessionId).single().let {
             assertEquals(85.0, it.weightKg, 0.001)
+            assertEquals(6, it.reps)
+        }
+    }
+
+    @Test fun typedValuesAndTheChosenTypeSurviveTurningThePhone() {
+        val (planId, sessionId) = startWorkout(
+            PlanExercise(exerciseId = 0, orderIndex = 0, targetSets = 2, targetReps = 8, targetWeightKg = 80.0)
+        )
+        val state = StateRestorationTester(ui)
+        state.setContent {
+            ThrymTheme {
+                ThrymNavHost(navController = rememberNavController(), startDestination = Screen.ActiveWorkout.createRoute(sessionId, planId))
+            }
+        }
+
+        await(logCheck(1))
+        ui.onNode(hasContentDescription(text(WorkoutR.string.workout_simple_more_cd, "Einfach 1"))).performClick()
+        await(hasText(text(WorkoutR.string.workout_simple_warmup_set)))
+        ui.onNode(hasText(text(WorkoutR.string.workout_simple_warmup_set))).performClick()
+        await(logCheck(1))
+        ui.onNodeWithTag(SET_WEIGHT_INPUT_TAG).performTextReplacement("45")
+        ui.onNodeWithTag(SIMPLE_REPS_INPUT_TAG).performTextReplacement("6")
+        state.emulateSavedInstanceStateRestore()
+
+        await(hasTestTag(SET_WEIGHT_INPUT_TAG) and hasText("45"))
+        ui.onNode(logCheck(1)).performClick()
+        waitOrDump { storedSets(sessionId).size == 1 }
+        storedSets(sessionId).single().let {
+            assertEquals(SetType.WARMUP, it.setType)
+            assertEquals(45.0, it.weightKg, 0.001)
             assertEquals(6, it.reps)
         }
     }
