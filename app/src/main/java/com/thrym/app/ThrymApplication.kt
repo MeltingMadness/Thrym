@@ -1,11 +1,14 @@
 package com.thrym.app
 
+import com.thrym.app.crash.CrashReports
 import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
 import com.thrym.app.data.reminder.TrainingReminderNotifier
 import com.thrym.app.di.appModule
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
+import com.thrym.app.domain.util.BuildInfo
+import com.thrym.app.presentation.common.reportEnvironment
 import com.thrym.app.presentation.workout.lockscreen.RestTimerLockScreen
 import com.thrym.app.presentation.workout.lockscreen.RestTimerNotificationChannels
 import kotlinx.coroutines.flow.catch
@@ -20,12 +23,22 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
+import java.io.File
 
 class ThrymApplication : android.app.Application() {
     /** Work that belongs to the process, not to a screen. */
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Outside Koin, so that it also reports a crash while Koin or the database starts. */
+    val crashReports by lazy {
+        CrashReports(
+            file = File(noBackupFilesDir, "crash-report.txt"),
+            environment = reportEnvironment(BuildInfo(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+        )
+    }
+
     override fun onCreate() {
+        crashReports.install()
         super.onCreate()
         startKoin {
             androidLogger()
