@@ -54,4 +54,40 @@ final class PlanExerciseDraftTests: XCTestCase {
         let draft = IOSSetTargetsDraft(sets: sets, category: "LANGHANTEL", unitSystem: "IMPERIAL")
         XCTAssertEqual(try draft.targets(ownExerciseID: 1, unitSystem: "IMPERIAL").get().map(\.weightKg), [100, 80])
     }
+
+    // MARK: - Double progression
+
+    func testDoubleProgressionNeedsTheTargetRepsInItsRange() throws {
+        var row = row(reps: 5)
+        row.progression.scheme = .double // 8 to 12
+
+        guard case .failure(let error) = row.record(planID: 1, orderIndex: 0, exerciseName: "Kniebeuge", unitSystem: "METRIC") else {
+            return XCTFail("5 reps are outside of 8 to 12")
+        }
+        let reason = String(localized: "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen.")
+        XCTAssertEqual(error.message, "Kniebeuge: \(reason)")
+
+        row.targetReps = "8"
+        XCTAssertEqual(try saved(row, unitSystem: "METRIC").progression.minReps, 8)
+        row.targetReps = "12"
+        XCTAssertEqual(try saved(row, unitSystem: "METRIC").progression.maxReps, 12)
+        row.targetReps = "13"
+        XCTAssertThrowsError(try saved(row, unitSystem: "METRIC"))
+    }
+
+    /// Like Android: the range starts at the target.
+    func testTheRepRangeIsOfferedFromTheTargetReps() {
+        var fresh = IOSProgressionDraft()
+        fresh.choose(.double, targetReps: 5)
+        XCTAssertEqual([fresh.minReps, fresh.maxReps], ["5", "7"])
+        fresh.maxReps = "9"
+        fresh.choose(.linear, targetReps: 5)
+        fresh.choose(.double, targetReps: 5)
+        XCTAssertEqual([fresh.minReps, fresh.maxReps], ["5", "9"], "a typed range stays")
+
+        var stored = IOSProgressionDraft(record: ILProgressionConfig(scheme: "DOUBLE", minReps: 6, maxReps: 10))
+        stored.choose(.linear, targetReps: 8)
+        stored.choose(.double, targetReps: 8)
+        XCTAssertEqual([stored.minReps, stored.maxReps], ["6", "10"])
+    }
 }

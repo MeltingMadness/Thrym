@@ -35897,6 +35897,58 @@
         }
       }
     },
+    "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zielwiederholungen müssen zwischen Min-Reps und Max-Reps liegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The target reps must be between min reps and max reps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las repeticiones objetivo deben estar entre las repeticiones mínimas y máximas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les répétitions cibles doivent être comprises entre les répétitions min et max."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標回数は最低回数から最大回数までにしてください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As repetições-alvo devem estar entre as repetições mínimas e máximas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевое число повторений должно быть между минимумом и максимумом."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标次数须在最少次数与最多次数之间。"
+          }
+        }
+      }
+    },
     "Die eingetragene Zahl ist dann das Minimum. Im Training steht sie mit einem Plus, etwa 3+.": {
       "localizations": {
         "de": {

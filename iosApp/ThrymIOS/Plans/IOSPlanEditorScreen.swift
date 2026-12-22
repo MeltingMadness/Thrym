@@ -149,7 +149,9 @@ struct IOSPlanEditorScreen: View {
         }
         .sheet(item: $progressionEditor) { presentation in
             NavigationStack {
-                IOSProgressionEditorSheet(initialDraft: presentation.draft, rules: presentation.rules, unitSystem: unitSystem) { draft in
+                IOSProgressionEditorSheet(
+                    initialDraft: presentation.draft, rules: presentation.rules, targetReps: presentation.targetReps, unitSystem: unitSystem
+                ) { draft in
                     guard let index = rows.firstIndex(where: { $0.id == presentation.rowID }) else { return }
                     rows[index].progression = draft
                     hasEdits = true
@@ -194,7 +196,8 @@ struct IOSPlanEditorScreen: View {
         progressionEditor = IOSProgressionEditorPresentation(
             rowID: row.id,
             draft: row.progression,
-            rules: row.setTargets.isEmpty ? .equalSets : .percent(ofOwnTrainingMax: row.allowsTrainingMaxRules(category: category))
+            rules: row.setTargets.isEmpty ? .equalSets : .percent(ofOwnTrainingMax: row.allowsTrainingMaxRules(category: category)),
+            targetReps: IOSNumber.parseInt(row.targetReps)
         )
     }
 
@@ -580,17 +583,19 @@ private struct IOSProgressionEditorPresentation: Identifiable {
     let draft: IOSProgressionDraft
     let rules: IOSProgressionRules
 
-    init(rowID: UUID, draft: IOSProgressionDraft, rules: IOSProgressionRules) {
+    init(rowID: UUID, draft: IOSProgressionDraft, rules: IOSProgressionRules, targetReps: Int?) {
         id = rowID
         self.rowID = rowID
         self.draft = draft
         self.rules = rules
+    let targetReps: Int?
     }
 }
 
 /// Which rules fit to the sets of an exercise.
 enum IOSProgressionRules: Equatable {
     case equalSets
+        self.targetReps = targetReps
     /// Sets in percent: "manual" or, if one of them uses the own training max, its two rules.
     case percent(ofOwnTrainingMax: Bool)
 }
@@ -604,6 +609,8 @@ private struct IOSProgressionEditorSheet: View {
     @State private var validationMessage: String?
 
     init(
+    /// Of the exercise; nil while its field holds no number.
+    let targetReps: Int?
         initialDraft: IOSProgressionDraft,
         rules: IOSProgressionRules,
         unitSystem: String,
@@ -612,16 +619,18 @@ private struct IOSProgressionEditorSheet: View {
         self.rules = rules
         self.unitSystem = unitSystem
         self.onApply = onApply
+        targetReps: Int?,
         _draft = State(initialValue: initialDraft)
     }
 
     var body: some View {
+        self.targetReps = targetReps
         Form {
             Group {
                 switch rules {
                 case .equalSets:
                     Section("Schema") {
-                        Picker("Regel", selection: $draft.scheme) {
+                        Picker("Regel", selection: Binding(get: { draft.scheme }, set: { draft.choose($0, targetReps: targetReps) })) {
                             ForEach(IOSProgressionScheme.selectable) { scheme in
                                 Text(scheme.title).tag(scheme)
                             }
@@ -737,7 +746,7 @@ private struct IOSProgressionEditorSheet: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Übernehmen") {
-                    switch draft.validatedConfig() {
+                    switch draft.validatedConfig(targetReps: targetReps) {
                     case .failure(let validation): validationMessage = validation.message
                     case .success:
                         onApply(draft)
