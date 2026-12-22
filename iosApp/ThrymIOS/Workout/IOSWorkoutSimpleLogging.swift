@@ -212,9 +212,10 @@ final class IOSWorkoutEntryDrafts {
         cardio = cardio.filter { !$0.key.hasPrefix(prefix) }
     }
 
-    /// Identity of an active line: another set, or a field that changes its meaning, is a new one.
+    /// Identity of an open entry: another exercise in the slot, another set, or a field that changes
+    /// its meaning, is a new one.
     nonisolated static func entryID(row: IOSWorkoutExerciseRow, sessionID: Int64, unitSystem: String) -> String {
-        "\(sessionID)-\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)"
+        "\(sessionID)-\(row.id)-\(row.exercise.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)"
     }
 }
 

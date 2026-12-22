@@ -178,11 +178,11 @@ struct IOSWorkoutExerciseCard: View {
             }
 
             if row.target == nil || !row.isComplete {
-                // The inner id resets the entry for the next set and when the field changes its meaning; the outer one stays, so the
-                // superset jump can scroll to it.
+                // The inner id resets the entry for another exercise, for the next set and when the field changes its meaning; the
+                // outer one stays, so the superset jump can scroll to it.
                 VStack(spacing: 0) {
                     IOSWorkoutInlineSetEntry(row: row, sessionID: sessionID, unitSystem: unitSystem, onSave: onSaveSet)
-                        .id("\(row.id)-\(row.nextSetNumber)-\(unitSystem)-\(row.usesLoadDistribution)-\(row.weightEntry.assistance)-\(row.programEntryKey)")
+                        .id("\(IOSWorkoutEntryDrafts.entryID(row: row, sessionID: sessionID, unitSystem: unitSystem))-\(row.programEntryKey)")
                 }
                 .id(IOSWorkoutCardScrollRequest.entryID(row.id))
             } else {

@@ -67,9 +67,9 @@ extension IOSWorkoutExerciseRow {
     }
 
     /// Where the open block keeps what was typed. Without its number: deleting an earlier block
-    /// renumbers it. A unit that changes what a field means is a new entry.
+    /// renumbers it. Another exercise in the slot, or a unit that changes what a field means, is a new entry.
     func cardioEntryID(sessionID: Int64, unitSystem: String) -> String {
-        "\(sessionID)-\(id)-cardio-\(unitSystem)"
+        "\(sessionID)-\(id)-\(exercise.id)-cardio-\(unitSystem)"
     }
 
     /// The set a block is saved as.
