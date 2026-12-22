@@ -495,6 +495,29 @@ class PlanEditorViewModelTest {
     }
 
     @Test
+    fun `a double tap in the picker adds the picked exercises once`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        // What the button of the picker does; the second tap still hits the old frame.
+        val tap = {
+            viewModel.addExercises(listOf(mockExercise1, mockExercise2))
+            viewModel.dismissExercisePicker()
+        }
+
+        viewModel.showExercisePicker()
+        tap()
+        tap()
+
+        assertFalse(viewModel.uiState.value.showExercisePicker)
+        assertEquals(listOf(1L, 2L), viewModel.uiState.value.exercises.map { it.exercise.id })
+
+        // A second, deliberate selection may repeat an exercise.
+        viewModel.showExercisePicker()
+        viewModel.addExercises(listOf(mockExercise1))
+        assertEquals(listOf(1L, 2L, 1L), viewModel.uiState.value.exercises.map { it.exercise.id })
+    }
+
+    @Test
     fun `new exercises default to manual progression`() = runTest {
         val viewModel = createViewModel()
 

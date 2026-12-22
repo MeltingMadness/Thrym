@@ -257,11 +257,10 @@ fun PlanEditorScreen(
         if (state.showExercisePicker) {
             ExercisePickerSheet(
                 onDismiss = viewModel::dismissExercisePicker,
-                onExerciseSelected = { exercise ->
-                    viewModel.addExercise(exercise)
-                },
+                onExerciseSelected = { viewModel.addExercises(listOf(it)) },
                 allowCreateCustomExercise = true,
-                onCreationError = viewModel::onPickerError
+                onCreationError = viewModel::onPickerError,
+                onExercisesSelected = viewModel::addExercises
             )
         }
 
