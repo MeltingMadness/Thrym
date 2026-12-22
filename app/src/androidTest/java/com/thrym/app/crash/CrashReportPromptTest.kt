@@ -1,5 +1,6 @@
 package com.thrym.app.crash
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -14,6 +15,7 @@ import com.thrym.core.designsystem.R
 import com.thrym.shared.report.ReportEnvironment
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -65,6 +67,9 @@ class CrashReportPromptTest {
         assertEquals("support@m4zworks.de", mail.to)
         assertEquals("Thrym: Absturzbericht", mail.subject)
         assertEquals(report, mail.body.orEmpty().replace("\r\n", "\n"))
+        assertEquals("Thrym: Absturzbericht", intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals(report, intent.getStringExtra(Intent.EXTRA_TEXT))
+        assertFalse("the address already names the recipient", intent.hasExtra(Intent.EXTRA_EMAIL))
     }
 
     private fun crash() = crashReports.handlerBefore(null)

@@ -104,10 +104,12 @@ fun ReportDialog(
     )
 }
 
-/** The mail apps to choose from; the extras are for those that ignore the fields of the address. */
+/**
+ * The mail apps to choose from. Subject and text are also extras, for apps that ignore the fields
+ * of the address. The recipient is not: Gmail would add it a second time.
+ */
 fun reportMailIntent(subject: String, text: String): Intent =
     Intent(Intent.ACTION_SENDTO, Uri.parse(ReportText.mailtoUri(subject, text)))
-        .putExtra(Intent.EXTRA_EMAIL, arrayOf(ReportText.RECIPIENT))
         .putExtra(Intent.EXTRA_SUBJECT, subject)
         .putExtra(Intent.EXTRA_TEXT, text)
 
