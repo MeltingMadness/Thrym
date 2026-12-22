@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SettingsScreen: View {
     @EnvironmentObject private var viewModel: IOSSettingsViewModel
+    @Environment(IOSTrainingStore.self) private var training
     @StateObject private var foreignImport = IOSForeignImportViewModel()
 
     var body: some View {
@@ -291,28 +292,24 @@ struct SettingsScreen: View {
                         }
                         .onAppear {
                             let settings = viewModel
-                            foreignImport.onImported = { settings.refreshRecoveryBackup() }
+                            foreignImport.onImported = { settings.refreshRestorePoints() }
                         }
 
                         Button("Lokale Trainingsdaten zurücksetzen", role: .destructive) {
                             viewModel.isConfirmingReset = true
                         }
 
-                        if let date = viewModel.recoveryDate {
-                            Text("Wiederherstellungspunkt: \(date.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.geist(.footnote, weight: .semibold))
-
-                            if let summary = viewModel.recoverySummary {
-                                Text(summary)
-                                    .font(.geist(.footnote))
-                                    .thrymSecondaryText()
+                        if let points = viewModel.restorePoints, !points.isEmpty {
+                            NavigationLink {
+                                IOSRestorePointsScreen()
+                            } label: {
+                                LabeledContent("Wiederherstellungspunkte", value: points.count.formatted())
                             }
-
-                            Button("Vorherige Trainingsdaten wiederherstellen") {
-                                viewModel.requestRestoreLatestRecovery()
-                            }
+                            .accessibilityIdentifier("restorePoints")
                         } else {
-                            Text("Kein Wiederherstellungspunkt verfügbar")
+                            Text(viewModel.restorePoints == nil
+                                ? String(localized: "Wiederherstellungspunkte können nicht gelesen werden")
+                                : String(localized: "Kein Wiederherstellungspunkt verfügbar"))
                                 .font(.geist(.footnote))
                                 .thrymSecondaryText()
                         }
@@ -377,6 +374,7 @@ struct SettingsScreen: View {
             }
             .thrymScreenBackground()
             .navigationTitle("Einstellungen")
+            .onAppear { viewModel.refreshRestorePoints() }
             .overlay {
                 if viewModel.isBusy || (foreignImport.isBusy && !foreignImport.isShowingAnyReview) {
                     ProgressView("Bitte warten …")
@@ -436,7 +434,9 @@ struct SettingsScreen: View {
             }
             Button("Abbrechen", role: .cancel) { }
         } message: {
-            Text("Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht.")
+            Text(training.data == nil
+                ? String(localized: "Die App beginnt mit leeren Trainingsdaten. Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät.")
+                : String(localized: "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht. Vorher legt die App einen Wiederherstellungspunkt an."))
         }
         .confirmationDialog(
             "Backup importieren?",
@@ -451,20 +451,6 @@ struct SettingsScreen: View {
             }
         } message: {
             Text(viewModel.pendingImportSummary ?? String(localized: "Die Backup-Datei wurde geprüft."))
-        }
-        .confirmationDialog(
-            "Vorherige Trainingsdaten wiederherstellen?",
-            isPresented: $viewModel.isConfirmingRecoveryRestore,
-            titleVisibility: .visible
-        ) {
-            Button("Wiederherstellung durchführen", role: .destructive) {
-                viewModel.confirmRestoreLatestRecovery()
-            }
-            Button("Abbrechen", role: .cancel) {
-                viewModel.cancelRecoveryRestore()
-            }
-        } message: {
-            Text("Der aktuelle Trainingsstand wird zuvor wieder als neuer Wiederherstellungspunkt gesichert.")
         }
     }
 }

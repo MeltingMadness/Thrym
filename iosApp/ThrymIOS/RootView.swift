@@ -155,10 +155,21 @@ struct RootView: View {
                 Label("Trainingsdaten nicht verfügbar", systemImage: "externaldrive.badge.exclamationmark")
             } description: {
                 Text(training.errorMessage ?? String(localized: "Die Trainingsdaten werden geladen."))
+                if let copy = training.loadProblem?.offeredCopy {
+                    Text("Neuester Wiederherstellungspunkt: \(copy.date.formatted(date: .abbreviated, time: .shortened)), \(ilWorkoutCountText(Int(copy.workoutCount)))")
+                }
             } actions: {
+                if let copy = training.loadProblem?.offeredCopy {
+                    Button("Diesen Stand wiederherstellen") { Task { await training.restore(copy) } }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("restoreOfferedCopy")
+                }
                 Button("Erneut versuchen") { Task { await training.reload() } }
-                Button("Backup in Einstellungen wiederherstellen") { training.selectedTab = 4 }
+                if training.loadProblem?.needsAppUpdate != true {
+                    Button("Andere Wiederherstellungspunkte und Backup") { training.selectedTab = 4 }
+                }
             }
+            .disabled(training.isBusy)
         }
     }
 }

@@ -22867,6 +22867,58 @@
         }
       }
     },
+    "Andere Wiederherstellungspunkte und Backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Wiederherstellungspunkte und Backup"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other restore points and backup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros puntos de restauración y copia de seguridad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres points de restauration et sauvegarde"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの復元ポイントとバックアップ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outros pontos de restauração e backup"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие точки восстановления и резервная копия"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他恢复点和备份"
+          }
+        }
+      }
+    },
     "Andere Übung": {
       "localizations": {
         "de": {
@@ -25829,58 +25881,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "备份已导入"
-          }
-        }
-      }
-    },
-    "Backup in Einstellungen wiederherstellen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Backup in Einstellungen wiederherstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore backup in Settings"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar copia en Ajustes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurer la sauvegarde dans les réglages"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定でバックアップを復元"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar backup nas Configurações"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстановить копию в настройках"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在设置中恢复备份"
           }
         }
       }
@@ -32088,6 +32088,114 @@
         }
       }
     },
+    "Deine Trainingsdaten lassen sich gerade nicht öffnen. Sie wurden nicht verändert.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Trainingsdaten lassen sich gerade nicht öffnen. Sie wurden nicht verändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your training data can't be opened right now. It was not changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos de entrenamiento no se pueden abrir en este momento. No se han modificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir tes données d’entraînement pour le moment. Elles n’ont pas été modifiées."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在トレーニングデータを開けません。データは変更されていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível abrir seus dados de treino no momento. Eles não foram alterados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас не удаётся открыть твои данные тренировок. Они не были изменены."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前无法打开你的训练数据。数据没有更改。"
+          }
+        }
+      }
+    },
+    "Deine Trainingsdaten sind wieder lesbar. Es wurde nichts ersetzt.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Trainingsdaten sind wieder lesbar. Es wurde nichts ersetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your training data can be read again. Nothing was replaced."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos de entrenamiento se pueden leer de nuevo. No se ha reemplazado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes données d’entraînement sont de nouveau lisibles. Rien n’a été remplacé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングデータを再び読み取れるようになりました。何も置き換えていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus dados de treino podem ser lidos novamente. Nada foi substituído."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твои данные тренировок снова читаются. Ничего не заменено."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的训练数据又可以读取了。没有替换任何内容。"
+          }
+        }
+      }
+    },
     "Deine Trainingsziele zeigen 15 % weniger Gewicht.": {
       "localizations": {
         "de": {
@@ -34282,6 +34390,112 @@
         }
       }
     },
+    "Der Wiederherstellungspunkt konnte nicht gespeichert werden. Deine Trainingsdaten wurden nicht verändert.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wiederherstellungspunkt konnte nicht gespeichert werden. Deine Trainingsdaten wurden nicht verändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The restore point couldn't be saved. Your training data was not changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el punto de restauración. Tus datos de entrenamiento no se modificaron."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer le point de restauration. Tes données d’entraînement n’ont pas été modifiées."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイントを保存できませんでした。トレーニングデータは変更されていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar o ponto de restauração. Seus dados de treino não foram alterados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить точку восстановления. Твои данные тренировок не изменились."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存恢复点。你的训练数据没有更改。"
+          }
+        }
+      }
+    },
+    "Der Wiederherstellungspunkt wurde geladen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wiederherstellungspunkt wurde geladen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The restore point was loaded."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cargó el punto de restauración."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le point de restauration a été chargé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイントを読み込みました。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ponto de restauração foi carregado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точка восстановления загружена."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加载恢复点。"
+          }
+        }
+      }
+    },
     "Der aktuelle Trainingsstand wird zuvor wieder als neuer Wiederherstellungspunkt gesichert.": {
       "localizations": {
         "de": {
@@ -34435,58 +34649,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已选中最新的计划。选择更多计划即可一并导入。"
-          }
-        }
-      }
-    },
-    "Der vorherige Wiederherstellungspunkt wurde geladen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der vorherige Wiederherstellungspunkt wurde geladen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The previous restore point was loaded."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se cargó el punto de restauración anterior."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration précédent a été chargé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以前の復元ポイントを読み込みました。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração anterior foi carregado."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Загружена предыдущая точка восстановления."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已加载上一个恢复点。"
           }
         }
       }
@@ -34695,6 +34857,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "该操作未返回已确认的训练数据。"
+          }
+        }
+      }
+    },
+    "Die App beginnt mit leeren Trainingsdaten. Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App beginnt mit leeren Trainingsdaten. Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app starts with empty training data. An unreadable file stays on the device under another name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app empieza con datos de entrenamiento vacíos. Un archivo ilegible permanece en el dispositivo con otro nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app repart avec des données d’entraînement vides. Un fichier illisible reste sur l’appareil sous un autre nom."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリは空のトレーニングデータから始まります。読み取れないファイルは別の名前で端末に残ります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app começa com dados de treino vazios. Um arquivo ilegível permanece no dispositivo com outro nome."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение начнёт с пустыми данными тренировок. Нечитаемый файл останется на устройстве под другим именем."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用将从空的训练数据开始。无法读取的文件会以其他名称保留在设备上。"
+          }
+        }
+      }
+    },
+    "Die App legt diese Punkte selbst an und löscht alte wieder. Sie liegen nur auf diesem Gerät und gehen verloren, wenn du die App löschst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App legt diese Punkte selbst an und löscht alte wieder. Sie liegen nur auf diesem Gerät und gehen verloren, wenn du die App löschst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app creates these points itself and deletes old ones. They are stored only on this device and are lost if you delete the app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app crea estos puntos por sí misma y borra los antiguos. Solo están en este dispositivo y se pierden si eliminas la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app crée ces points elle-même et supprime les anciens. Ils se trouvent uniquement sur cet appareil et sont perdus si tu supprimes l’app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリが自動で復元ポイントを作成し、古いものを削除します。この端末にのみ保存され、アプリを削除すると失われます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app cria esses pontos sozinho e apaga os antigos. Eles ficam apenas neste dispositivo e são perdidos se você apagar o app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение само создаёт эти точки и удаляет старые. Они хранятся только на этом устройстве и пропадут, если удалить приложение."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会自动创建这些恢复点并删除旧的恢复点。它们只保存在此设备上，删除应用后就会丢失。"
           }
         }
       }
@@ -35059,6 +35325,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取文件。"
+          }
+        }
+      }
+    },
+    "Die Datei mit deinen Trainingsdaten fehlt.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei mit deinen Trainingsdaten fehlt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file with your training data is missing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta el archivo con tus datos de entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier contenant tes données d’entraînement est introuvable."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングデータのファイルが見つかりません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo com seus dados de treino está faltando."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл с твоими данными тренировок отсутствует."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含你训练数据的文件不见了。"
+          }
+        }
+      }
+    },
+    "Die Datei mit deinen Trainingsdaten ist beschädigt. Sie wurde nicht verändert.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei mit deinen Trainingsdaten ist beschädigt. Sie wurde nicht verändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file with your training data is damaged. It was not changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo con tus datos de entrenamiento está dañado. No se ha modificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier contenant tes données d’entraînement est endommagé. Il n’a pas été modifié."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングデータのファイルが破損しています。ファイルは変更されていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo com seus dados de treino está danificado. Ele não foi alterado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл с твоими данными тренировок повреждён. Он не был изменён."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含你训练数据的文件已损坏。该文件没有更改。"
           }
         }
       }
@@ -35997,6 +36371,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "目标次数须在最少次数与最多次数之间。"
+          }
+        }
+      }
+    },
+    "Die beschädigte Datei konnte nicht beiseitegelegt werden. Es wurde nichts ersetzt.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die beschädigte Datei konnte nicht beiseitegelegt werden. Es wurde nichts ersetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The damaged file couldn't be set aside. Nothing was replaced."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo apartar el archivo dañado. No se ha reemplazado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de mettre de côté le fichier endommagé. Rien n’a été remplacé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破損したファイルを別名で保管できませんでした。何も置き換えていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível guardar o arquivo danificado à parte. Nada foi substituído."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отложить повреждённый файл. Ничего не заменено."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将损坏的文件另行保存。没有替换任何内容。"
           }
         }
       }
@@ -37357,6 +37785,58 @@
         }
       }
     },
+    "Diesen Stand wiederherstellen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Stand wiederherstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore this state"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar este estado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer cet état"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この状態に復元"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar este estado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить это состояние"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复到此状态"
+          }
+        }
+      }
+    },
     "Dieser Meta-Plan hat noch keine Workouts.": {
       "localizations": {
         "de": {
@@ -37615,6 +38095,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "此操作无法撤销。相关训练数据会保留。"
+          }
+        }
+      }
+    },
+    "Dieser Wiederherstellungspunkt ist beschädigt. Wähle einen anderen.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Wiederherstellungspunkt ist beschädigt. Wähle einen anderen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This restore point is damaged. Choose another one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este punto de restauración está dañado. Elige otro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce point de restauration est endommagé. Choisis-en un autre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この復元ポイントは破損しています。別のものを選んでください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ponto de restauração está danificado. Escolha outro."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта точка восстановления повреждена. Выбери другую."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此恢复点已损坏。请选择其他恢复点。"
           }
         }
       }
@@ -39928,6 +40462,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "每天一个大项，先大重量，再做训练量"
+          }
+        }
+      }
+    },
+    "Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An unreadable file stays on the device under another name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un archivo ilegible permanece en el dispositivo con otro nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fichier illisible reste sur l’appareil sous un autre nom."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取れないファイルは別の名前で端末に残ります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um arquivo ilegível permanece no dispositivo com outro nome."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нечитаемый файл останется на устройстве под другим именем."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取的文件会以其他名称保留在设备上。"
           }
         }
       }
@@ -51177,58 +51763,6 @@
         }
       }
     },
-    "Kein Wiederherstellungspunkt ist verfügbar.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Wiederherstellungspunkt ist verfügbar."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No restore point is available."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay ningún punto de restauración disponible."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun point de restauration n’est disponible."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "利用できる復元ポイントがありません。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum ponto de restauração está disponível."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет доступной точки восстановления."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有可用的恢复点。"
-          }
-        }
-      }
-    },
     "Kein Wiederherstellungspunkt verfügbar": {
       "localizations": {
         "de": {
@@ -58721,6 +59255,58 @@
         }
       }
     },
+    "Nach einem Training": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einem Training"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a workout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de un entrenamiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une séance"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニング後"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de um treino"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После тренировки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练后"
+          }
+        }
+      }
+    },
     "Nach einem abgeschlossenen Training mit aktivierter Progressionsregel erscheinen neue Hinweise hier.": {
       "localizations": {
         "de": {
@@ -60028,6 +60614,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "新目标：%@"
+          }
+        }
+      }
+    },
+    "Neuester Wiederherstellungspunkt: %@, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuester Wiederherstellungspunkt: %@, %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest restore point: %@, %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último punto de restauración: %@, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernier point de restauration : %@, %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新の復元ポイント：%@、%@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponto de restauração mais recente: %@, %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последняя точка восстановления: %@, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新恢复点：%@，%@"
           }
         }
       }
@@ -80685,60 +81323,6 @@
         }
       }
     },
-    "Trainingsdaten-Datei kann nicht gelesen werden": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trainingsdaten-Datei kann nicht gelesen werden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The training data file can't be read"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede leer el archivo de datos de entrenamiento"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier de données d’entraînement est illisible"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "トレーニングデータのファイルを読み取れません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não é possível ler o arquivo de dados de treino"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удаётся прочитать файл данных тренировок"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法读取训练数据文件"
-          }
-        }
-      }
-    },
     "Trainingsdetails öffnen": {
       "localizations": {
         "de": {
@@ -84595,6 +85179,110 @@
         }
       }
     },
+    "Vor Import, Wiederherstellung oder Zurücksetzen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor Import, Wiederherstellung oder Zurücksetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before an import, restore or reset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de importar, restaurar o restablecer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant un import, une restauration ou une réinitialisation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポート、復元、リセットの前"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de importar, restaurar ou redefinir"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед импортом, восстановлением или сбросом"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入、恢复或重置前"
+          }
+        }
+      }
+    },
+    "Vor einem App-Update": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor einem App-Update"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before an app update"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de una actualización de la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant une mise à jour de l’app"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの更新前"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de uma atualização do app"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед обновлением приложения"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用更新前"
+          }
+        }
+      }
+    },
     "Vorher: %@": {
       "localizations": {
         "de": {
@@ -84889,58 +85577,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Vorherige Trainingsdaten wiederherstellen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorherige Trainingsdaten wiederherstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore previous training data"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar los datos de entrenamiento anteriores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurer les données d’entraînement précédentes"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以前のトレーニングデータを復元"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar os dados de treino anteriores"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстановить предыдущие данные тренировок"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复之前的训练数据"
           }
         }
       }
@@ -87192,276 +87828,6 @@
         }
       }
     },
-    "Wiederherstellungspunkt enthält ein ungültiges Datum.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt enthält ein ungültiges Datum."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point contains an invalid date."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El punto de restauración contiene una fecha no válida."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration contient une date non valide."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントに無効な日付が含まれています。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração contém uma data inválida."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления содержит недопустимую дату."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点包含无效日期。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt enthält eine ungültige Dateigröße.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt enthält eine ungültige Dateigröße."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point contains an invalid file size."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El punto de restauración contiene un tamaño de archivo no válido."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration contient une taille de fichier non valide."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントに無効なファイルサイズが含まれています。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração contém um tamanho de arquivo inválido."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления содержит недопустимый размер файла."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点包含无效的文件大小。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt ist inkonsistent oder wurde verändert.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt ist inkonsistent oder wurde verändert."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point is inconsistent or was modified."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El punto de restauración es incoherente o se ha modificado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration est incohérent ou a été modifié."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントが不整合か、変更されています。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração está inconsistente ou foi alterado."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления противоречива или была изменена."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点不一致或已被修改。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt konnte nicht atomar gespeichert werden": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt konnte nicht atomar gespeichert werden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point couldn't be saved atomically"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo guardar el punto de restauración de forma atómica"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d’enregistrer le point de restauration de façon atomique"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントをアトミックに保存できませんでした"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível salvar o ponto de restauração de forma atômica"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось атомарно сохранить точку восстановления"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法以原子方式保存恢复点"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt konnte nicht geladen werden.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt konnte nicht geladen werden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point couldn't be loaded."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo cargar el punto de restauración."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de charger le point de restauration."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントを読み込めませんでした。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível carregar o ponto de restauração."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось загрузить точку восстановления."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法加载恢复点。"
-          }
-        }
-      }
-    },
     "Wiederherstellungspunkt konnte nicht gelesen werden.": {
       "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
       "extractionState": "manual",
@@ -87516,167 +87882,59 @@
         }
       }
     },
-    "Wiederherstellungspunkt konnte nicht verifiziert werden.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
+    "Wiederherstellungspunkte": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederherstellungspunkt konnte nicht verifiziert werden."
+            "value": "Wiederherstellungspunkte"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The restore point couldn't be verified."
+            "value": "Restore points"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo verificar el punto de restauración."
+            "value": "Puntos de restauración"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de vérifier le point de restauration."
+            "value": "Points de restauration"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元ポイントを検証できませんでした。"
+            "value": "復元ポイント"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível verificar o ponto de restauração."
+            "value": "Pontos de restauração"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось проверить точку восстановления."
+            "value": "Точки восстановления"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法验证恢复点。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt nicht verfügbar": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt nicht verfügbar"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore point unavailable"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Punto de restauración no disponible"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Point de restauration indisponible"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントを利用できません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ponto de restauração indisponível"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления недоступна"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点不可用"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore point: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Punto de restauración: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Point de restauration : %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイント：%@"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ponto de restauração: %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点：%@"
+            "value": "恢复点"
           }
         }
       }
     },
     "Wiederherstellungspunkte können nicht gelesen werden": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -87724,60 +87982,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取恢复点"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkte sind beschädigt und können nicht gelesen werden.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkte sind beschädigt und können nicht gelesen werden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore points are damaged and can't be read."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los puntos de restauración están dañados y no se pueden leer."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les points de restauration sont endommagés et illisibles."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントが破損していて読み取れません。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os pontos de restauração estão danificados e não podem ser lidos."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точки восстановления повреждены и не читаются."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点已损坏，无法读取。"
           }
         }
       }
@@ -98766,54 +98970,54 @@
         }
       }
     },
-    "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht.": {
+    "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht. Vorher legt die App einen Wiederherstellungspunkt an.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht."
+            "value": "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht. Vorher legt die App einen Wiederherstellungspunkt an."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exercises, plans and workouts will be deleted from local iOS storage."
+            "value": "Exercises, plans and workouts will be deleted from local iOS storage. The app creates a restore point first."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los ejercicios, planes y entrenamientos se eliminarán del almacenamiento local de iOS."
+            "value": "Los ejercicios, planes y entrenamientos se eliminarán del almacenamiento local de iOS. Antes, la app crea un punto de restauración."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les exercices, plans et séances seront supprimés du stockage local iOS."
+            "value": "Les exercices, plans et séances seront supprimés du stockage local iOS. L’app crée d’abord un point de restauration."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "種目、プラン、トレーニングはローカルの iOS ストレージから削除されます。"
+            "value": "種目、プラン、トレーニングはローカルの iOS ストレージから削除されます。その前に復元ポイントを作成します。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exercícios, planos e treinos serão excluídos do armazenamento local do iOS."
+            "value": "Exercícios, planos e treinos serão excluídos do armazenamento local do iOS. Antes disso, o app cria um ponto de restauração."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Упражнения, планы и тренировки будут удалены из локального хранилища iOS."
+            "value": "Упражнения, планы и тренировки будут удалены из локального хранилища iOS. Перед этим приложение создаст точку восстановления."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "动作、计划和训练将从本地 iOS 存储中删除。"
+            "value": "动作、计划和训练将从本地 iOS 存储中删除。应用会先创建一个恢复点。"
           }
         }
       }
