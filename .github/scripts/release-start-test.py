@@ -285,6 +285,18 @@ class Device:
     def shell(self, command, **options):
         return self.command("shell", command, **options)
 
+    def push_when_ready(self, file, path):
+        """Copy a file to the shared storage, which is mounted some time after the boot."""
+        deadline = time.monotonic() + 90
+        while True:
+            try:
+                self.command("push", str(file), path)
+                return
+            except Failed:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(2)
+
     def installed(self):
         return f"package:{PACKAGE}" in self.shell(f"pm list packages {PACKAGE}").split()
 
@@ -622,8 +634,8 @@ def run_all(args):
         new = App(device, signed[0], texts)
         device.command("logcat", "-G", "8M", check=False)
         device.command("logcat", "-b", "all", "-c", check=False)
-        device.command("push", str(TEST_BACKUP), f"{DOWNLOADS}/{IMPORT_NAME}")
         try:
+            device.push_when_ready(TEST_BACKUP, f"{DOWNLOADS}/{IMPORT_NAME}")
             run_fresh(device, new, backup, work)
             if not args.fresh_only:
                 device.command("uninstall", PACKAGE)
