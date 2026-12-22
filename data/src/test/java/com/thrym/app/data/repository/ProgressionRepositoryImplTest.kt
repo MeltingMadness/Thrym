@@ -1084,6 +1084,28 @@ class ProgressionRepositoryImplTest {
         assertEquals(7_000L, suggestions.first().decidedAtEpochMillis)
     }
 
+    /** One tap expires every outdated suggestion, whatever the reason, as in the iOS store. */
+    @Test
+    fun `batch expires a changed plan and superseded history together`() = runTest {
+        sessions[12] = completedSession(id = 12, endTime = 2_000)
+        seedPending(id = 1, sourceSessionId = 9, sourceTargetSnapshotId = 41, sourceWeight = 100.0, proposedWeight = 102.5)
+        seedPending(id = 2, sourceSessionId = 12, sourceTargetSnapshotId = 42, sourceWeight = 100.0, proposedWeight = 105.0)
+        seedPending(id = 3, orderIndex = 1, sourceWeight = 80.0, proposedWeight = 82.5)
+        planExercises += matchingPlanExercise(id = 11, orderIndex = 0, weight = 100.0)
+        planExercises += matchingPlanExercise(id = 12, orderIndex = 1, weight = 90.0)
+
+        val result = repository.acceptSuggestions(
+            mapOf(1L to ProgressionTarget(3, 8, 102.5), 3L to ProgressionTarget(3, 8, 82.5))
+        )
+
+        assertEquals(ProgressionDecisionResult.Stale(setOf(1L, 3L)), result)
+        assertEquals(
+            listOf("STALE", "PENDING", "STALE"),
+            suggestions.map { it.status }
+        )
+        assertEquals(listOf(100.0, 90.0), planExercises.map { it.targetWeightKg })
+    }
+
     @Test
     fun `accepting newest proposal supersedes older pending history`() = runTest {
         sessions[12] = completedSession(id = 12, endTime = 2_000)

@@ -242,7 +242,7 @@ class DashboardViewModelTest {
         createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("reconcile", "generateMissing"), progressionRepository.callLog.take(2))
+        assertEquals(listOf("generateMissing", "reconcile"), progressionRepository.callLog.take(2))
     }
 
     @Test

@@ -155,30 +155,15 @@ class ProgressionRepositoryImpl(
                 row.orderIndex
             )
         }
-        val staleIds = rows.filterTo(mutableListOf()) { row ->
-            val current = currentRowsBySuggestionId[row.id]
-            current == null || !current.matches(row)
-        }.mapTo(linkedSetOf()) { it.id }
-        if (staleIds.isNotEmpty()) {
-            rows.filter { it.id in staleIds }.forEach { row ->
-                progressionDao.updateSuggestion(
-                    row.copy(
-                        status = ProgressionSuggestionStatus.STALE.name,
-                        decidedAtEpochMillis = decisionTime(row)
-                    )
-                )
-            }
-            return@runInTransaction ProgressionDecisionResult.Stale(staleIds)
-        }
-
         // Newer completed work supersedes the old advice even when its evaluation
         // only says "repeat", was rejected, or has not been generated yet.
         val pendingRows = progressionDao.getPendingSuggestions()
-        val supersededIds = rows
-            .filter { row -> hasOutdatedHistory(row, pendingRows) }
-            .mapTo(linkedSetOf()) { it.id }
-        if (supersededIds.isNotEmpty()) {
-            rows.filter { it.id in supersededIds }.forEach { row ->
+        val staleRows = rows.filter { row ->
+            val current = currentRowsBySuggestionId[row.id]
+            current == null || !current.matches(row) || hasOutdatedHistory(row, pendingRows)
+        }
+        if (staleRows.isNotEmpty()) {
+            staleRows.forEach { row ->
                 progressionDao.updateSuggestion(
                     row.copy(
                         status = ProgressionSuggestionStatus.STALE.name,
@@ -186,7 +171,7 @@ class ProgressionRepositoryImpl(
                     )
                 )
             }
-            return@runInTransaction ProgressionDecisionResult.Stale(supersededIds)
+            return@runInTransaction ProgressionDecisionResult.Stale(staleRows.mapTo(linkedSetOf()) { it.id })
         }
 
         val validationErrors = rows.flatMap { row ->
