@@ -6,7 +6,7 @@
     <string name="settings_backup_reminder_subtitle">Zeigt nach sieben Tagen ohne erfolgreichen Export oder automatische Sicherung einen Hinweis in den Einstellungen.</string>
     <string name="settings_backup_reminder_due_title">Externes Backup empfohlen</string>
     <string name="settings_backup_reminder_due_message">Seit dem letzten erfolgreichen Export sind mindestens sieben Tage vergangen. Das interne Sicherheitsbackup hilft nur auf diesem Gerät; ein externer Export schützt zusätzlich bei Geräteverlust.</string>
-    <string name="settings_backup_recovery_note">Interne Sicherheitsbackups: Thrym legt sie selbst an, bevor Daten ersetzt oder gelöscht werden, und nach jedem Training. Sie helfen nur auf diesem Gerät.</string>
+    <string name="settings_backup_recovery_note">Interne Sicherheitsbackups: Thrym legt sie selbst an, und zwar vor Import, Wiederherstellung oder Zurücksetzen und nach jedem Training. Sie helfen nur auf diesem Gerät.</string>
     <string name="settings_unknown_error">Aktion fehlgeschlagen: unbekannter Fehler</string>
     <string name="settings_error_backup_too_new">Dieses Backup stammt aus einer neueren App-Version (Schema %1$d, diese App unterstützt %2$d). Aktualisiere die App, um es zu importieren.</string>
     <string name="settings_error_backup_data_changed">Trainingsdaten wurden während der Importvorbereitung geändert. Es wurde nichts gelöscht. Bitte versuche es erneut.</string>

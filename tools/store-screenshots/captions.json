@@ -128,7 +128,7 @@
         "Sin anuncios",
         "Sin rastreo",
         "Funciona sin conexión",
-        "Tus datos, solo en tu móvil"
+        "Todos tus datos en tu móvil"
       ]
     }
   },
@@ -161,7 +161,7 @@
         "Sem anúncios",
         "Sem rastreamento",
         "Funciona offline",
-        "Dados só no seu celular"
+        "Todos os dados no seu celular"
       ]
     }
   },
@@ -194,7 +194,7 @@
         "Без рекламы",
         "Без слежки",
         "Работает офлайн",
-        "Данные только на телефоне"
+        "Все данные на телефоне"
       ]
     }
   },
@@ -228,7 +228,7 @@
         "没有广告",
         "没有追踪",
         "离线可用",
-        "数据只保存在手机上"
+        "数据保存在手机上"
       ]
     }
   },
@@ -262,7 +262,7 @@
         "広告なし",
         "追跡なし",
         "オフラインで使える",
-        "データはスマホの中だけ"
+        "データはスマホに保存"
       ]
     }
   }

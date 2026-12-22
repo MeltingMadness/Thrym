@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="safety_copy_before_change">Vor dem Ersetzen oder Löschen von Daten</string>
+    <string name="safety_copy_before_change">Vor Import, Wiederherstellung oder Zurücksetzen</string>
     <string name="safety_copy_before_upgrade">Nach einem App-Update</string>
     <string name="safety_copy_daily">Nach einem Training oder Import</string>
     <string name="safety_copy_restore">Wiederherstellen</string>

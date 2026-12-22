@@ -6,7 +6,7 @@
     <string name="settings_backup_reminder_subtitle">Shows a notice in Settings after seven days without a successful export or automatic backup.</string>
     <string name="settings_backup_reminder_due_title">External backup recommended</string>
     <string name="settings_backup_reminder_due_message">At least seven days have passed since your last successful export. The internal safety backup only helps on this device; an external export also protects you if you lose your device.</string>
-    <string name="settings_backup_recovery_note">Internal safety backups: Thrym creates them on its own before data is replaced or deleted and after every workout. They only help on this device.</string>
+    <string name="settings_backup_recovery_note">Internal safety backups: Thrym creates them on its own before an import, restore or reset and after every workout. They only help on this device.</string>
     <string name="settings_intensity_rpe" translatable="false">RPE</string>
     <string name="settings_intensity_rir" translatable="false">RIR</string>
     <string name="settings_weight_kg" translatable="false">%1$s kg</string>

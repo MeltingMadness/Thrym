@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="safety_copy_before_change">Antes de substituir ou excluir dados</string>
+    <string name="safety_copy_before_change">Antes de importar, restaurar ou redefinir</string>
     <string name="safety_copy_before_upgrade">Depois de uma atualização do app</string>
     <string name="safety_copy_daily">Depois de um treino ou de uma importação</string>
     <string name="safety_copy_restore">Restaurar</string>

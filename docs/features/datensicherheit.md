@@ -26,7 +26,7 @@ Backup-Format und Datenbankschema kommen ohne Änderung aus. Der Ordner und der 
 
 | Anlass | `SafetyCopyKind` | Android | iOS |
 |---|---|---|---|
-| Vor Import, Import aus anderer App, Wiederherstellung und Zurücksetzen | `BEFORE_CHANGE` | „Vor dem Ersetzen oder Löschen von Daten“ | „Vor Import, Wiederherstellung oder Zurücksetzen“ |
+| Vor Import, Import aus anderer App, Wiederherstellung und Zurücksetzen | `BEFORE_CHANGE` | „Vor Import, Wiederherstellung oder Zurücksetzen“ | „Vor Import, Wiederherstellung oder Zurücksetzen“ |
 | Nach einem Update, das die Daten umbaut (iOS speichert den Stand davor) | `BEFORE_UPGRADE` | „Nach einem App-Update“ | „Vor einem App-Update“ |
 | Nach jedem beendeten Training und nach jedem Import | `DAILY` | „Nach einem Training oder Import“ | „Nach einem Training oder Import“ |
 
@@ -135,7 +135,7 @@ Eine beschädigte Datei wird **nie gelöscht**, sondern bleibt unter eigenem Nam
 
 ## Bekannte Grenzen
 
-- Einzelnes Löschen (ein Training, ein Satz, ein Plan, eine eigene Übung) legt keine Kopie an. Das gelöschte Stück steht dann höchstens noch in einer älteren internen Kopie, einem früheren Export oder einer älteren Datei im gewählten Ordner. Die Android-Beschriftung „Vor dem Ersetzen oder Löschen von Daten“ meint nur Import, Wiederherstellung und Zurücksetzen.
+- Einzelnes Löschen (ein Training, ein Satz, ein Plan, eine eigene Übung) legt keine Kopie an. Das gelöschte Stück steht dann höchstens noch in einer älteren internen Kopie, einem früheren Export oder einer älteren Datei im gewählten Ordner.
 - Ein Ordner auf demselben Gerät schützt nicht bei Verlust. Thrym erkennt nicht, wo ein Ordner liegt und ob eine Cloud-App ihn schon hochgeladen hat. „Zuletzt gesichert“ heißt: Die Datei ließ sich im Ordner zurücklesen.
 - Die Dateien im Ordner sind unverschlüsseltes JSON, wie jeder Export.
 - Einstellungen und Erinnerungen stehen in keinem Backup.
