@@ -55,6 +55,7 @@ import com.thrym.shared.readiness.ReadinessAssessment
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.model.MuscleGroup as SharedMuscleGroup
 import com.thrym.shared.workout.SetLoad
+import com.thrym.app.domain.util.CurrentDay
 import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.catchAndLog
@@ -273,13 +274,15 @@ class DashboardViewModel(
     private var weeklyVolumeLoadGeneration = 0L
     private var checkInSaveInFlight = false
     /**
-     * Kalendertag-Quelle für den Tageswechsel.
+     * Kalendertag-Quelle für den Tageswechsel, siehe [observeDayChange].
      *
-     * Produktion liest die Systemuhr; Tests setzen einen festen Tag, um einen
-     * Tageswechsel deterministisch nachzustellen.
+     * Produktion liest die Systemuhr; Tests setzen über [todayProvider] einen
+     * festen Tag, um einen Tageswechsel deterministisch nachzustellen.
      */
+    private val currentDay = CurrentDay()
+
     @VisibleForTesting
-    var todayProvider: () -> LocalDate = { LocalDate.now() }
+    var todayProvider: () -> LocalDate by currentDay::clock
     /** Plan id the current trend was projected with, so a late plan change re-projects. */
     private var projectedPlanId: Long? = null
     /** Last payload, so a filter change recomputes without reading the database again. */
@@ -287,6 +290,7 @@ class DashboardViewModel(
 
     init {
         loadDashboard()
+        observeDayChange()
         observeActiveSession()
         observeDashboardRefreshSignals()
         observePendingProgressionCount()
@@ -294,6 +298,19 @@ class DashboardViewModel(
         loadRollingVolumeView()
         observeTodayCheckIn()
         recoverProgressions()
+    }
+
+    /**
+     * Ein neuer Tag verschiebt die laufende Woche und damit fast alles auf der
+     * Startseite: Wochenleiste, Wochenziel, Volumen und das Trendfenster.
+     */
+    private fun observeDayChange() {
+        viewModelScope.launch {
+            currentDay.today.drop(1).collect {
+                loadDashboard(showLoadingIndicator = false)
+                fetchTrendPayload()
+            }
+        }
     }
 
     private fun observePendingProgressionCount() {
@@ -548,7 +565,7 @@ class DashboardViewModel(
      * das heutige Datum werden nachgeführt.
      */
     private fun applyStoredCheckIns(checkIns: Map<kotlinx.datetime.LocalDate, ReadinessCheckIn>) {
-        val today = todayProvider()
+        val today = currentDay.refresh()
         _uiState.update { state ->
             val stored = checkIns[toKotlinxDate(today)]?.toStoredCheckIn(today)
             val checkIn = state.checkIn
@@ -568,13 +585,11 @@ class DashboardViewModel(
      * Wird beim Sichtbarwerden/Resume und während das Dashboard offen ist
      * periodisch aufgerufen. Ein offener Entwurf gehört zu seinem eigenen Tag
      * und wird beim Wechsel verworfen, statt gestrige Eingaben als heutige
-     * Tagesform zu zeigen. Der Trainingstrend wird neu projiziert, weil ein
-     * neuer Tag Fenster und heutige Einheit verschiebt.
+     * Tagesform zu zeigen. Den Rest der Startseite lädt [observeDayChange] neu.
      */
     fun refreshCheckInDay() {
-        val today = todayProvider()
-        val previousDay = _uiState.value.checkIn.today
-        if (previousDay == today) return
+        val today = currentDay.refresh()
+        if (_uiState.value.checkIn.today == today) return
 
         _uiState.update { state ->
             state.copy(
@@ -582,12 +597,7 @@ class DashboardViewModel(
                 checkInNotice = null
             )
         }
-        viewModelScope.launch {
-            reloadStoredCheckIn(today)
-            // Der erste Aufbau bekommt den Trend bereits aus dem Payload-Stream;
-            // erst ein echter Tageswechsel braucht eine neue Projektion.
-            if (previousDay != null) fetchTrendPayload()
-        }
+        viewModelScope.launch { reloadStoredCheckIn(today) }
     }
 
     private suspend fun reloadStoredCheckIn(today: LocalDate) {
@@ -616,7 +626,7 @@ class DashboardViewModel(
      * stammt; Vortagesantworten werden nie als heute vorbelegt.
      */
     fun startCheckInEdit() {
-        val today = todayProvider()
+        val today = currentDay.refresh()
         if (_uiState.value.checkIn.today != today) {
             refreshCheckInDay()
         }
@@ -730,7 +740,7 @@ class DashboardViewModel(
     }
 
     fun deleteCheckIn() {
-        val date = _uiState.value.checkIn.stored?.date ?: todayProvider()
+        val date = _uiState.value.checkIn.stored?.date ?: currentDay.refresh()
         viewModelScope.launch {
             try {
                 readinessRepository.deleteCheckIn(toKotlinxDate(date))
@@ -1074,6 +1084,8 @@ class DashboardViewModel(
         return if (
             selected == null ||
             selectedMuscleVolumeWeekAnchor != weekAnchor ||
+            // The running week was shown: go on with the new one after a week change.
+            selected == _uiState.value.weeklyMuscleVolume.currentWeekStart ||
             selected.isAfter(currentWeekStart)
         ) {
             currentWeekStart

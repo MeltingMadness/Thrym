@@ -84,7 +84,9 @@ import java.time.temporal.TemporalAdjusters
 import io.mockk.every
 import kotlinx.datetime.LocalDate as KxLocalDate
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
@@ -1773,6 +1775,45 @@ class DashboardViewModelTest {
         assertEquals(today, state.today)
         // Ein neuer Tag verschiebt das Trendfenster, also wird neu projiziert.
         assertTrue(readinessSource.currentPayloadCalls > callsBefore)
+    }
+
+    @Test
+    fun `a new week moves the whole dashboard on when the app is resumed`() = runTest {
+        val sunday = LocalDateTime.of(2026, 12, 20, 20, 0)
+        val monday = LocalDateTime.of(2026, 12, 21, 7, 0)
+        mockkStatic(LocalDateTime::class)
+        try {
+            every { LocalDateTime.now() } returns sunday
+            workoutRepo.addSession(
+                WorkoutSession(id = 1L, startTime = sunday.minusHours(3), endTime = sunday.minusHours(2), durationSeconds = 3600),
+                isActive = false
+            )
+            val vm = createViewModel()
+            vm.todayProvider = { sunday.toLocalDate() }
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(1, vm.uiState.value.workoutsThisWeek)
+            assertEquals(1, vm.uiState.value.weeklyGoal?.completedThisWeek)
+
+            every { LocalDateTime.now() } returns monday
+            vm.todayProvider = { monday.toLocalDate() }
+            // Something else notices the new day first, such as an answer to a set of the running workout.
+            readinessRepo.setSetIntention(1L, SetIntention.entries.first { it != SetIntention.UNKNOWN }, "")
+            testDispatcher.scheduler.advanceUntilIdle()
+            vm.refreshCheckInDay()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertEquals(monday.toLocalDate(), state.checkIn.today)
+            assertEquals(monday.toLocalDate(), state.weekDays.single { it.isToday }.date)
+            assertEquals(0, state.workoutsThisWeek)
+            assertEquals(0, state.weeklyGoal?.completedThisWeek)
+            // The muscle volume showed the running week, so it goes on showing the running week.
+            assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.currentWeekStart)
+            assertEquals(monday.toLocalDate(), state.weeklyMuscleVolume.weekStart)
+        } finally {
+            unmockkStatic(LocalDateTime::class)
+        }
     }
 
     @Test

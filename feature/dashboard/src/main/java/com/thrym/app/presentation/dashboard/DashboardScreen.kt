@@ -52,6 +52,7 @@ import com.thrym.app.presentation.theme.AthleticHero
 import com.thrym.app.presentation.theme.AthleticNumber
 import com.thrym.app.presentation.theme.AthleticLabel
 import com.thrym.app.presentation.common.DashboardSkeleton
+import com.thrym.app.presentation.common.DayCheckEffect
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,10 +64,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
@@ -76,12 +78,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.delay
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.LocalTime
 import com.thrym.core.designsystem.R
 import com.thrym.app.domain.model.DeloadMode
 import com.thrym.app.domain.model.RecordType
@@ -105,9 +103,6 @@ import com.thrym.app.presentation.trainingmax.WorkoutStartSheet
 import com.thrym.feature.dashboard.R as DashboardR
 import org.koin.androidx.compose.koinViewModel
 
-/** Abstand, in dem eine sichtbare Dashboard-Seite den Kalendertag prüft. */
-private const val DAY_ROLLOVER_CHECK_INTERVAL_MS = 60_000L
-
 /** Test tag of the level card, which UI tests tap to open the achievements. */
 private const val LEVEL_CARD_TAG = "dashboard_level_card"
 private const val LIST_TAG = "dashboard_list"
@@ -128,24 +123,11 @@ fun DashboardScreen(
     val dims = thrymDimens
     val liquidGlass = isLiquidGlass()
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshCheckInDay()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    // Solange die Seite sichtbar ist, den Tageswechsel auch ohne Resume prüfen.
-    // Die Schleife endet, sobald das Dashboard die Komposition verlässt.
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(DAY_ROLLOVER_CHECK_INTERVAL_MS)
-            viewModel.refreshCheckInDay()
-        }
+    // The greeting follows the hour like the rest follows the day.
+    var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
+    DayCheckEffect {
+        viewModel.refreshCheckInDay()
+        hour = LocalTime.now().hour
     }
 
     LaunchedEffect(state.error) {
@@ -192,12 +174,12 @@ fun DashboardScreen(
             item {
                 if (liquidGlass) {
                     GlassGreetingHeader(
-                        greeting = stringResource(id = greetingRes()),
-                        today = LocalDate.now(),
+                        greeting = stringResource(id = greetingRes(hour)),
+                        today = state.checkIn.today ?: LocalDate.now(),
                         onOpenSettings = onOpenSettings
                     )
                 } else {
-                    GreetingHeader()
+                    GreetingHeader(hour)
                 }
             }
 
@@ -456,20 +438,15 @@ internal fun DeloadCard(
     }
 }
 
-@Composable
-private fun greetingRes(): Int {
-    val hour = remember { java.time.LocalDateTime.now().hour }
-    return when (hour) {
-        in 5..11 -> R.string.dashboard_greeting_morning
-        in 12..17 -> R.string.dashboard_greeting_day
-        in 18..21 -> R.string.dashboard_greeting_evening
-        else -> R.string.dashboard_greeting_late
-    }
+private fun greetingRes(hour: Int): Int = when (hour) {
+    in 5..11 -> R.string.dashboard_greeting_morning
+    in 12..17 -> R.string.dashboard_greeting_day
+    in 18..21 -> R.string.dashboard_greeting_evening
+    else -> R.string.dashboard_greeting_late
 }
 
 @Composable
-private fun GreetingHeader() {
-    val greetingRes = greetingRes()
+private fun GreetingHeader(hour: Int) {
     Column(modifier = Modifier.padding(bottom = 4.dp)) {
         Text(
             text = stringResource(UxR.string.dashboard_welcome_back),
@@ -477,7 +454,7 @@ private fun GreetingHeader() {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = stringResource(id = greetingRes),
+            text = stringResource(id = greetingRes(hour)),
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onSurface
