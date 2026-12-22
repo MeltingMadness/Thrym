@@ -35427,58 +35427,6 @@
         }
       }
     },
-    "Die RPE muss zwischen 0 und 10 liegen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die RPE muss zwischen 0 und 10 liegen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE must be between 0 and 10."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El RPE debe estar entre 0 y 10."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le RPE doit être compris entre 0 et 10."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE は 0〜10 の範囲で指定してください。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O RPE deve estar entre 0 e 10."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE должен быть от 0 до 10."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE 必须在 0 到 10 之间。"
-          }
-        }
-      }
-    },
     "Die Reihenfolge wird im Training übernommen. Ziele werden in %@ eingegeben.": {
       "localizations": {
         "de": {

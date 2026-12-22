@@ -173,7 +173,6 @@
     <string name="workout_detail_rir_label">RIR（可选）</string>
     <string name="workout_detail_invalid_weight">请输入有效的重量。</string>
     <string name="workout_detail_invalid_reps">请输入有效的次数。</string>
-    <string name="workout_detail_invalid_intensity">数值须在 0 到 10 之间。</string>
     <string name="workout_detail_edit_hint">个人纪录将重新计算。此训练待处理的进阶建议将失效。</string>
     <string name="workout_detail_delete_set">删除组</string>
     <string name="workout_detail_delete_set_title">删除组？</string>

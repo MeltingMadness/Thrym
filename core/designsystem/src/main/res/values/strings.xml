@@ -196,7 +196,6 @@
     <string name="workout_detail_rir_label">RIR (optional)</string>
     <string name="workout_detail_invalid_weight">Please enter a valid weight.</string>
     <string name="workout_detail_invalid_reps">Please enter a valid number of reps.</string>
-    <string name="workout_detail_invalid_intensity">The value must be between 0 and 10.</string>
     <string name="workout_detail_edit_hint">Personal records will be recalculated. Pending progression suggestions for this workout will expire.</string>
     <string name="workout_detail_delete_set">Delete set</string>
     <string name="workout_detail_delete_set_title">Delete set?</string>

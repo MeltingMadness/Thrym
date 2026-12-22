@@ -406,7 +406,7 @@ class SharedStateStoreTest {
             id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = number, reps = reps, weightKg = weightKg,
             setType = NORMAL_SET_TYPE, completedAt = 1_000L,
         )
-        val heavy = store.addSet(set(1, 5, 90.0))
+        val heavy = store.addSet(set(1, 5, 90.0).copy(setType = "FAILURE"))
         store.addSet(set(2, 1, 85.0))
         store.finishWorkout(session)
 
@@ -415,6 +415,55 @@ class SharedStateStoreTest {
         val records = store.snapshot().personalRecords.associate { it.type to it.value }
         assertEquals(85.0, records["MAX_WEIGHT"])
         assertEquals(85.0, records["MAX_E1RM"])
+    }
+
+    /** Any other set without reps would vanish from the history and could not be corrected any more. */
+    @Test
+    fun onlyASetToFailureCanHaveNoReps() = runTest {
+        val store = newStore(MemoryPersistence())
+        val session = store.startWorkout(name = "History")
+        fun set(type: String, reps: Int) = BackupWorkoutSet(
+            id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = 1, reps = reps, weightKg = 60.0,
+            setType = type, completedAt = 1_000L,
+        )
+
+        assertFailsWith<IllegalArgumentException> { store.addSet(set("NORMAL", 0)) }
+        assertFailsWith<IllegalArgumentException> { store.addSet(set("FAILURE", -1)) }
+        store.addSet(set("FAILURE", 0))
+        store.addSet(set("NORMAL", 5))
+        val before = store.snapshot()
+        assertFailsWith<IllegalArgumentException> {
+            store.updateSet(before.workoutSets.single { it.setType == "NORMAL" }.copy(reps = 0))
+        }
+
+        assertEquals(before, store.snapshot())
+        assertEquals(listOf(0, 5), before.workoutSets.map { it.reps })
+    }
+
+    @Test
+    fun rpeStaysOnItsScaleButAnImportedValueSurvivesAnEdit() = runTest {
+        val store = newStore(MemoryPersistence())
+        val session = store.startWorkout(name = "History")
+        val set = BackupWorkoutSet(
+            id = 0L, sessionId = session, exerciseId = exercise.id, setNumber = 1, reps = 5, weightKg = 60.0,
+            setType = NORMAL_SET_TYPE, completedAt = 1_000L,
+        )
+        listOf(0.0, 10.5, Double.NaN).forEach { rpe ->
+            assertFailsWith<IllegalArgumentException> { store.addSet(set.copy(rpe = rpe)) }
+        }
+        store.addSet(set.copy(rpe = 8.0))
+        store.importJson(store.exportJson().replace(Regex("\"rpe\": ?8.0"), "\"rpe\":0.0"))
+        val imported = store.snapshot().workoutSets.single()
+        assertEquals(0.0, imported.rpe)
+
+        store.updateSet(imported.copy(reps = 6))
+        assertEquals(6 to 0.0, store.snapshot().workoutSets.single().let { it.reps to it.rpe })
+        assertFailsWith<IllegalArgumentException> { store.updateSet(imported.copy(rpe = 0.5)) }
+
+        // Undo brings back what was deleted.
+        store.deleteSet(imported.id)
+        store.addSet(imported.copy(id = 0L), restoredExcludedFromExerciseHistory = false)
+        assertEquals(0.0, store.snapshot().workoutSets.single().rpe)
     }
 
     @Test

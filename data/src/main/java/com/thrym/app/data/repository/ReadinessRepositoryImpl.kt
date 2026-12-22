@@ -101,13 +101,25 @@ class ReadinessRepositoryImpl(
             val updated = if (intention == SetIntention.UNKNOWN) {
                 current.copy(setIntentions = current.setIntentions.filterNot { it.setId == setId })
             } else {
-                val record = SetIntentionRecord(setId = setId, intention = intention, note = note)
+                val record = SetIntentionRecord(
+                    setId = setId,
+                    intention = intention,
+                    recordedAtEpochMillis = nextIntentionTime(current),
+                    note = note
+                )
                 val others = current.setIntentions.filterNot { it.setId == setId }
                 current.copy(setIntentions = (others + record).sortedBy { it.setId })
             }
             if (updated == current) return@runInTransaction
             store(updated)
         }
+    }
+
+    /** Later than every other answer, also with a clock that went back, as in the iOS store. */
+    private fun nextIntentionTime(data: ReadinessData): Long {
+        val now = nowEpochMillis().coerceAtLeast(0L)
+        val latest = data.setIntentions.mapNotNull { it.recordedAtEpochMillis }.maxOrNull() ?: return now
+        return if (now <= latest && latest < Long.MAX_VALUE) latest + 1L else maxOf(now, latest)
     }
 
     override suspend fun clearSetIntention(setId: Long) {

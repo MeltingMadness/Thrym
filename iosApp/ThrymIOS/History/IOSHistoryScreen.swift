@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 import UIKit
 
@@ -1066,10 +1067,12 @@ private struct IOSHistorySetEditor: View {
         let rpe: Double?
         if rpeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             rpe = nil
-        } else if let parsed = IOSNumber.parse(rpeText), parsed >= 0, parsed <= 10 {
+        } else if let parsed = IOSNumber.parse(rpeText),
+                  SetContent.shared.isValidRpe(rpe: KotlinDouble(double: parsed)) || parsed == set.rpe {
+            // An imported value outside of the range may stay as it is.
             rpe = parsed
         } else {
-            errorMessage = String(localized: "Die RPE muss zwischen 0 und 10 liegen.")
+            errorMessage = String(localized: "RPE muss zwischen 1 und 10 liegen.")
             return
         }
         var updated = set

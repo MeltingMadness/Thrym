@@ -1,6 +1,7 @@
 package com.thrym.app.presentation.history
 
 import com.thrym.app.domain.model.IntensitySystem
+import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.presentation.common.LoadPartsInput
 import com.thrym.app.domain.model.WorkoutSet
@@ -56,6 +57,24 @@ class HistorySetInputTest {
         assertEquals(HistorySetInputResult.InvalidReps, parse(reps = "0"))
         assertEquals(HistorySetInputResult.InvalidReps, parse(reps = "-1"))
         assertEquals(1, (parse(reps = "1") as HistorySetInputResult.Valid).input.reps)
+    }
+
+    @Test
+    fun `nur ein Satz bis zum Versagen darf 0 Wiederholungen haben`() {
+        fun result(type: SetType) = parseHistorySetInput(
+            "80", "0", "", UnitSystem.METRIC, IntensitySystem.RPE, null,
+            set = WorkoutSet(sessionId = 1, exerciseId = 1, setNumber = 1, reps = 5, weightKg = 80.0, setType = type)
+        )
+
+        assertEquals(0, (result(SetType.FAILURE) as HistorySetInputResult.Valid).input.reps)
+        assertEquals(HistorySetInputResult.InvalidReps, result(SetType.NORMAL))
+    }
+
+    @Test
+    fun `Intensitaet ausserhalb der Skala wird benannt, ein importierter Wert darf bleiben`() {
+        assertEquals(HistorySetInputResult.InvalidIntensity, parse(intensity = "0"))
+        assertEquals(HistorySetInputResult.InvalidIntensity, parse(intensity = "10", system = IntensitySystem.RIR))
+        assertEquals(0.0, (parse(intensity = "0", currentRpe = 0.0) as HistorySetInputResult.Valid).input.rpe!!, 0.0)
     }
 
     @Test
