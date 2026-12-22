@@ -219,9 +219,7 @@ struct IOSWorkoutSetEditor: View {
                                     .thrymSecondaryText()
                             }
                             .multilineTextAlignment(isSimpleCorrection ? .trailing : .leading)
-                            Text(intensitySystem == "RIR"
-                                 ? String(localized: "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht.")
-                                 : String(localized: "RPE 10 entspricht maximaler Anstrengung."))
+                            Text(iosWorkoutIntensityHint(intensitySystem))
                                 .font(.geist(.caption))
                                 .thrymSecondaryText()
                         }

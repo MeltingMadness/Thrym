@@ -19106,54 +19106,54 @@
       },
       "shouldTranslate": false
     },
-    "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht.": {
+    "0 bedeutet bis zum Versagen; 9 bedeutet sehr leicht.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 bedeutet bis zum Versagen; 10 bedeutet sehr leicht."
+            "value": "0 bedeutet bis zum Versagen; 9 bedeutet sehr leicht."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 means to failure; 10 means very easy."
+            "value": "0 means to failure; 9 means very easy."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 significa al fallo; 10 significa muy fácil."
+            "value": "0 significa al fallo; 9 significa muy fácil."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 signifie jusqu'à l'échec ; 10 signifie très facile."
+            "value": "0 signifie jusqu'à l'échec ; 9 signifie très facile."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 は限界まで、10 はとても楽という意味です。"
+            "value": "0 は限界まで、9 はとても楽という意味です。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 significa até a falha; 10 significa muito fácil."
+            "value": "0 significa até a falha; 9 significa muito fácil."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 — до отказа; 10 — очень легко."
+            "value": "0 — до отказа; 9 — очень легко."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 表示力竭；10 表示非常轻松。"
+            "value": "0 表示力竭；9 表示非常轻松。"
           }
         }
       }
