@@ -389,6 +389,25 @@ class ExerciseMatcherTest {
     }
 
     @Test
+    fun germanGymNamesDoNotEndUpAtAnotherMovement() {
+        // The reverse butterfly trains the rear delts, not the chest like the butterfly machine.
+        assertMatches("Butterfly Reverse (Maschine)", "Reverse Fly (Maschine)", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Reverse Butterfly (Maschine)", "Reverse Fly (Maschine)", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Reverse Butterfly", "Reverse Fly (Maschine)", ExerciseMatchConfidence.SUGGESTION)
+        assertMatches("Butterfly Reverse (Kurzhantel)", "Reverse Fly (Kurzhantel)", ExerciseMatchConfidence.SUGGESTION)
+        assertMatches("Butterfly (Maschine)", "Butterfly Maschine", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Rudern (Langhantel)", "Langhantelrudern", ExerciseMatchConfidence.CERTAIN)
+        assertMatches("Latzug (Untergriff)", "Latzug eng", ExerciseMatchConfidence.SUGGESTION)
+        listOf(ForeignImportFormat.ALPHA_PROGRESSION_CSV, ForeignImportFormat.BOOSTCAMP_JSON).forEach { format ->
+            assertEquals(
+                ExerciseImportTarget.Existing(idOf("Reverse Fly (Maschine)")),
+                ExerciseMatcher(catalog, format).match("Reverse Butterfly", "Machine").target,
+                format.name,
+            )
+        }
+    }
+
+    @Test
     fun guessUsesTheSplitLegGroups() {
         assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Pistol Squat"))
         assertEquals("QUADRIZEPS", ExerciseMatcher.guessMuscleByKeyword("Sissy Kniebeuge"))
