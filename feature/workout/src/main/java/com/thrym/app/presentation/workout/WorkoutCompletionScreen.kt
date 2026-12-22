@@ -50,7 +50,6 @@ import androidx.compose.runtime.saveable.Saver
 import com.thrym.shared.workout.RecordSetInput
 import com.thrym.shared.workout.ReplacementDecisionInput
 import com.thrym.shared.workout.SessionRecords
-import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import org.koin.compose.koinInject
@@ -61,6 +60,18 @@ internal fun WorkoutPlanTarget.loggingSlots(): List<PlannedSet> = setTargets.ifE
 internal fun ExerciseWithSets.openSlotCount(): Int {
     val slots = planTarget?.loggingSlots() ?: return 0
     return PlannedSets.matchedIndices(slots, sets.filter { it.isLogged }.map { it.setType.name }).count { it == null }
+}
+
+/**
+ * Progress toward the sets of the plan target, which count every planned slot but the warm-ups: the
+ * work sets, plus the sets that fill another such slot, e.g. a backoff set. Same as on iOS.
+ */
+internal fun ExerciseWithSets.completedTargetSets(): Int {
+    val kinds = loggedSets.map { it.setType }
+    val slots = planTarget?.loggingSlots().orEmpty()
+    val filled = PlannedSets.matchedIndices(slots, kinds.map { it.name })
+        .filterIndexed { index, match -> match != null && slots[index].isWorkSet }
+    return (filled + kinds.indices.filter { kinds[it].isCountedWorkSet }).distinct().size
 }
 
 /** Percentages, weeks and cardio stay in the plan as they are, so there is nothing to take over for them. */
@@ -377,7 +388,7 @@ internal fun List<ExerciseWithSets>.workoutFigures(unitSystem: UnitSystem): Work
     val cardio = cardioSummary(map { it.exercise to it.sets }, unitSystem)
     if (cardio?.isOnlyCardio == true) return WorkoutFigures(strings.cardioFigures(cardio), cardioNote = null)
     val volume = WeightFormatting.formatVolume(
-        flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) },
+        flatMap { it.sets }.distinctBy { it.id }.workVolumeKg(),
         unitSystem
     )
     return WorkoutFigures(

@@ -19,10 +19,16 @@ import com.thrym.shared.workout.LoadSample
 import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.map
 import java.util.Locale
+import kotlin.random.Random
 
-private val submissionIdSequence = java.util.concurrent.atomic.AtomicLong(0L)
+// Starts anywhere, so that a number saved before a process death is not given out again.
+private val firstSubmissionId = Random.nextLong(1L, Long.MAX_VALUE / 2)
+private val submissionIdSequence = java.util.concurrent.atomic.AtomicLong(firstSubmissionId)
 
 internal fun nextSubmissionId(): Long = submissionIdSequence.incrementAndGet()
+
+/** False for a number from before a process death: nothing is stored under it any more. */
+internal fun isCurrentSubmission(id: Long): Boolean = id > firstSubmissionId && id <= submissionIdSequence.get()
 
 /**
  * Parses user-typed decimal input (weight/intensity): comma and dot both work as the decimal
@@ -120,18 +126,24 @@ internal fun previousWorkoutWorkSetReps(previousSets: List<WorkoutSet>): Int? =
  * its last work set, else the last work set of this workout ([currentSets]); a model set without
  * distribution puts its total into "mid". [fallbackTotalKg] (what the single weight field would
  * be prefilled with, e.g. the plan target) goes into "mid" when there is no model set. The plan
- * target is never redistributed; show it as a hint as before. [assumedSets] count as logged after
+ * target is never redistributed; show it as a hint as before. A warm-up or backoff slot
+ * ([slotKind]) starts from its own kind or its own weight, and with
+ * percentages in the plan ([usesPercent]) every set starts from [fallbackTotalKg]. [assumedSets] count as logged after
  * [currentSets]; the simple view previews the slots after the next one with them.
  */
 fun loadDistributionPrefill(
     currentSets: List<WorkoutSet>,
     previousSets: List<WorkoutSet>,
     fallbackTotalKg: Double,
-    assumedSets: List<LoadSample> = emptyList()
+    assumedSets: List<LoadSample> = emptyList(),
+    slotKind: String = SetType.NORMAL.name,
+    usesPercent: Boolean = false
 ): LoadPrefill = LoadDistribution.prefill(
     currentSets = currentSets.withoutAssistance().sortedWith(loggingOrder).map { it.toLoadSample() } + assumedSets,
     previousSets = previousSets.withoutAssistance().sortedWith(loggingOrder).map { it.toLoadSample() },
-    fallbackTotalKg = fallbackTotalKg.coerceAtLeast(0.0)
+    fallbackTotalKg = fallbackTotalKg.coerceAtLeast(0.0),
+    slotKind = slotKind,
+    usesPercent = usesPercent
 )
 
 /** Assistance has no load to distribute. */

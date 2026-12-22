@@ -124,11 +124,11 @@ class SimpleWorkoutRulesTest {
             listOf(32.0, 45.0, 60.0),
             totals(planned(sets = 3, logged = listOf(set(9, SetType.NORMAL, weightKg = 32.0))).distributed(previous))
         )
-        // A warm-up picked early is prefilled as the next set, not as if the plan were done.
+        // A warm-up picked early starts with its own weight, not with a work set of the last workout.
         val warmUpLast = listOf(PlannedSet("NORMAL", 8, 80.0), PlannedSet("WARMUP", 12, 40.0))
         val active = rows(planned(slots = warmUpLast).distributed(previous), SetType.WARMUP)
             .filterIsInstance<SimpleSetRow.Active>().single()
-        assertEquals(30.0, active.draft.loadPrefill!!.parts.totalKg, 0.0)
+        assertEquals(40.0, active.draft.loadPrefill!!.parts.totalKg, 0.0)
     }
 
     @Test

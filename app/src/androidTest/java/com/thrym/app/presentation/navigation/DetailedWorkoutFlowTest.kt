@@ -33,7 +33,9 @@ import com.thrym.app.domain.model.ExerciseCategory
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
+import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
@@ -260,6 +262,78 @@ class DetailedWorkoutFlowTest {
         ui.onAllNodes(log).onFirst().performScrollTo().performClick()
         waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
         assertEquals(91.0, runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg }, 0.001)
+    }
+
+    @Test fun aFurtherSetStoredAfterTurningThePhoneClosesItsForm() {
+        val (planId, sessionId) = plannedWorkout(sets = 2)
+        val state = show(sessionId, planId)
+        val open = hasText(text(R.string.workout_add_extra_set))
+        await(open)
+        ui.onNode(open).performScrollTo().performClick()
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        waitOrDump { count(log) == 2 }
+        val retry = hasText(text(R.string.common_retry))
+        val database = GlobalContext.get().get<ThrymDatabase>().openHelper.writableDatabase
+        database.execSQL("CREATE TRIGGER fail_set BEFORE INSERT ON workout_sets BEGIN SELECT RAISE(ABORT, 'full'); END")
+        try {
+            ui.onAllNodes(log).onLast().performScrollTo().performClick()
+            await(retry)
+        } finally {
+            database.execSQL("DROP TRIGGER fail_set")
+        }
+        // The set is stored only after the turn, by the retry of the message.
+        state.emulateSavedInstanceStateRestore()
+        await(retry)
+        ui.onNode(retry).performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        waitOrDump { count(open) == 1 && count(hasText(text(R.string.common_cancel))) == 0 }
+    }
+
+    @Test fun aCorrectionStoredWhileItsCardIsClosedDoesNotStayOpen() {
+        val (planId, sessionId) = plannedWorkout(sets = 2)
+        show(sessionId, planId)
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        await(log)
+        ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        val row = hasText("80 kg", substring = true) and hasClickAction()
+        await(row)
+        ui.onAllNodes(row).onFirst().performScrollTo().performClick()
+        val delete = hasText(text(R.string.workout_delete_set_cd))
+        await(delete)
+        ui.onAllNodes(weightField).onFirst().performTextReplacement("85")
+        val save = hasText(text(R.string.workout_update_set_button, 1)) and isEnabled()
+        val retry = hasText(text(R.string.common_retry))
+        await(save)
+        val database = GlobalContext.get().get<ThrymDatabase>().openHelper.writableDatabase
+        database.execSQL("CREATE TRIGGER fail_update BEFORE UPDATE ON workout_sets BEGIN SELECT RAISE(ABORT, 'full'); END")
+        try {
+            ui.onNode(save).performScrollTo().performClick()
+            await(retry)
+        } finally {
+            database.execSQL("DROP TRIGGER fail_update")
+        }
+        val head = hasText("Plan 1") and hasClickAction()
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        waitOrDump { count(delete) == 0 }
+        ui.onNode(retry).performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg == 85.0 } }
+        ui.onAllNodes(head).onFirst().performScrollTo().performClick()
+        await(hasText("85 kg", substring = true) and hasClickAction())
+        waitOrDump { count(delete) == 0 }
+    }
+
+    @Test fun anUntouchedWeightInPoundsIsStoredExactly() {
+        val (planId, sessionId) = plannedWorkout(sets = 2)
+        runBlocking { GlobalContext.get().get<AppPreferencesRepository>().updateUnitSystem(UnitSystem.IMPERIAL) }
+        show(sessionId, planId)
+        // 80 kg are 176.37 lb.
+        await(weightField and hasText("176", substring = true))
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        await(log)
+        ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        assertEquals(80.0, runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg }, 0.0)
     }
 
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {

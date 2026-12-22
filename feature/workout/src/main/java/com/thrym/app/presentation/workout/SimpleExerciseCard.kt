@@ -204,6 +204,7 @@ internal fun SimpleExerciseCard(
                             setNumber = row.number,
                             setType = row.setType,
                             defaultWeight = entry.text,
+                            defaultWeightKg = row.draft.prefillKg,
                             weightPlaceholder = entry.placeholder,
                             defaultReps = row.draft.reps,
                             repsPlaceholder = row.draft.repsPlaceholder,

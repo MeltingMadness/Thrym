@@ -108,13 +108,40 @@ class SetEntriesTest {
             assertEquals(SetType.WARMUP, setType)
             assertEquals(SetIntention.PLANNED_FAILURE, intention)
             assertEquals("2", intensity(IntensitySystem.RIR))
-            assertNull("submission numbers start again after a process death", submissionId)
+            assertNull("a number from before a process death", submissionId)
         }
         assertEquals("", restored.of("emptied", UnitSystem.METRIC).weight)
         assertNull(restored.of("emptied", UnitSystem.METRIC).reps)
         assertNull(restored.of("untouched", UnitSystem.METRIC).weight)
         assertTrue(restored.isOpen("set-4"))
         assertFalse(restored.isOpen("all"))
+    }
+
+    @Test
+    fun `a set being stored while the phone is turned still closes its form`() {
+        val id = nextSubmissionId()
+        // Logged as prefilled: nothing was typed.
+        entries.of("extra", UnitSystem.METRIC).submissionId = id
+        entries.open("extra")
+        val restored = restored()
+        assertTrue(restored.isOpen("extra"))
+        restored.dropLogged(setOf(id))
+        assertFalse(restored.isOpen("extra"))
+    }
+
+    @Test
+    fun `a correction stored while its row is off screen or the phone is turned closes`() {
+        val entry = entries.of("set-1", UnitSystem.METRIC)
+        entries.open("set-1")
+        // Open, not sent yet: an earlier correction of the set does not close it.
+        assertFalse(isCorrectionStored(entry.correctionsBefore, stored = 1))
+        entry.submissionId = nextSubmissionId()
+        entry.correctionsBefore = 1
+        val restored = restored().of("set-1", UnitSystem.METRIC)
+        assertFalse(isCorrectionStored(restored.correctionsBefore, stored = 1))
+        assertTrue(isCorrectionStored(restored.correctionsBefore, stored = 2))
+        entries.close("set-1")
+        assertNull(entry.correctionsBefore)
     }
 
     @Test

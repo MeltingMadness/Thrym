@@ -80,17 +80,18 @@ internal class CardioEntries(saved: Map<String, CardioEntry> = emptyMap()) {
     private fun key(row: ExerciseWithSets, unitSystem: UnitSystem) = "${row.key.stableListKey()}-${row.exercise.id}-$unitSystem"
 
     companion object {
-        /** Submission numbers start again after a process death, so they are not kept. */
+        /** A block being stored keeps its number when the phone is turned, see [SetEntry.fromSaved]. */
         val Saver: Saver<CardioEntries, Any> = listSaver(
             save = { holder ->
                 holder.entries.flatMap { (key, entry) ->
                     val draft = entry.draft
-                    listOf(key, entry.rpe, draft?.isInterval, draft?.time, draft?.distance, draft?.rounds, draft?.work, draft?.rest)
+                    listOf(key, entry.rpe, draft?.isInterval, draft?.time, draft?.distance, draft?.rounds, draft?.work, draft?.rest, entry.submissionId, entry.blocksBefore)
                 }
             },
             restore = { saved ->
                 CardioEntries(
-                    saved.chunked(8).associate { values ->
+                    saved.chunked(10).associate { values ->
+                        val submissionId = (values[8] as Long?)?.takeIf(::isCurrentSubmission)
                         values[0] as String to CardioEntry(
                             draft = (values[2] as Boolean?)?.let { isInterval ->
                                 CardioDraft(
@@ -102,7 +103,9 @@ internal class CardioEntries(saved: Map<String, CardioEntry> = emptyMap()) {
                                     rest = values[7] as String
                                 )
                             },
-                            rpe = values[1] as Double?
+                            rpe = values[1] as Double?,
+                            submissionId = submissionId,
+                            blocksBefore = if (submissionId == null) 0 else values[9] as Int
                         )
                     }
                 )

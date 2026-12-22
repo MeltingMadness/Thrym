@@ -123,9 +123,15 @@ internal val ExerciseWithSets.sessionSets: List<WorkoutSet>
 internal fun List<ExerciseWithSets>.loggedSetCount(): Int = sumOf { row -> row.sessionSets.count { it.isLogged } }
 
 /** Volume of the workout for its head, A's sets before a swap included. */
-internal fun List<ExerciseWithSets>.loggedVolumeKg(): Double = sumOf { row ->
-    row.sessionSets.filter { it.reps > 0 }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }
-}
+internal fun List<ExerciseWithSets>.loggedVolumeKg(): Double = flatMap { it.sessionSets }.workVolumeKg()
+
+/** The volume of a workout: warm-ups stay out, as in the history and the statistics. Same rule as on iOS. */
+internal fun List<WorkoutSet>.workVolumeKg(): Double =
+    filter { it.reps > 0 && !it.isWarmup }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }
+
+/** Exercises with a logged set, as the history counts them: one with two cards counts once. */
+internal fun List<ExerciseWithSets>.trainedExerciseCount(): Int =
+    filter { row -> row.sets.any { it.isLogged } }.distinctBy { it.exercise.id }.size
 
 /** Sets by exercise for the cardio figures of the head: A's before a swap stay with A. */
 internal fun List<ExerciseWithSets>.cardioLogged(): List<Pair<Exercise, List<WorkoutSet>>> =

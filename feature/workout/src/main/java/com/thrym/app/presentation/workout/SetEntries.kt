@@ -26,6 +26,9 @@ internal class SetEntry {
     /** Set while the set is being stored. */
     var submissionId: Long? = null
 
+    /** Set while a correction is being stored: how many corrections of the set were stored before it. */
+    var correctionsBefore: Int? = null
+
     /** The set could not be stored, so it may be sent again. [submissionId] stays for the retry of the message. */
     var submissionFailed by mutableStateOf(false)
     private var intensity: Pair<IntensitySystem, String>? = null
@@ -44,21 +47,22 @@ internal class SetEntry {
         setType = null
         intention = null
         submissionId = null
+        correctionsBefore = null
         submissionFailed = false
         intensity = null
     }
 
     private fun isUntouched() = weight == null && reps == null && loadParts == null && setType == null &&
-        intention == null && intensity == null
+        intention == null && intensity == null && submissionId == null
 
-    /** Null for an untouched entry. Submission numbers start again after a process death, so they are not kept. */
+    /** Null for an untouched entry. With only its [submissionId] it is a set logged as prefilled. */
     fun toSaved(): List<String?>? = if (isUntouched()) null else listOf(
         weight, reps, loadParts?.top, loadParts?.mid, loadParts?.bottom, setType?.name, intention?.name,
-        intensity?.first?.name, intensity?.second
+        intensity?.first?.name, intensity?.second, submissionId?.toString(), correctionsBefore?.toString()
     )
 
     companion object {
-        const val SAVED_SIZE = 9
+        const val SAVED_SIZE = 11
 
         fun fromSaved(values: List<String?>) = SetEntry().apply {
             weight = values[0]
@@ -67,6 +71,9 @@ internal class SetEntry {
             setType = values[5]?.let(SetType::valueOf)
             intention = values[6]?.let(SetIntention::valueOf)
             values[7]?.let { setIntensity(IntensitySystem.valueOf(it), values[8].orEmpty()) }
+            // Turning the phone keeps the number, else the stored set would leave its form open.
+            submissionId = values[9]?.toLong()?.takeIf(::isCurrentSubmission)
+            correctionsBefore = values[10]?.toInt()?.takeIf { submissionId != null }
         }
     }
 }
@@ -135,6 +142,12 @@ internal class SetEntries {
         )
     }
 }
+
+/**
+ * True once the correction that was sent after [before] stored ones is stored itself; [before] is
+ * null while none was sent. Counted when it is sent, because its row can be off screen by the time it is stored.
+ */
+internal fun isCorrectionStored(before: Int?, stored: Int): Boolean = before != null && stored > before
 
 /** Identity of the exercise in [SetEntries]. With the exercise in it, values typed for A do not show up when B takes the slot. */
 internal val ExerciseWithSets.entryKey: String get() = "${key.stableListKey()}-${exercise.id}"

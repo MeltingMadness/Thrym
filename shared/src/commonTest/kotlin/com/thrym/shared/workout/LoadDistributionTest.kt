@@ -136,6 +136,42 @@ class LoadDistributionTest {
     }
 
     @Test
+    fun aWarmUpOrBackoffSlotNeverStartsWithAWorkSetsWeight() {
+        val previous = listOf(sample("WARMUP", 20.0, LoadParts(5.0, 10.0, 5.0)), sample("NORMAL", 100.0, LoadParts(40.0, 30.0, 30.0)))
+
+        // The first warm-up follows the first warm-up of the last workout.
+        assertEquals(
+            LoadPrefill(LoadParts(5.0, 10.0, 5.0), LoadPrefillSource.PREVIOUS_SAME_SET),
+            LoadDistribution.prefill(emptyList(), previous, fallbackTotalKg = 25.0, slotKind = "WARMUP"),
+        )
+        // A second one, and a backoff set, had none: their own weight.
+        val today = listOf(sample("WARMUP", 20.0, null), sample("NORMAL", 100.0, LoadParts(40.0, 30.0, 30.0)))
+        assertEquals(
+            LoadPrefill(LoadParts(0.0, 60.0, 0.0), LoadPrefillSource.FALLBACK),
+            LoadDistribution.prefill(today, previous, fallbackTotalKg = 60.0, slotKind = "WARMUP"),
+        )
+        assertEquals(
+            LoadPrefill(LoadParts(0.0, 70.0, 0.0), LoadPrefillSource.FALLBACK),
+            LoadDistribution.prefill(today, previous, fallbackTotalKg = 70.0, slotKind = "BACKOFF"),
+        )
+        // The next backoff set of the same weight keeps the distribution just entered.
+        val backoff = LoadParts(30.0, 20.0, 20.0)
+        assertEquals(
+            LoadPrefill(backoff, LoadPrefillSource.FALLBACK),
+            LoadDistribution.prefill(today + sample("BACKOFF", 70.0, backoff), previous, fallbackTotalKg = 70.0, slotKind = "BACKOFF"),
+        )
+    }
+
+    @Test
+    fun withPercentagesNoEarlierSetIsAModel() {
+        val lastWeek = List(3) { sample("NORMAL", 65.0, LoadParts(25.0, 20.0, 20.0)) }
+        assertEquals(
+            LoadPrefill(LoadParts(0.0, 85.0, 0.0), LoadPrefillSource.FALLBACK),
+            LoadDistribution.prefill(lastWeek.take(1), lastWeek, fallbackTotalKg = 85.0, usesPercent = true),
+        )
+    }
+
+    @Test
     fun withoutAnyEarlierSetTheFallbackTotalGoesIntoMid() {
         assertEquals(
             LoadPrefill(LoadParts(0.0, 80.0, 0.0), LoadPrefillSource.FALLBACK),

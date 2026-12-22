@@ -740,7 +740,7 @@ extension IOSWorkoutExerciseRow {
     /// exercise.
     var entrySourceCaption: String {
         // The three weights follow the previous workout first (see `defaultLoadParts`).
-        if usesLoadDistribution, !usesPercent, previousWorkSet != nil {
+        if usesLoadDistribution, takesLoadFromLastWorkout {
             return String(localized: "Gewicht aus dem letzten Training · editierbar")
         }
         if !isReplacement, target?.setTargets.isEmpty == false { return String(localized: "Satzvorgabe aus dem Plan · editierbar") }
