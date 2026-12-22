@@ -3,15 +3,21 @@ import XCTest
 
 final class DashboardLayoutTests: XCTestCase {
     func testOpenItemsAreOrderedAndAbsentWhenNothingIsPending() {
-        XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: false, deloadActive: false, activeDeloadMode: "NONE", hasTrend: true, hasComeback: false), [])
-        XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 2, deloadSuggested: true, deloadActive: false, activeDeloadMode: "NONE", hasTrend: true, hasComeback: true), [.progression, .deload, .comeback])
+        XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: false, activeDeloadMode: "NONE", hasTrend: true, hasComeback: false), [])
+        XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 2, deloadSuggested: true, activeDeloadMode: "NONE", hasTrend: true, hasComeback: true), [.progression, .deload, .comeback])
     }
 
-    func testDeloadIncludesActiveModeAndTrendButRequiresTrendForSheet() {
-        for (suggested, active, mode) in [(true, false, "NONE"), (false, true, "NONE"), (false, false, "HALVE_SET_VOLUME")] {
-            XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: suggested, deloadActive: active, activeDeloadMode: mode, hasTrend: true, hasComeback: false), [.deload])
-            XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: suggested, deloadActive: active, activeDeloadMode: mode, hasTrend: false, hasComeback: false), [])
+    func testDeloadIncludesActiveModeAndSuggestionButRequiresTrendForSheet() {
+        for (suggested, mode) in [(true, "NONE"), (false, "HALVE_SET_VOLUME")] {
+            XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: suggested, activeDeloadMode: mode, hasTrend: true, hasComeback: false), [.deload])
+            XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: suggested, activeDeloadMode: mode, hasTrend: false, hasComeback: false), [])
         }
+    }
+
+    /// `deloadActive` of the trend only says that the last evaluated workout was a deload, so the
+    /// row does not know it.
+    func testNoDeloadRowAfterTheDeloadModeWasSwitchedOff() {
+        XCTAssertEqual(IOSDashboardLayout.openItems(pendingProgressions: 0, deloadSuggested: false, activeDeloadMode: "NONE", hasTrend: true, hasComeback: false), [])
     }
 
     func testMusclesPutPlannedFirstAndExpandWithoutLosingAny() {

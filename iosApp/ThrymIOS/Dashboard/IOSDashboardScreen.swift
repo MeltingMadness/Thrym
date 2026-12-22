@@ -162,7 +162,6 @@ struct IOSDashboardScreen: View {
         let rows = IOSDashboardLayout.openItems(
             pendingProgressions: pending,
             deloadSuggested: trend?.deloadSuggested ?? false,
-            deloadActive: trend?.deloadActive ?? false,
             activeDeloadMode: activeMode,
             hasTrend: trend != nil,
             hasComeback: pauseDays != nil && activeMode == "NONE" && store.data?.activeSession == nil
