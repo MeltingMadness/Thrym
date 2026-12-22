@@ -67,9 +67,6 @@ internal class SafetyCopyArchive(
     private val timeZone: () -> TimeZone,
     private val log: (String) -> Unit,
 ) {
-    /** The copies this run of the app wrote last. A clock that was set back must not expire them. */
-    private val lastSaved = mutableMapOf<SafetyCopyKind, String>()
-
     /** Newest first. */
     fun list(): List<SafetyCopy> =
         files.names().mapNotNull(::parseName).sortedByDescending { it.timestampMillis }
@@ -82,14 +79,14 @@ internal class SafetyCopyArchive(
             readable.workoutSessions == snapshot.payload.workoutSessions &&
                 readable.workoutSets.size == snapshot.payload.workoutSets.size,
         ) { "The snapshot does not match its bytes" }
-        write(kind, nowEpochMillis(), snapshot.payload.workoutSessions.size, snapshot.catalogVersion, snapshot.serialized)
+        write(kind, newestTimestamp(), snapshot.payload.workoutSessions.size, snapshot.catalogVersion, snapshot.serialized)
     }
 
     /** Saves the bytes of a file that loading is about to rewrite. They were just decoded. */
     fun save(original: SharedStateStore.StoredOriginal): SafetyCopy = saving {
         write(
             SafetyCopyKind.BEFORE_UPGRADE,
-            nowEpochMillis(),
+            newestTimestamp(),
             original.workoutCount,
             original.catalogVersion,
             original.serialized,
@@ -128,7 +125,7 @@ internal class SafetyCopyArchive(
     fun prune() {
         runCatching {
             val copies = list().map { SafetyCopyInfo(it.fileName, it.kind, it.timestampMillis, it.workoutCount) }
-            (SafetyCopyPolicy.expired(copies, timeZone()) - lastSaved.values.toSet()).forEach(files::delete)
+            SafetyCopyPolicy.expired(copies, timeZone()).forEach(files::delete)
         }.onFailure { log("Old safety copies could not be deleted: ${it.logText()}") }
     }
 
@@ -174,8 +171,15 @@ internal class SafetyCopyArchive(
         return point to SharedStateStore.decodeAndUpgradeForPreview(point.serializedPayload).workoutSessions.size
     }
 
+    /**
+     * The current time, but always after every other copy. The rotation and the offered copy go by
+     * time, so after the clock was set back a new copy would otherwise count as the oldest one.
+     */
+    private fun newestTimestamp(): Long =
+        maxOf(nowEpochMillis(), (list().firstOrNull()?.timestampMillis ?: 0L) + 1L)
+
     private inline fun saving(write: () -> SafetyCopy): SafetyCopy = try {
-        write().also { lastSaved[it.kind] = it.fileName }
+        write()
     } catch (error: Exception) {
         log("Safety copy failed: ${error.logText()}")
         throw TrainingFileException(COPY_NOT_SAVED_MESSAGE, error)

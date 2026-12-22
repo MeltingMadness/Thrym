@@ -168,7 +168,28 @@ class TrainingDataVaultTest {
 
         vault.resetUserData()
 
-        assertTrue(vault.copies().any { it.workoutCount == 2 })
+        // The next launch deletes old copies as well, and the new one is the first to be offered.
+        assertEquals(2, open().newestGoodCopy()?.workoutCount)
+    }
+
+    @Test
+    fun aClockSetBackDoesNotEndTheDailyCopies() = runTest {
+        val vault = open()
+        repeat(SafetyCopyPolicy.KEEP_DAYS) {
+            now += 24 * 60 * 60 * 1000L
+            vault.train()
+            vault.saveDailyCopy()
+        }
+        now -= 365L * 24 * 60 * 60 * 1000
+
+        repeat(2) {
+            open().run {
+                train()
+                saveDailyCopy()
+            }
+        }
+
+        assertEquals(SafetyCopyPolicy.KEEP_DAYS + 2, open().newestGoodCopy()?.workoutCount)
     }
 
     @Test
