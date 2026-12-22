@@ -6,7 +6,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -313,7 +315,8 @@ class DetailedWorkoutFlowTest {
         } finally {
             database.execSQL("DROP TRIGGER fail_update")
         }
-        val head = hasText("Plan 1") and hasClickAction()
+        // Scrolled down, the bar above the list names the exercise as well.
+        val head = hasText("Plan 1") and hasClickAction() and hasAnyAncestor(hasScrollAction())
         ui.onAllNodes(head).onFirst().performScrollTo().performClick()
         waitOrDump { count(delete) == 0 }
         ui.onNode(retry).performClick()
