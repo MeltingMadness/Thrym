@@ -1,8 +1,11 @@
 package com.thrym.app.presentation.workout
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.setValue
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.UnitSystem
@@ -22,6 +25,9 @@ internal class SetEntry {
 
     /** Set while the set is being stored. */
     var submissionId: Long? = null
+
+    /** The set could not be stored, so it may be sent again. [submissionId] stays for the retry of the message. */
+    var submissionFailed by mutableStateOf(false)
     private var intensity: Pair<IntensitySystem, String>? = null
 
     /** The chosen effort, only in the scale it was chosen in. */
@@ -38,6 +44,7 @@ internal class SetEntry {
         setType = null
         intention = null
         submissionId = null
+        submissionFailed = false
         intensity = null
     }
 
@@ -94,6 +101,11 @@ internal class SetEntries {
     /** Drops the entries whose set is stored. */
     fun dropLogged(submissions: Set<Long>) {
         entries.filterValues { it.submissionId in submissions }.keys.forEach { close(it.row) }
+    }
+
+    /** A set could not be stored: its input can be sent again. What is still being stored is locked by the card. */
+    fun submissionFailed() {
+        entries.values.filter { it.submissionId != null }.forEach { it.submissionFailed = true }
     }
 
     /** Drops what was entered at the plan slot [slotKey]: after a swap it starts anew, also with the exercise from before. */

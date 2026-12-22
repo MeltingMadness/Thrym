@@ -59,6 +59,19 @@ class SetEntriesTest {
     }
 
     @Test
+    fun `a set that could not be stored can be sent again and still goes once it is stored`() {
+        val failed = entries.of("first", UnitSystem.METRIC).apply { weight = "85"; submissionId = 7 }
+        val untouched = entries.of("second", UnitSystem.METRIC).apply { weight = "90" }
+        entries.submissionFailed()
+        assertTrue(failed.submissionFailed)
+        assertFalse(untouched.submissionFailed)
+        // The retry of the message stores it under the same number.
+        entries.dropLogged(setOf(7))
+        assertNull(failed.weight)
+        assertFalse(failed.submissionFailed)
+    }
+
+    @Test
     fun `a swap drops everything entered at its slot and nothing else`() {
         entries.of("planned-1-5-slot-1-NORMAL", UnitSystem.METRIC).weight = "91"
         entries.open("planned-1-5-extra")

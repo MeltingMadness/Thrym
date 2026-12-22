@@ -260,6 +260,7 @@ fun ActiveWorkoutScreen(
 
     LaunchedEffect(state.error) {
         val error = state.error ?: return@LaunchedEffect
+        setEntries.submissionFailed()
         val result = snackbarHostState.showSnackbar(
             message = error.message,
             actionLabel = error.retry?.let { context.getString(R.string.common_retry) },

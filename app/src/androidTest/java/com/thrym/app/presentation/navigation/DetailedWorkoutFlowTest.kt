@@ -2,6 +2,7 @@ package com.thrym.app.presentation.navigation
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
 import androidx.datastore.preferences.core.edit
@@ -234,6 +236,30 @@ class DetailedWorkoutFlowTest {
         ui.onNode(back).performScrollTo().performClick()
         await(toSecond)
         await(weightField and hasText("80"))
+    }
+
+    @Test fun aSetThatCouldNotBeSavedCanBeLoggedAgain() {
+        val (planId, sessionId) = plannedWorkout(sets = 2)
+        show(sessionId, planId)
+        enterWeight("91")
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        await(log)
+        val database = GlobalContext.get().get<ThrymDatabase>().openHelper.writableDatabase
+        database.execSQL("CREATE TRIGGER fail_set BEFORE INSERT ON workout_sets BEGIN SELECT RAISE(ABORT, 'full'); END")
+        try {
+            ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+            await(hasText(text(R.string.common_retry)))
+        } finally {
+            database.execSQL("DROP TRIGGER fail_set")
+        }
+        // The message lies over the button; it is dismissed instead of using its retry.
+        ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        waitOrDump { count(hasText(text(R.string.common_retry))) == 0 }
+        await(log)
+        ui.onNode(weightField).assert(hasText("91"))
+        ui.onAllNodes(log).onFirst().performScrollTo().performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        assertEquals(91.0, runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg }, 0.001)
     }
 
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {

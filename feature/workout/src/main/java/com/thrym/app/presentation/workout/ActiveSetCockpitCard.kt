@@ -193,6 +193,7 @@ internal fun ActiveSetCockpitCard(
     // With the set number, because the next set often starts with the same three parts.
     var loadPartsInput by remember(setNumber, initialLoadParts) { mutableStateOf(typed.loadParts ?: initialLoadParts) }
     var activeSubmissionId by remember(setNumber) { mutableStateOf<Long?>(null) }
+    val isSubmitting = activeSubmissionId != null && !typed.submissionFailed
 
     // Every change by the user goes through these; a moved cursor is none.
     val changeWeight: (TextFieldValue) -> Unit = {
@@ -265,7 +266,7 @@ internal fun ActiveSetCockpitCard(
     val enteredReps = repsInput.text.toIntOrNull()
     // The button stays active then and leads to the empty field.
     val missesAmrapReps = amrapMinimum != null && (enteredReps == null || enteredReps <= 0)
-    val canLog = !locked && activeSubmissionId == null &&
+    val canLog = !locked && !isSubmitting &&
         (missesAmrapReps || (enteredReps != null && enteredReps > 0)) &&
         enteredWeight != null && enteredWeight.isFinite() && enteredWeight >= 0
 
@@ -281,6 +282,7 @@ internal fun ActiveSetCockpitCard(
             val submissionId = nextSubmissionId()
             activeSubmissionId = submissionId
             typed.submissionId = submissionId
+            typed.submissionFailed = false
             haptic.confirm()
             onLog(
                 reps,
@@ -415,7 +417,7 @@ internal fun ActiveSetCockpitCard(
                                         changeWeight(nextValue)
                                         haptic.tick()
                                     },
-                                    enabled = !locked && activeSubmissionId == null,
+                                    enabled = !locked && !isSubmitting,
                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                                     colors = ThrymInteractiveColors.textButton()
                                 ) {
