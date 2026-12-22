@@ -17,10 +17,23 @@ object FolderBackupPolicy {
     const val KEEP_NEWEST = 10
     const val KEEP_MONTHS = 12
 
+    /** From this many finished workouts on, the app says once that they only exist on this device. */
+    const val HINT_AFTER_WORKOUTS = 3
+
     private const val PREFIX = "thrym-auto-"
     private const val SUFFIX = ".json"
     private val DEVICE_TAG = Regex("[0-9a-z]{6}")
     private val STAMP = Regex("(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z")
+
+    fun isHintDue(finishedWorkouts: Int, folderChosen: Boolean, hintDismissed: Boolean): Boolean =
+        finishedWorkouts >= HINT_AFTER_WORKOUTS && !folderChosen && !hintDismissed
+
+    /**
+     * Whether a finished workout is not in the folder yet, for example because the app was closed
+     * or the folder was not reachable. Asked when the app starts.
+     */
+    fun isCatchUpDue(lastSuccessMillis: Long?, newestWorkoutEndMillis: Long?): Boolean =
+        newestWorkoutEndMillis != null && (lastSuccessMillis == null || lastSuccessMillis < newestWorkoutEndMillis)
 
     fun isDeviceTag(value: String): Boolean = DEVICE_TAG.matches(value)
 

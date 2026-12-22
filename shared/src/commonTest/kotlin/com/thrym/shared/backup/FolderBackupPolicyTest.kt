@@ -2,6 +2,7 @@ package com.thrym.shared.backup
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -46,5 +47,22 @@ class FolderBackupPolicyTest {
         val names = (0 until 30).map { FolderBackupPolicy.fileName(tag, start + it * 1000L) }
         val written = FolderBackupPolicy.fileName(tag, start - 1000L)
         assertTrue(written !in FolderBackupPolicy.expired(names + written, tag, written))
+    }
+
+    @Test
+    fun hintAppearsFromTheThirdWorkoutUntilAnsweredOrAFolderIsChosen() {
+        assertFalse(FolderBackupPolicy.isHintDue(2, folderChosen = false, hintDismissed = false))
+        assertTrue(FolderBackupPolicy.isHintDue(3, folderChosen = false, hintDismissed = false))
+        assertTrue(FolderBackupPolicy.isHintDue(200, folderChosen = false, hintDismissed = false))
+        assertFalse(FolderBackupPolicy.isHintDue(3, folderChosen = true, hintDismissed = false))
+        assertFalse(FolderBackupPolicy.isHintDue(3, folderChosen = false, hintDismissed = true))
+    }
+
+    @Test
+    fun catchUpIsDueUntilTheNewestWorkoutIsInTheFolder() {
+        assertFalse(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = null, newestWorkoutEndMillis = null))
+        assertTrue(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = null, newestWorkoutEndMillis = 5L))
+        assertTrue(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = 4L, newestWorkoutEndMillis = 5L))
+        assertFalse(FolderBackupPolicy.isCatchUpDue(lastSuccessMillis = 6L, newestWorkoutEndMillis = 5L))
     }
 }
