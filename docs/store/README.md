@@ -69,20 +69,40 @@ Sechs Motive je Plattform. 1 bis 5 sind echte Bildschirme im Rahmen, 6 ist eine 
 | 2 | Your next workout, ready | Startseite | Meta-Plan „Push Pull Legs“, Hauptkarte mit „Pull“ und drei Übungen, Wochenleiste mit 2 von 3 |
 | 3 | A coach that explains | „Progression prüfen“ | Eine Karte „100 kg → 102,5 kg“ mit Begründung, darunter weitere |
 | 4 | See your strength grow | Übungsstatistik | Kniebeuge mit Verlaufskurve über einige Monate, Rekord-Kacheln |
-| 5 | Rest timer, always in view | Sperrbildschirm | iOS: Live Activity mit Countdown; Android: Benachrichtigung mit −15 s / +30 s |
+| 5 | Rest timer, always in view | Sperrbildschirm | iOS: Live Activity mit Countdown; Android: Benachrichtigung mit Countdown und nächstem Satz |
 | 6 | Open source. Private. Yours. | – | Texttafel mit Icon und fünf Punkten, ohne Preisangabe |
 
 So aufnehmen:
 
 - Darstellung **Liquid Glass**, Farbschema **Amber**, **dunkel**. Spielelemente aus.
-- App-Sprache: iOS-Aufnahmen gehören in allen acht Sprachen nach `raw/ios/<sprache>/`. Für Android gibt es noch keine Rohbilder, deshalb entstehen dort bisher nur die Feature-Grafiken. Jede Sprache ohne eigene Aufnahme nimmt die englische.
+- App-Sprache: Aufnahmen gehören in allen acht Sprachen nach `raw/ios/<sprache>/` und `raw/android/<sprache>/`. Jede Sprache ohne eigene Aufnahme nimmt die englische.
 - Glaubwürdige Daten: ein paar Monate Verlauf, runde, realistische Gewichte, keine Testnamen wie „asdf“.
-- Saubere Statusleiste: iOS-Simulator `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; Android im Demo-Modus (Entwickleroptionen → „System UI-Demo-Modus“).
-- iOS: iPhone 17 Pro Max (Simulator oder Gerät), ergibt 1320 × 2868. Android: ein Gerät mit 1080 px Breite.
+- Saubere Statusleiste: iOS-Simulator `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`; Android macht das Skript unten im Demo-Modus.
+- iOS: iPhone 17 Pro Max (Simulator oder Gerät), ergibt 1320 × 2868. Android: Emulator mit 1080 × 2400, siehe unten.
 - Rohbilder als PNG nach `tools/store-screenshots/raw/ios/en/1.png` … `5.png` und `raw/android/en/1.png` … `5.png`.
-- Rohbilder, `fastlane/screenshots/` und `fastlane/store-assets/` sind git-ignoriert, weil sie zusammen über 150 MB groß sind. Sie liegen nur lokal und werden von Hand in App Store Connect geladen.
+- Rohbilder, `fastlane/screenshots/` und `fastlane/store-assets/` sind git-ignoriert, weil sie zusammen über 150 MB groß sind. Sie liegen nur lokal und werden von Hand in App Store Connect geladen. Die fertigen Android-Bilder unter `phoneScreenshots/` sind eingecheckt (zusammen rund 9,5 MB), weil F-Droid sie aus dem Repository holt.
 
-Dann aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1206 × 2622 (6,3 Zoll, Pflichtgröße) und 1320 × 2868 (6,9 Zoll, optional, damit große iPhones keine hochskalierten Bilder zeigen), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch, ein `\u00a0` hält zwei Wörter zusammen.
+### Android-Rohbilder
+
+`tools/store-screenshots/android/capture.py` nimmt die Motive 1 bis 5 in allen acht Sprachen in einem Lauf auf (etwa 35 Minuten):
+
+```sh
+./gradlew :app:assembleDebug
+python3 tools/store-screenshots/android/capture.py                      # alles
+python3 tools/store-screenshots/android/capture.py --lang de --shots 2  # ein Bild
+```
+
+Nötig sind ein laufender **Wegwerf-Emulator** mit Android 15 (API 35), 1080 × 2400 und 420 dpi, auf dem Thrym nicht installiert ist, dazu `ANDROID_HOME`, JDK 17 und Python 3.9 oder neuer. Auf einem echten Gerät bricht das Skript ab. Es bedient die App wie `.github/scripts/release-start-test.py`, stellt am Emulator Uhr, Systemsprache, dunkles Design und Flugmodus um, blendet fremde Benachrichtigungen aus und deinstalliert Thrym am Ende wieder. Scheitert ein Schritt, liegen Bildschirm und Log im Temp-Ordner unter `thrym-store-screenshots/`.
+
+- **Daten:** `demo-backup.py` im selben Ordner erzeugt ein erfundenes Backup mit 17 Wochen Push/Pull/Beine; das Skript importiert es über die Einstellungen der App. Gleiche Angaben ergeben immer dieselbe Datei. Die Plannamen je Sprache stehen dort in `NAMES` und entsprechen den Planvorlagen der App.
+- **Datum:** Die Uhr des Emulators steht fest auf Samstag, 12. Dezember 2026, 9:41 Uhr (`NOW` in `capture.py`), wie auf den iOS-Bildern.
+- **Systemsprache:** Der Sperrbildschirm zeigt Datum und Uhr in der Sprache des Systems. Deshalb stellt `SystemLocale.java` die ganze Systemsprache um, nicht nur die der App (`cmd locale set-app-locales`).
+- **Motiv 1:** RPE ist aus und die Pause läuft mit fester Dauer. Die Liste steht so, dass die geloggten Sätze und der Knopf im gerahmten Bild zu sehen sind.
+- **Motiv 5:** Android 15 zeigt die Benachrichtigung auf dem Sperrbildschirm immer eingeklappt. −15 s, +30 s und Überspringen erscheinen erst nach dem Aufklappen, das in die Benachrichtigungsleiste führt. Wo die eine Zeile zu lang ist (Deutsch, Spanisch, Französisch), stellt das Skript für dieses Bild die Systemschrift kleiner (`LOCK_SCREEN_TYPE`). Der Flugmodus verhindert, dass der Name eines Mobilfunkanbieters im Bild steht.
+
+### Bilder rahmen
+
+Aus dem Repository-Wurzelordner `node tools/store-screenshots/render.mjs` (braucht Playwright mit Chromium). Ergebnis: App Store 1206 × 2622 (6,3 Zoll, Pflichtgröße) und 1320 × 2868 (6,9 Zoll, optional, damit große iPhones keine hochskalierten Bilder zeigen), Google Play/F-Droid 1080 × 2160 (2 : 1) und je Sprache eine Feature-Grafik 1024 × 500. Alle Bilder sind JPEG ohne Transparenz. Mit `--preview` entstehen Platzhalterbilder unter `tools/store-screenshots/preview/` (git-ignoriert), um Texte und Umbrüche zu prüfen. Chinesisch und Japanisch brauchen eine CJK-Schrift auf dem Rechner (macOS hat sie, Linux z. B. Noto Sans CJK); ein `\n` in `captions.json` erzwingt einen Zeilenumbruch, ein `\u00a0` hält zwei Wörter zusammen.
 
 Stil: dunkler Grund `#0C0806` mit Amber-Glut oben und schwachem Türkis und Violett wie der Liquid-Glass-Hintergrund der App, Überschrift in Geist ExtraBold, Gerät als schlichter dunkler Rahmen ohne Hersteller-Hardware. Das iPhone ist ganz zu sehen; im kürzeren Android-Format läuft das Gerät unten aus dem Bild. Die CJK-Schrift hängt an der Sprache (Japanisch Hiragino Sans, Chinesisch PingFang SC), damit eine Überschrift nicht zwei Schriften mischt. Keine Emojis, keine Badges wie „Nr. 1“.
 
