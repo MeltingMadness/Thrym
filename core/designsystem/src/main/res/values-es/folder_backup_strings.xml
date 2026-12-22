@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_backup_title">Copia de seguridad automática</string>
+    <string name="folder_backup_intro">Después de cada entrenamiento, Thrym guarda una copia de seguridad de tus datos de entrenamiento en una carpeta que tú eliges.</string>
+    <string name="folder_backup_location">Si la carpeta solo está en este dispositivo, la copia se pierde con él. Thrym no envía nada. Que otra app copie la carpeta a una nube depende de la carpeta que elijas.</string>
+    <string name="folder_backup_choose">Elegir carpeta</string>
+    <string name="folder_backup_folder">Carpeta: %1$s</string>
+    <string name="folder_backup_folder_unnamed">Carpeta elegida</string>
+    <string name="folder_backup_last_success">Última copia: %1$s</string>
+    <string name="folder_backup_no_success">Todavía no hay ninguna copia</string>
+    <string name="folder_backup_change">Elegir otra carpeta</string>
+    <string name="folder_backup_choose_again">Volver a elegir la carpeta</string>
+    <string name="folder_backup_turn_off">Desactivar</string>
+    <string name="folder_backup_turn_off_note">Al desactivarla no se elimina ningún archivo de la carpeta.</string>
+    <string name="folder_backup_failed_title">La última copia falló</string>
+    <string name="folder_backup_failed_permission">Thrym ya no puede escribir en la carpeta. Pasa, por ejemplo, al cambiar a un dispositivo nuevo o si se eliminó la carpeta. Vuelve a elegir la carpeta.</string>
+    <string name="folder_backup_failed_unavailable">Thrym no puede acceder a la carpeta. Quizá se eliminó, se movió o cambió de nombre. Vuelve a elegir la carpeta.</string>
+    <string name="folder_backup_failed_space">No hay suficiente espacio de almacenamiento. Libera espacio o elige otra carpeta.</string>
+    <string name="folder_backup_failed_no_response">La app que gestiona la carpeta no responde. Si sigue así, elige otra carpeta.</string>
+    <string name="folder_backup_failed_other">No se pudo guardar el archivo completo. Si vuelve a pasar, elige otra carpeta.</string>
+    <string name="folder_backup_retry">Thrym lo intenta de nuevo después del próximo entrenamiento y la próxima vez que se inicie la app.</string>
+    <string name="folder_backup_failed_card_title">La copia de seguridad automática falló</string>
+    <string name="folder_backup_failed_card_text">Toca aquí para ver el motivo y volver a elegir la carpeta.</string>
+    <string name="folder_backup_hint_title">Protege tus entrenamientos</string>
+    <string name="folder_backup_hint_text">Thrym guarda tus entrenamientos solo en este dispositivo. Si lo pierdes y no tienes una copia en otro lugar, desaparecen. Elige una carpeta y Thrym guardará allí una copia de seguridad después de cada entrenamiento. Solo ayuda si la carpeta no está únicamente en este dispositivo.</string>
+    <string name="folder_backup_hint_dismiss">Ahora no</string>
+</resources>

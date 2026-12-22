@@ -3,7 +3,7 @@
     <string name="settings_backup_last_external_export">Última exportação externa bem-sucedida: %1$s</string>
     <string name="settings_backup_no_external_export">Nenhuma exportação externa bem-sucedida ainda.</string>
     <string name="settings_backup_reminder_title">Lembrar de backups externos</string>
-    <string name="settings_backup_reminder_subtitle">Mostra um aviso nas Configurações após sete dias sem exportação bem-sucedida.</string>
+    <string name="settings_backup_reminder_subtitle">Mostra um aviso nas Configurações após sete dias sem exportação nem backup automático bem-sucedidos.</string>
     <string name="settings_backup_reminder_due_title">Backup externo recomendado</string>
     <string name="settings_backup_reminder_due_message">Já se passaram pelo menos sete dias desde sua última exportação bem-sucedida. O backup de segurança interno só ajuda neste aparelho; uma exportação externa também protege se você perder o aparelho.</string>
     <string name="settings_backup_recovery_note">Backups de segurança internos: o Thrym os cria sozinho antes de substituir ou excluir dados e depois de cada treino. Eles só ajudam neste aparelho.</string>

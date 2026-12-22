@@ -123,6 +123,7 @@ fun ThrymNavHost(
                     navController.navigate(Screen.ProgressionReview.createRoute(null))
                 },
                 onOpenStatistics = { navController.navigate(Screen.Statistics.route) },
+                onOpenBackupSettings = { navController.navigate(Screen.FolderBackupSettings.route) },
                 onOpenAchievements = {
                     navController.openAchievements()
                 }
@@ -146,6 +147,13 @@ fun ThrymNavHost(
         composable(Screen.Settings.route) {
             SettingsScreen(
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.FolderBackupSettings.route) {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                startAtFolderBackup = true
             )
         }
 

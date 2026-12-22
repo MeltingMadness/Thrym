@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_backup_title">自動バックアップ</string>
+    <string name="folder_backup_intro">トレーニングのたびに、選んだフォルダーにトレーニングデータのバックアップを保存します。</string>
+    <string name="folder_backup_location">フォルダーがこの端末にしかない場合、端末をなくすとバックアップもなくなります。Thrym 自体は何も送信しません。別のアプリがフォルダーをクラウドにコピーするかどうかは、選んだフォルダーによって決まります。</string>
+    <string name="folder_backup_choose">フォルダーを選ぶ</string>
+    <string name="folder_backup_folder">フォルダー：%1$s</string>
+    <string name="folder_backup_folder_unnamed">フォルダーを選択済み</string>
+    <string name="folder_backup_last_success">前回のバックアップ：%1$s</string>
+    <string name="folder_backup_no_success">まだバックアップはありません</string>
+    <string name="folder_backup_change">別のフォルダーを選ぶ</string>
+    <string name="folder_backup_choose_again">フォルダーを選び直す</string>
+    <string name="folder_backup_turn_off">オフにする</string>
+    <string name="folder_backup_turn_off_note">オフにしても、フォルダー内のファイルは削除されません。</string>
+    <string name="folder_backup_failed_title">前回のバックアップに失敗しました</string>
+    <string name="folder_backup_failed_permission">Thrym はこのフォルダーに書き込めなくなりました。新しい端末に移行した後や、フォルダーが削除されたときなどに起こります。フォルダーを選び直してください。</string>
+    <string name="folder_backup_failed_unavailable">Thrym はフォルダーにアクセスできません。削除、名前の変更、または移動された可能性があります。フォルダーを選び直してください。</string>
+    <string name="folder_backup_failed_space">空き容量が足りません。空き容量を増やすか、別のフォルダーを選んでください。</string>
+    <string name="folder_backup_failed_no_response">フォルダーを管理するアプリが応答しません。この状態が続く場合は、別のフォルダーを選んでください。</string>
+    <string name="folder_backup_failed_other">ファイルを完全に保存できませんでした。また起こる場合は、別のフォルダーを選んでください。</string>
+    <string name="folder_backup_retry">次のトレーニングの後と、次にアプリを起動したときに再試行します。</string>
+    <string name="folder_backup_failed_card_title">自動バックアップに失敗しました</string>
+    <string name="folder_backup_failed_card_text">タップすると理由を確認し、フォルダーを選び直せます。</string>
+    <string name="folder_backup_hint_title">トレーニングをバックアップ</string>
+    <string name="folder_backup_hint_text">Thrym はトレーニングをこの端末にだけ保存します。端末をなくしたときに別の場所にバックアップがなければ、記録は失われます。フォルダーを選ぶと、トレーニングのたびにそこへバックアップを保存します。フォルダーがこの端末だけにある場合は役に立ちません。</string>
+    <string name="folder_backup_hint_dismiss">今はしない</string>
+</resources>

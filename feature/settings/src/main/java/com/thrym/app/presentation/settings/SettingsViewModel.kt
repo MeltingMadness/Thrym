@@ -24,6 +24,8 @@ import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.repository.BackupRepository
+import com.thrym.app.domain.repository.FolderBackup
+import com.thrym.app.domain.repository.FolderBackupState
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.repository.ProgressionRepository
 import kotlinx.coroutines.CancellationException
@@ -51,6 +53,7 @@ data class SettingsUiState(
     /** The copy the user is asked about before it replaces the data. */
     val recoveryToRestore: RecoveryBackup? = null,
     val backupReminderDue: Boolean = false,
+    val folderBackup: FolderBackupState = FolderBackupState(),
     val buildInfo: BuildInfo = BuildInfo("", 0)
 )
 
@@ -63,7 +66,8 @@ class SettingsViewModel(
     private val backupRepository: BackupRepository,
     private val reminderScheduler: ReminderScheduler,
     private val buildInfo: BuildInfo,
-    private val progressionRepository: ProgressionRepository
+    private val progressionRepository: ProgressionRepository,
+    private val folderBackup: FolderBackup
 ) : ViewModel() {
     private val preferencesController = SettingsPreferencesController(
         scope = viewModelScope,
@@ -99,11 +103,6 @@ class SettingsViewModel(
             showResetDialog = resetDialog,
             importConfirmationVisible = importVisible,
             importPreview = preview,
-            backupReminderDue = isBackupReminderDue(
-                reminderEnabled = preferencesState.preferences.backupReminderEnabled,
-                lastSuccessfulExportEpochMillis = preferencesState.preferences.lastSuccessfulExportEpochMillis,
-                nowEpochMillis = System.currentTimeMillis(),
-            ),
             buildInfo = buildInfo
         )
     }
@@ -111,11 +110,22 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = combine(
         baseState,
         recoveryBackups,
-        recoveryToRestore
-    ) { base, copies, toRestore ->
+        recoveryToRestore,
+        folderBackup.state
+    ) { base, copies, toRestore, folder ->
         base.copy(
             recoveryBackups = copies,
-            recoveryToRestore = toRestore
+            recoveryToRestore = toRestore,
+            folderBackup = folder,
+            // An automatic backup does the same as an export by hand.
+            backupReminderDue = isBackupReminderDue(
+                reminderEnabled = base.preferences.backupReminderEnabled,
+                lastSuccessfulExportEpochMillis = listOfNotNull(
+                    base.preferences.lastSuccessfulExportEpochMillis,
+                    folder.lastSuccessMillis
+                ).maxOrNull(),
+                nowEpochMillis = System.currentTimeMillis()
+            )
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
 
@@ -197,6 +207,16 @@ class SettingsViewModel(
 
     fun updateBackupReminderEnabled(enabled: Boolean) {
         preferencesController.updateBackupReminderEnabled(enabled)
+    }
+
+    fun chooseBackupFolder(folderUri: String) = folderBackup.chooseFolder(folderUri)
+
+    fun turnOffFolderBackup() = folderBackup.turnOff()
+
+    fun onFolderPickerUnavailable() {
+        viewModelScope.launch {
+            _events.emit(SettingsEvent.Message(com.thrym.feature.settings.R.string.settings_unknown_error))
+        }
     }
 
     fun updateWeeklyGoalEnabled(enabled: Boolean) {

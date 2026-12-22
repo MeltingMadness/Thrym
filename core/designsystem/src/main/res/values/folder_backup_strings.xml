@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_backup_title">Automatic backup</string>
+    <string name="folder_backup_intro">After every workout, Thrym saves a backup of your training data in a folder you choose.</string>
+    <string name="folder_backup_location">If the folder exists only on this device, the backup is gone too when you lose the device. Thrym itself sends nothing. Whether another app copies the folder to a cloud depends on which folder you choose.</string>
+    <string name="folder_backup_choose">Choose folder</string>
+    <string name="folder_backup_folder">Folder: %1$s</string>
+    <string name="folder_backup_folder_unnamed">Folder chosen</string>
+    <string name="folder_backup_last_success">Last backed up: %1$s</string>
+    <string name="folder_backup_no_success">Nothing backed up yet</string>
+    <string name="folder_backup_change">Choose another folder</string>
+    <string name="folder_backup_choose_again">Choose folder again</string>
+    <string name="folder_backup_turn_off">Turn off</string>
+    <string name="folder_backup_turn_off_note">Turning it off deletes no files in the folder.</string>
+    <string name="folder_backup_failed_title">The last backup failed</string>
+    <string name="folder_backup_failed_permission">Thrym may not write to the folder any more. This happens, for example, after moving to a new device or when the folder was deleted. Choose the folder again.</string>
+    <string name="folder_backup_failed_unavailable">Thrym cannot reach the folder. It may have been deleted, renamed or moved. Choose the folder again.</string>
+    <string name="folder_backup_failed_space">There is not enough storage space. Free up some space or choose another folder.</string>
+    <string name="folder_backup_failed_no_response">The app that manages the folder is not responding. If it stays that way, choose another folder.</string>
+    <string name="folder_backup_failed_other">The file could not be saved completely. If it happens again, choose another folder.</string>
+    <string name="folder_backup_retry">Thrym tries again after the next workout and the next time the app starts.</string>
+    <string name="folder_backup_failed_card_title">Automatic backup failed</string>
+    <string name="folder_backup_failed_card_text">Tap to see the reason and choose the folder again.</string>
+    <string name="folder_backup_hint_title">Back up your workouts</string>
+    <string name="folder_backup_hint_text">Thrym stores your workouts only on this device. If you lose it and have no backup elsewhere, they are gone. Choose a folder and Thrym saves a backup there after every workout. This only helps if the folder does not exist on this device alone.</string>
+    <string name="folder_backup_hint_dismiss">Not now</string>
+</resources>

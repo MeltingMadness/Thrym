@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_backup_title">Backup automático</string>
+    <string name="folder_backup_intro">Depois de cada treino, o Thrym salva um backup dos seus dados de treino em uma pasta que você escolhe.</string>
+    <string name="folder_backup_location">Se a pasta existir só neste aparelho, o backup se perde junto com ele. O Thrym não envia nada. Se outro app copia a pasta para uma nuvem depende da pasta que você escolher.</string>
+    <string name="folder_backup_choose">Escolher pasta</string>
+    <string name="folder_backup_folder">Pasta: %1$s</string>
+    <string name="folder_backup_folder_unnamed">Pasta escolhida</string>
+    <string name="folder_backup_last_success">Último backup: %1$s</string>
+    <string name="folder_backup_no_success">Nenhum backup feito ainda</string>
+    <string name="folder_backup_change">Escolher outra pasta</string>
+    <string name="folder_backup_choose_again">Escolher a pasta de novo</string>
+    <string name="folder_backup_turn_off">Desativar</string>
+    <string name="folder_backup_turn_off_note">Desativar não exclui nenhum arquivo da pasta.</string>
+    <string name="folder_backup_failed_title">O último backup falhou</string>
+    <string name="folder_backup_failed_permission">O Thrym não pode mais gravar na pasta. Isso acontece, por exemplo, depois da mudança para um aparelho novo ou quando a pasta foi excluída. Escolha a pasta de novo.</string>
+    <string name="folder_backup_failed_unavailable">O Thrym não consegue acessar a pasta. Talvez ela tenha sido excluída, renomeada ou movida. Escolha a pasta de novo.</string>
+    <string name="folder_backup_failed_space">Não há espaço de armazenamento suficiente. Libere espaço ou escolha outra pasta.</string>
+    <string name="folder_backup_failed_no_response">O app que gerencia a pasta não responde. Se continuar assim, escolha outra pasta.</string>
+    <string name="folder_backup_failed_other">Não foi possível salvar o arquivo por completo. Se acontecer de novo, escolha outra pasta.</string>
+    <string name="folder_backup_retry">O Thrym tenta de novo depois do próximo treino e na próxima vez que o app for iniciado.</string>
+    <string name="folder_backup_failed_card_title">O backup automático falhou</string>
+    <string name="folder_backup_failed_card_text">Toque aqui para ver o motivo e escolher a pasta de novo.</string>
+    <string name="folder_backup_hint_title">Proteja seus treinos</string>
+    <string name="folder_backup_hint_text">O Thrym salva seus treinos só neste aparelho. Se você o perder e não tiver um backup em outro lugar, eles somem. Escolha uma pasta e o Thrym salva um backup nela depois de cada treino. Isso só ajuda se a pasta não existir apenas neste aparelho.</string>
+    <string name="folder_backup_hint_dismiss">Agora não</string>
+</resources>

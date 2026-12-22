@@ -14,6 +14,8 @@ sealed class Screen(val route: String) {
     data object Statistics : Screen("statistics")
     data object Onboarding : Screen("onboarding")
     data object Settings : Screen("settings")
+    /** The settings, opened at the automatic backup. */
+    data object FolderBackupSettings : Screen("settings/folder_backup")
     data object ActiveWorkout : Screen("active_workout/{sessionId}?planId={planId}&metaPlanId={metaPlanId}") {
         fun createRoute(sessionId: Long, planId: Long = 0L, metaPlanId: Long = 0L): String {
             return if (planId > 0L || metaPlanId > 0L) {

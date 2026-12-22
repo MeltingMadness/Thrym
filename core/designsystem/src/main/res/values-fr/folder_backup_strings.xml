@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_backup_title">Sauvegarde automatique</string>
+    <string name="folder_backup_intro">Après chaque séance, Thrym enregistre une sauvegarde de tes données d’entraînement dans un dossier que tu choisis.</string>
+    <string name="folder_backup_location">Si le dossier n’existe que sur cet appareil, la sauvegarde disparaît avec lui. Thrym lui-même n’envoie rien. Qu’une autre app copie ou non le dossier dans un cloud dépend du dossier que tu choisis.</string>
+    <string name="folder_backup_choose">Choisir un dossier</string>
+    <string name="folder_backup_folder">Dossier : %1$s</string>
+    <string name="folder_backup_folder_unnamed">Dossier choisi</string>
+    <string name="folder_backup_last_success">Dernière sauvegarde : %1$s</string>
+    <string name="folder_backup_no_success">Rien n’est encore sauvegardé</string>
+    <string name="folder_backup_change">Choisir un autre dossier</string>
+    <string name="folder_backup_choose_again">Choisir à nouveau le dossier</string>
+    <string name="folder_backup_turn_off">Désactiver</string>
+    <string name="folder_backup_turn_off_note">La désactivation ne supprime aucun fichier du dossier.</string>
+    <string name="folder_backup_failed_title">La dernière sauvegarde a échoué</string>
+    <string name="folder_backup_failed_permission">Thrym n’a plus le droit d’écrire dans le dossier. Cela arrive par exemple après le passage à un nouvel appareil ou si le dossier a été supprimé. Choisis à nouveau le dossier.</string>
+    <string name="folder_backup_failed_unavailable">Thrym n’arrive pas à accéder au dossier. Il a peut-être été supprimé, renommé ou déplacé. Choisis à nouveau le dossier.</string>
+    <string name="folder_backup_failed_space">L’espace de stockage est insuffisant. Libère de l’espace ou choisis un autre dossier.</string>
+    <string name="folder_backup_failed_no_response">L’app qui gère le dossier ne répond pas. Si cela dure, choisis un autre dossier.</string>
+    <string name="folder_backup_failed_other">Le fichier n’a pas pu être enregistré entièrement. Si cela se reproduit, choisis un autre dossier.</string>
+    <string name="folder_backup_retry">Thrym réessaie après la prochaine séance et au prochain démarrage de l’app.</string>
+    <string name="folder_backup_failed_card_title">La sauvegarde automatique a échoué</string>
+    <string name="folder_backup_failed_card_text">Touche ici pour voir la raison et choisir à nouveau le dossier.</string>
+    <string name="folder_backup_hint_title">Sauvegarde tes séances</string>
+    <string name="folder_backup_hint_text">Thrym n’enregistre tes séances que sur cet appareil. Si tu le perds et que tu n’as pas de sauvegarde ailleurs, elles sont perdues. Choisis un dossier et Thrym y enregistre une sauvegarde après chaque séance. Cela n’aide que si le dossier n’existe pas uniquement sur cet appareil.</string>
+    <string name="folder_backup_hint_dismiss">Pas maintenant</string>
+</resources>

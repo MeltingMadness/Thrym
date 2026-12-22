@@ -3,7 +3,7 @@
     <string name="settings_backup_last_external_export">Última exportación externa correcta: %1$s</string>
     <string name="settings_backup_no_external_export">Aún no hay ninguna exportación externa correcta.</string>
     <string name="settings_backup_reminder_title">Recordarme las copias externas</string>
-    <string name="settings_backup_reminder_subtitle">Muestra un aviso en Ajustes tras siete días sin una exportación correcta.</string>
+    <string name="settings_backup_reminder_subtitle">Muestra un aviso en Ajustes tras siete días sin una exportación ni una copia automática correctas.</string>
     <string name="settings_backup_reminder_due_title">Copia de seguridad externa recomendada</string>
     <string name="settings_backup_reminder_due_message">Han pasado al menos siete días desde tu última exportación correcta. La copia de seguridad interna solo sirve en este dispositivo; una exportación externa también te protege si pierdes el dispositivo.</string>
     <string name="settings_backup_recovery_note">Copias de seguridad internas: Thrym las crea por su cuenta antes de reemplazar o eliminar datos y después de cada entrenamiento. Solo sirven en este dispositivo.</string>

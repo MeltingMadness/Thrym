@@ -14,7 +14,9 @@ import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.repository.ReminderScheduler
 import com.thrym.app.domain.util.BuildInfo
+import com.thrym.app.domain.repository.FolderBackupState
 import com.thrym.app.fakes.FakeAppPreferencesRepository
+import com.thrym.app.fakes.FakeFolderBackup
 import com.thrym.core.designsystem.R
 import com.thrym.feature.settings.R as SettingsR
 import com.thrym.shared.backup.BackupPayloadV1
@@ -54,6 +56,7 @@ class SettingsViewModelTest {
     private lateinit var backupRepository: FakeBackupRepository
     private lateinit var reminderScheduler: FakeReminderScheduler
     private lateinit var progressionRepository: ProgressionRepository
+    private lateinit var folderBackup: FakeFolderBackup
     private lateinit var viewModel: SettingsViewModel
 
     @Before
@@ -63,6 +66,7 @@ class SettingsViewModelTest {
         backupRepository = FakeBackupRepository()
         reminderScheduler = FakeReminderScheduler()
         progressionRepository = mockk(relaxed = true)
+        folderBackup = FakeFolderBackup()
         viewModel = createViewModel()
     }
 
@@ -78,7 +82,8 @@ class SettingsViewModelTest {
         backupRepository = backupRepository,
         reminderScheduler = reminderScheduler,
         buildInfo = BuildInfo("1.0-test", 1),
-        progressionRepository = progressionRepository
+        progressionRepository = progressionRepository,
+        folderBackup = folderBackup
     )
 
     @Test
@@ -94,6 +99,25 @@ class SettingsViewModelTest {
 
         assertEquals(1, backupRepository.resetCalls)
         assertNull(celebrated)
+    }
+
+    @Test
+    fun `an automatic backup of the last seven days counts for the reminder like an export`() = runTest {
+        val day = 24 * 60 * 60 * 1000L
+        val now = System.currentTimeMillis()
+        preferencesRepository.updateBackupReminderEnabled(true)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.backupReminderDue)
+
+        folderBackup.state.value = FolderBackupState(folderChosen = true, lastSuccessMillis = now - 6 * day)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.backupReminderDue)
+
+        folderBackup.state.value = FolderBackupState(folderChosen = true, lastSuccessMillis = now - 8 * day)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.backupReminderDue)
     }
 
     @Test

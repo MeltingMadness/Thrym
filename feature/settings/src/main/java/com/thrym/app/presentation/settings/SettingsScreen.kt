@@ -82,6 +82,7 @@ import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
+import com.thrym.app.presentation.common.rememberBackupFolderPicker
 import com.thrym.app.presentation.common.rememberIs24HourFormat
 import com.thrym.app.presentation.common.rememberDateTimeFormatter
 import com.thrym.app.presentation.common.currentLocale
@@ -107,6 +108,8 @@ import java.time.ZoneId
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    /** Opens the list at the automatic backup, for whoever comes from its card. */
+    startAtFolderBackup: Boolean = false,
     viewModel: SettingsViewModel = koinViewModel(),
     foreignImportViewModel: ForeignImportViewModel = koinViewModel()
 ) {
@@ -141,6 +144,11 @@ fun SettingsScreen(
             foreignImportViewModel.onFilePicked(uri, context.getString(SettingsR.string.foreign_import_assisted_suffix))
         }
     }
+
+    val chooseBackupFolder = rememberBackupFolderPicker(
+        onPicked = viewModel::chooseBackupFolder,
+        onUnavailable = viewModel::onFolderPickerUnavailable
+    )
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -200,7 +208,9 @@ fun SettingsScreen(
     }
 
     // Outlives the review screen, so the settings keep their scroll position behind it.
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = if (startAtFolderBackup) FOLDER_BACKUP_ITEM_INDEX else 0
+    )
 
     if (foreignImportState.review != null) {
         ForeignImportReviewScreen(
@@ -797,6 +807,17 @@ fun SettingsScreen(
                 }
             }
 
+            // Item number FOLDER_BACKUP_ITEM_INDEX.
+            item {
+                PreferenceCard(title = stringResource(id = R.string.folder_backup_title)) {
+                    FolderBackupSection(
+                        state = state.folderBackup,
+                        onChooseFolder = chooseBackupFolder,
+                        onTurnOff = viewModel::turnOffFolderBackup
+                    )
+                }
+            }
+
             item {
                 PreferenceCard(title = stringResource(id = R.string.settings_section_data)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
@@ -1044,6 +1065,9 @@ fun SettingsScreen(
         }
     }
 }
+
+/** Position of the automatic backup in the list; the sections above it are always there. */
+private const val FOLDER_BACKUP_ITEM_INDEX = 7
 
 /** Liftin and Alpha Progression export CSV, Boostcamp JSON; some file providers only say text. */
 private val FOREIGN_IMPORT_MIME_TYPES = arrayOf(

@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.thrym.app.presentation.common.rememberBackupFolderPicker
 import com.thrym.app.presentation.common.rememberUiStrings
 import com.thrym.app.presentation.common.setLoadText
 import com.thrym.app.presentation.common.weekFooterText
@@ -116,9 +117,20 @@ fun DashboardScreen(
     onOpenSettings: () -> Unit,
     onOpenAchievements: () -> Unit,
     onOpenStatistics: () -> Unit,
-    viewModel: DashboardViewModel = koinViewModel()
+    onOpenBackupSettings: () -> Unit,
+    viewModel: DashboardViewModel = koinViewModel(),
+    folderBackupViewModel: FolderBackupCardViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val folderBackupNotice by folderBackupViewModel.notice.collectAsStateWithLifecycle()
+    val chooseBackupFolder = rememberBackupFolderPicker(
+        // The settings show the chosen folder and whether the first backup worked.
+        onPicked = { folder ->
+            folderBackupViewModel.chooseFolder(folder)
+            onOpenBackupSettings()
+        },
+        onUnavailable = onOpenBackupSettings
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     val dims = thrymDimens
     val liquidGlass = isLiquidGlass()
@@ -245,6 +257,18 @@ fun DashboardScreen(
 
             if (state.lastWorkout == null && state.recentRecords.isEmpty()) {
                 item { OnboardingCard() }
+            }
+
+            // Always below the running workout.
+            folderBackupNotice?.let { notice ->
+                item(key = "folder_backup") {
+                    FolderBackupCard(
+                        notice = notice,
+                        onChooseFolder = chooseBackupFolder,
+                        onDismissHint = folderBackupViewModel::dismissHint,
+                        onOpenBackupSettings = onOpenBackupSettings
+                    )
+                }
             }
 
             val deloadSuggested = state.trainingTrend.assessment?.trainingTrend?.deloadSuggested == true

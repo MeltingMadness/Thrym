@@ -59,6 +59,7 @@ import com.thrym.app.presentation.common.BuiltInExerciseNames
 import com.thrym.app.presentation.common.ResourcesUiStrings
 import com.thrym.app.presentation.common.uiLocale
 import com.thrym.app.presentation.dashboard.DashboardViewModel
+import com.thrym.app.presentation.dashboard.FolderBackupCardViewModel
 import com.thrym.app.presentation.exercises.ExerciseLibraryViewModel
 import com.thrym.app.presentation.history.AchievementsViewModel
 import com.thrym.app.presentation.history.WorkoutDetailViewModel
@@ -248,6 +249,7 @@ val appModule = module {
     // ViewModels WITHOUT SavedStateHandle — viewModelOf() for consistency
     viewModelOf(::ExerciseLibraryViewModel)
     viewModelOf(::DashboardViewModel)
+    viewModelOf(::FolderBackupCardViewModel)
     viewModelOf(::WorkoutHistoryViewModel)
     viewModelOf(::AchievementsViewModel)
     viewModelOf(::TrainingPlanListViewModel)

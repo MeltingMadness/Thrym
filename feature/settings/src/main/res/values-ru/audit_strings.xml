@@ -3,7 +3,7 @@
     <string name="settings_backup_last_external_export">Последний успешный внешний экспорт: %1$s</string>
     <string name="settings_backup_no_external_export">Успешного внешнего экспорта ещё не было.</string>
     <string name="settings_backup_reminder_title">Напоминать о внешних копиях</string>
-    <string name="settings_backup_reminder_subtitle">Показывает подсказку в настройках после семи дней без успешного экспорта.</string>
+    <string name="settings_backup_reminder_subtitle">Показывает подсказку в настройках после семи дней без успешного экспорта или автоматической копии.</string>
     <string name="settings_backup_reminder_due_title">Рекомендуется внешняя копия</string>
     <string name="settings_backup_reminder_due_message">С последнего успешного экспорта прошло не меньше семи дней. Внутренняя страховочная копия помогает только на этом устройстве; внешний экспорт защищает и при потере устройства.</string>
     <string name="settings_backup_recovery_note">Внутренние страховочные копии: Thrym создаёт их сам перед заменой или удалением данных и после каждой тренировки. Они помогают только на этом устройстве.</string>
