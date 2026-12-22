@@ -1,9 +1,11 @@
 package com.thrym.app.data.backup
 
+import android.content.ContentProviderClient
 import android.content.ContentResolver
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -15,7 +17,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** [BackupFolder] on the storage access framework. */
+/**
+ * [BackupFolder] on the storage access framework.
+ *
+ * Every access goes through an unstable connection, see [storage]. The usual calls of
+ * [ContentResolver] hold a stable one, and with that Android ends this app too when the storage
+ * app crashes, again with every backup and so with every start of the app.
+ */
 class DocumentTreeBackupFolder(private val contentResolver: ContentResolver) : BackupFolder {
 
     override suspend fun keepPermission(folder: String) = io {
@@ -40,27 +48,25 @@ class DocumentTreeBackupFolder(private val contentResolver: ContentResolver) : B
             }
     }
 
-    override suspend fun find(folder: String): FolderDocument? = io {
-        val tree = Uri.parse(folder)
+    override suspend fun find(folder: String): FolderDocument? = storage(folder) { tree ->
         documents(document(tree, DocumentsContract.getTreeDocumentId(tree))).firstOrNull()?.document
     }
 
-    override suspend fun create(folder: String, name: String): FolderDocument = io {
-        val tree = Uri.parse(folder)
+    override suspend fun create(folder: String, name: String): FolderDocument = storage(folder) { tree ->
         val created = DocumentsContract.createDocument(
-            contentResolver, document(tree, DocumentsContract.getTreeDocumentId(tree)), MIME_TYPE, name
+            unstableResolver(), document(tree, DocumentsContract.getTreeDocumentId(tree)), MIME_TYPE, name
         ) ?: throw IOException("Backup file could not be created")
         val actual = try {
             documents(created).firstOrNull()?.document
-        } catch (e: RuntimeException) {
+        } catch (e: Exception) {
             AppLogger.w(TAG, "Name of the new backup file unknown", e)
             null
         }
         FolderDocument(DocumentsContract.getDocumentId(created), actual?.name?.ifEmpty { null } ?: name)
     }
 
-    override suspend fun write(folder: String, file: FolderDocument, bytes: ByteArray) = io {
-        val descriptor = contentResolver.openFileDescriptor(document(Uri.parse(folder), file.id), "w")
+    override suspend fun write(folder: String, file: FolderDocument, bytes: ByteArray) = storage(folder) { tree ->
+        val descriptor = openFile(document(tree, file.id), "w")
             ?: throw IOException("Backup file could not be opened")
         ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { stream ->
             stream.write(bytes)
@@ -74,20 +80,20 @@ class DocumentTreeBackupFolder(private val contentResolver: ContentResolver) : B
         }
     }
 
-    override suspend fun read(folder: String, file: FolderDocument, limitBytes: Int): ByteArray = io {
-        contentResolver.openInputStream(document(Uri.parse(folder), file.id))?.use { it.readAtMost(limitBytes) }
+    override suspend fun read(folder: String, file: FolderDocument, limitBytes: Int): ByteArray = storage(folder) { tree ->
+        val descriptor = openFile(document(tree, file.id), "r")
             ?: throw IOException("Backup file could not be opened")
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readAtMost(limitBytes) }
     }
 
-    override suspend fun files(folder: String): List<FolderDocument> = io {
-        val tree = Uri.parse(folder)
+    override suspend fun files(folder: String): List<FolderDocument> = storage(folder) { tree ->
         documents(DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)))
             .filter { it.mimeType != Document.MIME_TYPE_DIR }
             .map { it.document }
     }
 
-    override suspend fun delete(folder: String, file: FolderDocument) = io {
-        if (!DocumentsContract.deleteDocument(contentResolver, document(Uri.parse(folder), file.id))) {
+    override suspend fun delete(folder: String, file: FolderDocument) = storage(folder) { tree ->
+        if (!DocumentsContract.deleteDocument(unstableResolver(), document(tree, file.id))) {
             throw IOException("Backup file could not be deleted")
         }
     }
@@ -96,8 +102,8 @@ class DocumentTreeBackupFolder(private val contentResolver: ContentResolver) : B
 
     private class Row(val document: FolderDocument, val mimeType: String?)
 
-    private fun documents(uri: Uri): List<Row> =
-        contentResolver.query(uri, COLUMNS, null, null, null)?.use { cursor ->
+    private fun ContentProviderClient.documents(uri: Uri): List<Row> =
+        query(uri, COLUMNS, null, null, null)?.use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
                     val id = cursor.text(Document.COLUMN_DOCUMENT_ID) ?: continue
@@ -108,6 +114,18 @@ class DocumentTreeBackupFolder(private val contentResolver: ContentResolver) : B
 
     private fun Cursor.text(column: String): String? =
         getColumnIndex(column).takeIf { it >= 0 }?.let(::getString)
+
+    /** Runs [block] with an unstable connection to the storage app of [folder] and its tree URI. */
+    private suspend fun <T> storage(folder: String, block: ContentProviderClient.(Uri) -> T): T = io {
+        val tree = Uri.parse(folder)
+        val client = contentResolver.acquireUnstableContentProviderClient(tree)
+            ?: throw IOException("Storage app of the folder not found")
+        client.use { it.block(tree) }
+    }
+
+    /** For [DocumentsContract], which up to Android 9 takes an unstable connection by itself. */
+    private fun ContentProviderClient.unstableResolver(): ContentResolver =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ContentResolver.wrap(this) else contentResolver
 
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 

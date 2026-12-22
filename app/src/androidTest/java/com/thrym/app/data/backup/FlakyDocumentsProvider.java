@@ -6,6 +6,7 @@ import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.os.ProxyFileDescriptorCallback;
 import android.os.SystemClock;
 import android.os.storage.StorageManager;
@@ -36,6 +37,9 @@ public final class FlakyDocumentsProvider extends DocumentsProvider {
     static final String KEEPS_FILES = "keeps files";
     static final String FOLDER_GONE = "folder gone";
     static final String HANGS = "hangs";
+    /** Crashes, as an app can, when it is to create a file or while it takes in the bytes. */
+    static final String DIES_CREATING = "dies creating";
+    static final String DIES_WRITING = "dies writing";
 
     static volatile String fault = NONE;
 
@@ -85,6 +89,7 @@ public final class FlakyDocumentsProvider extends DocumentsProvider {
     public String createDocument(String parentId, String mimeType, String displayName) throws FileNotFoundException {
         String id = parentId + "/" + displayName + (fault.equals(RENAMES) ? ".txt" : "");
         existing(parentId);
+        if (fault.equals(DIES_CREATING)) Process.killProcess(Process.myPid());
         try {
             if (!file(id).createNewFile()) throw new IllegalStateException("exists already");
         } catch (IOException e) {
@@ -129,6 +134,7 @@ public final class FlakyDocumentsProvider extends DocumentsProvider {
 
         @Override
         public int onWrite(long offset, int size, byte[] data) throws ErrnoException {
+            if (fault.equals(DIES_WRITING)) Process.killProcess(Process.myPid());
             if (fault.equals(FULL)) throw new ErrnoException("write", OsConstants.ENOSPC);
             if (fault.equals(BREAKS_OFF) && offset > 0) throw new ErrnoException("write", OsConstants.EIO);
             byte[] bytes = Arrays.copyOf(data, size);

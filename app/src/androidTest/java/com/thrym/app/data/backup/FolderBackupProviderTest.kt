@@ -188,6 +188,23 @@ class FolderBackupProviderTest {
         waitFor { context.contentResolver.persistedUriPermissions.map { it.uri.toString() } == listOf(tree("other")) }
     }
 
+    /** Android would end this app as well if it held a stable connection to the storage app. */
+    @Test
+    fun crashingStorageApp_doesNotTakeThisAppDown() = runBlocking {
+        app.chooseWithBackup()
+        val before = files()
+        listOf(FlakyDocumentsProvider.DIES_CREATING, FlakyDocumentsProvider.DIES_WRITING).forEach { fault ->
+            control("fault", fault)
+            app.train(fault)
+            waitFor { app.state().failure != null }
+
+            // The storage app is running again and behaves.
+            app.folderBackup.onAppStart()
+            app.awaitSuccess()
+            assertTrue(files().containsAll(before))
+        }
+    }
+
     private fun tree(folder: String): String = FlakyDocumentsControl.tree(folder).toString()
 
     private fun document(id: String): Uri =
