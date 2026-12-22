@@ -34,6 +34,23 @@ class NextSetCoachTest {
     }
 
     @Test
+    fun aSetToFailureIsTheLatestWorkSet() {
+        val result = NextSetCoachFacade.evaluate(
+            sets = listOf(
+                NextSetCoachSet(id = 1L, setNumber = 1, weightKg = 100.0, rpe = 7.0),
+                NextSetCoachSet(id = 2L, setNumber = 2, weightKg = 102.5, rpe = 10.0, setType = "FAILURE"),
+            ),
+            targetRpe = 8.0,
+            backoffPercent = 10.0,
+        )
+
+        requireNotNull(result)
+        assertEquals(97.4, result.recommendedWeightKg)
+        assertEquals(true, result.isOvershoot)
+        assertEquals(92.3, result.backoffWeightKg)
+    }
+
+    @Test
     fun highRpeWithoutTargetProvidesNextWeightAndBackoff() {
         val result = NextSetCoachFacade.evaluate(
             sets = listOf(
