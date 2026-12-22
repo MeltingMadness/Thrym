@@ -653,12 +653,7 @@ struct IOSHistoryDetailScreen: View {
     private func detail(session: ILWorkoutSession, data: ILTrainingData) -> some View {
         let sessionSets = data.sets(for: session)
             .filter(\.iosVisibleInHistory)
-            .sorted { lhs, rhs in
-                if lhs.exerciseId != rhs.exerciseId { return lhs.exerciseId < rhs.exerciseId }
-                if lhs.setNumber != rhs.setNumber { return lhs.setNumber < rhs.setNumber }
-                return lhs.completedAt < rhs.completedAt
-            }
-        let grouped = Dictionary(grouping: sessionSets, by: \.exerciseId)
+        let groups = IOSHistoryExerciseGroup.groups(of: sessionSets)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 IOSHistoryDetailHeader(
@@ -671,20 +666,18 @@ struct IOSHistoryDetailScreen: View {
                     onDeleteNotes: { showNotesDelete = true }
                 )
 
-                if grouped.isEmpty {
+                if groups.isEmpty {
                     ContentUnavailableView("Keine Sätze", systemImage: "list.number", description: Text("Dieses Training enthält keine sichtbaren Sätze."))
                 } else {
-                    ForEach(grouped.keys.sorted(), id: \.self) { exerciseID in
-                        if let exerciseSets = grouped[exerciseID] {
-                            IOSHistoryExerciseSection(
-                                exercise: data.exercises.first(where: { $0.id == exerciseID }),
-                                sets: exerciseSets,
-                                records: data.personalRecords.filter { $0.exerciseId == exerciseID },
-                                unitSystem: settings.state.unitSystem,
-                                onEdit: { editingSet = $0 },
-                                onDelete: { pendingSetDelete = $0 }
-                            )
-                        }
+                    ForEach(groups) { group in
+                        IOSHistoryExerciseSection(
+                            exercise: data.exercises.first(where: { $0.id == group.exerciseID }),
+                            sets: group.sets,
+                            records: data.personalRecords.filter { $0.exerciseId == group.exerciseID },
+                            unitSystem: settings.state.unitSystem,
+                            onEdit: { editingSet = $0 },
+                            onDelete: { pendingSetDelete = $0 }
+                        )
                     }
                 }
             }

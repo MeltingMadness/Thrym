@@ -121,3 +121,24 @@ extension ILWorkoutSet {
     var iosVisibleInHistory: Bool { isLogged || iosIsFailure }
     var iosCountsAsWorkSet: Bool { !iosIsWarmup && iosVisibleInHistory }
 }
+
+/// The sets of one exercise in the details of a workout, in the order they were trained.
+struct IOSHistoryExerciseGroup: Identifiable, Equatable {
+    let exerciseID: Int64
+    let sets: [ILWorkoutSet]
+
+    var id: Int64 { exerciseID }
+
+    /// Exercises follow their first set, as on Android; the ids only separate equal times.
+    static func groups(of sets: [ILWorkoutSet]) -> [IOSHistoryExerciseGroup] {
+        Dictionary(grouping: sets, by: \.exerciseId)
+            .map { exerciseID, sets in
+                (start: sets.map(\.completedAt).min() ?? 0, group: IOSHistoryExerciseGroup(
+                    exerciseID: exerciseID,
+                    sets: sets.sorted { ($0.setNumber, $0.completedAt) < ($1.setNumber, $1.completedAt) }
+                ))
+            }
+            .sorted { ($0.start, $0.group.exerciseID) < ($1.start, $1.group.exerciseID) }
+            .map(\.group)
+    }
+}
