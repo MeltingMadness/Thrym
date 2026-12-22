@@ -20,7 +20,7 @@ class TrainingReminderWorker(
         TrainingReminderNotifier.ensureChannel(applicationContext)
 
         val now = LocalDateTime.now()
-        if (now.dayOfWeek in config.daysOfWeek) {
+        if (ReminderScheduleCalculator.isDue(now, config)) {
             TrainingReminderNotifier.showReminder(applicationContext)
         }
 
