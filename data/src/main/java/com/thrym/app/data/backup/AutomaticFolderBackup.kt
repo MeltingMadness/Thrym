@@ -89,8 +89,14 @@ class AutomaticFolderBackup(
         )
     }
 
-    /** After the data changed: a finished workout or an import. */
-    fun backUp() = change { currentWorker()?.request() }
+    /** After the data changed: a finished workout, an import or a restored copy. */
+    fun backUp() = change {
+        val worker = currentWorker() ?: return@change
+        // Imported workouts are older than the last backup. Should the app be closed before they
+        // are saved, only this tells the next start.
+        store(worker.choice) { it[CHANGED_AT] = now() }
+        worker.request()
+    }
 
     /** Catches up on what an earlier run of the app did not get done. */
     fun onAppStart() = change {
@@ -103,10 +109,13 @@ class AutomaticFolderBackup(
             !folder.hasPermission(choice.folder) ->
                 record(choice, Outcome.Failed(FolderBackupFailure.NO_PERMISSION))
             prefs.failure() != null ||
-                FolderBackupPolicy.isCatchUpDue(prefs[LAST_SUCCESS], newestWorkoutEndMillis()) ->
+                FolderBackupPolicy.isCatchUpDue(prefs[LAST_SUCCESS], newestChangeMillis(prefs)) ->
                 currentWorker()?.request()
         }
     }
+
+    private suspend fun newestChangeMillis(prefs: Preferences): Long? =
+        newestWorkoutEndMillis()?.let { maxOf(it, prefs[CHANGED_AT] ?: it) }
 
     override fun chooseFolder(folderUri: String) = change {
         try {
@@ -161,7 +170,7 @@ class AutomaticFolderBackup(
         }
     }
 
-    private inner class Worker(private val choice: Choice) {
+    private inner class Worker(val choice: Choice) {
         private val requests = Channel<Unit>(Channel.CONFLATED)
 
         @Volatile
@@ -207,9 +216,16 @@ class AutomaticFolderBackup(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            AppLogger.e(TAG, "Backup into the folder failed", e)
-            return Outcome.Failed(reasonFor(choice, e))
+            return failed(choice, e)
+        } catch (e: OutOfMemoryError) {
+            // Would end the app, and with the catching up again at every start.
+            return failed(choice, e)
         }
+    }
+
+    private suspend fun failed(choice: Choice, error: Throwable): Outcome {
+        AppLogger.e(TAG, "Backup into the folder failed", error)
+        return Outcome.Failed(reasonFor(choice, error))
     }
 
     /** Creates a new file and returns it once its content was read back correctly. */
@@ -220,13 +236,13 @@ class AutomaticFolderBackup(
         }
         try {
             // Should the app be closed before the check, the next run recognises the file by this.
-            store(choice) { it[UNVERIFIED] = it[UNVERIFIED].orEmpty() + file.id }
+            store(choice) { it[UNVERIFIED] = it[UNVERIFIED].orEmpty() + file.key }
             folder.write(choice.folder, file, bytes)
             verify(choice, file, bytes)
             return file
         } catch (e: Throwable) {
             withContext(NonCancellable) {
-                if (delete(choice, file)) store(choice) { it[UNVERIFIED] = it[UNVERIFIED].orEmpty() - file.id }
+                if (delete(choice, file)) store(choice) { it[UNVERIFIED] = it[UNVERIFIED].orEmpty() - file.key }
             }
             throw e
         }
@@ -251,16 +267,16 @@ class AutomaticFolderBackup(
     private suspend fun cleanUp(choice: Choice, written: FolderDocument): Set<String> {
         var unfinished = emptySet<String>()
         try {
-            unfinished = settings.data.first()[UNVERIFIED].orEmpty() - written.id
+            unfinished = settings.data.first()[UNVERIFIED].orEmpty() - written.key
             val (leftovers, complete) = folder.files(choice.folder)
                 .filter { it.id != written.id }
-                .partition { it.id in unfinished }
+                .partition { it.key in unfinished }
             // The leftovers must not count, they could push out good files.
             val expired = FolderBackupPolicy
                 .expired(complete.map { it.name } + written.name, choice.deviceTag, justWritten = written.name)
                 .toSet()
             complete.filter { it.name in expired }.forEach { delete(choice, it) }
-            unfinished = leftovers.filterNot { delete(choice, it) }.mapTo(mutableSetOf()) { it.id }
+            unfinished = leftovers.filterNot { delete(choice, it) }.mapTo(mutableSetOf()) { it.key }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -279,7 +295,7 @@ class AutomaticFolderBackup(
         false
     }
 
-    private suspend fun reasonFor(choice: Choice, error: Exception): FolderBackupFailure = try {
+    private suspend fun reasonFor(choice: Choice, error: Throwable): FolderBackupFailure = try {
         when {
             error.isOutOfSpace() -> FolderBackupFailure.NO_SPACE
             !folder.hasPermission(choice.folder) -> FolderBackupFailure.NO_PERMISSION
@@ -339,7 +355,10 @@ class AutomaticFolderBackup(
         val FOLDER_NAME = stringPreferencesKey("folder_name")
         val LAST_SUCCESS = longPreferencesKey("last_success_epoch_millis")
         val FAILURE = stringPreferencesKey("failure")
-        /** Files that were created but not verified yet. */
+        /** When the data last changed in a way that has to be backed up. */
+        val CHANGED_AT = longPreferencesKey("changed_at_epoch_millis")
+
+        /** The [key] of files that were created but not verified yet. */
         val UNVERIFIED = stringSetPreferencesKey("unverified_files")
         val HINT_ANSWERED = booleanPreferencesKey("hint_answered")
 
@@ -354,8 +373,11 @@ class AutomaticFolderBackup(
         }
 
         fun MutablePreferences.forgetFolder() {
-            listOf(FOLDER, DEVICE_TAG, FOLDER_NAME, LAST_SUCCESS, FAILURE, UNVERIFIED).forEach { remove(it) }
+            listOf(FOLDER, DEVICE_TAG, FOLDER_NAME, LAST_SUCCESS, FAILURE, UNVERIFIED, CHANGED_AT).forEach { remove(it) }
         }
+
+        /** With the name, because a storage app may give the ID of a deleted file to one of the user. */
+        val FolderDocument.key: String get() = "$name\n$id"
 
         fun newDeviceTag(): String {
             val random = SecureRandom()

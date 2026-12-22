@@ -284,6 +284,63 @@ class AutomaticFolderBackupTest {
     }
 
     @Test
+    fun `a file of the user that got the ID of an unfinished one stays`() = test { app ->
+        app.chooseAndFill(files = 0)
+        folder.onWrite = { _, _ -> throw IOException("broken off") }
+        folder.canDelete = false
+        app.backUpLater()
+        val unfinished = folder.files.entries.last().key
+        folder.canDelete = true
+        folder.onWrite = { file, bytes -> file.bytes = bytes }
+
+        // The user removes the broken file, and the storage app uses its ID again.
+        folder.files[unfinished] = FakeFile(FOLDER, "notes.txt", byteArrayOf(5))
+        app.backUpLater()
+
+        assertNull(app.state().failure)
+        assertTrue("notes.txt" in folder.names())
+    }
+
+    @Test
+    fun `an import whose backup the end of the app cut off is caught up on`() = test { app ->
+        app.chooseAndFill(files = 0)
+        newestWorkoutEnd = START - 1 // the imported workouts are old
+        document = "imported".encodeToByteArray()
+        folder.onWrite = { _, _ -> awaitCancellation() }
+        time += DAY
+        app.backup.backUp()
+        advanceTimeBy(1000)
+        app.kill()
+
+        folder.onWrite = { file, bytes -> file.bytes = bytes }
+        time += DAY
+        val next = App(this)
+        next.backup.onAppStart()
+        advanceUntilIdle()
+        assertEquals(time, next.state().lastSuccessMillis)
+
+        // Once is enough.
+        time += DAY
+        next.backup.onAppStart()
+        advanceUntilIdle()
+        assertEquals(time - DAY, next.state().lastSuccessMillis)
+        next.kill()
+    }
+
+    @Test
+    fun `too little memory for the document is a visible failure and not the end of the app`() = test { app ->
+        app.chooseAndFill(files = 0)
+        folder.onWrite = { _, _ -> throw OutOfMemoryError() }
+
+        app.backUpLater()
+
+        assertEquals(FolderBackupFailure.OTHER, app.state().failure)
+        folder.onWrite = { file, bytes -> file.bytes = bytes }
+        app.backUpLater()
+        assertNull(app.state().failure)
+    }
+
+    @Test
     fun `the start of the app catches up only if something is missing`() = test { app ->
         app.chooseAndFill(files = 0)
         newestWorkoutEnd = START - 1
