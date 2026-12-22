@@ -231,4 +231,14 @@ class ExerciseRepositoryImplTest {
 
         coVerify(exactly = 1) { exerciseDao.updateExercise(match { it.name == "Deadlift" && it.notes == "Pause unten" }) }
     }
+
+    @Test
+    fun `updateCustomExercise keeps a namesake from an import editable`() = runTest {
+        coEvery { exerciseDao.getExerciseById(5L) } returns customEntity(id = 5L, name = "Foo")
+        coEvery { exerciseDao.getActiveExerciseNames(excludeId = 5L) } returns listOf("Foo")
+
+        repository.updateCustomExercise(customExercise(name = "Foo", id = 5L).copy(notes = "neu"))
+
+        coVerify(exactly = 1) { exerciseDao.updateExercise(match { it.notes == "neu" }) }
+    }
 }

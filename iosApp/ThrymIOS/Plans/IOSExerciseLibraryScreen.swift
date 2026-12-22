@@ -23,6 +23,7 @@ struct IOSExerciseLibraryScreen: View {
     @State private var editor: IOSExerciseEditorPresentation?
     @State private var pendingDelete: ILExercise?
     @State private var isWorking = false
+    @State private var showNameTaken = false
 
     private var exercises: [ILExercise] {
         let all = store.data?.exercises ?? []
@@ -125,6 +126,9 @@ struct IOSExerciseLibraryScreen: View {
                         .padding(22)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
+        .alert("Eine Übung mit diesem Namen gibt es schon.", isPresented: $showNameTaken) {
+            Button("OK", role: .cancel) {}
+        }
             }
         }
         .sheet(item: $editor) { destination in
@@ -150,6 +154,10 @@ struct IOSExerciseLibraryScreen: View {
             Text("Eine Übung kann nur gelöscht werden, wenn sie nicht mehr von Plänen oder Trainings referenziert wird. Archivieren ist jederzeit möglich.")
         }
     }
+        guard !IOSExerciseCreation.isNameTaken(saving: updated, in: store.data?.exercises ?? []) else {
+            showNameTaken = true
+            return
+        }
 
     private func toggleArchive(_ exercise: ILExercise) async {
         guard !isWorking else { return }

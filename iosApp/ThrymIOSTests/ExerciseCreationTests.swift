@@ -56,6 +56,41 @@ final class ExerciseCreationTests: XCTestCase {
         XCTAssertFalse(IOSExerciseCreation.isNameTaken("Antirotation Pull", by: []))
     }
 
+    // MARK: - Changing an exercise
+
+    private func isTaken(_ changed: ILExercise, in exercises: [ILExercise], reservedNames: [String] = ["Deadlift"]) -> Bool {
+        IOSExerciseCreation.isNameTaken(saving: changed, in: exercises, reservedNames: reservedNames)
+    }
+
+    func testRenamingOntoAnActiveOrBuiltInExerciseIsRefused() {
+        let exercises = [exercise(1, "Foo"), exercise(2, "Pallof Press"), exercise(3, "Alt", isArchived: true)]
+
+        XCTAssertTrue(isTaken(exercise(1, "pallof press"), in: exercises))
+        XCTAssertTrue(isTaken(exercise(1, "Deadlift"), in: exercises))
+        XCTAssertFalse(isTaken(exercise(1, "Bar"), in: exercises))
+        XCTAssertFalse(isTaken(exercise(1, "FOO"), in: exercises), "only the case of its own name")
+        XCTAssertFalse(isTaken(exercise(1, "Alt"), in: exercises), "an archived exercise takes no name")
+    }
+
+    func testReactivatingANamesakeIsRefused() {
+        let exercises = [exercise(1, "Foo", isArchived: true), exercise(2, "Foo"), exercise(3, "Bar", isArchived: true)]
+
+        XCTAssertTrue(isTaken(exercise(1, "Foo"), in: exercises))
+        XCTAssertFalse(isTaken(exercise(3, "Bar"), in: exercises))
+        // Archiving is always possible, also for one of two namesakes.
+        XCTAssertFalse(isTaken(exercise(2, "Foo", isArchived: true), in: exercises))
+    }
+
+    /// Namesakes from an older version or a backup stay editable, and so does an exercise whose
+    /// name became a built-in one later.
+    func testAnUnchangedNameNeverBlocksSaving() {
+        let exercises = [exercise(1, "Foo"), exercise(2, "Foo"), exercise(3, "Deadlift"), exercise(4, "Deadlift", isArchived: true)]
+
+        XCTAssertFalse(isTaken(exercise(1, "Foo"), in: exercises))
+        XCTAssertFalse(isTaken(exercise(3, "Deadlift"), in: exercises))
+        XCTAssertFalse(isTaken(exercise(4, "Deadlift"), in: [exercises[3]]), "reactivated, no namesake is active")
+    }
+
     func testCreatedIsTheExerciseWithAnUnknownID() {
         let before: Set<Int64> = [1, 2, 5]
         let after = [exercise(1, "A"), exercise(2, "B"), exercise(5, "C"), exercise(6, "Neu")]

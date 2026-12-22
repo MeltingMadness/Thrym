@@ -19,14 +19,35 @@ enum IOSExerciseCreation {
         by exercises: [ILExercise],
         reservedNames: [String] = builtInNamesInAllLanguages
     ) -> Bool {
-        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !wanted.isEmpty else { return false }
-        let matches = { (candidate: String) in
-            candidate.trimmingCharacters(in: .whitespacesAndNewlines)
-                .compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        return exercises.contains { !$0.isArchived && (isSameName($0.name, name) || isSameName($0.displayName, name)) } ||
+            reservedNames.contains { isSameName($0, name) }
+    }
+
+    /// Whether saving [exercise] gives its name to two active exercises: a new one, a renamed one
+    /// or an archived one that comes back. An unchanged name is no reason to refuse other
+    /// changes, and it may be that of a built-in exercise which came later.
+    static func isNameTaken(
+        saving exercise: ILExercise,
+        in exercises: [ILExercise],
+        reservedNames: [String] = builtInNamesInAllLanguages
+    ) -> Bool {
+        guard let stored = exercises.first(where: { $0.id == exercise.id }) else {
+            return isNameTaken(exercise.name, by: exercises, reservedNames: reservedNames)
         }
-        return exercises.contains { !$0.isArchived && (matches($0.name) || matches($0.displayName)) } ||
-            reservedNames.contains(where: matches)
+        let isRenamed = !isSameName(stored.name, exercise.name)
+        guard isRenamed || (stored.isArchived && !exercise.isArchived) else { return false }
+        return isNameTaken(
+            exercise.name,
+            by: exercises.filter { $0.id != exercise.id },
+            reservedNames: isRenamed ? reservedNames : []
+        )
+    }
+
+    private static func isSameName(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.trimmingCharacters(in: .whitespacesAndNewlines).compare(
+            rhs.trimmingCharacters(in: .whitespacesAndNewlines), options: [.caseInsensitive, .diacriticInsensitive]
+        ) == .orderedSame
     }
 
     /// Stored (German) names of the built-in exercises plus their translation in every language
@@ -370,12 +391,6 @@ struct IOSExerciseEditorScreen: View {
             }
             return
         }
-        // Android rejects a duplicate name in its repository; the shared iOS store does not,
-        // and a name prefilled from a search makes one likely.
-        if exercise == nil, IOSExerciseCreation.isNameTaken(trimmedName, by: store.data?.exercises ?? []) {
-            errorMessage = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
-            return
-        }
         var saved = exercise ?? ILExercise(isCustom: true)
         saved.name = trimmedName
         saved.primaryMuscleGroup = primaryMuscle
@@ -385,6 +400,12 @@ struct IOSExerciseEditorScreen: View {
         saved.isArchived = isArchived
         // Turning it off keeps the distributions already stored on sets.
         saved.loadDistribution = loadDistribution && offersLoadDistribution
+        // Android rejects a duplicate name in its repository; the shared iOS store does not,
+        // and a name prefilled from a search makes one likely.
+        if IOSExerciseCreation.isNameTaken(saving: saved, in: store.data?.exercises ?? []) {
+            errorMessage = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
+            return
+        }
         isSaving = true
         defer { isSaving = false }
         let knownIDs = Set((store.data?.exercises ?? []).map(\.id))
