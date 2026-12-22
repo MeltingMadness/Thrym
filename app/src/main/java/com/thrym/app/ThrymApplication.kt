@@ -1,6 +1,7 @@
 package com.thrym.app
 
 import com.thrym.app.crash.CrashReports
+import com.thrym.app.data.backup.AutomaticFolderBackup
 import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
 import com.thrym.app.data.local.DatabaseSafeguard
 import com.thrym.app.data.reminder.TrainingReminderNotifier
@@ -55,6 +56,7 @@ class ThrymApplication : android.app.Application() {
         upgradeBuiltInCatalog()
         saveCopyAfterDatabaseUpgrade()
         saveFirstSafetyCopy()
+        get<AutomaticFolderBackup>().onAppStart()
         reconcileLockScreenRest()
     }
 

@@ -452,6 +452,7 @@ private class FakeImportRepository : BackupRepository {
     )
 
     override suspend fun currentPayload(): BackupPayloadV1 = current
+    override suspend fun exportDocument(): ByteArray? = null
     override suspend fun readImportDocument(uri: Uri): ByteArray = document
 
     override suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup {

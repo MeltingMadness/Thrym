@@ -565,6 +565,8 @@ private class FakeBackupRepository : BackupRepository {
         exportError?.let { throw it }
     }
 
+    override suspend fun exportDocument(): ByteArray? = null
+
     override suspend fun previewImport(uri: Uri): BackupImportPreview {
         previewedUris += uri
         previewError?.let { throw it }

@@ -78,6 +78,7 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -879,6 +880,53 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `an import is reported once the repository is free again, a failed one is not`() {
+        val harness = Harness()
+        harness.stubSnapshotReads(
+            exercise = ExerciseEntity(
+                id = 1L, name = "Bankdrücken (Langhantel)", primaryMuscleGroup = "BRUST",
+                secondaryMuscleGroups = "TRIZEPS", category = "LANGHANTEL", isCustom = false
+            ),
+            session = WorkoutSessionEntity(id = 10L, startTime = 1000L, endTime = 2000L, name = "Push")
+        )
+        harness.stubMutations()
+        harness.documentIo.bytes = json.encodeToString(BackupPayloadV1.serializer(), validPayload()).encodeToByteArray()
+        var reported = 0
+        harness.onImported = {
+            // Would wait for ever if the import still held the lock.
+            runBlocking { withTimeout(2_000) { harness.repository.saveSafetyCopy(SafetyCopyKind.DAILY) } }
+            reported++
+        }
+
+        runBlocking { harness.repository.importBackup(URI, harness.documentIo.bytes.sha256Hex()) }
+        assertEquals(1, reported)
+
+        runBlocking {
+            val current = harness.repository.currentPayload()
+            harness.repository.importMerged(current, current)
+        }
+        assertEquals(2, reported)
+
+        assertThrows(BackupHashMismatchException::class.java) {
+            runBlocking { harness.repository.importBackup(URI, "other") }
+        }
+        assertEquals(2, reported)
+    }
+
+    @Test
+    fun `document for the automatic backup is the normal export, and none without a workout`() {
+        val harness = Harness()
+        harness.stubSnapshotReads()
+        assertNull(runBlocking { harness.repository.exportDocument() })
+
+        harness.stubSnapshotReads(session = WorkoutSessionEntity(id = 10L, startTime = 1000L, endTime = 2000L, name = "Push"))
+        val document = runBlocking { harness.repository.exportDocument() }!!
+
+        harness.documentIo.bytes = document
+        assertEquals(1, runBlocking { harness.repository.previewImport(URI) }.counts.workoutSessions)
+    }
+
+    @Test
     fun `without a workout there is no copy after a workout`() {
         val harness = Harness()
         harness.stubSnapshotReads()
@@ -1584,6 +1632,7 @@ class BackupRepositoryImplTest {
     private class Harness(
         slowDocumentIo: Boolean = false
     ) {
+        var onImported: () -> Unit = {}
         val events = mutableListOf<String>()
         val order = mutableListOf<String>()
         val transactionRunner = FakeTransactionRunner(events, order)
@@ -1625,7 +1674,8 @@ class BackupRepositoryImplTest {
             readinessDataDao = readinessDataDao,
             trainingMaxDao = trainingMaxDao,
             buildInfo = BuildInfo(versionName = "1.0", versionCode = 1),
-            highestCountedSetId = highestCountedSetId
+            highestCountedSetId = highestCountedSetId,
+            onImported = { onImported() }
         )
 
         init {

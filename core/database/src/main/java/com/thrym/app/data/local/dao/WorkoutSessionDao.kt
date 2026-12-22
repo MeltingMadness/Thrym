@@ -99,6 +99,9 @@ interface WorkoutSessionDao {
     @Query("DELETE FROM workout_sessions")
     suspend fun deleteAll()
 
+    @Query("SELECT MAX(endTime) FROM workout_sessions")
+    suspend fun getNewestEndTime(): Long?
+
     @Query("SELECT COUNT(*) FROM workout_sessions WHERE endTime IS NOT NULL AND startTime >= :sinceEpoch")
     suspend fun getCompletedSessionCountSince(sinceEpoch: Long): Int
 

@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * Reads and writes backup documents through the content provider layer.
@@ -101,23 +102,7 @@ class ContentResolverBackupDocumentIo(
         val input = contentResolver.openInputStream(uri)
             ?: throw IOException("Backup input stream could not be opened")
 
-        return input.use { stream ->
-            val buffer = ByteArrayOutputStream()
-            val chunk = ByteArray(READ_CHUNK_SIZE)
-            var total = 0
-            while (true) {
-                val read = stream.read(chunk)
-                if (read == -1) break
-                total += read
-                if (total > limitBytes) {
-                    throw IOException(
-                        "Backup exceeds the $limitBytes byte read limit"
-                    )
-                }
-                buffer.write(chunk, 0, read)
-            }
-            buffer.toByteArray()
-        }
+        return input.use { it.readAtMost(limitBytes) }
     }
 
     private companion object {
@@ -128,6 +113,24 @@ class ContentResolverBackupDocumentIo(
          * message. 25 MB were about 1100 plan workouts.
          */
         const val DEFAULT_MAX_READ_BYTES = 128 * 1024 * 1024
-        const val READ_CHUNK_SIZE = 64 * 1024
     }
 }
+
+/** Everything up to the end of the stream; fails as soon as it has more than [limitBytes]. */
+internal fun InputStream.readAtMost(limitBytes: Int): ByteArray {
+    val buffer = ByteArrayOutputStream()
+    val chunk = ByteArray(READ_CHUNK_SIZE)
+    var total = 0
+    while (true) {
+        val read = read(chunk)
+        if (read == -1) break
+        total += read
+        if (total > limitBytes) {
+            throw IOException("Backup exceeds the $limitBytes byte read limit")
+        }
+        buffer.write(chunk, 0, read)
+    }
+    return buffer.toByteArray()
+}
+
+private const val READ_CHUNK_SIZE = 64 * 1024

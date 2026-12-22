@@ -60,6 +60,12 @@ interface BackupRepository {
 
     suspend fun exportBackup(uri: Uri)
 
+    /**
+     * The document [exportBackup] writes, for the automatic backup. Null without any workout.
+     * Like [currentPayload] it blocks nothing else, however long the caller takes to store it.
+     */
+    suspend fun exportDocument(): ByteArray?
+
     suspend fun previewImport(uri: Uri): BackupImportPreview
 
     suspend fun importBackup(uri: Uri, expectedSha256: String)

@@ -91,7 +91,9 @@ class BackupRepositoryImpl(
     private val readinessDataDao: ReadinessDataDao,
     private val trainingMaxDao: TrainingMaxDao,
     private val buildInfo: BuildInfo,
-    private val highestCountedSetId: HighestCountedSetId? = null
+    private val highestCountedSetId: HighestCountedSetId? = null,
+    /** Called after an import has succeeded and [mutex] is free again. Must return at once. */
+    private val onImported: () -> Unit = {}
 ) : BackupRepository {
 
     private val mutex = Mutex()
@@ -117,6 +119,11 @@ class BackupRepositoryImpl(
             val bytes = exportBytes(snapshot)
             documentIo.writeVerified(uri, bytes)
         }
+    }
+
+    override suspend fun exportDocument(): ByteArray? {
+        val snapshot = readSnapshot()
+        return if (snapshot.workoutSessions.isEmpty()) null else exportBytes(snapshot)
     }
 
     /**
@@ -151,6 +158,7 @@ class BackupRepositoryImpl(
             importVerifiedBytes(bytes, expectedSha256)
             saveCopyOfImport()
         }
+        onImported()
     }
 
     override suspend fun readImportDocument(uri: Uri): ByteArray =
@@ -164,7 +172,7 @@ class BackupRepositoryImpl(
             // The check runs on the snapshot that becomes the recovery point, and the transaction
             // checks that the data still equals that snapshot, so no write can slip in between.
             replaceAllWithRecovery(candidate.toImportData(), expectedCurrent).also { saveCopyOfImport() }
-        }
+        }.also { onImported() }
 
     override suspend fun safetyCopies(): List<RecoveryBackup> =
         mutex.withLock { recoveryStore.list() }

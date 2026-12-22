@@ -13,9 +13,12 @@ import kotlinx.coroutines.launch
  */
 class FinishedWorkoutBackup(
     private val backupRepository: BackupRepository,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    /** Starts the backup into the chosen folder. It runs on its own, whatever happens here. */
+    private val backUpToFolder: () -> Unit
 ) {
     fun onWorkoutFinished() {
+        backUpToFolder()
         scope.launch {
             try {
                 backupRepository.saveSafetyCopy(SafetyCopyKind.DAILY)

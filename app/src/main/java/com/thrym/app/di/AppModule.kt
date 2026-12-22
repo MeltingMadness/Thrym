@@ -3,17 +3,21 @@ package com.thrym.app.di
 import android.content.res.Configuration
 import com.thrym.app.BuildConfig
 
+import com.thrym.app.data.backup.AutomaticFolderBackup
 import com.thrym.app.data.backup.BackupDocumentIo
 import com.thrym.app.data.backup.ContentResolverBackupDocumentIo
+import com.thrym.app.data.backup.DocumentTreeBackupFolder
 import com.thrym.app.data.backup.FileRecoveryBackupStore
 import com.thrym.app.data.backup.FinishedWorkoutBackup
 import com.thrym.app.data.backup.RecoveryBackupStore
+import com.thrym.app.data.backup.folderBackupDataStore
 import com.thrym.app.data.catalog.BuiltInCatalogMaintenance
 import com.thrym.app.data.catalog.SharedPreferencesCatalogVersionStore
 import com.thrym.app.data.db.RoomTransactionRunner
 import com.thrym.app.data.db.TransactionRunner
 import com.thrym.app.data.local.DatabaseSafeguard
 import com.thrym.app.data.local.ThrymDatabase
+import com.thrym.app.data.local.dao.WorkoutSessionDao
 import com.thrym.app.data.preferences.AppPreferencesRepositoryImpl
 import com.thrym.app.data.preferences.OnboardingRepositoryImpl
 import com.thrym.app.data.reminder.ReminderSchedulerImpl
@@ -36,6 +40,7 @@ import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.DatabaseCare
 import com.thrym.app.domain.repository.DeloadRepository
 import com.thrym.app.domain.repository.ExerciseRepository
+import com.thrym.app.domain.repository.FolderBackup
 import com.thrym.app.domain.repository.MetaTrainingPlanRepository
 import com.thrym.app.domain.repository.OnboardingRepository
 import com.thrym.app.domain.repository.GamificationRepository
@@ -144,7 +149,21 @@ val appModule = module {
     }
     // One instance for all three: the backup and progression repositories tell it about changes.
     single { HighestCountedSetId(get()) }
-    single { FinishedWorkoutBackup(get(), CoroutineScope(SupervisorJob() + Dispatchers.IO)) }
+    single {
+        val folderBackup = get<AutomaticFolderBackup>()
+        FinishedWorkoutBackup(get(), CoroutineScope(SupervisorJob() + Dispatchers.IO), folderBackup::backUp)
+    }
+    single {
+        AutomaticFolderBackup(
+            folder = DocumentTreeBackupFolder(androidContext().contentResolver),
+            settings = androidContext().folderBackupDataStore,
+            // Only looked up when needed: the backup repository in turn reports imports to this.
+            exportDocument = { get<BackupRepository>().exportDocument() },
+            newestWorkoutEndMillis = { get<WorkoutSessionDao>().getNewestEndTime() },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        )
+    }
+    single<FolderBackup> { get<AutomaticFolderBackup>() }
     single<WorkoutRepository> {
         val appPreferencesRepository = get<AppPreferencesRepository>()
         val finishedWorkoutBackup = get<FinishedWorkoutBackup>()
@@ -212,7 +231,8 @@ val appModule = module {
             readinessDataDao = get(),
             trainingMaxDao = get(),
             buildInfo = get(),
-            highestCountedSetId = get()
+            highestCountedSetId = get(),
+            onImported = get<AutomaticFolderBackup>()::backUp
         )
     }
 

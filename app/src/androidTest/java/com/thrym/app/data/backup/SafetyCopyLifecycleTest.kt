@@ -136,7 +136,7 @@ class SafetyCopyLifecycleTest {
             buildInfo = BuildInfo(versionName = "test", versionCode = 1)
         )
         private val background = Job()
-        private val afterWorkout = FinishedWorkoutBackup(backups, CoroutineScope(background + Dispatchers.IO))
+        private val afterWorkout = FinishedWorkoutBackup(backups, CoroutineScope(background + Dispatchers.IO)) {}
         private val workouts = WorkoutRepositoryImpl(
             sessionDao = database.workoutSessionDao(),
             setDao = database.workoutSetDao(),
