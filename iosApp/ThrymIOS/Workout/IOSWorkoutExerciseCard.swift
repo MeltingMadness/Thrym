@@ -383,6 +383,7 @@ struct IOSWorkoutInlineSetEntry: View {
     /// Simple view only: the focused field and a request to focus the three weights.
     @FocusState private var focusedField: IOSWorkoutSimpleEntry.Field?
     @State private var loadFocusRequest = 0
+    @State private var loadIsFocused = false
 
     init(
         row: IOSWorkoutExerciseRow,
@@ -474,7 +475,8 @@ struct IOSWorkoutInlineSetEntry: View {
                     unitSystem: unitSystem,
                     style: appearance == .liquidGlass ? .glass : .ember,
                     showsSum: false,
-                    focusRequest: loadFocusRequest
+                    focusRequest: loadFocusRequest,
+                    onFocusChange: { loadIsFocused = $0 }
                 )
             }
             if row.showsTableIntensity, intensityScale != "OFF" {
@@ -493,7 +495,7 @@ struct IOSWorkoutInlineSetEntry: View {
         // An effort chosen on one scale would be read, and saved, as a value of the other.
         .onChange(of: intensityScale) { _, _ in intensity = "" }
         .onChange(of: draft) { _, draft in drafts?[entryID] = draft }
-        .modifier(IOSWorkoutKeyboardClearance(rowID: row.id, isFocused: focusedField != nil))
+        .modifier(IOSWorkoutKeyboardClearance(rowID: row.id, isFocused: focusedField != nil || loadIsFocused))
     }
 
     private var entryID: String {

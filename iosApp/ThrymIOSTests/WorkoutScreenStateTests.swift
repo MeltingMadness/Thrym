@@ -89,7 +89,23 @@ final class WorkoutScreenStateTests: XCTestCase {
 
     /// The bar with "Fertig" floats above the keyboard; the check has to stay clear of both.
     func testTheWholeSimpleLineRisesAboveTheKeyboard() async throws {
+        try await checkTheLineRises(loadDistribution: false)
+    }
+
+    /// The three load fields keep their focus to themselves.
+    func testTheLineRisesForTheLoadFieldsToo() async throws {
+        try await checkTheLineRises(loadDistribution: true)
+    }
+
+    private func checkTheLineRises(loadDistribution: Bool) async throws {
         let store = try await resetStore()
+        if loadDistribution {
+            for var exercise in store.data?.exercises.filter({ (1...5).contains($0.id) }) ?? [] {
+                exercise.loadDistribution = true
+                let saved = await store.saveExercise(exercise)
+                XCTAssertTrue(saved, store.errorMessage ?? "exercise.save failed")
+            }
+        }
         IOSWorkoutRestTimerPersistence.clear()
         try await startWorkout(in: store)
         IOSWorkoutAddedExercisePersistence.save([1, 2, 3, 4, 5], for: try XCTUnwrap(store.data?.activeSession))
@@ -106,8 +122,10 @@ final class WorkoutScreenStateTests: XCTestCase {
             MainActor.assumeIsolated { keyboardTop = frame?.minY }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        XCTAssertEqual(textFields.count, 2, "one open line with weight and reps")
-        let weight = try XCTUnwrap(textFields.first)
+        XCTAssertEqual(textFields.count, loadDistribution ? 4 : 2, "one open line with weight and reps")
+        // The load fields are the lowest ones, in a row below the check.
+        func midY(_ field: UITextField) -> CGFloat { field.convert(field.bounds, to: nil).midY }
+        let weight = try XCTUnwrap(loadDistribution ? textFields.max { midY($0) < midY($1) } : textFields.first)
         weight.becomeFirstResponder()
         try await settle()
         try await settle()
@@ -115,8 +133,8 @@ final class WorkoutScreenStateTests: XCTestCase {
         guard let keyboardTop, keyboardTop < window?.bounds.height ?? 0 else {
             throw XCTSkip("The simulator uses a hardware keyboard")
         }
-        // The check is 56 points high and sits on the same centre line as the field.
-        let checkBottom = weight.convert(weight.bounds, to: nil).midY + 28
+        // The check is 56 points high and sits on the same centre line as the weight and the reps.
+        let checkBottom = midY(weight) + 28
         XCTAssertLessThanOrEqual(checkBottom + 48, keyboardTop)
     }
 
