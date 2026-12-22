@@ -10,6 +10,7 @@ struct ThrymApp: App {
             UINavigationBar.appearance().largeTitleTextAttributes = [.font: largeTitleFont]
             UINavigationBar.appearance().titleTextAttributes = [.font: titleFont]
         }
+        IOSMisfiledDays.repairWeeklyGoalHistory()
         // The end-of-rest notification sounds only while the app is in the background.
         UNUserNotificationCenter.current().delegate = RestTimerNotificationDelegate.shared
     }

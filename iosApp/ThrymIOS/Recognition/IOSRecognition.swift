@@ -14,9 +14,9 @@ enum IOSRecognition {
         return calendar
     }()
 
-    /// Days since 1970-01-01 of the local calendar day that holds `date`.
+    /// Days since 1970-01-01 (Gregorian) of the local calendar day that holds `date`.
     static func epochDay(_ date: Date, calendar: Calendar = .current) -> Int64 {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        let parts = calendar.ilGregorian.dateComponents([.year, .month, .day], from: date)
         guard let midnight = utc.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day)) else {
             return Int64((date.timeIntervalSince1970 / 86_400).rounded(.down))
         }
@@ -27,7 +27,7 @@ enum IOSRecognition {
     static func date(epochDay: Int64, calendar: Calendar = .current) -> Date {
         let midnight = Date(timeIntervalSince1970: TimeInterval(epochDay) * 86_400)
         let parts = utc.dateComponents([.year, .month, .day], from: midnight)
-        return calendar.date(from: parts) ?? midnight
+        return calendar.ilGregorian.date(from: parts) ?? midnight
     }
 
     static func weekStart(_ setting: String) -> WeekStart {
