@@ -218,12 +218,14 @@ class BackupLifecycleRoundTripTest {
             assertTrue("preview must validate", preview.isValid)
             harness.repository.importBackup(MEMORY_URI, preview.sha256)
 
-            // A real FileRecoveryBackupStore file must now exist and be hash-verified.
+            // Real FileRecoveryBackupStore files must now exist and be hash-verified: the state
+            // before the import, and a daily copy of the imported data.
             val stored = harness.listRecoveryFiles()
-            assertEquals("exactly one recovery file after one import", 1, stored.size)
-            val latest = harness.repository.safetyCopies().single()
-            assertEquals(SafetyCopyKind.BEFORE_CHANGE, latest.kind)
-            val storedName = stored.single()
+            assertEquals("one copy from before the import, one of the imported data", 2, stored.size)
+            val copies = harness.repository.safetyCopies()
+            assertEquals(1, copies.count { it.kind == SafetyCopyKind.DAILY })
+            val latest = copies.single { it.kind == SafetyCopyKind.BEFORE_CHANGE }
+            val storedName = stored.single { "-BEFORE_CHANGE-" in it }
             val fileNameMatch = requireNotNull(RECOVERY_FILE_NAME.matchEntire(storedName)) {
                 "recovery file name must match recovery-<timestamp>-<64hex>-<kind>-<workouts>.json: $storedName"
             }
@@ -263,7 +265,7 @@ class BackupLifecycleRoundTripTest {
             harness.repository.restoreSafetyCopy(latest)
             assertEquals(
                 "restore must first save a fresh recovery snapshot of the current state",
-                2,
+                3,
                 harness.listRecoveryFiles().size
             )
 
