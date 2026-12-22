@@ -102,6 +102,28 @@ final class WorkoutCardEntryTests: XCTestCase {
         }
     }
 
+    // MARK: Set sheet
+
+    /// 185 lb are stored as 83.9145… kg. The sheet rounded those to 83.91 kg first and showed 184.99.
+    func testTheSetSheetShowsThePoundsThatWereEntered() async throws {
+        let settings = IOSSettingsViewModel()
+        // The stored settings arrive once more after the start.
+        try await settle()
+        settings.state.unitSystem = "IMPERIAL"
+        for style in ["DETAILED", "SIMPLE"] {
+            settings.state.workoutLoggingStyle = style
+            for pounds in [185, 45, 102.5] {
+                let stored = try XCTUnwrap(IOSWeightEntry(assistance: false).kilograms(entered: pounds, unitSystem: "IMPERIAL"))
+                let set = loggedSet(weightKg: stored)
+                let context = IOSWorkoutSetEditorContext(
+                    id: "set-1", sessionID: 1, row: row(sets: [set]), existingSet: set, defaultSetType: .normal
+                )
+                try await show(IOSWorkoutSetEditor(context: context, onSave: { _, _ in true }).environmentObject(settings))
+                XCTAssertTrue(texts.contains(IOSNumber.format(pounds)), "\(style): \(texts)")
+            }
+        }
+    }
+
     // MARK: Helpers
 
     private func loggedSet(weightKg: Double, reps: Int = 8) -> ILWorkoutSet {

@@ -46,6 +46,8 @@ struct IOSWorkoutSetEditor: View {
     private let initialLoadParts: ILLoadParts
     /// Whether `weightText` is a load or the support; fixed by the prefilled weight.
     private let weightEntry: IOSWeightEntry
+    /// The exact kg behind the prefilled weight; the field shows them rounded, in the user's unit.
+    private let initialWeightKg: Double
     @State private var intensityText: String
     @State private var setType: IOSWorkoutSetType
     @State private var intention: ILSetIntention
@@ -67,6 +69,7 @@ struct IOSWorkoutSetEditor: View {
 
         let existing = context.existingSet
         let initialWeight = existing?.weightKg ?? context.suggestedWeightKg ?? context.row.defaultWeightKg
+        initialWeightKg = initialWeight
         weightEntry = IOSWeightEntry(category: context.row.exercise.category, prefilledKg: initialWeight)
         _repsText = State(initialValue: existing.map { String($0.reps) } ??
             (context.row.amrapMinimum == nil ? String(max(1, context.row.targetReps)) : ""))
@@ -305,15 +308,12 @@ struct IOSWorkoutSetEditor: View {
         let loadParts = usesLoadDistribution
             ? loadInput.kilograms(unitSystem: unitSystem, unchangedFrom: initialLoadInput, original: initialLoadParts)
             : nil
-        let enteredKg = weightEntry.kilograms(entered: iosWorkoutParseDecimal(weightText), unitSystem: unitSystem)
-        let plainKg = isSimpleCorrection
-            ? IOSWorkoutSimpleCorrection.value(
-                stored: context.existingSet?.weightKg,
-                text: weightText,
-                initialText: initialWeightText,
-                entered: { enteredKg }
-            )
-            : enteredKg
+        let plainKg = IOSWorkoutSimpleCorrection.value(
+            stored: initialWeightKg,
+            text: weightText,
+            initialText: initialWeightText,
+            entered: { weightEntry.kilograms(entered: iosWorkoutParseDecimal(weightText), unitSystem: unitSystem) }
+        )
         let weightKg = usesLoadDistribution ? loadParts?.totalKg : plainKg
         guard let weightKg, weightKg.isFinite else {
             errorMessage = String(localized: "Bitte gib ein gültiges Gewicht ein.")
@@ -380,11 +380,7 @@ struct IOSWorkoutSetEditor: View {
         guard !didApplyEnvironmentDefaults else { return }
         didApplyEnvironmentDefaults = true
 
-        if let kilograms = iosWorkoutParseDecimal(weightText) {
-            weightText = IOSNumber.format(
-                iosWorkoutWeightInInputUnit(kilograms: kilograms, unitSystem: unitSystem)
-            )
-        }
+        weightText = IOSWeightEntry.text(kilograms: initialWeightKg, unitSystem: unitSystem)
 
         if usesLoadDistribution {
             loadInput = IOSLoadPartsInput(parts: initialLoadParts, unitSystem: unitSystem)

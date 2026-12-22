@@ -180,13 +180,6 @@ func iosWorkoutInputWeightToKg(
     unitSystem.uppercased() == "IMPERIAL" ? value / 2.2046226218 : value
 }
 
-func iosWorkoutWeightInInputUnit(
-    kilograms: Double,
-    unitSystem: String
-) -> Double {
-    unitSystem.uppercased() == "IMPERIAL" ? kilograms * 2.2046226218 : kilograms
-}
-
 func iosWorkoutFormatIntensity(
     storedRPE: Double?,
     intensitySystem: String
