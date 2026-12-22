@@ -118,18 +118,33 @@ extension ILWorkoutSession {
 /// the category and the prefilled weight, so it does not change while typing.
 struct IOSWeightEntry: Equatable {
     let assistance: Bool
+    /// The stored weight the field was prefilled with.
+    private let prefilledKg: Double?
 
     init(assistance: Bool) {
         self.assistance = assistance
+        prefilledKg = nil
     }
 
     init(category: String, prefilledKg: Double) {
         assistance = SetLoad.shared.entersAssistance(category: category, weightKg: prefilledKg)
+        self.prefilledKg = prefilledKg
     }
 
     /// Text of the field for a stored weight, in the user's unit and without a sign.
     static func text(kilograms: Double, unitSystem: String) -> String {
         IOSNumber.format(IOSWeight.display(kg: SetLoad.shared.enteredKg(weightKg: kilograms), unit: unitSystem))
+    }
+
+    /// The weight to store for the text of the field; nil for invalid input. A field that still
+    /// shows the prefilled weight keeps it exactly: rounded for display, 100 kg shown as 220.46 lb
+    /// would come back as 99.999 kg.
+    func kilograms(text: String, unitSystem: String) -> Double? {
+        if let prefilledKg, text == Self.text(kilograms: prefilledKg, unitSystem: unitSystem),
+           SetLoad.shared.isValidWeightKg(weightKg: prefilledKg) {
+            return prefilledKg
+        }
+        return kilograms(entered: IOSNumber.parse(text), unitSystem: unitSystem)
     }
 
     /// The weight to store for the number in the field; nil when it is negative or out of range.

@@ -217,7 +217,7 @@ struct IOSSetTargetsDraft: Equatable {
                 set.percent = percent
                 set.percentOfExerciseId = row.referenceID == ownExerciseID ? nil : row.referenceID
             } else {
-                guard let kilograms = row.weightEntry.kilograms(entered: IOSNumber.parse(row.weight), unitSystem: unitSystem) else {
+                guard let kilograms = row.weightEntry.kilograms(text: row.weight, unitSystem: unitSystem) else {
                     return .failure(.values(week: week))
                 }
                 set.weightKg = kilograms

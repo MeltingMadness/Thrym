@@ -175,6 +175,7 @@
 		E300F0BA46649AAA60F2A89E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9231513E81873F9615996177 /* Localizable.xcstrings */; };
 		E5A32B9C378F9CC98AC91681 /* IOSDashboardDeloadCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABA7C6DB97959D825730545 /* IOSDashboardDeloadCard.swift */; };
 		E63106D6A91B30D36DC0C6D4 /* WorkoutSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07CAD650A17F339284E046A /* WorkoutSummaryTests.swift */; };
+		EF006EA5B97A36CE4ECACDAF /* PlanExerciseDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2193DBC5FB1DA11CEDE58B5 /* PlanExerciseDraftTests.swift */; };
 		EFEFDF4CFC853E1764F495EE /* ThrymIOSTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91D5C61121DECAF869D90FF /* ThrymIOSTests.swift */; };
 		F32F3DD90666C2C9C1FBA170 /* IOSCardioStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C33B616A1CC9579E75D996 /* IOSCardioStatistics.swift */; };
 		F5EFDCBB5F7B686E21C71463 /* RestDockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1FC166F267E80756524FF8 /* RestDockTests.swift */; };
@@ -352,6 +353,7 @@
 		CF2529489F86957572B1B87E /* TrainingMaxModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingMaxModelTests.swift; sourceTree = "<group>"; };
 		CF9A9C635612DE0A30C63032 /* ProgramEditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramEditorTests.swift; sourceTree = "<group>"; };
 		D0C550CDDEA21B550C78312E /* BinaryFileDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BinaryFileDocument.swift; sourceTree = "<group>"; };
+		D2193DBC5FB1DA11CEDE58B5 /* PlanExerciseDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanExerciseDraftTests.swift; sourceTree = "<group>"; };
 		D495831ED25CDE45EE4A992D /* IOSCardioTargetEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSCardioTargetEditor.swift; sourceTree = "<group>"; };
 		D514926D05A6D76A4D22B44F /* IOSForeignImportScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSForeignImportScreen.swift; sourceTree = "<group>"; };
 		D62D6C79390AED96C5CE64DD /* IOSWorkoutCompletionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWorkoutCompletionScreen.swift; sourceTree = "<group>"; };
@@ -711,6 +713,7 @@
 			37C5F6B19C89596525D066C2 /* NumberInputFormatTests.swift */,
 			2C158090446DDCF2302BD51E /* OnboardingTests.swift */,
 			15D25DC92352CA81407B853D /* PlanAlternativesTests.swift */,
+			D2193DBC5FB1DA11CEDE58B5 /* PlanExerciseDraftTests.swift */,
 			56CA371893BC21875C41774B /* PlanOverviewTests.swift */,
 			77310F08568D6480968597B9 /* PlanRestTimeTests.swift */,
 			083A51F2676B2AC51042C250 /* PlanTemplateBridgeTests.swift */,
@@ -1057,6 +1060,7 @@
 				5ACBCD167629AA8DF5847CF5 /* NumberInputFormatTests.swift in Sources */, 
 				CF5FD2FE5FF5913D23D26A99 /* OnboardingTests.swift in Sources */, 
 				FD50B76635636105C5BCEB8D /* PlanAlternativesTests.swift in Sources */, 
+				EF006EA5B97A36CE4ECACDAF /* PlanExerciseDraftTests.swift in Sources */, 
 				5F7E74432625A3C4DDB45733 /* PlanOverviewTests.swift in Sources */, 
 				D334F6E168F5F5E91F3EE65A /* PlanRestTimeTests.swift in Sources */, 
 				A8C3E1708BEC9122399A23D9 /* PlanTemplateBridgeTests.swift in Sources */, 

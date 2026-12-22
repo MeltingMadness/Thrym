@@ -680,7 +680,7 @@ private struct IOSProgressionEditSheet: View {
             errorMessage = String(localized: "Gib eine positive Wiederholungszahl ein.")
             return
         }
-        guard let weightKg = weightEntry.kilograms(entered: IOSNumber.parse(weightText), unitSystem: unitSystem) else {
+        guard let weightKg = weightEntry.kilograms(text: weightText, unitSystem: unitSystem) else {
             errorMessage = String(localized: "Gib ein gültiges Gewicht ein.")
             return
         }

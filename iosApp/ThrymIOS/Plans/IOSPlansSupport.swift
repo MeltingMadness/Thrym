@@ -228,7 +228,9 @@ struct IOSPlanExerciseDraft: Identifiable, Equatable {
 
     /// The target weight to store, support as a negative weight; nil for invalid input.
     func targetWeightKg(unitSystem: String) -> Double? {
-        weightEntry.kilograms(entered: targetWeightValue, unitSystem: unitSystem)
+        targetWeightValue == 0
+            ? weightEntry.kilograms(entered: 0, unitSystem: unitSystem)
+            : weightEntry.kilograms(text: targetWeight, unitSystem: unitSystem)
     }
 
     init(exerciseID: Int64, category: String = "", unitSystem: String) {

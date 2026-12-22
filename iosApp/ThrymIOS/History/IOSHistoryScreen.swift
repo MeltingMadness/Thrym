@@ -1046,7 +1046,7 @@ private struct IOSHistorySetEditor: View {
             : nil
         let weightKg = usesLoadDistribution
             ? loadParts?.totalKg
-            : weightEntry.kilograms(entered: IOSNumber.parse(weightText), unitSystem: unitSystem)
+            : weightEntry.kilograms(text: weightText, unitSystem: unitSystem)
         guard let weightKg else {
             errorMessage = String(localized: "Bitte gib ein gültiges Gewicht ein.")
             return
