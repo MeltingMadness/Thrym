@@ -497,4 +497,15 @@ class ExerciseSwapRowsTest {
         // The number of sets keeps them.
         assertEquals(4, listOf(row).loggedSetCount())
     }
+
+    @Test
+    fun `an exercise with two cards counts once in the summary`() {
+        // "5/3/1 mit 5×10" has the press twice: as part 1 and as part 2.
+        val press = listOf(41L, 42L).map { id ->
+            ExerciseWithSets(WorkoutExerciseKey.Planned(id), a, listOf(set(id, 7, id)), planTarget = slot(id = id))
+        }
+        val other = ExerciseWithSets(WorkoutExerciseKey.AdHoc(13), e13, listOf(set(3, 13, null)))
+        val open = ExerciseWithSets(WorkoutExerciseKey.AdHoc(12), e12, emptyList())
+        assertEquals(2, (press + other + open).trainedExerciseCount())
+    }
 }

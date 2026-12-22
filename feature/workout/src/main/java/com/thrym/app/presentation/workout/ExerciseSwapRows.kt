@@ -129,6 +129,10 @@ internal fun List<ExerciseWithSets>.loggedVolumeKg(): Double = flatMap { it.sess
 internal fun List<WorkoutSet>.workVolumeKg(): Double =
     filter { it.reps > 0 && !it.isWarmup }.sumOf { SetLoad.volumeKg(it.weightKg, it.reps) }
 
+/** Exercises with a logged set, as the history counts them: one with two cards counts once. */
+internal fun List<ExerciseWithSets>.trainedExerciseCount(): Int =
+    filter { row -> row.sets.any { it.isLogged } }.distinctBy { it.exercise.id }.size
+
 /** Sets by exercise for the cardio figures of the head: A's before a swap stay with A. */
 internal fun List<ExerciseWithSets>.cardioLogged(): List<Pair<Exercise, List<WorkoutSet>>> =
     forSummary().map { it.exercise to it.sets }

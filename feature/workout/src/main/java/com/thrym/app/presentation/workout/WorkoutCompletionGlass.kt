@@ -67,6 +67,7 @@ internal fun GlassWorkoutCompletion(
     val sets = rows.flatMap { it.sets }.filter { it.isLogged }.distinctBy { it.id }
     val remaining = rows.sumOf { it.openSlotCount() }
     val trainedRows = rows.filter { row -> row.sets.any { it.isLogged } }
+    val trainedCount = rows.trainedExerciseCount()
     val figures = rows.workoutFigures(unitSystem)
 
     Column(
@@ -141,8 +142,8 @@ internal fun GlassWorkoutCompletion(
                 }
                 // With time and distance of pure cardio the row is full.
                 if (figures.main.size < 2) CompletionLens(
-                    value = trainedRows.size.toString(),
-                    unit = pluralStringResource(WorkoutR.plurals.workout_glass_exercise_unit, trainedRows.size),
+                    value = trainedCount.toString(),
+                    unit = pluralStringResource(WorkoutR.plurals.workout_glass_exercise_unit, trainedCount),
                     label = stringResource(WorkoutR.string.workout_glass_exercises_label),
                     modifier = Modifier.weight(1f)
                 )
