@@ -915,9 +915,7 @@ struct IOSWorkoutScreen: View {
         let open = rows.reduce(0) { $0 + ($1.remainingPlannedSets ?? 0) }
         let logged = rows.reduce(0) { $0 + $1.sessionSets.count }
         // A's sets before a swap count toward the workout like every other set.
-        let volume = rows.reduce(0.0) { total, row in
-            total + row.sessionSets.reduce(0.0) { $0 + $1.volumeKg }
-        }
+        let volume = rows.flatMap(\.sessionSets).workVolumeKg
         let summaryRows = rows.forSummary
         let cardio = IOSCardioSummary(
             sets: summaryRows.flatMap(\.sets), exercises: summaryRows.map(\.exercise), unitSystem: settings.state.unitSystem

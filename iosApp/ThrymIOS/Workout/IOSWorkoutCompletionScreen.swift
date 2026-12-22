@@ -249,7 +249,7 @@ struct IOSWorkoutCompletionScreen: View {
     /// Liquid Glass: "Geschafft.", three lenses, the record board on tinted glass,
     /// the logged sets and "Fertig" as the bright main action.
     private var glassBody: some View {
-        let volume = sets.reduce(0) { $0 + $1.volumeKg }
+        let volume = sets.workVolumeKg
         let volumeText = ilVolumeText(volume.rounded(), unitSystem: unitSystem)
         let trained = summaryRows.filter { row in row.sets.contains(where: \.isLogged) }
         return ScrollView {
@@ -398,7 +398,7 @@ struct IOSWorkoutCompletionScreen: View {
                     metric(String(localized: "Sätze"), "\(sets.count)")
                 }
                 if cardio?.isOnlyCardio != true {
-                    metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.reduce(0) { $0 + $1.volumeKg }, unitSystem: unitSystem))
+                    metric(String(localized: "Volumen"), iosWorkoutDisplayWeight(kilograms: sets.workVolumeKg, unitSystem: unitSystem))
                 }
                 if let cardio {
                     HStack(spacing: 12) {

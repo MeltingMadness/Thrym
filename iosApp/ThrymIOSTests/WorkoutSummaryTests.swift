@@ -11,4 +11,17 @@ final class WorkoutSummaryTests: XCTestCase {
         // Finishing or renaming it changes nothing.
         XCTAssertEqual(first.instanceKey, ILWorkoutSession(id: 3, startTime: 1_000, endTime: 5_000, name: "Push").instanceKey)
     }
+
+    /// The running workout, the celebration and the summary show the volume the history shows later.
+    func testVolumeLeavesWarmUpsOut() {
+        let sets = [
+            ILWorkoutSet(id: 1, reps: 10, weightKg: 40, setType: "WARMUP"),
+            ILWorkoutSet(id: 2, reps: 10, weightKg: 40, isWarmup: true),
+            ILWorkoutSet(id: 3, reps: 5, weightKg: 100, setType: "NORMAL"),
+            ILWorkoutSet(id: 4, reps: 4, weightKg: 100, setType: "FAILURE"),
+            ILWorkoutSet(id: 5, reps: 10, weightKg: 50, setType: "BACKOFF"),
+        ]
+        XCTAssertEqual(sets.workVolumeKg, 1_400)
+        XCTAssertEqual([ILWorkoutSet]().workVolumeKg, 0)
+    }
 }

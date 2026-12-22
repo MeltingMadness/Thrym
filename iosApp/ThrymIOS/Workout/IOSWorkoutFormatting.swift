@@ -102,6 +102,11 @@ extension ILWorkoutSet {
     var volumeKg: Double { SetLoad.shared.volumeKg(weightKg: weightKg, reps: Int32(clamping: max(0, reps))) }
 }
 
+extension Sequence where Element == ILWorkoutSet {
+    /// The volume of a workout: warm-ups stay out, as in the history and the statistics.
+    var workVolumeKg: Double { filter(\.iosCountsAsWorkSet).reduce(0) { $0 + $1.volumeKg } }
+}
+
 extension ILWorkoutSession {
     /// Tells this workout apart from every other one in what is remembered about it on screen. The
     /// store gives a free id again after a deletion, a reset or an import, so the id alone is not enough.
