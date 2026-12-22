@@ -66,7 +66,7 @@
       [
         "Données dans l’app",
         [
-          "Thrym enregistre tes séances, plans, exercices, check-ins et réglages sur ton appareil, dans le stockage privé de l’app. Il y garde aussi des copies de sécurité internes de tes données d’entraînement, qu’il crée lui-même : après chaque séance et avant de remplacer ou de supprimer des données. Thrym n’envoie ces données ni à nous ni à personne d’autre.",
+          "Thrym enregistre tes séances, plans, exercices, check-ins et réglages sur ton appareil, dans le stockage privé de l’app. Il y garde aussi des copies de sécurité internes de tes données d’entraînement, qu’il crée lui-même : après chaque séance et avant un import, une restauration ou une réinitialisation. Thrym n’envoie ces données ni à nous ni à personne d’autre.",
           "Il n’y a ni compte, ni serveur, ni analyse, ni publicité, ni pistage. Thrym ne contient aucun code tiers qui collecte des données."
         ]
       ],
@@ -165,7 +165,7 @@
       ],
       [
         "Mes séances ont disparu ou sont endommagées. Que faire ?",
-        "Ne désinstalle pas l’app, sinon les copies de sécurité internes disparaissent aussi. Thrym les crée après chaque séance et avant de remplacer ou de supprimer des données. Tu les trouves dans les réglages, sur Android sous « Données », sur iPhone sous « Points de restauration », et tu peux restaurer chacune d’elles. Si tu as une sauvegarde ailleurs, récupère-la avec « Importer une sauvegarde »."
+        "Ne désinstalle pas l’app, sinon les copies de sécurité internes disparaissent aussi. Thrym les crée après chaque séance et avant un import, une restauration ou une réinitialisation. Tu les trouves dans les réglages, sur Android sous « Données », sur iPhone sous « Points de restauration », et tu peux restaurer chacune d’elles. Si tu as une sauvegarde ailleurs, récupère-la avec « Importer une sauvegarde »."
       ],
       [
         "Puis-je reprendre mes séances d’une autre app ?",

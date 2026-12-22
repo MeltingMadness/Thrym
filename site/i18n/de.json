@@ -66,7 +66,7 @@
       [
         "Daten in der App",
         [
-          "Thrym speichert deine Trainings, Pläne, Übungen, Check-ins und Einstellungen auf deinem Gerät, im privaten Speicher der App. Dort liegen auch interne Sicherheitskopien deiner Trainingsdaten, die Thrym selbst anlegt: nach jedem Training und bevor Daten ersetzt oder gelöscht werden. Thrym überträgt diese Daten weder an uns noch an andere.",
+          "Thrym speichert deine Trainings, Pläne, Übungen, Check-ins und Einstellungen auf deinem Gerät, im privaten Speicher der App. Dort liegen auch interne Sicherheitskopien deiner Trainingsdaten, die Thrym selbst anlegt: nach jedem Training und vor einem Import, einem Wiederherstellen oder einem Zurücksetzen. Thrym überträgt diese Daten weder an uns noch an andere.",
           "Es gibt kein Konto, keinen Server, keine Analyse, keine Werbung und kein Tracking. Thrym enthält keinen Code von Dritten, der Daten sammelt."
         ]
       ],
@@ -165,7 +165,7 @@
       ],
       [
         "Meine Trainings sind weg oder beschädigt. Was kann ich tun?",
-        "Deinstalliere die App nicht, sonst sind auch die internen Sicherheitskopien weg. Thrym legt sie nach jedem Training an und bevor Daten ersetzt oder gelöscht werden. Du findest sie in den Einstellungen, auf Android unter „Datenkontrolle“, auf dem iPhone unter „Wiederherstellungspunkte“, und kannst jede wiederherstellen. Hast du ein Backup an einem anderen Ort, hol es mit „Backup importieren“ zurück."
+        "Deinstalliere die App nicht, sonst sind auch die internen Sicherheitskopien weg. Thrym legt sie nach jedem Training an und vor einem Import, einem Wiederherstellen oder einem Zurücksetzen. Du findest sie in den Einstellungen, auf Android unter „Datenkontrolle“, auf dem iPhone unter „Wiederherstellungspunkte“, und kannst jede wiederherstellen. Hast du ein Backup an einem anderen Ort, hol es mit „Backup importieren“ zurück."
       ],
       [
         "Kann ich meine Trainings aus einer anderen App mitnehmen?",

@@ -66,7 +66,7 @@
       [
         "Data in the app",
         [
-          "Thrym stores your workouts, plans, exercises, check-ins and settings on your device, in the app’s private storage. It also keeps internal safety copies of your training data there, which it creates on its own: after every workout and before data is replaced or deleted. Thrym does not send this data to us or to anyone else.",
+          "Thrym stores your workouts, plans, exercises, check-ins and settings on your device, in the app’s private storage. It also keeps internal safety copies of your training data there, which it creates on its own: after every workout and before an import, a restore or a reset. Thrym does not send this data to us or to anyone else.",
           "There is no account, no server, no analytics, no advertising and no tracking. Thrym contains no third-party code that collects data."
         ]
       ],
@@ -165,7 +165,7 @@
       ],
       [
         "My workouts are gone or damaged. What can I do?",
-        "Don’t uninstall the app, or the internal safety copies will be gone too. Thrym creates them after every workout and before data is replaced or deleted. You find them in Settings, on Android under “Data”, on iPhone under “Restore points”, and can restore any of them. If you have a backup somewhere else, bring it back with “Import backup”."
+        "Don’t uninstall the app, or the internal safety copies will be gone too. Thrym creates them after every workout and before an import, a restore or a reset. You find them in Settings, on Android under “Data”, on iPhone under “Restore points”, and can restore any of them. If you have a backup somewhere else, bring it back with “Import backup”."
       ],
       [
         "Can I bring my workouts from another app?",

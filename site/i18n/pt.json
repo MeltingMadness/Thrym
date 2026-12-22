@@ -66,7 +66,7 @@
       [
         "Dados no app",
         [
-          "O Thrym guarda seus treinos, planos, exercícios, check-ins e configurações no seu aparelho, no armazenamento privado do app. Lá ele também guarda cópias de segurança internas dos seus dados de treino, que cria sozinho: depois de cada treino e antes de substituir ou excluir dados. O Thrym não envia esses dados para nós nem para ninguém.",
+          "O Thrym guarda seus treinos, planos, exercícios, check-ins e configurações no seu aparelho, no armazenamento privado do app. Lá ele também guarda cópias de segurança internas dos seus dados de treino, que cria sozinho: depois de cada treino e antes de uma importação, uma restauração ou uma redefinição. O Thrym não envia esses dados para nós nem para ninguém.",
           "Não há conta, servidor, análises, publicidade nem rastreamento. O Thrym não contém código de terceiros que colete dados."
         ]
       ],
@@ -165,7 +165,7 @@
       ],
       [
         "Meus treinos sumiram ou estão danificados. O que posso fazer?",
-        "Não desinstale o app, senão as cópias de segurança internas também somem. O Thrym as cria depois de cada treino e antes de substituir ou excluir dados. Você as encontra nas configurações, no Android em “Dados”, no iPhone em “Pontos de restauração”, e pode restaurar qualquer uma. Se você tiver um backup em outro lugar, recupere-o com “Importar backup”."
+        "Não desinstale o app, senão as cópias de segurança internas também somem. O Thrym as cria depois de cada treino e antes de uma importação, uma restauração ou uma redefinição. Você as encontra nas configurações, no Android em “Dados”, no iPhone em “Pontos de restauração”, e pode restaurar qualquer uma. Se você tiver um backup em outro lugar, recupere-o com “Importar backup”."
       ],
       [
         "Posso trazer meus treinos de outro app?",
