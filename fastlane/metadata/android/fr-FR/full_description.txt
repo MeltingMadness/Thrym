@@ -34,6 +34,10 @@ Thrym est un carnet d’entraînement pour la musculation. Planifie tes séances
 • kg ou lb, clair ou sombre, deux styles visuels et sept palettes de couleurs
 • Plus de 80 exercices intégrés, plus les tiens
 • Importe tes séances depuis Liftin, Alpha Progression et Boostcamp
+
+<b>Garder une sauvegarde</b>
+• Sauvegarde automatique : après chaque séance, Thrym enregistre une sauvegarde dans un dossier de ton choix
 • Exporte et importe des sauvegardes sous forme de fichier quand tu veux
+• Sans sauvegarde en dehors de ton téléphone, tes séances sont perdues si tu le perds
 
 Thrym est disponible en anglais, allemand, français, espagnol, portugais, russe, chinois et japonais.

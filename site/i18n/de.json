@@ -21,7 +21,7 @@
       ],
       [
         "Deine Daten gehören dir",
-        "Alles bleibt auf deinem Gerät. Es gibt kein Konto und keinen Server."
+        "Thrym speichert alles auf deinem Gerät. Es gibt kein Konto und keinen Server. Wohin deine Backups gehen, entscheidest du."
       ],
       [
         "Kein Tracking",
@@ -35,7 +35,8 @@
       "Ein Progressions-Coach, der neue Ziele vorschlägt und sagt, warum",
       "Pausentimer auf dem Sperrbildschirm",
       "Rekorde, geschätztes 1RM, Volumen je Muskelgruppe und Verläufe",
-      "Import aus Liftin, Alpha Progression und Boostcamp, Backups als Datei"
+      "Import aus Liftin, Alpha Progression und Boostcamp",
+      "Backups als Datei, auf Wunsch nach jedem Training automatisch in einen Ordner deiner Wahl"
     ],
     "get_title": "Thrym bekommen",
     "get_text": "Thrym ist auf Android und iOS in der Beta. Zum Start stehen hier die Links zu den Stores.",
@@ -44,8 +45,8 @@
   },
   "privacy": {
     "title": "Datenschutzerklärung",
-    "updated": "Stand: 11. Dezember 2026",
-    "summary": "Kurz gesagt: Thrym erhebt keine Daten. Alles, was du eingibst, bleibt auf deinem Gerät.",
+    "updated": "Stand: 22. Dezember 2026",
+    "summary": "Kurz gesagt: Thrym sendet keine Daten. Was du eingibst, bleibt auf deinem Gerät, außer du speicherst es selbst woanders oder verschickst es. Wir bekommen nur, was du uns selbst per E-Mail schickst.",
     "sections": [
       [
         "Verantwortlicher",
@@ -56,7 +57,7 @@
       [
         "Daten in der App",
         [
-          "Thrym speichert deine Trainings, Pläne, Übungen, Check-ins und Einstellungen nur auf deinem Gerät, im privaten Speicher der App. Diese Daten werden weder an uns noch an andere übertragen.",
+          "Thrym speichert deine Trainings, Pläne, Übungen, Check-ins und Einstellungen auf deinem Gerät, im privaten Speicher der App. Dort liegen auch interne Sicherheitskopien deiner Trainingsdaten, die Thrym selbst anlegt: nach jedem Training und bevor Daten ersetzt oder gelöscht werden. Thrym überträgt diese Daten weder an uns noch an andere.",
           "Es gibt kein Konto, keinen Server, keine Analyse, keine Werbung und kein Tracking. Thrym enthält keinen Code von Dritten, der Daten sammelt."
         ]
       ],
@@ -69,14 +70,19 @@
       [
         "Backups und Importe",
         [
-          "Du kannst ein Backup als Datei exportieren und Backups oder Exporte aus anderen Apps importieren. Wohin diese Dateien gehen, entscheidest du. Speicherst du eine Datei in einem Cloud-Dienst oder teilst sie, gilt dessen Datenschutzerklärung.",
-          "Auf iOS sind die Daten der App wie bei jeder anderen App in deiner normalen Gerätesicherung (iCloud oder Computer) enthalten, wenn du sie eingeschaltet hast. Auf Android ist die Systemsicherung für Thrym abgeschaltet."
+          "Du kannst ein Backup als Datei exportieren und Backups oder Exporte aus anderen Apps importieren. Wohin diese Dateien gehen, entscheidest du.",
+          "Die automatische Sicherung ist aus, bis du dafür einen Ordner wählst. Dann schreibt Thrym Backups in diesen Ordner: gleich nach der Wahl, nach jedem Training, nach einem Import und nach dem Wiederherstellen einer Sicherheitskopie. Ältere automatische Backups dieses Geräts löscht Thrym dort nach und nach selbst, andere Dateien rührt es nicht an. Schaltest du die Sicherung aus, bleiben die Dateien im Ordner, bis du sie löschst.",
+          "Ein Backup enthält alle deine Trainingsdaten, auch Notizen und Check-ins, und ist nicht verschlüsselt. Thrym selbst sendet es nirgendwohin. Gehört der Ordner zu einem Cloud-Dienst, kann dieser die Dateien auf seine Server übertragen; dann gilt dessen Datenschutzerklärung. Dasselbe gilt, wenn du eine Datei selbst in einem Cloud-Dienst speicherst oder teilst. Wir haben darauf keinen Zugriff.",
+          "Auf iOS sind die Daten der App wie bei jeder anderen App in deiner normalen Gerätesicherung (iCloud oder Computer) enthalten, wenn du sie eingeschaltet hast. Auf Android ist Thrym von der Cloud-Sicherung des Systems ausgenommen. Überträgst du beim Einrichten eines neuen Handys deine Daten direkt vom alten, kann Android die Daten von Thrym mitnehmen."
         ]
       ],
       [
-        "Fehlerberichte",
+        "Problem- und Absturzberichte",
         [
-          "Auf deinen Wunsch erstellt Thrym einen Fehlerbericht mit App-Version, aktuellem Bildschirm, Fehlerdetails, Gerätemodell und Systemversion. Er verlässt dein Gerät nur, wenn du ihn selbst teilst."
+          "Unter „Problem melden“ in den Einstellungen kannst du uns ein Problem beschreiben. Der Bericht besteht aus deinem Text, der App-Version, der Systemversion, dem Gerätemodell und der Uhrzeit.",
+          "Stürzt die App ab, speichert Thrym einen Bericht auf deinem Gerät und fragt bei einem späteren Start einmal, ob du ihn ansehen willst. Er enthält App-Version, Systemversion, Gerätemodell, Zeitpunkt, die technische Art des Fehlers und die Stellen im Code. Trainingsdaten stehen nicht darin. Nach dieser Frage löscht Thrym den Bericht vom Gerät.",
+          "Beide Berichte siehst du vollständig, bevor etwas passiert. „Senden“ öffnet deine Mail-App mit dem Text und der Adresse {email}. Verschickt wird die E-Mail erst, wenn du sie dort abschickst.",
+          "Dann bekommt {operator} den Text und deine Absenderadresse. Wir nutzen beides nur, um das Problem zu beheben und dir zu antworten. Wie jede E-Mail läuft sie über die Mail-Anbieter beider Seiten."
         ]
       ],
       [
@@ -94,7 +100,9 @@
       [
         "Daten löschen",
         [
-          "Du kannst deine Daten in den Einstellungen der App zurücksetzen oder die App deinstallieren. Da wir keine Daten über dich haben, gibt es bei uns nichts anzufragen oder zu löschen."
+          "Deinstallierst du die App, sind alle Daten in ihrem Speicher weg, auch die internen Sicherheitskopien. Setzt du die Daten nur in den Einstellungen zurück, bleiben Sicherheitskopien auf dem Gerät, damit du den alten Stand wiederherstellen kannst.",
+          "Backups, die du exportiert hast oder die Thrym in deinen Ordner geschrieben hat, löschst du dort selbst. Auf iOS kann auch deine Gerätesicherung noch Daten enthalten.",
+          "Von dir haben wir nur, was du uns selbst geschickt hast, zum Beispiel per E-Mail. Sollen wir es löschen, schreib an {email}."
         ]
       ],
       [
@@ -125,9 +133,9 @@
     "title": "Hilfe",
     "lead": "Funktioniert etwas nicht, oder hast du eine Idee für Thrym? So bekommst du Hilfe.",
     "report_h": "Problem melden oder Idee vorschlagen",
-    "report": "Beschreibe, was du getan hast, was du erwartet hast und was stattdessen passiert ist. Ein Screenshot hilft.",
+    "report": "Beschreibe, was du getan hast, was du erwartet hast und was stattdessen passiert ist. Ein Screenshot hilft. Issues sind öffentlich, häng deshalb kein Backup an.",
     "report_link": "Issue auf GitHub öffnen",
-    "email": "Du kannst auch an {email} schreiben.",
+    "email": "Du kannst auch an {email} schreiben. „Problem melden“ in den Einstellungen der App bereitet die E-Mail für dich vor.",
     "faq_h": "Häufige Fragen",
     "faq": [
       [
@@ -136,11 +144,19 @@
       ],
       [
         "Wo liegen meine Daten?",
-        "Nur auf deinem Gerät. Thrym hat kein Konto und keinen Server."
+        "Auf deinem Gerät, im privaten Speicher der App. Thrym hat kein Konto und keinen Server. Backups liegen dort, wo du sie speicherst: als exportierte Datei und, wenn du einen gewählt hast, im Ordner der automatischen Sicherung."
+      ],
+      [
+        "Was passiert, wenn ich mein Handy verliere?",
+        "Ohne Backup außerhalb des Handys sind deine Trainings weg, und wir können sie nicht wiederherstellen. Das gilt auch, wenn der Ordner der automatischen Sicherung nur auf dem Handy liegt. Wähle deshalb in den Einstellungen unter „Automatische Sicherung“ einen Ordner, den eine Cloud-App an einen anderen Ort überträgt. Bietet deine Cloud-App dort keinen Ordner an, speichere regelmäßig mit „Backup exportieren“ eine Datei außerhalb des Handys. Auf dem iPhone hilft auch die Gerätesicherung (iCloud oder Computer), wenn sie eingeschaltet ist."
       ],
       [
         "Wie ziehe ich auf ein neues Handy um?",
-        "Wähle in den Einstellungen „Backup exportieren“ und speichere die Datei dort, wo du sie vom neuen Handy aus erreichst. Installiere Thrym dort und wähle „Backup importieren“. Einstellungen wie Einheiten und Design sind nicht im Backup."
+        "Wähle in den Einstellungen „Backup exportieren“ und speichere die Datei dort, wo du sie vom neuen Handy aus erreichst. Nutzt du die automatische Sicherung, kannst du auch die neueste Datei aus deinem Ordner nehmen. Installiere Thrym auf dem neuen Handy und wähle „Backup importieren“; der Import ersetzt, was dort schon gespeichert ist. Das geht auch zwischen Android und iPhone. Wähle danach den Ordner der automatischen Sicherung neu. Einstellungen wie Einheiten und Design sind nicht im Backup. Setz das alte Handy erst zurück, wenn deine Trainings auf dem neuen zu sehen sind. Auf die direkte Übertragung beim Einrichten solltest du dich bei Android nicht verlassen: Ob Thrym dabei mitkommt, hängt vom Gerät ab."
+      ],
+      [
+        "Meine Trainings sind weg oder beschädigt. Was kann ich tun?",
+        "Deinstalliere die App nicht, sonst sind auch die internen Sicherheitskopien weg. Thrym legt sie nach jedem Training an und bevor Daten ersetzt oder gelöscht werden. Du findest sie in den Einstellungen, auf Android unter „Datenkontrolle“, auf dem iPhone unter „Wiederherstellungspunkte“, und kannst jede wiederherstellen. Hast du ein Backup an einem anderen Ort, hol es mit „Backup importieren“ zurück."
       ],
       [
         "Kann ich meine Trainings aus einer anderen App mitnehmen?",
@@ -148,7 +164,7 @@
       ],
       [
         "Wie lösche ich alle meine Daten?",
-        "Setze deine Daten in den Einstellungen zurück oder deinstalliere die App."
+        "Deinstalliere die App. Damit sind auch die internen Sicherheitskopien weg. Setzt du die Daten nur in den Einstellungen zurück, bleiben Sicherheitskopien auf dem Gerät. Backups in deinem Ordner und exportierte Dateien löschst du dort selbst. Auf dem iPhone kann auch die Gerätesicherung noch Daten enthalten."
       ],
       [
         "Kann ich mithelfen?",
