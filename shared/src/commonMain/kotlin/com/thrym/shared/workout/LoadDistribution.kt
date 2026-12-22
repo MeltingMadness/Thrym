@@ -219,6 +219,9 @@ object LoadDistribution {
      * workout is its model. Otherwise it keeps its own weight ([fallbackTotalKg]), distributed like
      * the last set with that weight if there is one, else in "mid".
      *
+     * With percentages of a training max in the plan ([usesPercent]) every workout has other weights,
+     * so nothing earlier is a model and the calculated weight ([fallbackTotalKg]) goes into "mid".
+     *
      * Work sets are normal and failure sets. Both lists are in logging order (set number, then
      * completion).
      */
@@ -227,8 +230,10 @@ object LoadDistribution {
         previousSets: List<LoadSample>,
         fallbackTotalKg: Double,
         slotKind: String = "NORMAL",
+        usesPercent: Boolean = false,
     ): LoadPrefill {
         val fallback = fallbackTotalKg.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        if (usesPercent) return LoadPrefill(LoadParts.allInMid(fallback), LoadPrefillSource.FALLBACK)
         if (slotKind == "WARMUP" || slotKind == "BACKOFF") {
             previousSets.filter { it.setType == slotKind }.getOrNull(currentSets.count { it.setType == slotKind })?.let {
                 return LoadPrefill(it.partsOrMid(), LoadPrefillSource.PREVIOUS_SAME_SET)

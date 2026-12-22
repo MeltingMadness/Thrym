@@ -163,6 +163,15 @@ class LoadDistributionTest {
     }
 
     @Test
+    fun withPercentagesNoEarlierSetIsAModel() {
+        val lastWeek = List(3) { sample("NORMAL", 65.0, LoadParts(25.0, 20.0, 20.0)) }
+        assertEquals(
+            LoadPrefill(LoadParts(0.0, 85.0, 0.0), LoadPrefillSource.FALLBACK),
+            LoadDistribution.prefill(lastWeek.take(1), lastWeek, fallbackTotalKg = 85.0, usesPercent = true),
+        )
+    }
+
+    @Test
     fun withoutAnyEarlierSetTheFallbackTotalGoesIntoMid() {
         assertEquals(
             LoadPrefill(LoadParts(0.0, 80.0, 0.0), LoadPrefillSource.FALLBACK),

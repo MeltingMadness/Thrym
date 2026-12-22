@@ -88,12 +88,12 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     }
 
     private var loadPrefill: LoadPrefill {
-        // The weight of a percentage is fixed; an earlier workout had another one.
         IOSLoadDistribution.prefillWithSource(
-            currentSets: usesPercent ? [] : sets,
-            previousSets: usesPercent ? [] : previousSets,
+            currentSets: sets,
+            previousSets: previousSets,
             fallbackTotalKg: defaultWeightKg,
-            slotKind: nextPlannedSet?.kind ?? "NORMAL"
+            slotKind: nextPlannedSet?.kind ?? "NORMAL",
+            usesPercent: usesPercent
         )
     }
 

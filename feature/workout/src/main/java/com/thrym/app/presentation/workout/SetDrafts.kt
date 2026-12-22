@@ -63,7 +63,8 @@ internal fun ExerciseWithSets.weightHintKg(): Double? =
 
 // Three fields for the next set: the model set of the previous workout (same set, else its
 // last), else this workout's last set, else [fallbackKg] in "mid". Plan targets stay totals.
-// A warm-up or backoff [slot] starts from its own kind, else from its own weight.
+// A warm-up or backoff [slot] starts from its own kind, else from its own weight, and with
+// percentages every set from [fallbackKg].
 private fun ExerciseWithSets.loadPrefill(
     fallbackKg: Double,
     assistance: Boolean,
@@ -71,7 +72,9 @@ private fun ExerciseWithSets.loadPrefill(
     slot: PlannedSet? = null
 ): LoadPrefill? =
     if (usesLoadDistribution && !assistance) {
-        loadDistributionPrefill(loggedSets, previousSession?.sets.orEmpty(), fallbackKg, assumedSets, slot?.kind ?: SetType.NORMAL.name)
+        loadDistributionPrefill(
+            loggedSets, previousSession?.sets.orEmpty(), fallbackKg, assumedSets, slot?.kind ?: SetType.NORMAL.name, usesPercent
+        )
     } else {
         null
     }
@@ -191,7 +194,7 @@ internal fun ExerciseWithSets.extraSetDraft(unitSystem: UnitSystem): SetDraft {
         prefillKg = prefillKg?.let { SetLoad.usableKg(category, it) },
         reps = (last?.reps ?: target?.reps)?.toString().orEmpty(),
         repsPlaceholder = targetRepsText(),
-        loadPrefill = loadPrefill(target?.weightKg ?: 0.0, entry.assistance)
+        loadPrefill = loadPrefill(prefillKg ?: 0.0, entry.assistance)
     )
 }
 

@@ -134,15 +134,18 @@ enum IOSLoadDistribution {
     /// workout, else its last work set, else the last work set of this workout; a model set
     /// without distribution puts its total into "Ladung Mitte". `fallbackTotalKg` (what the single
     /// weight field would show, e.g. the plan target) goes into "Ladung Mitte" without a model set.
-    /// A warm-up or backoff slot (`slotKind`) starts from its own kind or its own weight.
+    /// A warm-up or backoff slot (`slotKind`) starts from its own kind or its own weight, and with
+    /// percentages in the plan (`usesPercent`) every set starts from `fallbackTotalKg`.
     static func prefill(
         currentSets: [ILWorkoutSet],
         previousSets: [ILWorkoutSet],
         fallbackTotalKg: Double,
-        slotKind: String = "NORMAL"
+        slotKind: String = "NORMAL",
+        usesPercent: Bool = false
     ) -> ILLoadParts {
         ILLoadParts(prefillWithSource(
-            currentSets: currentSets, previousSets: previousSets, fallbackTotalKg: fallbackTotalKg, slotKind: slotKind
+            currentSets: currentSets, previousSets: previousSets, fallbackTotalKg: fallbackTotalKg,
+            slotKind: slotKind, usesPercent: usesPercent
         ).parts)
     }
 
@@ -151,13 +154,15 @@ enum IOSLoadDistribution {
         currentSets: [ILWorkoutSet],
         previousSets: [ILWorkoutSet],
         fallbackTotalKg: Double,
-        slotKind: String
+        slotKind: String,
+        usesPercent: Bool
     ) -> LoadPrefill {
         LoadDistribution.shared.prefill(
             currentSets: samples(currentSets),
             previousSets: samples(previousSets),
             fallbackTotalKg: fallbackTotalKg,
-            slotKind: slotKind
+            slotKind: slotKind,
+            usesPercent: usesPercent
         )
     }
 

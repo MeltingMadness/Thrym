@@ -99,8 +99,11 @@ extension IOSWorkoutExerciseRow {
                 ? SetLoad.shared.usableKg(category: exercise.category, weightKg: slot.weightKg)?.doubleValue ?? 0
                 : defaultWeightKg
             let reps = isReplacement ? replacementReps(for: slot) : individual ? slot.reps : targetReps
-            if usesLoadDistribution, !usesPercent {
-                let parts = IOSLoadDistribution.prefill(currentSets: assumed, previousSets: previousSets, fallbackTotalKg: weight, slotKind: slot.kind)
+            if usesLoadDistribution {
+                let parts = IOSLoadDistribution.prefill(
+                    currentSets: assumed, previousSets: previousSets, fallbackTotalKg: weight,
+                    slotKind: slot.kind, usesPercent: usesPercent
+                )
                 weight = parts.totalKg
                 assumed.append(ILWorkoutSet(
                     setNumber: (assumed.map(\.setNumber).max() ?? 0) + 1,

@@ -225,6 +225,16 @@ final class LoadDistributionTests: XCTestCase {
         XCTAssertEqual(work1.entrySourceCaption, String(localized: "Gewicht aus dem letzten Training · editierbar"))
     }
 
+    func testAPercentageKeepsTheWeightOfThisWeek() {
+        let slots = [85.0, 90].map { ILPlannedSet(reps: 5, weightKg: $0, percent: $0, week: 2, trainingMaxKg: 100) }
+        let previous = [65.0, 75].enumerated().map { index, kg in
+            set(Int64(index + 11), number: index + 1, weight: 0, parts: ILLoadParts(topKg: kg - 20, midKg: 10, bottomKg: 10))
+        }
+        let plan = row(previousSets: previous, target: ILProgressionTarget(sets: 2, reps: 5, weightKg: 0), setTargets: slots)
+        XCTAssertEqual(plan.defaultLoadParts, ILLoadParts(topKg: 0, midKg: 85, bottomKg: 0))
+        XCTAssertEqual(plan.tableRows.last?.state, .upcoming(weightKg: 90, reps: 5))
+    }
+
     // MARK: - Switch on and off
 
     func testSwitchedOffTheRowHasOneWeightFieldAndLoggedSetsKeepTheirParts() {
