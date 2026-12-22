@@ -38,6 +38,23 @@ final class BodyweightLoadTests: XCTestCase {
         )
     }
 
+    /// The statistics know only the added load, and a 1RM or a volume of it alone says nothing.
+    func testStatisticsOfBodyweightExercisesHaveNoE1rmAndNoVolume() {
+        XCTAssertEqual(IOSExerciseMetric.available(addedLoad: true), [.reps, .weight])
+        XCTAssertEqual(IOSExerciseMetric.available(addedLoad: false), [.e1rm, .weight, .reps, .volume])
+        XCTAssertEqual(IOSRecordFilter.available(addedLoad: true), [.all, .maxWeight, .maxReps])
+        XCTAssertEqual(IOSRecordFilter.available(addedLoad: false), IOSRecordFilter.allCases)
+
+        let session = ILExerciseAnalyticsSession(
+            sessionId: 1, date: "2026-12-01", completedAtEpochMillis: 0, maxWeightKg: 10, maxReps: 8, maxE1rmKg: 12.5, volumeKg: 80
+        )
+        let e1rm = ilWeightText(12.5, unitSystem: "METRIC")
+        let added = iosSessionBestText(session, unitSystem: "METRIC", addedLoad: true)
+        XCTAssertEqual(added, "\(ilLoadText(10, unitSystem: "METRIC")) · \(String(localized: "\(8) Wdh."))")
+        XCTAssertFalse(added.contains(e1rm))
+        XCTAssertTrue(iosSessionBestText(session, unitSystem: "METRIC", addedLoad: false).contains(e1rm))
+    }
+
     func testEmptyPlanWeightMeansNoLoad() {
         var draft = IOSPlanExerciseDraft(exerciseID: 1, unitSystem: "METRIC")
         draft.targetWeight = ""

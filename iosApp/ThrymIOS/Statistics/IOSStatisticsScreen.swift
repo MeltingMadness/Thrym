@@ -201,6 +201,7 @@ struct IOSStatisticsScreen: View {
                                 exercise: exercise,
                                 exerciseName: exerciseName(for: exercise),
                                 muscleName: muscleName(for: exercise.exerciseId),
+                                addedLoad: store.data?.exercises.first(where: { $0.id == exercise.exerciseId })?.tracksAddedLoad == true,
                                 unitSystem: unitSystem
                             )
                         }
@@ -398,6 +399,8 @@ private struct IOSExerciseStatisticsRow: View {
     let exercise: ILExerciseAnalytics
     let exerciseName: String
     let muscleName: String
+    /// Only the added load is known: reps instead of a 1RM.
+    let addedLoad: Bool
     let unitSystem: String
 
     private var latest: ILExerciseAnalyticsSession? { exercise.sessions.last }
@@ -416,9 +419,9 @@ private struct IOSExerciseStatisticsRow: View {
                 Spacer(minLength: 8)
                 if let latest {
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text(ilWeightText(latest.maxE1rmKg, unitSystem: unitSystem))
+                        Text(addedLoad ? String(localized: "\(latest.maxReps) Wdh.") : ilWeightText(latest.maxE1rmKg, unitSystem: unitSystem))
                             .font(.geist(.body, weight: .semibold))
-                        Text("e1RM zuletzt")
+                        Text(addedLoad ? "Zuletzt erfasst" : "e1RM zuletzt")
                             .font(.geist(.caption))
                             .thrymSecondaryText()
                     }

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.thrym.app.presentation.common.tracksAddedLoad
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -92,7 +93,14 @@ data class ExerciseStatsUiState(
     val cardio: CardioExerciseStats? = null,
     val isLoading: Boolean = true,
     val error: String? = null
-)
+) {
+    /**
+     * The metrics this exercise offers. With a load relative to bodyweight only the added load is
+     * known, and a 1RM or a volume of it alone says nothing, as for the records of a workout.
+     */
+    val metrics: List<ChartMetric>
+        get() = if (exercise?.tracksAddedLoad == true) listOf(ChartMetric.WEIGHT) else ChartMetric.entries
+}
 
 class ExerciseStatsViewModel(
     savedStateHandle: SavedStateHandle,
@@ -263,7 +271,7 @@ class ExerciseStatsViewModel(
                 first = e1rmSeries.first().toFloat(),
                 latest = e1rmSeries.last().toFloat(),
                 best = e1rmSeries.max().toFloat()
-            )
+            ).takeIf { ChartMetric.E1RM in _uiState.value.metrics }
         )
     }
 

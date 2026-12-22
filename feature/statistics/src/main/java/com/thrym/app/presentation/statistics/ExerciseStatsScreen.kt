@@ -166,6 +166,7 @@ fun ExerciseStatsScreen(
                     GlassStatsHero(
                         points = state.chartData,
                         metric = state.selectedMetric,
+                        metrics = state.metrics,
                         unitSystem = preferences.unitSystem,
                         onMetricSelected = viewModel::onMetricSelected
                     )
@@ -182,6 +183,7 @@ fun ExerciseStatsScreen(
                     item {
                         GlassRecordTiles(
                             records = state.records.associate { it.type to it.value },
+                            metrics = state.metrics,
                             unitSystem = preferences.unitSystem
                         )
                     }
@@ -268,7 +270,7 @@ fun ExerciseStatsScreen(
                         }
                     }
 
-                    item {
+                    if (ChartMetric.E1RM in state.metrics) item {
                         Row(
                             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
@@ -386,7 +388,7 @@ fun ExerciseStatsScreen(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)
                         ) {
-                            ChartMetric.entries.forEach { metric ->
+                            state.metrics.forEach { metric ->
                                 FilterChip(
                                     selected = state.selectedMetric == metric,
                                     onClick = { viewModel.onMetricSelected(metric) },
