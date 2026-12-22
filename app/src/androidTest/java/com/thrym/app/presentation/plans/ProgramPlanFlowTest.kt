@@ -289,8 +289,8 @@ class ProgramPlanFlowTest {
         restoration.setContent {
             ThrymTheme { ThrymNavHost(rememberNavController(), startDestination = Screen.TrainingPlanList.route) }
         }
-        openMenu(PLAN)
-        tap(hasText(text(R.string.common_edit)) and hasClickAction())
+        // A free plan has no menu button; a tap on its card opens the editor.
+        tap(hasText(PLAN) and hasClickAction())
         await(hasContentDescription(text(R.string.plan_editor_save_cd)))
         openSets(PlansR.string.plan_targets_individual)
         type("set_targets_load_2", "72.5")
