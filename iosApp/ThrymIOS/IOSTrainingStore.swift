@@ -53,6 +53,14 @@ struct IOSAutomaticTrainingMax: Equatable, Identifiable {
     var id: Int64 { exerciseID }
 }
 
+/// The training data cannot be opened (`TrainingDataProblem`).
+struct IOSTrainingLoadProblem {
+    /// Data of a newer app must not be replaced; only an app update helps.
+    let needsAppUpdate: Bool
+    /// The newest copy that can be restored.
+    let offeredCopy: IosSafetyCopy?
+}
+
 /// One observable projection of the durable Kotlin store for every screen.
 /// A failed load stays visible; it never becomes an apparently empty training history.
 @MainActor
@@ -69,6 +77,8 @@ final class IOSTrainingStore {
     private(set) var isBusy = false
     private(set) var isLoading = false
     var errorMessage: String?
+    /// Set while the training data cannot be opened; `errorMessage` then says why.
+    private(set) var loadProblem: IOSTrainingLoadProblem?
     var selectedTab: Int = 0
     /// Mode of the History tab. It lives here, next to the tab, so the dashboard can set it.
     var historyMode: IOSHistoryMode = .trainings
@@ -98,6 +108,7 @@ final class IOSTrainingStore {
         feature = IosTrainingFeature()
         errorMessage = feature.currentError().map(ilSharedMessage)
         if let json = feature.currentJson() { receive(json) }
+        refreshLoadProblem()
         observation = feature.watchJson(onState: { [weak self] json in
             Task { @MainActor in self?.receive(json) }
         })
@@ -109,6 +120,10 @@ final class IOSTrainingStore {
     private func receive(_ json: String) -> Bool {
         do {
             data = try JSONDecoder().decode(ILTrainingData.self, from: Data(json.utf8))
+            if loadProblem != nil {
+                loadProblem = nil
+                errorMessage = nil
+            }
             refreshAnalytics(timeZoneId: analyticsTimeZone, weekStartsSunday: analyticsSundayStart)
             return true
         } catch {
@@ -124,13 +139,37 @@ final class IOSTrainingStore {
         selectedTab = 2
     }
 
-    /// Re-read the shared projection without replacing or seeding persisted data.
+    private func refreshLoadProblem() {
+        loadProblem = feature.loadProblem().map { problem in
+            let needsAppUpdate = problem == TrainingDataProblem.newerApp.name
+            return IOSTrainingLoadProblem(
+                needsAppUpdate: needsAppUpdate,
+                offeredCopy: needsAppUpdate ? nil : feature.newestGoodCopy()
+            )
+        }
+    }
+
+    /// Brings training data back that cannot be opened. The unreadable file is kept.
+    func restore(_ copy: IosSafetyCopy) async {
+        if await command("backup.restoreCopy", fields: ["id": copy.id]) {
+            IOSGamification.resetCelebrated()
+        } else {
+            refreshLoadProblem()
+        }
+    }
+
+    /// Re-read the shared projection without replacing or seeding persisted data. Training data
+    /// that could not be opened before are tried again.
     func reload() async {
         guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
         await Task.yield()
+        if feature.loadProblem() != nil {
+            await withCheckedContinuation { continuation in feature.reopen { continuation.resume() } }
+            refreshLoadProblem()
+        }
         if let json = feature.currentJson() {
             _ = receive(json)
         } else {

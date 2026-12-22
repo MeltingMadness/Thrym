@@ -12,8 +12,8 @@ final class IOSSettingsViewModel: ObservableObject {
     @Published var isExportingBackup = false
     @Published var isConfirmingReset = false
     @Published var isConfirmingBackupImport = false
-    @Published var isConfirmingRecoveryRestore = false
-    @Published var recoveryBackup: IosRecoveryBackup?
+    /// The internal copies, newest first; `nil` if their folder cannot be read.
+    @Published private(set) var restorePoints: [IosSafetyCopy]? = []
     @Published var exportDocument = BinaryFileDocument(fileName: "thrym-backup-v1.json", data: Data())
     @Published var activeAlert: SettingsAlert?
     @Published var shareItem: SharedFileItem?
@@ -49,7 +49,7 @@ final class IOSSettingsViewModel: ObservableObject {
                 self.state = SettingsFormState(sharedState: sharedState)
             }
         })
-        refreshRecoveryBackup()
+        refreshRestorePoints()
     }
 
     deinit {
@@ -307,7 +307,7 @@ final class IOSSettingsViewModel: ObservableObject {
                 )
                 if didImport {
                     IOSGamification.resetCelebrated()
-                    self.refreshRecoveryBackup()
+                    self.refreshRestorePoints()
                 }
             }
         }
@@ -318,55 +318,28 @@ final class IOSSettingsViewModel: ObservableObject {
         pendingBackupImport = nil
     }
 
-    func refreshRecoveryBackup() {
-        feature.latestRecovery { [weak self] recovery, error in
-            Task { @MainActor in
-                guard let self else { return }
-                if let error, recovery == nil {
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Wiederherstellungspunkt nicht verfügbar"),
-                        message: ilSharedMessage(error)
-                    )
-                } else {
-                    self.recoveryBackup = recovery
-                }
-            }
-        }
+    func refreshRestorePoints() {
+        restorePoints = feature.safetyCopies()
     }
 
-    func requestRestoreLatestRecovery() {
-        guard recoveryBackup != nil else { return }
-        isConfirmingRecoveryRestore = true
-    }
-
-    func confirmRestoreLatestRecovery() {
-        guard recoveryBackup != nil else { return }
-        isConfirmingRecoveryRestore = false
+    func restore(_ copy: IosSafetyCopy) {
         isBusy = true
-        feature.restoreLatestRecovery { [weak self] recovery, error in
+        feature.restoreSafetyCopy(id: copy.id) { [weak self] success, error in
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false
-                if let recovery {
-                    IOSGamification.resetCelebrated()
-                    self.recoveryBackup = recovery
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Trainingsdaten wiederhergestellt"),
-                        message: String(localized: "Der vorherige Wiederherstellungspunkt wurde geladen.")
-                    )
-                } else {
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Wiederherstellung fehlgeschlagen"),
-                        message: error.map(ilSharedMessage) ?? String(localized: "Kein Wiederherstellungspunkt ist verfügbar.")
-                    )
-                    self.refreshRecoveryBackup()
-                }
+                if success.boolValue { IOSGamification.resetCelebrated() }
+                self.activeAlert = SettingsAlert(
+                    title: success.boolValue
+                        ? String(localized: "Trainingsdaten wiederhergestellt")
+                        : String(localized: "Wiederherstellung fehlgeschlagen"),
+                    message: success.boolValue
+                        ? String(localized: "Der Wiederherstellungspunkt wurde geladen.")
+                        : (error.map(ilSharedMessage) ?? String(localized: "Wiederherstellungspunkt konnte nicht gelesen werden."))
+                )
+                self.refreshRestorePoints()
             }
         }
-    }
-
-    func cancelRecoveryRestore() {
-        isConfirmingRecoveryRestore = false
     }
 
     var pendingImportSummary: String? {
@@ -393,6 +366,7 @@ final class IOSSettingsViewModel: ObservableObject {
                 guard let self else { return }
                 self.isBusy = false
                 if success.boolValue { IOSGamification.resetCelebrated() }
+                self.refreshRestorePoints()
                 self.activeAlert = SettingsAlert(
                     title: success.boolValue ? String(localized: "Daten zurückgesetzt") : String(localized: "Reset fehlgeschlagen"),
                     message: success.boolValue ? String(localized: "Lokale Trainingsdaten wurden zurückgesetzt.") : (error.map(ilSharedMessage) ?? String(localized: "Daten konnten nicht zurückgesetzt werden."))
@@ -493,23 +467,6 @@ final class IOSSettingsViewModel: ObservableObject {
     var lastSuccessfulExportDate: Date? {
         guard let timestamp = state.lastSuccessfulExportEpochMillis else { return nil }
         return Date(timeIntervalSince1970: TimeInterval(timestamp) / 1_000.0)
-    }
-
-    var recoveryDate: Date? {
-        guard let timestamp = recoveryBackup?.timestampMillis else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(timestamp) / 1_000.0)
-    }
-
-    var recoverySummary: String? {
-        guard let recovery = recoveryBackup else { return nil }
-        return [
-            ilExerciseCountText(Int(recovery.exerciseCount)),
-            ilWorkoutCountText(Int(recovery.workoutSessionCount)),
-            ilSetCountText(Int(recovery.workoutSetCount)),
-            ilPlanCountText(Int(recovery.trainingPlanCount)),
-            ilMetaPlanCountText(Int(recovery.metaPlanCount)),
-            ilProgressionSuggestionCountText(Int(recovery.progressionSuggestionCount))
-        ].joined(separator: ", ")
     }
 
     private func pushReminderState(enabled: Bool, hour: Int? = nil, minute: Int? = nil, days: [String]? = nil) {
