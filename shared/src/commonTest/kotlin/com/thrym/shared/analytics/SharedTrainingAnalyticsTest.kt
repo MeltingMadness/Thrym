@@ -526,6 +526,22 @@ class SharedTrainingAnalyticsTest {
         )
     }
 
+    /** Only the added load is stored there, so a 1RM or a volume from it means nothing. */
+    @Test
+    fun `recent records leave out the 1RM and volume of bodyweight exercises`() {
+        val records = listOf("MAX_E1RM", "MAX_VOLUME", "MAX_WEIGHT", "MAX_REPS").flatMapIndexed { index, type ->
+            listOf(1L, 2L).map { BackupPersonalRecord(id = index * 2 + it, exerciseId = it, type = type, value = 10.0, achievedAt = 1_000L - index) }
+        }
+        val result = summarize(
+            payload(exercises = listOf(exercise().copy(category = "EIGENGEWICHT"), exercise().copy(id = 2L)), records = records),
+            timeZoneId = "UTC",
+        ).recentRecords
+
+        assertEquals(listOf("MAX_WEIGHT"), result.filter { it.exerciseId == 1L }.map { it.type })
+        // The ones left out make room for others: five are shown.
+        assertEquals(listOf("MAX_E1RM", "MAX_VOLUME", "MAX_WEIGHT", "MAX_REPS"), result.filter { it.exerciseId == 2L }.map { it.type })
+    }
+
     private fun summarize(
         payload: BackupPayloadV1,
         timeZoneId: String,

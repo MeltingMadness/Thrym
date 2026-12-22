@@ -314,6 +314,27 @@ class TrainingMaxSuggestionsTest {
         assertEquals(95.0, TrainingMaxSuggestions.controllingTarget(done.setTargets)?.percent)
     }
 
+    /** "Change week" jumped over a week that was trained later in the same cycle. */
+    @Test
+    fun aWeekMadeUpForLaterIsNotLeftOut() {
+        fun leavesOut(vararg weeks: Int, since: Long = 0) = ProgramWeeks.leavesOutAWeek(
+            weeks = weeks.mapIndexed { index, week -> listOf(ProgramEvent(planId = week.toLong(), at = index + 1L, isSkip = false)) },
+            planIds = emptyList(),
+            weekCount = 4,
+            since = since,
+            weekNumber = { it.planId.toInt() },
+        )
+        assertEquals(false, leavesOut(1, 3, 2, 3, 4))
+        assertEquals(false, leavesOut(1, 3, 1, 2, 3, 4))
+        assertEquals(false, leavesOut(1, 3, 2, 4))
+        assertEquals(true, leavesOut(1, 3, 4))
+        assertEquals(true, leavesOut(1, 4))
+        // Trained only in the cycle before or after.
+        assertEquals(true, leavesOut(1, 3, 2, 4, 1, 3, 4))
+        assertEquals(true, leavesOut(1, 3, 4, 1, 2, 3, 4))
+        assertEquals(false, leavesOut(1, 3, 4, 1, 2, 3, 4, since = 4))
+    }
+
     @Test
     fun equalWeightsAfterRoundingDoNotHideTheTopSet() {
         listOf(30.0, 35.0).forEach { trainingMaxKg ->

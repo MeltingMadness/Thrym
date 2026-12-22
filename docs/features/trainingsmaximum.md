@@ -77,7 +77,7 @@ Vorschläge werden nicht gespeichert, sondern aus den Daten berechnet. Korrigier
 
 Eine Woche gilt für eine Übung als übersprungen, wenn darin ein Plan mit ihr übersprungen wurde und sie auch in keinem anderen Plan trainiert wurde. Überspringen speichert keine Woche. Zu welcher es gehört, ergibt sich deshalb aus der Reihenfolge der Trainings und der übersprungenen Pläne (`ProgramWeeks.pastWeeks`); im Zweifel wird nachgefragt.
 
-Eine Woche gilt als ausgelassen, wenn sie in der Reihenfolge der trainierten Wochen fehlt (`ProgramWeeks.leavesOutAWeek`): weil „Woche ändern“ über sie hinwegging oder ihr Training gelöscht wurde. Die erste trainierte Woche darf jede sein, und wer zu einer früheren Woche zurückgeht, lässt keine aus.
+Eine Woche gilt als ausgelassen, wenn sie in der Reihenfolge der trainierten Wochen fehlt (`ProgramWeeks.leavesOutAWeek`): weil „Woche ändern“ über sie hinwegging oder ihr Training gelöscht wurde. Die erste trainierte Woche darf jede sein, wer zu einer früheren Woche zurückgeht, lässt keine aus, und eine übersprungene Woche lässt sich bis zur letzten Woche des Zyklus nachholen.
 
 Haben mehrere Karten derselben Übung verschiedene Regeln, gilt die vorsichtigste: kleinster Schritt, kleinste Rücknahme, höchste Schwelle.
 

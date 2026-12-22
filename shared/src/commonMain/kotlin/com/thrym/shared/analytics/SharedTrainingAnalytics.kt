@@ -161,6 +161,7 @@ object SharedTrainingAnalytics {
             lastSessionDate = completedSessions.maxByOrNull { it.startEpochMillis }?.startDate?.toString(),
             recentRecords = payload.personalRecords
                 .asSequence()
+                .filter { SetLoad.isMeaningfulRecord(exerciseById[it.exerciseId]?.category.orEmpty(), it.type) }
                 .sortedWith(compareByDescending<BackupPersonalRecord> { it.achievedAt }.thenByDescending { it.id })
                 .take(RECENT_RECORD_LIMIT)
                 .map { record ->

@@ -140,7 +140,8 @@ object ProgramWeeks {
     /**
      * Whether a week of the program is missing among [weeks], the [pastWeeks] of a cycle that has
      * ended: "change week" can jump over one, and its workout can be deleted. Only gaps from [since]
-     * on count. A program may begin in any week, and going back to an earlier one leaves none out.
+     * on count. A program may begin in any week, going back to an earlier one leaves none out, and a
+     * week jumped over may be made up for until the last week of its cycle.
      * [weekNumber] as in [pastWeeks]; a week without a number may be any of those in between.
      */
     fun leavesOutAWeek(
@@ -152,6 +153,8 @@ object ProgramWeeks {
     ): Boolean {
         var last = 0
         var next: Int? = null
+        val trained = mutableSetOf<Int>()
+        val missing = mutableSetOf<Int>()
         weeks.forEach { week ->
             val number = week.firstNotNullOfOrNull(weekNumber)
             val expected = next
@@ -159,13 +162,19 @@ object ProgramWeeks {
                 next = expected?.plus(1)
                 return@forEach
             }
-            if (expected != null && number > expected && week.any { it.at >= since }) return true
+            trained += number
+            missing -= number
+            if (expected != null && week.any { it.at >= since }) missing += (expected until number) - trained
+            if (number == weekCount) {
+                if (missing.isNotEmpty()) return true
+                trained.clear()
+            }
             val endedCycle = number == weekCount && week.map { it.planId }.containsAll(planIds)
             last = number
             next = if (endedCycle) 1 else number + 1
         }
         val expected = next ?: return false
-        return last < weekCount && expected <= weekCount
+        return missing.isNotEmpty() || (last < weekCount && expected <= weekCount)
     }
 
     /**

@@ -923,12 +923,16 @@ class DashboardViewModel(
                     untilEpochMillis = nowEpochMillis
                 )
 
-                val records = statisticsRepository.getRecentRecordsList(5)
-                val recordExerciseMap = exerciseRepository.getExercisesByIds(records.map { it.exerciseId })
+                // At most four per exercise; some say nothing about theirs and make room for others.
+                val records = statisticsRepository.getRecentRecordsList(Int.MAX_VALUE)
+                val recordExerciseMap = exerciseRepository.getExercisesByIds(records.map { it.exerciseId }.distinct())
                     .associateBy { it.id }
-                val recordsWithExercises = records.map { record ->
-                    Pair(record, recordExerciseMap[record.exerciseId])
-                }
+                val recordsWithExercises = records
+                    .map { record -> Pair(record, recordExerciseMap[record.exerciseId]) }
+                    .filter { (record, exercise) ->
+                        SetLoad.isMeaningfulRecord(exercise?.category?.name.orEmpty(), record.type.name)
+                    }
+                    .take(5)
 
                 val lastWorkout = workoutRepository.getLastCompletedSessionBefore(nowEpochMillis)
                 val weeklyGoal = if (preferences.weeklyGoalEnabled) {

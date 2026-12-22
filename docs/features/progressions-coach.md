@@ -72,7 +72,7 @@ Bei **RPE/RIR** gilt die Prüfreihenfolge:
 
 ## Rundung
 
-Gerechnet wird in der Einheit, in der die Schrittweite konfiguriert wurde (kg oder lb). Gespeichert wird immer in kg. Der Plan-Editor zeigt Zielgewichte gerundet an; ein nicht bearbeitetes behält auf Android beim Speichern seinen exakten Wert, sonst würden offene Vorschläge `STALE` und die Vergleichsserie bräche ab.
+Gerechnet wird in der Einheit, in der die Schrittweite konfiguriert wurde (kg oder lb). Gespeichert wird immer in kg. Der Plan-Editor zeigt Zielgewichte gerundet an; ein nicht bearbeitetes behält beim Speichern seinen exakten Wert, sonst würden offene Vorschläge `STALE` und die Vergleichsserie bräche ab.
 
 - **Steigerung:** trainiertes Gewicht + genau eine konfigurierte Schrittweite. Die Gewichtsreihe bleibt relativ zur trainierten Last, beispielsweise 4 → 5,5 → 7 kg bei 1,5 kg Schrittweite.
 - **Backoff:** Die gewünschte prozentuale Reduktion wird in ganze Schritte umgerechnet und auf die nächste Schrittzahl gerundet (bei Gleichstand aufwärts). Mindestens ein Schritt wird vom trainierten Gewicht abgezogen, aber nie unter 0 (`BACKOFF_FLOOR_REACHED`). Es wird nicht auf ein absolutes Raster ab 0 gerundet.

@@ -185,6 +185,28 @@ class DashboardViewModelTest {
         assertEquals(2, vm.uiState.value.recentRecords.size)
     }
 
+    /** Only the added load is stored there, so a 1RM or a volume from it means nothing. */
+    @Test
+    fun `recent records leave out the 1RM and volume of bodyweight exercises`() = runTest {
+        listOf(com.thrym.app.domain.model.ExerciseCategory.EIGENGEWICHT, com.thrym.app.domain.model.ExerciseCategory.LANGHANTEL).forEachIndexed { index, category ->
+            exerciseRepo.addExercise(com.thrym.app.domain.model.Exercise(id = index + 1L, name = "Übung $index", primaryMuscleGroup = com.thrym.app.domain.model.MuscleGroup.RUECKEN, category = category))
+        }
+        val now = LocalDateTime.now()
+        val types = listOf("MAX_E1RM", "MAX_VOLUME", "MAX_WEIGHT", "MAX_REPS").map { com.thrym.app.domain.model.RecordType.valueOf(it) }
+        types.forEachIndexed { index, type ->
+            listOf(1L, 2L).forEach {
+                statsRepo.addRecord(com.thrym.app.domain.model.PersonalRecord(id = index * 2 + it, exerciseId = it, type = type, value = 10.0, achievedAt = now.minusMinutes(index * 2 + 3 - it)))
+            }
+        }
+
+        val vm = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val shown = vm.uiState.value.recentRecords.map { it.first }
+        assertEquals(types.drop(2).take(1), shown.filter { it.exerciseId == 1L }.map { it.type })
+        assertEquals(types, shown.filter { it.exerciseId == 2L }.map { it.type })
+    }
+
     @Test
     fun `Dashboard laedt initial mit isLoading true`() = runTest {
         val vm = createViewModel()
