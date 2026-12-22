@@ -1615,12 +1615,16 @@ class ActiveWorkoutViewModel(
 
     /**
      * Offers what this workout suggests for the training max: the result of its own top set, and at
-     * the end of a cycle every exercise of its program. Older suggestions wait at the meta plan.
+     * the end of a cycle every exercise of its program. Older suggestions wait at the meta plan, so
+     * a workout that already belongs to the new cycle does not show those of the last one again.
      */
     private suspend fun reviewTrainingMaxes(completedSessionId: Long) {
-        val program = runCatching { workoutRepository.getSessionById(completedSessionId)?.metaPlanId }.getOrNull()
+        val session = runCatching { workoutRepository.getSessionById(completedSessionId) }.getOrNull()
+        val program = session?.metaPlanId
+        val startedAt = session?.startTime?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli() ?: 0L
         trainingMaxReview.observe(waitsAtMetaPlan = program != null) { open ->
-            open.suggestion.sourceSessionId == completedSessionId || (program != null && open.metaPlanId == program)
+            open.suggestion.sourceSessionId == completedSessionId ||
+                (program != null && open.metaPlanId == program && startedAt < open.suggestion.decisionNotBefore)
         }
     }
 
