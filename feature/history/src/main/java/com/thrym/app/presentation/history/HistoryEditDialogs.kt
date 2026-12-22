@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.thrym.app.domain.model.IntensitySystem
+import com.thrym.app.domain.model.SetType
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WorkoutSet
 import com.thrym.app.domain.util.WeightFormatting
@@ -35,6 +36,7 @@ import com.thrym.core.designsystem.R
 import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.workout.LoadDistribution
 import com.thrym.shared.workout.LoadParts
+import com.thrym.shared.workout.SetContent
 import com.thrym.shared.workout.SetLoad
 import com.thrym.app.presentation.common.LoadPartsInput
 import com.thrym.app.presentation.common.LoadPartsInputFields
@@ -68,7 +70,8 @@ internal sealed interface HistorySetInputResult {
  * Parses the editor fields like the iOS history editor: comma or dot as decimal separator
  * (native digits accepted, see [WeightFormatting.parseInputNumber]),
  * weight in the user's unit, optional intensity in the active system (RIR is stored as RPE).
- * With intensity tracking off the stored RPE is kept unchanged.
+ * With intensity tracking off the stored RPE is kept unchanged. Only a set to failure can have
+ * 0 repetitions.
  *
  * With [loadPartsInput] (the three load fields) the weight is their sum and [weightText] is
  * ignored; an empty field is 0, any other text that is not a number >= 0 is an invalid weight.
@@ -112,16 +115,18 @@ internal fun parseHistorySetInput(
             ?.let { SetLoad.signedWeightKg(it, assistance) }
             ?: return HistorySetInputResult.InvalidWeight
     }
-    val reps = repsText.trim().toIntOrNull()?.takeIf(WorkoutNumericValidation::isValidReps)
+    val reps = repsText.trim().toIntOrNull()
+        ?.takeIf { SetContent.isValidReps((set?.setType ?: SetType.NORMAL).name, it) }
         ?: return HistorySetInputResult.InvalidReps
     val rpe = when {
         intensitySystem == IntensitySystem.OFF -> currentRpe
         intensityText.isBlank() -> null
         else -> {
-            val value = WeightFormatting.parseInputNumber(intensityText)
-                ?.takeIf { it.isFinite() && it in 0.0..10.0 }
+            WeightFormatting.parseInputNumber(intensityText)
+                ?.let { if (intensitySystem == IntensitySystem.RIR) 10.0 - it else it }
+                // An imported value outside of the range may stay as it is.
+                ?.takeIf { WorkoutNumericValidation.isValidRpe(it) || it == currentRpe }
                 ?: return HistorySetInputResult.InvalidIntensity
-            if (intensitySystem == IntensitySystem.RIR) 10.0 - value else value
         }
     }
     return HistorySetInputResult.Valid(
@@ -183,7 +188,19 @@ internal fun HistorySetEditDialog(
 
     val invalidWeight = stringResource(R.string.workout_detail_invalid_weight)
     val invalidReps = stringResource(R.string.workout_detail_invalid_reps)
-    val invalidIntensity = stringResource(R.string.workout_detail_invalid_intensity)
+    val invalidIntensity = if (intensitySystem == IntensitySystem.RIR) {
+        stringResource(
+            R.string.error_intensity_rir_range,
+            WorkoutNumericValidation.MIN_RIR.toInt(),
+            WorkoutNumericValidation.MAX_RIR.toInt()
+        )
+    } else {
+        stringResource(
+            R.string.error_intensity_rpe_range,
+            WorkoutNumericValidation.MIN_RPE.toInt(),
+            WorkoutNumericValidation.MAX_RPE.toInt()
+        )
+    }
 
     if (confirmDelete) {
         AlertDialog(

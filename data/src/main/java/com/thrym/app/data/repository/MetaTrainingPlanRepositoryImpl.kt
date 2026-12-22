@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.map
 class MetaTrainingPlanRepositoryImpl(
     private val metaTrainingPlanDao: MetaTrainingPlanDao,
     /** Every change here can finish the week of a program. Null only in tests without programs. */
-    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null
+    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null,
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis
 ) : MetaTrainingPlanRepository {
 
     override fun getAllMetaPlans(): Flow<List<MetaTrainingPlan>> {
@@ -35,14 +36,17 @@ class MetaTrainingPlanRepositoryImpl(
     }
 
     override fun observeLastRotationEventPerMetaPlanSubPlan(): Flow<List<MetaPlanRotationEvent>> =
-        metaTrainingPlanDao.observeLastRotationEventPerMetaPlanSubPlan().map { rows ->
-            rows.map { row ->
-                MetaPlanRotationEvent(
-                    trainingPlanId = row.trainingPlanId,
-                    metaPlanId = row.metaPlanId,
-                    lastEventAt = row.lastEventAt
-                )
-            }
+        metaTrainingPlanDao.observeRotationEvents().map { rows ->
+            val now = nowEpochMillis()
+            rows.filter { it.lastEventAt <= now }
+                .groupBy { it.trainingPlanId to it.metaPlanId }
+                .map { (ids, events) ->
+                    MetaPlanRotationEvent(
+                        trainingPlanId = ids.first,
+                        metaPlanId = ids.second,
+                        lastEventAt = events.maxOf { it.lastEventAt }
+                    )
+                }
         }
 
     override suspend fun getMetaPlanById(id: Long): MetaTrainingPlan? {
@@ -58,8 +62,7 @@ class MetaTrainingPlanRepositoryImpl(
     }
 
     override suspend fun saveMetaPlan(plan: MetaTrainingPlan): Long {
-        val nowEpochMillis = System.currentTimeMillis()
-
+        require(plan.name.isNotBlank()) { "Meta plan name must not be blank" }
         val category = PlanCategories.resolve(
             plan.category,
             if (plan.category.isNullOrBlank()) emptyList()
@@ -69,7 +72,7 @@ class MetaTrainingPlanRepositoryImpl(
             MetaTrainingPlanEntity(
                 id = 0L,
                 name = plan.name,
-                createdAt = nowEpochMillis,
+                createdAt = nowEpochMillis(),
                 category = category
             )
         } else {
@@ -114,7 +117,7 @@ class MetaTrainingPlanRepositoryImpl(
         metaTrainingPlanDao.skipCurrentSubPlanIfCurrent(
             metaPlanId = metaPlanId,
             expectedTrainingPlanId = expectedTrainingPlanId,
-            skippedAt = System.currentTimeMillis()
+            skippedAt = nowEpochMillis()
         )
     }
 

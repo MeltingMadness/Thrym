@@ -114,6 +114,37 @@ final class ExerciseSwapBridgeTests: XCTestCase {
         XCTAssertEqual(set["excludedFromExerciseHistory"] as? Bool, true)
     }
 
+    /// An imported workout can hold values that nobody can enter. Undo brings them back in a plan slot too.
+    func testUndoRestoresAnImportedSetOfAPlanSlot() async throws {
+        let store = try await emptyStore()
+        let (session, target, _) = try await startReplaceableWorkout(in: store)
+        let barbell = try id("Bankdrücken (Langhantel)", in: try XCTUnwrap(store.data))
+        let added = await store.saveSet(ILWorkoutSet(
+            sessionId: session, exerciseId: barbell, setNumber: 1, reps: 8, weightKg: 60,
+            setType: "NORMAL", completedAt: 1_000, rpe: 8, planTargetSnapshotId: target
+        ))
+        XCTAssertTrue(added, store.errorMessage ?? "set.add failed")
+        var state = try rawState()
+        var sets = try objects("workoutSets", in: state)
+        sets[0]["reps"] = 0
+        sets[0]["rpe"] = 0
+        state["workoutSets"] = sets
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: state), as: UTF8.self)
+        let imported = await store.command("backup.import", fields: ["json": json])
+        XCTAssertTrue(imported, store.errorMessage ?? "backup.import failed")
+        let stored = try XCTUnwrap(store.data?.workoutSets.first)
+        let deleted = await store.command("set.delete", fields: ["id": stored.id])
+        XCTAssertTrue(deleted, store.errorMessage ?? "set.delete failed")
+
+        let restored = await store.restoreSet(stored, intention: nil)
+
+        XCTAssertTrue(restored, store.errorMessage ?? "restoreSet failed")
+        let set = try XCTUnwrap(store.data?.workoutSets.first)
+        XCTAssertEqual(set.reps, 0)
+        XCTAssertEqual(set.rpe, 0)
+        XCTAssertEqual(set.planTargetSnapshotId, target)
+    }
+
     func testBackToOriginalWithoutExerciseId() async throws {
         let store = try await emptyStore()
         let (session, target, replacement) = try await startReplaceableWorkout(in: store)

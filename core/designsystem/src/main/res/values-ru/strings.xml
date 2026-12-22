@@ -176,7 +176,6 @@
     <string name="workout_detail_rir_label">RIR (необязательно)</string>
     <string name="workout_detail_invalid_weight">Введи корректный вес.</string>
     <string name="workout_detail_invalid_reps">Введи корректное число повторений.</string>
-    <string name="workout_detail_invalid_intensity">Значение должно быть от 0 до 10.</string>
     <string name="workout_detail_edit_hint">Личные рекорды будут пересчитаны. Ожидающие предложения по прогрессии для этой тренировки станут недействительны.</string>
     <string name="workout_detail_delete_set">Удалить подход</string>
     <string name="workout_detail_delete_set_title">Удалить подход?</string>

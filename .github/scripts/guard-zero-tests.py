@@ -35,6 +35,7 @@ EXPECTED_TEST_CLASSES = (
     "com.thrym.app.data.local.WorkoutSetDaoContextScopeTest",
     "com.thrym.app.data.local.ProgressionSnapshotTransactionTest",
     "com.thrym.app.data.local.WorkoutSessionDateFilterTest",
+    "com.thrym.app.data.parity.StoreParityTest",
 )
 
 # Absolute floor for the total number of executed tests. Comfortably above

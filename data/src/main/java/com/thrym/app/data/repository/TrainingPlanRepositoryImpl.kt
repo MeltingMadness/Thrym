@@ -1,12 +1,13 @@
 package com.thrym.app.data.repository
 
 import com.thrym.app.data.local.dao.TrainingPlanDao
-import com.thrym.app.data.local.entity.EpochConverter
 import com.thrym.app.data.local.entity.PlanExerciseEntity
 import com.thrym.app.data.local.entity.TrainingPlanEntity
 import com.thrym.app.domain.model.PlanExercise
 import com.thrym.app.domain.model.ProgressionConfig
+import com.thrym.app.domain.model.ProgressionTarget
 import com.thrym.app.domain.model.TrainingPlan
+import com.thrym.app.domain.progression.ProgressionConfigValidator
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.shared.cardio.CardioPlan
 import com.thrym.shared.plans.PlanCategories
@@ -15,12 +16,12 @@ import com.thrym.shared.plans.SupersetGroups
 import com.thrym.shared.progression.ProgressionSchemes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.LocalDateTime
 
 class TrainingPlanRepositoryImpl(
     private val trainingPlanDao: TrainingPlanDao,
     /** Saving or deleting a plan can finish the week of a program. Null only in tests without programs. */
-    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null
+    private val trainingMaxRepository: TrainingMaxRepositoryImpl? = null,
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis
 ) : TrainingPlanRepository {
 
     override fun getAllPlans(): Flow<List<TrainingPlan>> =
@@ -37,6 +38,7 @@ class TrainingPlanRepositoryImpl(
     )
 
     override suspend fun savePlan(plan: TrainingPlan): Long {
+        require(plan.name.isNotBlank()) { "Plan name must not be blank" }
         val cardioIds = trainingPlanDao.getCardioExerciseIds().toSet()
         val alternativeIds = plan.exercises.flatMap { it.alternativeExerciseIds }.distinct()
         // Archived exercises count as existing: a plan keeps them, the workout leaves them out.
@@ -61,8 +63,15 @@ class TrainingPlanRepositoryImpl(
             PlannedSets.valid(it.setTargets) &&
                 ProgressionSchemes.allowsPlanTargets(it.progressionConfig.scheme.name, it.targetSets, it.setTargets)
         }) { "Invalid per-set targets" }
+        // A backup with such a target could not be imported again.
+        requested.forEach { exercise ->
+            val errors = ProgressionConfigValidator.validationErrors(
+                ProgressionTarget(exercise.targetSets, exercise.targetReps, exercise.targetWeightKg),
+                exercise.progressionConfig
+            )
+            require(errors.isEmpty()) { "Invalid target of exercise ${exercise.exerciseId}: $errors" }
+        }
         require(plan.exercises.all { com.thrym.shared.plans.PlanRestTime.isValidOrDefault(it.restSeconds) }) { "Invalid rest time" }
-        val nowEpochMillis = EpochConverter.toLong(LocalDateTime.now())
 
         val category = PlanCategories.resolve(
             plan.category,
@@ -73,7 +82,7 @@ class TrainingPlanRepositoryImpl(
             TrainingPlanEntity(
                 id = 0L,
                 name = plan.name,
-                createdAt = nowEpochMillis,
+                createdAt = nowEpochMillis(),
                 category = category
             )
         } else {

@@ -175,7 +175,6 @@
     <string name="workout_detail_rir_label">RIR (facultatif)</string>
     <string name="workout_detail_invalid_weight">Saisis une charge valide.</string>
     <string name="workout_detail_invalid_reps">Saisis un nombre de répétitions valide.</string>
-    <string name="workout_detail_invalid_intensity">La valeur doit être comprise entre 0 et 10.</string>
     <string name="workout_detail_edit_hint">Les records personnels seront recalculés. Les suggestions de progression en attente pour cette séance expireront.</string>
     <string name="workout_detail_delete_set">Supprimer la série</string>
     <string name="workout_detail_delete_set_title">Supprimer la série ?</string>

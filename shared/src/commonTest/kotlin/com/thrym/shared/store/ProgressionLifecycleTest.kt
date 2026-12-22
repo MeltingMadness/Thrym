@@ -361,6 +361,31 @@ class ProgressionLifecycleTest {
     }
 
     @Test
+    fun autoApplyExpiresWhatNoLongerFitsThePlan() = runTest {
+        val store = twoIndependentPendingStore()
+        // The second exercise was trained in a workout of its own, its plan row was edited later.
+        store.transact { state ->
+            state.copy(
+                workoutSessions = state.workoutSessions + BackupWorkoutSession(21L, 3_000L, 4_000L, 1L, "B", "", planId = 10L),
+                workoutSets = state.workoutSets.map { if (it.exerciseId == 2L) it.copy(sessionId = 21L) else it },
+                workoutPlanTargets = state.workoutPlanTargets.map { if (it.exerciseId == 2L) it.copy(sessionId = 21L) else it },
+            )
+        }
+        val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 15_000L })
+        lifecycle.generateMissingOutcomes()
+        store.transact { state ->
+            state.copy(planExercises = state.planExercises.map { if (it.exerciseId == 2L) it.copy(targetWeightKg = 70.0) else it })
+        }
+
+        assertEquals(1, lifecycle.autoApplySafeIncreases(20L).size)
+
+        assertEquals(
+            mapOf(1L to "ACCEPTED", 2L to "STALE"),
+            store.snapshot().progressionSuggestions.associate { it.exerciseId to it.status },
+        )
+    }
+
+    @Test
     fun autoApplyLeavesNonIncreaseForReview() = runTest {
         val store = twoSessionStore(firstWeight = 100.0, secondWeight = 110.0)
         val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 16_000L })

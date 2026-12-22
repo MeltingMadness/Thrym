@@ -175,7 +175,6 @@
     <string name="workout_detail_rir_label">RIR (opcional)</string>
     <string name="workout_detail_invalid_weight">Introduce un peso válido.</string>
     <string name="workout_detail_invalid_reps">Introduce un número de repeticiones válido.</string>
-    <string name="workout_detail_invalid_intensity">El valor debe estar entre 0 y 10.</string>
     <string name="workout_detail_edit_hint">Los récords personales se recalcularán. Las sugerencias de progresión pendientes de este entrenamiento caducarán.</string>
     <string name="workout_detail_delete_set">Eliminar serie</string>
     <string name="workout_detail_delete_set_title">¿Eliminar serie?</string>

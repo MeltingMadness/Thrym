@@ -173,7 +173,6 @@
     <string name="workout_detail_rir_label">RIR（任意）</string>
     <string name="workout_detail_invalid_weight">有効な重量を入力してください。</string>
     <string name="workout_detail_invalid_reps">有効な回数を入力してください。</string>
-    <string name="workout_detail_invalid_intensity">値は 0〜10 にしてください。</string>
     <string name="workout_detail_edit_hint">自己ベストが再計算されます。このトレーニングの未確認のプログレッション提案は無効になります。</string>
     <string name="workout_detail_delete_set">セットを削除</string>
     <string name="workout_detail_delete_set_title">セットを削除しますか？</string>

@@ -50,6 +50,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.confirmVerified
 import io.mockk.verify
 import io.mockk.every
@@ -3805,6 +3806,11 @@ class ActiveWorkoutViewModelTest {
         vm.finishWorkout(listOf(ReplacementDecisionInput(41L, ReplacementDecision.REPLACE_IN_PLAN)))
         testDispatcher.scheduler.advanceUntilIdle()
 
+        // After the generation: a new suggestion can be outdated by the changed plan as well.
+        coVerifyOrder {
+            progressionRepo.generateOutcomesForSession(sessionId)
+            progressionRepo.reconcileOutstandingSuggestions()
+        }
         coVerify(exactly = 1) { progressionRepo.reconcileOutstandingSuggestions() }
         assertNotNull(workoutRepo.getSessionById(sessionId)?.endTime)
     }

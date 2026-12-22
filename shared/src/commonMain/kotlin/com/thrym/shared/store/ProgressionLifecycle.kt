@@ -299,6 +299,8 @@ class ProgressionLifecycle(
             .distinctBy { Triple(it.planId, it.exerciseId, it.orderIndex) }
         if (selected.isEmpty()) return emptySet()
         val result = acceptSuggestions(selected.associate { it.id to requireNotNull(it.suggestedTarget) })
+        // As on Android: nobody opens the review now, so what no longer fits the plan goes here.
+        reconcileOutstandingSuggestions()
         return (result as? ProgressionDecisionResult.Accepted)?.suggestionIds.orEmpty()
     }
 

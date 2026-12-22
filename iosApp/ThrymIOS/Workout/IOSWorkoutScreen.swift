@@ -1852,20 +1852,14 @@ struct IOSWorkoutScreen: View {
     }
 
     private func undoDeleteSet() {
-        guard var restored = deletedSet, restored.sessionId == activeSession?.id,
+        guard let deleted = deletedSet, deleted.sessionId == activeSession?.id,
               !store.isBusy, !isRestoringSet else { return }
         let token = undoToken
         let intention = deletedIntention
-        restored.id = 0
         isRestoringSet = true
         Task {
             defer { isRestoringSet = false }
-            // A free set brings its history flag back; the store sets every other one itself.
-            let success = await store.saveSet(
-                restored,
-                intention: intention,
-                restoredExcludedFromExerciseHistory: restored.planTargetSnapshotId == nil ? restored.excludedFromExerciseHistory : nil
-            )
+            let success = await store.restoreSet(deleted, intention: intention)
             guard undoToken == token else { return }
             if success {
                 deletedSet = nil

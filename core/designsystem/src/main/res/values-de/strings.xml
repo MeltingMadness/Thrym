@@ -182,7 +182,6 @@
     <string name="workout_detail_rir_label">RIR (optional)</string>
     <string name="workout_detail_invalid_weight">Bitte gib ein gültiges Gewicht ein.</string>
     <string name="workout_detail_invalid_reps">Bitte gib eine gültige Wiederholungszahl ein.</string>
-    <string name="workout_detail_invalid_intensity">Der Wert muss zwischen 0 und 10 liegen.</string>
     <string name="workout_detail_edit_hint">Rekorde werden neu berechnet. Offene Progressionsvorschläge zu diesem Training verfallen.</string>
     <string name="workout_detail_delete_set">Satz löschen</string>
     <string name="workout_detail_delete_set_title">Satz löschen?</string>

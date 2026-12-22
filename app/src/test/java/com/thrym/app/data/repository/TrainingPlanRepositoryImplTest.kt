@@ -141,6 +141,31 @@ class TrainingPlanRepositoryImplTest {
         assertEquals(listOf(storedExercise), dao.exercisesByPlan.getValue(1L))
     }
 
+    /** A backup with such a plan could not be imported again. */
+    @Test
+    fun `savePlan refuses a blank name and targets a backup may not hold`() = runTest {
+        val dao = FakeTrainingPlanDao()
+        val repository = TrainingPlanRepositoryImpl(dao)
+        val step = WeightStep(originalValue = 2.5, originalUnit = UnitSystem.METRIC, kilograms = 2.5)
+        val exercise = PlanExercise(exerciseId = 101L, orderIndex = 0, targetReps = 8)
+
+        listOf(
+            TrainingPlan(name = " ", exercises = listOf(exercise)),
+            TrainingPlan(name = "Push", exercises = listOf(exercise.copy(targetReps = 0))),
+            TrainingPlan(name = "Push", exercises = listOf(exercise.copy(targetWeightKg = Double.NaN))),
+            TrainingPlan(
+                name = "Push",
+                exercises = listOf(
+                    exercise.copy(progressionConfig = ProgressionConfig.DoubleProgression(10, 12, step, FailurePolicy(), 2))
+                )
+            )
+        ).forEach { plan ->
+            assertFailsWith<IllegalArgumentException> { repository.savePlan(plan) }
+        }
+
+        assertEquals(0, dao.replacePlanAndExercisesCallCount)
+    }
+
     @Test
     fun `savePlan preserves createdAt when editing existing plan`() = runTest {
         val dao = FakeTrainingPlanDao().apply {

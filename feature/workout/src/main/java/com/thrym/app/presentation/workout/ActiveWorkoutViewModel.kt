@@ -1446,6 +1446,7 @@ class ActiveWorkoutViewModel(
     fun finishWorkout(decisions: List<ReplacementDecisionInput> = emptyList()) {
         viewModelScope.launch {
             var generateAfterFinish = false
+            var planChanged = false
             mutationMutex.withLock {
                 if (operationState.value.finishState != WorkoutFinishState.Idle) {
                     return@withLock
@@ -1488,9 +1489,7 @@ class ActiveWorkoutViewModel(
                                 exerciseOrder.clear()
                             } else {
                                 workoutRepository.finishWorkout(sessionId, decisions)
-                                if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
-                                    reconcileAfterPlanChange()
-                                }
+                                planChanged = decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }
                                 showFinishDialog.value = false
                                 operationState.update {
                                     it.copy(finishState = WorkoutFinishState.Generating)
@@ -1513,7 +1512,7 @@ class ActiveWorkoutViewModel(
                 }
             }
             if (generateAfterFinish) {
-                generateProgression(sessionId)
+                generateProgression(sessionId, planChanged)
             }
         }
     }
@@ -1574,9 +1573,14 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    private suspend fun generateProgression(completedSessionId: Long) {
+    private suspend fun generateProgression(completedSessionId: Long, planChanged: Boolean = false) {
         try {
-            val result = progressionRepository.generateOutcomesForSession(completedSessionId)
+            val result = try {
+                progressionRepository.generateOutcomesForSession(completedSessionId)
+            } finally {
+                // Afterwards, so it also covers the new suggestions, as on iOS.
+                if (planChanged) reconcileAfterPlanChange()
+            }
             autoApplyIncreases(completedSessionId)
             reviewTrainingMaxes(completedSessionId)
             operationState.update {

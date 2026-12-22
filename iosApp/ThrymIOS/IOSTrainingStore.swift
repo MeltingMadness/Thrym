@@ -614,6 +614,15 @@ final class IOSTrainingStore {
             return false
         }
     }
+
+    /// Brings a deleted set of the running workout back as it was ("Rückgängig"). The flag marks it
+    /// as restored for every set: the store ignores it for a set of a plan slot, but then lets
+    /// imported repetitions and RPE stay that nobody could enter.
+    func restoreSet(_ deleted: ILWorkoutSet, intention: ILSetIntention?) async -> Bool {
+        var set = deleted
+        set.id = 0
+        return await saveSet(set, intention: intention, restoredExcludedFromExerciseHistory: set.excludedFromExerciseHistory)
+    }
 }
 
 /// Fields for `workout.finish`; `replacementDecisions` only when there are any.
