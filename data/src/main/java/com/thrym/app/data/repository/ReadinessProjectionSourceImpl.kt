@@ -30,6 +30,8 @@ class ReadinessProjectionSourceImpl(
             // Only the tables that can change the assessment: the exercise catalog,
             // the completed workout graph and the readiness side channel. Metadata
             // tables (personal records, meta-plan rotations) are not observed.
+            // Accepting a progression suggestion writes plan_exercises, so the payload
+            // with the new status arrives too; the dashboard relies on that.
             .createFlow(
                 "exercises",
                 "workout_sessions",

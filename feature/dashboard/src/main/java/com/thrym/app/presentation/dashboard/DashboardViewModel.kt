@@ -26,6 +26,7 @@ import com.thrym.app.domain.model.MetaPlanRotationEvent
 import com.thrym.app.domain.model.MetaTrainingPlan
 import com.thrym.app.domain.model.MuscleGroup
 import com.thrym.app.domain.model.PersonalRecord
+import com.thrym.app.domain.model.ProgressionSuggestionStatus
 import com.thrym.app.domain.model.TrainingPlan
 import com.thrym.app.domain.model.UnitSystem
 import com.thrym.app.domain.model.WeekStart
@@ -44,6 +45,7 @@ import com.thrym.app.domain.repository.ReadinessRepository
 import com.thrym.app.domain.repository.TrainingPlanRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.BackupWorkoutSet
 import com.thrym.shared.analytics.RollingVolumeDisplayMode
 import com.thrym.shared.analytics.RollingVolumeFilter
 import com.thrym.shared.analytics.RollingVolumeRange
@@ -382,8 +384,23 @@ class DashboardViewModel(
 
     private fun onPayload(payload: BackupPayloadV1) {
         recomputeTrainingTrend(payload)
-        latestPayload = payload
+        rememberPayload(payload)
         recomputeRollingVolume(payload)
+    }
+
+    /**
+     * Lädt die übrige Startseite neu, wenn sich etwas geändert hat, das sie zählt,
+     * das aber keines der Signale in [observeDashboardRefreshSignals] auslöst: Ein
+     * korrigierter Cardio-Block schreibt nur den Satz, eine übernommene Steigerung
+     * nur Plan und Vorschlag. Sätze des laufenden Trainings zählen noch nirgends
+     * und laden deshalb nichts neu.
+     */
+    private fun rememberPayload(payload: BackupPayloadV1) {
+        val previous = latestPayload
+        latestPayload = payload
+        if (previous != null && previous.countedWork() != payload.countedWork()) {
+            loadDashboard(showLoadingIndicator = false)
+        }
     }
 
     /**
@@ -445,7 +462,7 @@ class DashboardViewModel(
         viewModelScope.launch {
             runCatching { readinessProjectionSource.currentPayload() }
                 .onSuccess { payload ->
-                    latestPayload = payload
+                    rememberPayload(payload)
                     recomputeRollingVolume(payload)
                 }
                 .onFailure(::onRollingVolumeFailure)
@@ -1531,6 +1548,13 @@ class DashboardViewModel(
             )
         }
     }
+}
+
+/** Sätze abgeschlossener Trainings und die übernommenen Vorschläge. */
+private fun BackupPayloadV1.countedWork(): Pair<List<BackupWorkoutSet>, List<Long>> {
+    val finishedIds = workoutSessions.filter { it.endTime != null }.mapTo(HashSet()) { it.id }
+    return workoutSets.filter { it.sessionId in finishedIds } to
+        progressionSuggestions.filter { it.status == ProgressionSuggestionStatus.ACCEPTED.name }.map { it.id }
 }
 
 /**
