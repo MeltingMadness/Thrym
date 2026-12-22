@@ -197,6 +197,21 @@ class DetailedWorkoutFlowTest {
         assertEquals(listOf(2, 3, 4), runBlocking { workouts.getSetsForSessionList(sessionId).map { it.setNumber }.sorted() })
     }
 
+    @Test fun theSummaryCountsTheSetsWithoutTheGapOfADeletion() {
+        val sessionId = freeWorkout()
+        runBlocking {
+            workouts.deleteSet(workouts.getSetsForSessionList(sessionId).single { it.setNumber == 2 }.id)
+            workouts.finishWorkout(sessionId)
+        }
+        show(sessionId)
+        // "Set 2 · 82 kg × 8 reps", although the set is stored as number 3.
+        val lines = listOf("80" to 1, "82" to 2).map { (weight, number) ->
+            hasText(ui.activity.resources.getQuantityString(R.plurals.workout_summary_set_line, 8, number, "$weight kg", 8))
+        }
+        await(hasText(text(R.string.workout_summary_headline_complete)))
+        lines.forEach(::await)
+    }
+
     @Test fun discardingAnEmptyWorkoutLeadsBackToTheDashboard() {
         lateinit var navigation: NavHostController
         val sessionId = runBlocking { workouts.startWorkout("Leer", null) }

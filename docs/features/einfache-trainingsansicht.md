@@ -10,7 +10,7 @@ Gespeichert wird `WorkoutLoggingStyle` (`DETAILED`/`SIMPLE`, in `:shared` und `c
 ## Aufbau
 
 - Offen ist nur die aktuelle Übung, bei einem Supersatz der ganze Block. Alle anderen sind eine Zeile mit Fortschritt („0/3“) und öffnen sich per Tipp. Ist ein Block fertig, öffnet sich der nächste des Plans. Im freien Training ist die zuletzt hinzugefügte oder angetippte Übung offen.
-- Die Tabelle hat eine Zeile je Planplatz, nummeriert nach Platz. Zusatzsätze stehen dahinter. Geloggte Zeilen tragen einen Haken und öffnen per Tipp die Korrektur, genau eine Zeile ist aktiv, kommende sind gedimmt.
+- Die Tabelle hat eine Zeile je Planplatz, nummeriert nach Platz. Zusatzsätze stehen dahinter. Auch die Zusammenfassung zählt die Sätze einer Übung durch (in beiden Ansichten), denn die gespeicherten Nummern haben nach dem Löschen Lücken. Geloggte Zeilen tragen einen Haken und öffnen per Tipp die Korrektur, genau eine Zeile ist aktiv, kommende sind gedimmt.
 - Das Menü „…“ (Android: drei Punkte) enthält „Weiterer Satz“, „Aufwärmsatz“, „Dropsatz“ und das Verschieben. „Weiterer Satz“ ist gesperrt, solange die aktive Zeile schon ein Arbeitssatz ist.
 - Nicht zu sehen sind Volumen, Übungsleiste, Coach-Vorschläge, Absicht und Scheibenrechner. Die Vollbildpause öffnet sich nicht von selbst, ein Tipp auf die Pausenleiste öffnet sie.
 - RPE/RIR erscheint nur bei Plänen mit dem Schema RPE/RIR und nur bei Arbeitssätzen, weil diese Pläne sonst nie steigern würden.
