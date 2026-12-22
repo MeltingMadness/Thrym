@@ -1117,6 +1117,9 @@ class SharedStateStore(
      * Finishing is idempotent; a retry cannot move the completion timestamp and ignores its
      * [decisions]. The decisions for replaced slots change the current plan in the same write,
      * see [withReplacementDecisions].
+     *
+     * A workout without a single set is discarded, as on Android: it must not count for the
+     * weekly goal, the rotation of a meta-plan or the week of a program.
      */
     suspend fun finishWorkout(
         sessionId: Long,
@@ -1126,6 +1129,10 @@ class SharedStateStore(
         val session = current.workoutSessions.firstOrNull { it.id == sessionId }
             ?: return@withLock
         if (session.endTime != null) return@withLock
+        if (current.workoutSets.none { it.sessionId == sessionId }) {
+            persistAndPublish(removeSession(current, sessionId))
+            return@withLock
+        }
         val end = nowEpochMillis().coerceAtLeast(session.startTime)
         val duration = ((end - session.startTime) / 1_000L).coerceAtLeast(0L)
         val updated = current.copy(

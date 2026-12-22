@@ -697,7 +697,7 @@ class SharedStateStoreTest {
         }
         assertEquals(push, store.snapshot().workoutPlanTargets.single().planId)
         assertEquals(first, store.startWorkout(name = "Split", metaPlanId = meta))
-        store.finishWorkout(first)
+        store.finishWithOneSet(first)
 
         now = 2_000L
         val second = store.startWorkout(metaPlanId = meta)
@@ -705,7 +705,7 @@ class SharedStateStoreTest {
             assertEquals(pull, it.planId)
             assertEquals("Pull", it.name)
         }
-        store.finishWorkout(second)
+        store.finishWithOneSet(second)
 
         now = 3_000L
         // A named plan always wins over the rotation.
@@ -747,7 +747,7 @@ class SharedStateStoreTest {
         val store = newStore(MemoryPersistence())
         val push = store.savePlanWithExercise("Push")
         val meta = store.saveMeta("Split", push)
-        store.finishWorkout(store.startWorkout(name = "Push", planId = push, metaPlanId = meta))
+        store.finishWithOneSet(store.startWorkout(name = "Push", planId = push, metaPlanId = meta))
 
         store.deleteMetaTrainingPlan(meta)
 
@@ -1253,6 +1253,17 @@ class SharedStateStoreTest {
             ),
         ),
     )
+
+    /** A workout without a set would be discarded. */
+    private suspend fun SharedStateStore.finishWithOneSet(sessionId: Long) {
+        addSet(
+            BackupWorkoutSet(
+                id = 0L, sessionId = sessionId, exerciseId = exercise.id, setNumber = 1, reps = 8, weightKg = 60.0,
+                setType = NORMAL_SET_TYPE, completedAt = 1_000L,
+            ),
+        )
+        finishWorkout(sessionId)
+    }
 
     private suspend fun SharedStateStore.saveMeta(name: String, vararg planIds: Long): Long =
         saveMetaTrainingPlan(

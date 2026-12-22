@@ -1833,13 +1833,19 @@ struct IOSWorkoutScreen: View {
             defer { isFinishing = false }
             let success = await store.finishWorkout(sessionID: session.id, decisions: decisions)
             if success {
-                completedSessionID = Int(session.id)
-                // The completion screen lists the exercises in this order. The store
-                // observer can publish the finished session first, and the restore that
-                // follows would then drop the order before `completedSessionID` is set.
-                exerciseOrder = order
-                if let order {
-                    IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+                if store.data?.workoutSessions.contains(where: { $0.id == session.id }) == true {
+                    completedSessionID = Int(session.id)
+                    // The completion screen lists the exercises in this order. The store
+                    // observer can publish the finished session first, and the restore that
+                    // follows would then drop the order before `completedSessionID` is set.
+                    exerciseOrder = order
+                    if let order {
+                        IOSWorkoutExerciseOrderPersistence.save(order, for: session)
+                    }
+                } else {
+                    // Without a single set the store discards the workout: there is no summary.
+                    exerciseOrder = nil
+                    IOSWorkoutExerciseOrderPersistence.clear()
                 }
                 showingFinishConfirmation = false
                 store.errorMessage = nil

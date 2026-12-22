@@ -495,16 +495,19 @@ class IosTrainingFeature {
                 // Parsed before anything is written, so a broken decision leaves the workout running.
                 val decisions = command.optionalReplacementDecisions("replacementDecisions")
                 activeStore.finishWorkout(sessionId, decisions)
-                val lifecycle = ProgressionLifecycle(activeStore)
-                lifecycle.generateForFinishedSession(sessionId)
-                // A plan row with a new exercise outdates the open suggestions for the old one.
-                if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
-                    lifecycle.reconcileOutstandingSuggestions()
-                }
-                // The settings live in the iOS settings, so the app passes them with the command.
-                if (command.optionalBool("autoApplyProgression") == true) {
-                    lifecycle.autoApplySafeIncreases(sessionId)
-                    activeStore.applyAutomaticTrainingMaxIncreases(command.optionalUnitSystem("unitSystem"))
+                // A workout without sets was discarded: nothing to evaluate or take over.
+                if (activeStore.snapshot().workoutSessions.any { it.id == sessionId }) {
+                    val lifecycle = ProgressionLifecycle(activeStore)
+                    lifecycle.generateForFinishedSession(sessionId)
+                    // A plan row with a new exercise outdates the open suggestions for the old one.
+                    if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
+                        lifecycle.reconcileOutstandingSuggestions()
+                    }
+                    // The settings live in the iOS settings, so the app passes them with the command.
+                    if (command.optionalBool("autoApplyProgression") == true) {
+                        lifecycle.autoApplySafeIncreases(sessionId)
+                        activeStore.applyAutomaticTrainingMaxIncreases(command.optionalUnitSystem("unitSystem"))
+                    }
                 }
             }
 

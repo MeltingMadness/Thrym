@@ -279,6 +279,11 @@ final class TrainingMaxModelTests: XCTestCase {
             target: target, intensitySystem: "RPE"
         ))
 
+        let logged = await store.saveSet(ILWorkoutSet(
+            sessionId: session.id, exerciseId: squat, setNumber: 1, reps: 5, weightKg: 77.5,
+            setType: "NORMAL", completedAt: session.startTime, planTargetSnapshotId: target.id
+        ))
+        XCTAssertTrue(logged, store.errorMessage ?? "set.add failed")
         let finished = await store.command("workout.finish", fields: [
             "sessionId": session.id, "autoApplyProgression": true, "unitSystem": "METRIC",
         ])

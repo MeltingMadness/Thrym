@@ -49,6 +49,23 @@ final class ExerciseSwapBridgeTests: XCTestCase {
         XCTAssertEqual(row["alternativeExerciseIds"] as? [Int64], [replacement])
     }
 
+    /// "Trotzdem beenden" without a single set discards the workout, also with everything switched on.
+    func testFinishingWithoutASetDiscardsTheWorkoutThroughTheBridge() async throws {
+        let store = try await emptyStore()
+        let (session, target, _) = try await startReplaceableWorkout(in: store)
+
+        let finished = await store.command("workout.finish", fields: [
+            "sessionId": session, "autoApplyProgression": true, "unitSystem": "METRIC",
+            "replacementDecisions": [["targetId": target, "decision": "REPLACE_IN_PLAN"]],
+        ])
+
+        XCTAssertTrue(finished, store.errorMessage ?? "workout.finish failed")
+        let state = try rawState()
+        XCTAssertEqual(try objects("workoutSessions", in: state).count, 0)
+        XCTAssertEqual(try objects("workoutPlanTargets", in: state).count, 0)
+        XCTAssertEqual(try objects("trainingPlans", in: state).count, 1)
+    }
+
     /// Undo restores a deleted set with its flag even where the swap's answer says otherwise:
     /// with no other free set of the exercise the restored flag alone decides.
     func testRestoredFlagAloneDecidesThroughTheBridge() async throws {

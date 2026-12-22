@@ -142,10 +142,10 @@ class TrainingProgramStoreTest {
             assertFailsWith<ProgramException> { store.startWorkout("Welle", plan, week = 4) }.reason,
         )
 
-        store.finishWorkout(store.startWorkout("Welle", plan, week = 2))
+        finishWithSets(store.startWorkout("Welle", plan, week = 2))
         tick()
         assertEquals(3, TrainingPrograms.prepareStart(data, plan, null, null, now).week)
-        store.finishWorkout(store.startWorkout("Welle", plan, week = 3))
+        finishWithSets(store.startWorkout("Welle", plan, week = 3))
         tick()
         assertEquals(1, TrainingPrograms.prepareStart(data, plan, null, null, now).week)
     }
@@ -155,9 +155,9 @@ class TrainingProgramStoreTest {
         val plain = plan("Normal", BackupPlanExercise(0, 0, BENCH, 0, targetSets = 3, targetReps = 8, targetWeightKg = 60.0))
         val metaPlan = metaPlan("Rotation", plain)
 
-        store.finishWorkout(store.startWorkout("Normal", plain))
+        finishWithSets(store.startWorkout("Normal", plain))
         tick()
-        store.finishWorkout(store.startWorkout("Normal", plain, metaPlan))
+        finishWithSets(store.startWorkout("Normal", plain, metaPlan))
 
         assertEquals(listOf(null, metaPlan), data.workoutSessions.map { it.metaPlanId })
         assertEquals(ProgramPosition(), position(metaPlan))
@@ -285,7 +285,7 @@ class TrainingProgramStoreTest {
         }
         tick()
 
-        store.finishWorkout(store.startWorkout("Welle", plan, program))
+        finishWithSets(store.startWorkout("Welle", plan, program))
 
         assertEquals(2, position(program).week)
     }
@@ -630,6 +630,21 @@ class TrainingProgramStoreTest {
         store.finishWorkout(session)
         tick()
         return session
+    }
+
+    /** A workout without a set would be discarded. */
+    private suspend fun finishWithSets(session: Long) {
+        log(session)
+        if (data.workoutSets.none { it.sessionId == session }) {
+            val target = targetOf(session)
+            store.addSet(
+                BackupWorkoutSet(
+                    0, session, target.exerciseId, 1, target.target.reps, target.target.weightKg, "NORMAL", now,
+                    planTargetSnapshotId = target.id,
+                ),
+            )
+        }
+        store.finishWorkout(session)
     }
 
     private suspend fun log(
