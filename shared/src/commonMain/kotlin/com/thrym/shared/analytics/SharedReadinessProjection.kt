@@ -184,7 +184,6 @@ object SharedReadinessProjection {
             ?.filterKeys { it in muscleVocabulary }
             .orEmpty()
 
-        val todayMuscleGroups = (plannedMuscleGroups + todaySoreness.keys).distinct()
         val hasTodayContext = todaySource != null ||
             plannedMuscleGroups.isNotEmpty() ||
             todaySoreness.isNotEmpty()
@@ -196,7 +195,8 @@ object SharedReadinessProjection {
                 sessionId = todaySource?.id ?: SYNTHETIC_TODAY_SESSION_ID,
                 startedAtEpochMillis = todaySource?.startTime ?: nowEpochMillis,
                 completedAtEpochMillis = todaySource?.endTime,
-                muscleGroups = todayMuscleGroups,
+                // Only these count as planned; a sore muscle is listed because of its soreness.
+                muscleGroups = plannedMuscleGroups,
                 sorenessByMuscle = todaySoreness,
             )
         } else {
