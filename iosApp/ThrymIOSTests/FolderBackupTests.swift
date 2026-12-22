@@ -428,6 +428,24 @@ final class FolderBackupTests: XCTestCase {
         let deleted = await store.command("workout.delete", fields: ["id": id])
         XCTAssertTrue(deleted, store.errorMessage ?? "")
     }
+
+    func testARecentAutomaticBackupSatisfiesTheReminder() async throws {
+        let settings = IosSettingsFeature()
+        defer { settings.close() }
+        let state = settings.currentState()
+        if state.lastSuccessfulExportEpochMillis != nil { throw XCTSkip("This simulator has an export") }
+        settings.updateBackupReminderEnabled(enabled: true)
+        defer { settings.updateBackupReminderEnabled(enabled: state.backupReminderEnabled) }
+        for _ in 0..<100 where !settings.currentState().backupReminderEnabled {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let now = Int64(Date().timeIntervalSince1970 * 1_000)
+        let day: Int64 = 86_400_000
+
+        XCTAssertTrue(settings.backupReminderDue(lastFolderBackupEpochMillis: nil))
+        XCTAssertFalse(settings.backupReminderDue(lastFolderBackupEpochMillis: KotlinLong(longLong: now - 6 * day)))
+        XCTAssertTrue(settings.backupReminderDue(lastFolderBackupEpochMillis: KotlinLong(longLong: now - 8 * day)))
+    }
 }
 
 private final class UnreliableFolder: IOSBackupFolderFiles {

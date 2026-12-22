@@ -17,6 +17,7 @@ struct IOSDashboardScreen: View {
     @State private var showingCheckIn = false
     @State private var skipSuggestion: ILMetaRotationSuggestion?
     @State private var showingDeload = false
+    @State private var choosingBackupFolder = false
     /// Local calendar day the dashboard currently shows. Kept fresh by
     /// `watchLocalDayChange()` and the scene re-activation check, so "heute" can
     /// never silently mean yesterday.
@@ -91,6 +92,8 @@ struct IOSDashboardScreen: View {
         .sheet(isPresented: $showingCheckIn) {
             IOSDashboardCheckInSheet(localDate: todayKey)
         }
+        // The settings then show the folder and whether the first backup worked.
+        .backupFolderPicker(isPresented: $choosingBackupFolder, onChosen: store.showFolderBackup)
         .confirmationDialog(
             "Rotation anpassen",
             isPresented: Binding(
@@ -167,6 +170,11 @@ struct IOSDashboardScreen: View {
             hasComeback: pauseDays != nil && activeMode == "NONE" && store.data?.activeSession == nil
         )
 
+        let folderBackup = IOSFolderBackup.shared
+        let backupItem = IOSDashboardLayout.backupItem(
+            state: folderBackup.state, failure: folderBackup.failure, sessions: sessions
+        )
+
         LazyVStack(alignment: .leading, spacing: 16) {
             if appearance == .liquidGlass {
                 IOSDashboardGlassHeader(greeting: greetingTitle, onOpenStatistics: { showingStatistics = true })
@@ -186,6 +194,17 @@ struct IOSDashboardScreen: View {
                     onStartSuggestion: startSuggestion, onRequestSkip: { skipSuggestion = $0 },
                     onStartPlan: startPlan, onChooseTraining: { store.selectedTab = 1 }
                 )
+            }
+
+            switch backupItem {
+            case .failure(let failure):
+                IOSFolderBackupFailureCard(failure: failure, action: store.showFolderBackup)
+            case .hint:
+                IOSFolderBackupHintCard(
+                    onChooseFolder: { choosingBackupFolder = true }, onDismiss: folderBackup.answerHint
+                )
+            case nil:
+                EmptyView()
             }
 
             if !rows.isEmpty {

@@ -5,6 +5,7 @@ struct SettingsScreen: View {
     @EnvironmentObject private var viewModel: IOSSettingsViewModel
     @Environment(IOSTrainingStore.self) private var training
     @StateObject private var foreignImport = IOSForeignImportViewModel()
+    @State private var choosingBackupFolder = false
 
     var body: some View {
         NavigationStack {
@@ -259,6 +260,8 @@ struct SettingsScreen: View {
                         }
                     }
 
+                    IOSFolderBackupSection { choosingBackupFolder = true }
+
                     Section("Backup") {
                         Button("Backup exportieren") {
                             viewModel.startBackupExport()
@@ -301,7 +304,7 @@ struct SettingsScreen: View {
 
                         if let points = viewModel.restorePoints, !points.isEmpty {
                             NavigationLink {
-                                IOSRestorePointsScreen()
+                                IOSRestorePointsScreen().closesForFolderBackup()
                             } label: {
                                 LabeledContent("Wiederherstellungspunkte", value: points.count.formatted())
                             }
@@ -329,7 +332,9 @@ struct SettingsScreen: View {
                             set: viewModel.updateBackupReminderEnabled
                         ))
 
-                        if viewModel.state.backupReminderDue {
+                        if viewModel.isBackupReminderDue(
+                            lastFolderBackupMillis: IOSFolderBackup.shared.state.lastSuccessMillis
+                        ) {
                             Text("Ein neuer Export ist fällig.")
                                 .font(.geist(.footnote, weight: .semibold))
                                 .foregroundStyle(.orange)
@@ -344,12 +349,13 @@ struct SettingsScreen: View {
 
                     Section("Über die App") {
                         NavigationLink("Open-Source-Lizenzen") {
-                            IOSOpenSourceLicensesScreen()
+                            IOSOpenSourceLicensesScreen().closesForFolderBackup()
                         }
                     }
                 }
                 .thrymListRows()
             }
+            .scrollsToFolderBackup(request: training.folderBackupRequest)
             .thrymScreenBackground()
             .navigationTitle("Einstellungen")
             .onAppear { viewModel.refreshRestorePoints() }
@@ -392,6 +398,7 @@ struct SettingsScreen: View {
                     IOSForeignImportReviewScreen(viewModel: foreignImport)
                 }
         }
+        .backupFolderPicker(isPresented: $choosingBackupFolder)
         .alert(item: $viewModel.activeAlert) { alert in
             Alert(
                 title: Text(alert.title),

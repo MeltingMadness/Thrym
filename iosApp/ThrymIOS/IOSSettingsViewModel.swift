@@ -154,6 +154,10 @@ final class IOSSettingsViewModel: ObservableObject {
         feature.updateBackupReminderEnabled(enabled: enabled)
     }
 
+    func isBackupReminderDue(lastFolderBackupMillis: Int64?) -> Bool {
+        feature.backupReminderDue(lastFolderBackupEpochMillis: lastFolderBackupMillis.map { KotlinLong(longLong: $0) })
+    }
+
     func setReminderEnabled(_ enabled: Bool) {
         if enabled {
             feature.requestReminderPermission { [weak self] granted, error in
@@ -469,7 +473,6 @@ struct SettingsFormState {
     var intensitySystem: String
     var lastSuccessfulExportEpochMillis: Int64?
     var backupReminderEnabled: Bool
-    var backupReminderDue: Bool
     var versionName: String
     var versionCode: Int
 
@@ -503,7 +506,6 @@ struct SettingsFormState {
         intensitySystem: String,
         lastSuccessfulExportEpochMillis: Int64?,
         backupReminderEnabled: Bool,
-        backupReminderDue: Bool,
         versionName: String,
         versionCode: Int
     ) {
@@ -536,7 +538,6 @@ struct SettingsFormState {
         self.intensitySystem = intensitySystem
         self.lastSuccessfulExportEpochMillis = lastSuccessfulExportEpochMillis
         self.backupReminderEnabled = backupReminderEnabled
-        self.backupReminderDue = backupReminderDue
         self.versionName = versionName
         self.versionCode = versionCode
     }
@@ -565,7 +566,6 @@ struct SettingsFormState {
         intensitySystem: "RPE",
         lastSuccessfulExportEpochMillis: nil,
         backupReminderEnabled: false,
-        backupReminderDue: false,
         versionName: "0.1.0",
         versionCode: 1
     )
@@ -600,7 +600,6 @@ struct SettingsFormState {
         intensitySystem = sharedState.intensitySystem
         lastSuccessfulExportEpochMillis = sharedState.lastSuccessfulExportEpochMillis?.int64Value
         backupReminderEnabled = sharedState.backupReminderEnabled
-        backupReminderDue = sharedState.backupReminderDue
         versionName = sharedState.versionName
         versionCode = Int(sharedState.versionCode)
     }
