@@ -799,7 +799,7 @@ object IosTrainingStore {
 
     init {
         try {
-            store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
+            store = openStore()
             mutableStore.value = store
         } catch (error: Throwable) {
             // Do not seed or overwrite a corrupt/unreadable file. The error remains visible to
@@ -807,6 +807,12 @@ object IosTrainingStore {
             loadError = error.message ?: "Trainingsdaten konnten nicht geladen werden."
         }
     }
+
+    private fun openStore() = SharedStateStore(
+        persistence,
+        appVersion = currentBuildInfo().versionName,
+        catalogVersionStore = IosCatalogVersionStore,
+    )
 
     fun current(): SharedStateStore? = store
 
@@ -852,7 +858,7 @@ object IosTrainingStore {
         val candidate = SharedStateStore(staging)
         candidate.importJson(serialized)
         persistence.writeAtomically(requireNotNull(staging.value))
-        store = SharedStateStore(persistence, catalogVersionStore = IosCatalogVersionStore)
+        store = openStore()
         mutableStore.value = store
         loadError = null
     }

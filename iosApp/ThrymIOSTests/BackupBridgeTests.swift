@@ -37,6 +37,10 @@ final class BackupBridgeTests: XCTestCase {
         let payload = try JSONDecoder().decode(ILTrainingData.self, from: bytes)
         XCTAssertEqual(payload.formatVersion, 1)
         XCTAssertGreaterThan(payload.schemaVersion, 0)
+        XCTAssertEqual(
+            payload.appVersion,
+            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+        )
 
         let preview = try await inspect(document.base64Data, using: feature)
         XCTAssertEqual(Int(preview.formatVersion), payload.formatVersion)

@@ -393,7 +393,8 @@ data class RecoverySnapshot(
 class SharedStateStore(
     private val persistence: SharedStatePersistence,
     seedExercises: List<BackupExercise> = DefaultExerciseCatalog.exercises(),
-    private val appVersion: String = "0.1.0",
+    /** Written into exports only. Empty means unknown; the app must pass its version. */
+    private val appVersion: String = "",
     private val nowEpochMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val catalogVersionStore: BuiltInCatalogVersionStore? = null,
 ) {
