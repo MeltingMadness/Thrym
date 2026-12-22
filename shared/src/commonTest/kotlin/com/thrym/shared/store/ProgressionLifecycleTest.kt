@@ -277,6 +277,27 @@ class ProgressionLifecycleTest {
     }
 
     @Test
+    fun autoApplyNeverLowersThePlanAfterALighterWorkout() = runTest {
+        val linear = linearConfig().copy(ruleRevision = 2)
+        val double = linear.copy(scheme = "DOUBLE", minReps = 8, maxReps = 12)
+        listOf(
+            Triple(linear, 8, "LOAD_ADVANCED"),
+            Triple(double, 12, "LOAD_ADVANCED"),
+            Triple(double, 9, "REP_TARGET_ADVANCED"),
+        ).forEach { (config, reps, reason) ->
+            val store = singleSessionStore(config = config, trainedWeightKg = 80.0, trainedReps = reps)
+            val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 15_000L })
+            lifecycle.generateForFinishedSession(20L)
+            assertEquals(reason, store.snapshot().progressionSuggestions.single().reasonCode)
+
+            assertEquals(emptySet(), lifecycle.autoApplySafeIncreases(20L), "${config.scheme} $reps")
+
+            assertEquals(100.0, store.snapshot().planExercises.single().targetWeightKg)
+            assertEquals("PENDING", store.snapshot().progressionSuggestions.single().status)
+        }
+    }
+
+    @Test
     fun autoApplyOnlyTouchesSuggestionsOfGivenSession() = runTest {
         val store = singleSessionStore()
         val lifecycle = ProgressionLifecycle(store, nowEpochMillis = { 17_000L })
@@ -287,9 +308,13 @@ class ProgressionLifecycleTest {
         assertEquals("PENDING", store.snapshot().progressionSuggestions.single().status)
     }
 
-    private fun singleSessionStore(weightKg: Double = 100.0): SharedStateStore {
+    private fun singleSessionStore(
+        weightKg: Double = 100.0,
+        config: BackupProgressionConfig = linearConfig(),
+        trainedWeightKg: Double = weightKg,
+        trainedReps: Int = 8,
+    ): SharedStateStore {
         val store = newStore()
-        val config = linearConfig()
         return runBlockingStoreTransaction(store) { state ->
             state.copy(
                 workoutSessions = listOf(
@@ -304,9 +329,9 @@ class ProgressionLifecycleTest {
                     ),
                 ),
                 workoutSets = listOf(
-                    workoutSet(40L, 1, 8, weightKg, 30L),
-                    workoutSet(41L, 2, 8, weightKg, 30L),
-                    workoutSet(42L, 3, 8, weightKg, 30L),
+                    workoutSet(40L, 1, trainedReps, trainedWeightKg, 30L),
+                    workoutSet(41L, 2, trainedReps, trainedWeightKg, 30L),
+                    workoutSet(42L, 3, trainedReps, trainedWeightKg, 30L),
                 ),
                 trainingPlans = listOf(
                     com.thrym.shared.backup.BackupTrainingPlan(10L, "Push", 1_000L),

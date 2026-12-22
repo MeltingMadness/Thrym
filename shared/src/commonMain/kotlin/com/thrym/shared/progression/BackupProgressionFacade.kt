@@ -87,7 +87,7 @@ private fun BackupWorkoutPlanTarget.toPortable() = ProgressionPlanTargetInput(
     config = progression.toPortable()
 )
 
-private fun BackupProgressionTarget.toPortable() = ProgressionTargetInput(sets, reps, weightKg)
+internal fun BackupProgressionTarget.toPortable() = ProgressionTargetInput(sets, reps, weightKg)
 
 private fun BackupProgressionConfig.toPortable() = ProgressionConfigInput(
     scheme = scheme,

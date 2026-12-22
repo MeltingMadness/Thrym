@@ -43,6 +43,7 @@ import com.thrym.app.domain.repository.TrainingMaxRepository
 import com.thrym.app.domain.repository.WorkoutRepository
 import com.thrym.app.domain.util.AppLogger
 import com.thrym.shared.progression.ProgressionAutoApply
+import com.thrym.shared.progression.ProgressionTargetInput
 import com.thrym.app.domain.util.RpeAutoregulation
 import com.thrym.app.domain.util.WorkoutNumericValidation
 import com.thrym.shared.readinessdata.SetIntention
@@ -1609,9 +1610,16 @@ class ActiveWorkoutViewModel(
             if (!appPreferencesRepository.preferences.first().autoApplyProgression) return
             val selected = progressionRepository.observeReviewItems(completedSessionId).first()
                 .filter { suggestion ->
+                    val outcome = suggestion.outcome
                     suggestion.sourceTarget.sessionId == completedSessionId &&
                         suggestion.status == ProgressionSuggestionStatus.PENDING &&
-                        ProgressionAutoApply.isSafeIncrease(suggestion.outcome.type.name, suggestion.outcome.reasonCode.name)
+                        ProgressionAutoApply.appliesWithoutReview(
+                            outcome.type.name,
+                            outcome.reasonCode.name,
+                            source = outcome.sourceTarget.let { ProgressionTargetInput(it.sets, it.reps, it.weightKg) },
+                            proposed = (outcome as? ProgressionOutcome.ProposeChange)?.proposedTarget
+                                ?.let { ProgressionTargetInput(it.sets, it.reps, it.weightKg) }
+                        )
                 }
                 .distinctBy { Triple(it.sourceTarget.planId, it.sourceTarget.exerciseId, it.sourceTarget.orderIndex) }
                 .mapNotNull { suggestion ->

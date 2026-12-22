@@ -2404,6 +2404,40 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `finishing takes over only suggestions above the plan target`() = runTest {
+        fun suggestion(id: Long, orderIndex: Int, proposedKg: Double) = com.thrym.app.domain.model.ProgressionSuggestion(
+            id = id,
+            sourceTarget = WorkoutPlanTarget(
+                id = 30L + orderIndex, sessionId = sessionId, planId = 10L, exerciseId = testExercise.id,
+                orderIndex = orderIndex, supersetGroupId = null,
+                target = ProgressionTarget(3, 8, 100.0), config = ProgressionConfig.Manual()
+            ),
+            outcome = com.thrym.app.domain.model.ProgressionOutcome.ProposeChange(
+                sourceTarget = ProgressionTarget(3, 8, 100.0),
+                proposedTarget = ProgressionTarget(3, 8, proposedKg),
+                reasonCode = com.thrym.app.domain.model.ProgressionReasonCode.LOAD_ADVANCED,
+                streakEffect = com.thrym.app.domain.model.ProgressionStreakEffect.RESET
+            ),
+            countedSets = emptyList(),
+            status = com.thrym.app.domain.model.ProgressionSuggestionStatus.PENDING,
+            wasEdited = false,
+            finalTarget = null,
+            createdAtEpochMillis = 0L,
+            decidedAtEpochMillis = null
+        )
+        every { progressionRepo.observeReviewItems(any()) } returns MutableStateFlow(
+            listOf(suggestion(1L, 0, proposedKg = 82.5), suggestion(2L, 1, proposedKg = 102.5))
+        )
+        workoutRepo.addSetDirectly(exerciseSet(id = 400L, sessionId = sessionId, reps = 8, weightKg = 80.0))
+        prefsRepo.updateAutoApplyProgression(true)
+
+        createViewModel().finishWorkout()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { progressionRepo.acceptSuggestions(mapOf(2L to ProgressionTarget(3, 8, 102.5))) }
+    }
+
+    @Test
     fun `finishing offers the training max of this workout and leaves older ones to the meta plan`() = runTest {
         fun open(exerciseId: Long, sourceSessionId: Long) = com.thrym.shared.trainingmax.OpenTrainingMaxSuggestion(
             metaPlanId = null,

@@ -23,6 +23,7 @@ import com.thrym.shared.progression.ProgressionStreakEffect
 import com.thrym.shared.progression.SharedProgressionConfigValidator
 import com.thrym.shared.progression.ProgressionConfigInput
 import com.thrym.shared.progression.ProgressionTargetInput
+import com.thrym.shared.progression.toPortable
 import com.thrym.shared.workout.SetLoad
 import kotlin.math.abs
 import kotlin.time.Clock
@@ -288,7 +289,12 @@ class ProgressionLifecycle(
                 suggestion.sourceSessionId == sessionId &&
                     suggestion.status == STATUS_PENDING &&
                     suggestion.suggestedTarget != null &&
-                    ProgressionAutoApply.isSafeIncrease(suggestion.outcomeType, suggestion.reasonCode)
+                    ProgressionAutoApply.appliesWithoutReview(
+                        suggestion.outcomeType,
+                        suggestion.reasonCode,
+                        source = suggestion.sourceTarget.toPortable(),
+                        proposed = suggestion.suggestedTarget.toPortable(),
+                    )
             }
             .distinctBy { Triple(it.planId, it.exerciseId, it.orderIndex) }
         if (selected.isEmpty()) return emptySet()
