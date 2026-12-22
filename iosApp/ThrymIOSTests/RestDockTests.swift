@@ -17,6 +17,15 @@ final class RestDockTests: XCTestCase {
 
     // MARK: - Rows
 
+    /// A pause without a fixed length counts up: nothing is "left" of it.
+    func testOnlyACountdownIsReadAsTimeLeft() {
+        let time = Duration.seconds(54).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+        let countdown = IOSWorkoutRestTimer.make(sessionID: 1, rowKey: "target-1", durationSeconds: 90)
+        XCTAssertEqual(countdown.spokenTime(seconds: 54), String(localized: "Noch \(time)"))
+        let countUp = IOSWorkoutRestTimer.make(sessionID: 1, rowKey: "target-1", durationSeconds: 0)
+        XCTAssertEqual(countUp.spokenTime(seconds: 54), time)
+    }
+
     func testShortestRemainingTimeComesFirst() {
         let long = timer("target-1", startedAfter: 0, duration: 180)
         let short = timer("target-2", startedAfter: 20, duration: 60)

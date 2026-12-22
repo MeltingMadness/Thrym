@@ -345,6 +345,14 @@ struct IOSWorkoutRestCompletionWatcher: View {
     }
 }
 
+extension IOSWorkoutRestTimer {
+    /// What VoiceOver reads for the time on the pause screen.
+    func spokenTime(seconds: Int) -> String {
+        let time = Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+        return isCountdown ? String(localized: "Noch \(time)") : time
+    }
+}
+
 private func pauseClock(_ seconds: Int) -> String {
     String(format: "%d:%02d", max(0, seconds) / 60, max(0, seconds) % 60)
 }
@@ -583,7 +591,7 @@ struct IOSWorkoutGlassPauseScreen<Notice: View>: View {
                 .liquidGlass(.strong, in: Circle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Pause")
-                .accessibilityValue("Noch \(Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds], width: .wide)))")
+                .accessibilityValue(timer.spokenTime(seconds: seconds))
 
                 if timer.isCountdown {
                     HStack(spacing: 12) {
