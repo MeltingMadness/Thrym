@@ -49,16 +49,16 @@ internal class SetEntry {
     }
 
     private fun isUntouched() = weight == null && reps == null && loadParts == null && setType == null &&
-        intention == null && intensity == null
+        intention == null && intensity == null && submissionId == null
 
-    /** Null for an untouched entry. Submission numbers start again after a process death, so they are not kept. */
+    /** Null for an untouched entry. With only its [submissionId] it is a set logged as prefilled. */
     fun toSaved(): List<String?>? = if (isUntouched()) null else listOf(
         weight, reps, loadParts?.top, loadParts?.mid, loadParts?.bottom, setType?.name, intention?.name,
-        intensity?.first?.name, intensity?.second
+        intensity?.first?.name, intensity?.second, submissionId?.toString()
     )
 
     companion object {
-        const val SAVED_SIZE = 9
+        const val SAVED_SIZE = 10
 
         fun fromSaved(values: List<String?>) = SetEntry().apply {
             weight = values[0]
@@ -67,6 +67,8 @@ internal class SetEntry {
             setType = values[5]?.let(SetType::valueOf)
             intention = values[6]?.let(SetIntention::valueOf)
             values[7]?.let { setIntensity(IntensitySystem.valueOf(it), values[8].orEmpty()) }
+            // Turning the phone keeps the number, else the stored set would leave its form open.
+            submissionId = values[9]?.toLong()?.takeIf(::isCurrentSubmission)
         }
     }
 }

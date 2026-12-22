@@ -82,7 +82,18 @@ class CardioEntriesTest {
     }
 
     @Test
-    fun `a restored entry keeps its values but not the submission`() {
+    fun `a block being stored while the phone is turned leaves nothing behind`() {
+        val entries = CardioEntries()
+        val id = nextSubmissionId()
+        entries.update(row(), UnitSystem.METRIC) { CardioEntry(CardioDraft(isInterval = false, time = "31"), 6.0, id, blocksBefore = 0) }
+        val restored = CardioEntries.Saver.restore(with(CardioEntries.Saver) { SaverScope { true }.save(entries) }!!)!!
+        assertEquals(entries.of(row(), UnitSystem.METRIC), restored.of(row(), UnitSystem.METRIC))
+        assertEquals(CardioEntry(), restored.of(row(today = listOf(lastRun)), UnitSystem.METRIC))
+        assertTrue(restored.dropLogged(setOf(id)))
+    }
+
+    @Test
+    fun `a restored entry keeps its values but not a submission from before a process death`() {
         val entries = CardioEntries()
         val typed = CardioDraft(isInterval = true, rounds = "6", work = "45", rest = "15")
         entries.update(row(), UnitSystem.METRIC) { CardioEntry(typed, 8.5, submissionId = 3, blocksBefore = 0) }

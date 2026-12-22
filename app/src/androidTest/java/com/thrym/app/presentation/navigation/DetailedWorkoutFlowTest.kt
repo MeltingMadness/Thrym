@@ -264,6 +264,31 @@ class DetailedWorkoutFlowTest {
         assertEquals(91.0, runBlocking { workouts.getSetsForSessionList(sessionId).single().weightKg }, 0.001)
     }
 
+    @Test fun aFurtherSetStoredAfterTurningThePhoneClosesItsForm() {
+        val (planId, sessionId) = plannedWorkout(sets = 2)
+        val state = show(sessionId, planId)
+        val open = hasText(text(R.string.workout_add_extra_set))
+        await(open)
+        ui.onNode(open).performScrollTo().performClick()
+        val log = hasText(text(R.string.workout_log_set_button_short, 1), substring = true) and isEnabled()
+        waitOrDump { count(log) == 2 }
+        val retry = hasText(text(R.string.common_retry))
+        val database = GlobalContext.get().get<ThrymDatabase>().openHelper.writableDatabase
+        database.execSQL("CREATE TRIGGER fail_set BEFORE INSERT ON workout_sets BEGIN SELECT RAISE(ABORT, 'full'); END")
+        try {
+            ui.onAllNodes(log).onLast().performScrollTo().performClick()
+            await(retry)
+        } finally {
+            database.execSQL("DROP TRIGGER fail_set")
+        }
+        // The set is stored only after the turn, by the retry of the message.
+        state.emulateSavedInstanceStateRestore()
+        await(retry)
+        ui.onNode(retry).performClick()
+        waitOrDump { runBlocking { workouts.getSetsForSessionList(sessionId).size == 1 } }
+        waitOrDump { count(open) == 1 && count(hasText(text(R.string.common_cancel))) == 0 }
+    }
+
     @Test fun anUntouchedWeightInPoundsIsStoredExactly() {
         val (planId, sessionId) = plannedWorkout(sets = 2)
         runBlocking { GlobalContext.get().get<AppPreferencesRepository>().updateUnitSystem(UnitSystem.IMPERIAL) }

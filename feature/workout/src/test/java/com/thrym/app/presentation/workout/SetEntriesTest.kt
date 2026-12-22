@@ -108,13 +108,25 @@ class SetEntriesTest {
             assertEquals(SetType.WARMUP, setType)
             assertEquals(SetIntention.PLANNED_FAILURE, intention)
             assertEquals("2", intensity(IntensitySystem.RIR))
-            assertNull("submission numbers start again after a process death", submissionId)
+            assertNull("a number from before a process death", submissionId)
         }
         assertEquals("", restored.of("emptied", UnitSystem.METRIC).weight)
         assertNull(restored.of("emptied", UnitSystem.METRIC).reps)
         assertNull(restored.of("untouched", UnitSystem.METRIC).weight)
         assertTrue(restored.isOpen("set-4"))
         assertFalse(restored.isOpen("all"))
+    }
+
+    @Test
+    fun `a set being stored while the phone is turned still closes its form`() {
+        val id = nextSubmissionId()
+        // Logged as prefilled: nothing was typed.
+        entries.of("extra", UnitSystem.METRIC).submissionId = id
+        entries.open("extra")
+        val restored = restored()
+        assertTrue(restored.isOpen("extra"))
+        restored.dropLogged(setOf(id))
+        assertFalse(restored.isOpen("extra"))
     }
 
     @Test

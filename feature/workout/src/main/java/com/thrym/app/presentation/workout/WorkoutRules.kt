@@ -19,10 +19,16 @@ import com.thrym.shared.workout.LoadSample
 import com.thrym.shared.workout.SetLoad
 import kotlinx.coroutines.flow.map
 import java.util.Locale
+import kotlin.random.Random
 
-private val submissionIdSequence = java.util.concurrent.atomic.AtomicLong(0L)
+// Starts anywhere, so that a number saved before a process death is not given out again.
+private val firstSubmissionId = Random.nextLong(1L, Long.MAX_VALUE / 2)
+private val submissionIdSequence = java.util.concurrent.atomic.AtomicLong(firstSubmissionId)
 
 internal fun nextSubmissionId(): Long = submissionIdSequence.incrementAndGet()
+
+/** False for a number from before a process death: nothing is stored under it any more. */
+internal fun isCurrentSubmission(id: Long): Boolean = id > firstSubmissionId && id <= submissionIdSequence.get()
 
 /**
  * Parses user-typed decimal input (weight/intensity): comma and dot both work as the decimal
