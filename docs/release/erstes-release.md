@@ -13,7 +13,7 @@ Kurze Liste für Martin. Einzelheiten stehen in [`release-envelope.md`](../relea
 
 ## Vorbereiten
 
-1. Pull Request mergen, alle CI-Prüfungen auf `main` grün. Die Website mit der neuen Datenschutzerklärung liegt in einem eigenen Pull Request (Zweig `thrym/website-release`); erst dessen Merge veröffentlicht sie.
+1. Pull Request mergen, alle CI-Prüfungen auf `main` grün. Die Website mit der neuen Datenschutzerklärung liegt in einem eigenen Pull Request; erst dessen Merge veröffentlicht sie.
 2. Version setzen: `versionCode` 16 und `versionName` in `app/build.gradle.kts`; `CFBundleShortVersionString` und eine höhere `CFBundleVersion` in beiden `Info.plist` (App und Widgets).
 3. In `CHANGELOG.md` „Unveröffentlicht“ in den Abschnitt dieser Version umwandeln.
 4. Auf echten Geräten prüfen: Update über eine vorhandene Installation, Neuinstallation, automatische Sicherung in einen Cloud-Ordner, Import auf einem zweiten Handy, Problembericht in der Mail-App.

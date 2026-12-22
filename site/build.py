@@ -3,6 +3,7 @@
 
 Texts: site/i18n/<lang>.json (one file per app language, English is the root).
 Settings: site/config.json (operator, contact email, legal links, store links).
+App images: docs/bilder/<lang>/, captions from tools/store-screenshots/captions.json.
 Output: site/_build/ (git-ignored). Run: python3 site/build.py (Python 3.9 or newer).
 """
 import html
@@ -19,6 +20,10 @@ HTML_LANG = {"en": "en", "de": "de", "fr": "fr", "es": "es", "pt": "pt-BR", "ru"
 REPO_URL = "https://github.com/MeltingMadness/Thrym"
 GITHUB_PRIVACY = "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
 STORE_LABELS = {"app_store": "App Store", "google_play": "Google Play", "f_droid": "F-Droid", "testflight": "TestFlight"}
+# Motif in docs/bilder/<lang>/ and its number in captions.json; the phones with the width of their image.
+SCREENS = [("training", "1"), ("start", "2"), ("coach", "3"), ("statistik", "4")]
+PHONES = [("android", 378), ("iphone", 387)]
+SCREEN_HEIGHT = 840
 
 e = html.escape
 
@@ -72,7 +77,26 @@ def page(lang, t, cfg, kind, title, body, depth):
 """
 
 
-def home(t, cfg):
+def screens(lang, t, captions):
+    s = t["home"]["screens"]
+    figures = ""
+    for motif, number in SCREENS:
+        images = "".join(
+            f'<img src="{{root}}assets/screens/{lang}/{motif}-{phone}.webp" width="{width}" height="{SCREEN_HEIGHT}" '
+            f'alt="{e(s["alt_" + phone].replace("{screen}", s[motif]))}" loading="lazy" decoding="async">'
+            for phone, width in PHONES
+        )
+        caption = captions[lang][number]
+        # The line breaks belong to the store images. Chinese and Japanese go on without a space.
+        title, sub = (caption[k].replace("\n", "" if lang in ("zh", "ja") else " ") for k in ("title", "sub"))
+        figures += (
+            f'<figure><div class="phones">{images}</div>'
+            f'<figcaption><strong>{e(title)}</strong> {e(sub)}</figcaption></figure>'
+        )
+    return f'<section class="screens">\n<h2>{e(s["title"])}</h2>\n<div class="grid">{figures}</div>\n</section>'
+
+
+def home(lang, t, cfg, captions):
     h = t["home"]
     pillars = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in h["pillars"])
     features = "".join(f"<li>{e(x)}</li>" for x in h["features"])
@@ -88,6 +112,7 @@ def home(t, cfg):
 <p class="lead">{e(h["lead"])}</p>
 </section>
 <ul class="pillars">{pillars}</ul>
+{screens(lang, t, captions)}
 <section class="card">
 <h2>{e(h["features_title"])}</h2>
 <ul class="features">{features}</ul>
@@ -184,6 +209,7 @@ def main():
         missing = sorted(key_paths(texts["en"]) - key_paths(texts[l]))
         if missing:
             raise SystemExit(f"site/i18n/{l}.json is missing: {', '.join(missing)}")
+    captions = json.loads((REPO / "tools" / "store-screenshots" / "captions.json").read_text(encoding="utf-8"))
     cfg["_labels"] = {l: texts[l]["label"] for l in LANGS}
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -191,6 +217,11 @@ def main():
     shutil.copy(SITE / "assets" / "style.css", OUT / "assets" / "style.css")
     shutil.copy(REPO / "docs" / "brand" / "lockup-light.svg", OUT / "assets" / "lockup-light.svg")
     shutil.copy(REPO / "docs" / "brand" / "icon.svg", OUT / "assets" / "icon.svg")
+    for lang in LANGS:
+        (OUT / "assets" / "screens" / lang).mkdir(parents=True)
+        for motif, _ in SCREENS:
+            for phone, _ in PHONES:
+                shutil.copy(REPO / "docs" / "bilder" / lang / f"{motif}-{phone}.webp", OUT / "assets" / "screens" / lang)
     for weight in ("regular", "medium", "bold", "extrabold"):
         shutil.copy(REPO / "core" / "designsystem" / "src" / "main" / "res" / "font" / f"geist_{weight}.ttf", OUT / "assets" / "fonts")
     shutil.copy(REPO / "docs" / "licenses" / "Geist-OFL.txt", OUT / "assets" / "fonts" / "OFL.txt")
@@ -200,7 +231,7 @@ def main():
         base = OUT if lang == "en" else OUT / lang
         d0 = 0 if lang == "en" else 1
         pages = {
-            "home": (base, t["home"]["title"], home(t, cfg), d0),
+            "home": (base, t["home"]["title"], home(lang, t, cfg, captions), d0),
             "privacy": (base / "privacy", f'{t["privacy"]["title"]} · Thrym', privacy(t, cfg), d0 + 1),
             "support": (base / "support", f'{t["support"]["title"]} · Thrym', support(t, cfg), d0 + 1),
         }

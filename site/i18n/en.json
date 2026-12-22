@@ -21,13 +21,22 @@
       ],
       [
         "Your data is yours",
-        "Everything stays on your device. There is no account and no server."
+        "Thrym stores everything on your device. There is no account and no server. You decide where your backups go."
       ],
       [
         "No tracking",
         "No analytics, no ads, no third-party trackers. Thrym works without an internet connection."
       ]
     ],
+    "screens": {
+      "title": "What it looks like",
+      "alt_android": "{screen} in Thrym on Android",
+      "alt_iphone": "{screen} in Thrym on iPhone",
+      "training": "Running workout with logged bench press sets and prefilled weight and reps",
+      "start": "Home screen with the next workout, Pull, its exercises and this week’s goal",
+      "coach": "Suggestions of the progression coach with new target weights and the reason",
+      "statistik": "Squat statistics with a progress chart, records and round marks"
+    },
     "features_title": "What Thrym does",
     "features": [
       "Log sets in seconds: weight and reps are prefilled from last time",
@@ -35,7 +44,8 @@
       "A progression coach that suggests new targets and explains why",
       "Rest timer on your lock screen",
       "Records, estimated one-rep max, volume per muscle group and trends",
-      "Import from Liftin, Alpha Progression and Boostcamp, backups as a file"
+      "Import from Liftin, Alpha Progression and Boostcamp",
+      "Backups as a file or, if you like, automatically after every workout to a folder you choose"
     ],
     "get_title": "Get Thrym",
     "get_text": "Thrym is in beta on Android and iOS. Store links will appear here at launch.",
@@ -44,8 +54,8 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 11 December 2026",
-    "summary": "Short version: Thrym does not collect any data. Everything you enter stays on your device.",
+    "updated": "Last updated: 22 December 2026",
+    "summary": "Short version: Thrym does not send any data. What you enter stays on your device unless you save or send it somewhere else yourself. We only receive what you email to us yourself.",
     "sections": [
       [
         "Controller",
@@ -56,7 +66,7 @@
       [
         "Data in the app",
         [
-          "Thrym stores your workouts, plans, exercises, check-ins and settings only on your device, in the app’s private storage. This data is not sent to us or to anyone else.",
+          "Thrym stores your workouts, plans, exercises, check-ins and settings on your device, in the app’s private storage. It also keeps internal safety copies of your training data there, which it creates on its own: after every workout and before an import, a restore or a reset. Thrym does not send this data to us or to anyone else.",
           "There is no account, no server, no analytics, no advertising and no tracking. Thrym contains no third-party code that collects data."
         ]
       ],
@@ -69,14 +79,19 @@
       [
         "Backups and imports",
         [
-          "You can export a backup as a file and import backups or exports from other apps. You decide where these files go. If you save a file to a cloud service or share it, that service’s privacy policy applies.",
-          "On iOS, the app’s data is part of your regular device backup (iCloud or computer) if you have one turned on, like any other app’s data. On Android, the system backup is turned off for Thrym."
+          "You can export a backup as a file and import backups or exports from other apps. You decide where these files go.",
+          "The automatic backup is off until you choose a folder for it. Thrym then writes backups to that folder: right after you choose it, after every workout, after an import and after a safety copy is restored. Over time Thrym deletes older automatic backups of this device from the folder and leaves all other files alone. If you turn the automatic backup off, the files stay in the folder until you delete them.",
+          "A backup contains all your training data, including notes and check-ins, and is not encrypted. Thrym itself does not send it anywhere. If the folder belongs to a cloud service, that service may transfer the files to its servers, and its privacy policy then applies. The same is true if you save a file to a cloud service or share it yourself. We have no access to it.",
+          "On iOS, the app’s data is part of your regular device backup (iCloud or computer) if you have one turned on, like any other app’s data. On Android, Thrym is excluded from the system’s cloud backup. If you copy your data directly from your old phone while setting up a new one, Android may include Thrym’s data."
         ]
       ],
       [
-        "Error reports",
+        "Problem and crash reports",
         [
-          "When you ask for it, Thrym creates an error report with the app version, the current screen, the error details, the device model and the system version. It leaves your device only if you share it yourself."
+          "With “Report a problem” in Settings you can describe a problem to us. The report consists of your text, the app version, the system version, the device model and the time.",
+          "If the app crashes, Thrym saves a report on your device and asks once, at a later start, whether you want to view it. It contains the app version, system version, device model, time, the technical type of the error and the places in the code. It contains no training data. After asking, Thrym deletes the report from your device.",
+          "You see the full text of either report before anything happens. “Send” opens your mail app with the text and the address {email}. The email is only sent when you send it there.",
+          "{operator} then receives the text and your sender address. We use both only to fix the problem and to reply to you. Like any email, it passes through the mail providers on both sides."
         ]
       ],
       [
@@ -94,7 +109,9 @@
       [
         "Deleting your data",
         [
-          "You can reset your data in the app’s settings or uninstall the app. Because we hold no data about you, there is nothing to request or delete on our side."
+          "If you uninstall the app, all data in its storage is gone, including the internal safety copies. If you only reset the data in Settings, safety copies stay on the device so that you can restore the earlier state.",
+          "Backups that you exported or that Thrym wrote to your folder have to be deleted there by you. On iOS, your device backup may also still contain data.",
+          "The only data we have from you is what you sent us yourself, for example by email. If you want us to delete it, write to {email}."
         ]
       ],
       [
@@ -125,9 +142,9 @@
     "title": "Support",
     "lead": "Something not working, or an idea for Thrym? Here is how to get help.",
     "report_h": "Report a problem or suggest an idea",
-    "report": "Describe what you did, what you expected and what happened instead. A screenshot helps.",
+    "report": "Describe what you did, what you expected and what happened instead. A screenshot helps. Issues are public, so don’t attach a backup.",
     "report_link": "Open an issue on GitHub",
-    "email": "You can also write to {email}.",
+    "email": "You can also write to {email}. “Report a problem” in the app’s settings prepares the email for you.",
     "faq_h": "Frequently asked questions",
     "faq": [
       [
@@ -136,11 +153,19 @@
       ],
       [
         "Where is my data stored?",
-        "Only on your device. Thrym has no account and no server."
+        "On your device, in the app’s private storage. Thrym has no account and no server. Backups are where you save them: as an exported file and, if you chose one, in the folder of the automatic backup."
+      ],
+      [
+        "What happens if I lose my phone?",
+        "Without a backup outside the phone, your workouts are gone, and we can’t restore them. This is also true if the folder of the automatic backup exists only on the phone. So in Settings, under “Automatic backup”, choose a folder that a cloud app copies to another place. If your cloud app offers no folder there, use “Export backup” regularly to save a file outside the phone. On iPhone, the device backup (iCloud or computer) also helps if it is turned on."
       ],
       [
         "How do I move to a new phone?",
-        "In Settings, choose “Export backup” and save the file somewhere you can reach from the new phone. Install Thrym there and choose “Import backup”. Settings such as units and theme are not part of the backup."
+        "In Settings, choose “Export backup” and save the file somewhere you can reach from the new phone. If you use the automatic backup, you can also take the newest file from your folder. Install Thrym on the new phone and choose “Import backup”; the import replaces what is already stored there. This also works between Android and iPhone. Then choose the folder for the automatic backup again. Settings such as units and theme are not part of the backup. Only erase the old phone once you can see your workouts on the new one. On Android, don’t rely on the direct transfer during setup: whether it includes Thrym depends on the device."
+      ],
+      [
+        "My workouts are gone or damaged. What can I do?",
+        "Don’t uninstall the app, or the internal safety copies will be gone too. Thrym creates them after every workout and before an import, a restore or a reset. You find them in Settings, on Android under “Data”, on iPhone under “Restore points”, and can restore any of them. If you have a backup somewhere else, bring it back with “Import backup”."
       ],
       [
         "Can I bring my workouts from another app?",
@@ -148,7 +173,7 @@
       ],
       [
         "How do I delete all my data?",
-        "Reset your data in Settings, or uninstall the app."
+        "Uninstall the app. This also removes the internal safety copies. If you only reset the data in Settings, safety copies stay on the device. Delete the backups in your folder and exported files there yourself. On iPhone, the device backup may also still contain data."
       ],
       [
         "Can I help?",
