@@ -80,12 +80,21 @@ struct IOSWorkoutExerciseRow: Identifiable, Equatable {
     /// workout, else its last one, else the last one of this workout. A plan target or
     /// coach weight (`defaultWeightKg`) only fills "Ladung Mitte" when there is no model set; it is
     /// never spread over the three positions.
-    var defaultLoadParts: ILLoadParts {
+    var defaultLoadParts: ILLoadParts { ILLoadParts(loadPrefill.parts) }
+
+    /// The three weights come from the previous workout, not from the plan or this workout.
+    var takesLoadFromLastWorkout: Bool {
+        [LoadPrefillSource.previousSameSet, .previousLastSet].contains(loadPrefill.source)
+    }
+
+    private var loadPrefill: LoadPrefill {
         // The weight of a percentage is fixed; an earlier workout had another one.
-        if usesPercent {
-            return IOSLoadDistribution.prefill(currentSets: [], previousSets: [], fallbackTotalKg: defaultWeightKg)
-        }
-        return IOSLoadDistribution.prefill(currentSets: sets, previousSets: previousSets, fallbackTotalKg: defaultWeightKg)
+        IOSLoadDistribution.prefillWithSource(
+            currentSets: usesPercent ? [] : sets,
+            previousSets: usesPercent ? [] : previousSets,
+            fallbackTotalKg: defaultWeightKg,
+            slotKind: nextPlannedSet?.kind ?? "NORMAL"
+        )
     }
 
     var loggingSlots: [ILPlannedSet] {

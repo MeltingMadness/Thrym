@@ -80,7 +80,10 @@ enum class LoadPrefillSource {
     /** No previous workout of the exercise: the last work set of the running workout. */
     THIS_WORKOUT,
 
-    /** No earlier set at all: the fallback total (plan target or the usual prefill) in "mid". */
+    /**
+     * The fallback total (plan target or the usual prefill): without a model set, or because the
+     * slot has a weight of its own.
+     */
     FALLBACK,
 }
 
@@ -211,6 +214,11 @@ object LoadDistribution {
      * (the plan target or whatever the single field would show) goes into "mid". Plan targets are
      * totals and never redistributed; a different target stays a hint next to the inputs.
      *
+     * All this is for work sets. A planned warm-up or backoff set ([slotKind], the stored type of the
+     * slot) weighs something else: only a set of the same kind at the same position in the previous
+     * workout is its model. Otherwise it keeps its own weight ([fallbackTotalKg]), distributed like
+     * the last set with that weight if there is one, else in "mid".
+     *
      * Work sets are normal and failure sets. Both lists are in logging order (set number, then
      * completion).
      */
@@ -218,7 +226,16 @@ object LoadDistribution {
         currentSets: List<LoadSample>,
         previousSets: List<LoadSample>,
         fallbackTotalKg: Double,
+        slotKind: String = "NORMAL",
     ): LoadPrefill {
+        val fallback = fallbackTotalKg.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        if (slotKind == "WARMUP" || slotKind == "BACKOFF") {
+            previousSets.filter { it.setType == slotKind }.getOrNull(currentSets.count { it.setType == slotKind })?.let {
+                return LoadPrefill(it.partsOrMid(), LoadPrefillSource.PREVIOUS_SAME_SET)
+            }
+            val sameWeight = (previousSets + currentSets).lastOrNull { it.parts != null && matchesTotal(it.parts, fallback) }
+            return LoadPrefill(partsOrMid(fallback, sameWeight?.parts), LoadPrefillSource.FALLBACK)
+        }
         val currentWork = currentSets.filter { it.isWorkSet }
         val previousWork = previousSets.filter { it.isWorkSet }
         previousWork.getOrNull(currentWork.size)?.let {
@@ -226,7 +243,6 @@ object LoadDistribution {
         }
         previousWork.lastOrNull()?.let { return LoadPrefill(it.partsOrMid(), LoadPrefillSource.PREVIOUS_LAST_SET) }
         currentWork.lastOrNull()?.let { return LoadPrefill(it.partsOrMid(), LoadPrefillSource.THIS_WORKOUT) }
-        val fallback = fallbackTotalKg.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
         return LoadPrefill(LoadParts.allInMid(fallback), LoadPrefillSource.FALLBACK)
     }
 

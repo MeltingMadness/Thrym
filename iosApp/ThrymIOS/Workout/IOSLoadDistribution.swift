@@ -134,17 +134,31 @@ enum IOSLoadDistribution {
     /// workout, else its last work set, else the last work set of this workout; a model set
     /// without distribution puts its total into "Ladung Mitte". `fallbackTotalKg` (what the single
     /// weight field would show, e.g. the plan target) goes into "Ladung Mitte" without a model set.
+    /// A warm-up or backoff slot (`slotKind`) starts from its own kind or its own weight.
     static func prefill(
         currentSets: [ILWorkoutSet],
         previousSets: [ILWorkoutSet],
-        fallbackTotalKg: Double
+        fallbackTotalKg: Double,
+        slotKind: String = "NORMAL"
     ) -> ILLoadParts {
-        let prefill = LoadDistribution.shared.prefill(
+        ILLoadParts(prefillWithSource(
+            currentSets: currentSets, previousSets: previousSets, fallbackTotalKg: fallbackTotalKg, slotKind: slotKind
+        ).parts)
+    }
+
+    /// `prefill` with where the weights come from.
+    static func prefillWithSource(
+        currentSets: [ILWorkoutSet],
+        previousSets: [ILWorkoutSet],
+        fallbackTotalKg: Double,
+        slotKind: String
+    ) -> LoadPrefill {
+        LoadDistribution.shared.prefill(
             currentSets: samples(currentSets),
             previousSets: samples(previousSets),
-            fallbackTotalKg: fallbackTotalKg
+            fallbackTotalKg: fallbackTotalKg,
+            slotKind: slotKind
         )
-        return ILLoadParts(prefill.parts)
     }
 
     /// Sets with support (a negative weight) have nothing to spread over the positions.

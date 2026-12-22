@@ -153,12 +153,13 @@ final class LoadDistributionTests: XCTestCase {
         loadDistribution: Bool = true,
         sets: [ILWorkoutSet] = [],
         previousSets: [ILWorkoutSet] = [],
-        target: ILProgressionTarget? = nil
+        target: ILProgressionTarget? = nil,
+        setTargets: [ILPlannedSet] = []
     ) -> IOSWorkoutExerciseRow {
         IOSWorkoutExerciseRow(
             id: "row",
             exercise: ILExercise(id: 1, name: "Prime Row", category: "MASCHINE", isCustom: true, loadDistribution: loadDistribution),
-            target: target.map { ILWorkoutPlanTarget(id: 1, target: $0) },
+            target: target.map { ILWorkoutPlanTarget(id: 1, target: $0, setTargets: setTargets) },
             displayTarget: target,
             sets: sets,
             previousWorkWeightKg: IOSWorkoutScreen.lastWorkSet(of: previousSets)?.weightKg,
@@ -205,6 +206,23 @@ final class LoadDistributionTests: XCTestCase {
             row(previousSets: [set(11, number: 1, weight: 20, type: "WARMUP")]).defaultLoadParts,
             ILLoadParts(topKg: 0, midKg: 0, bottomKg: 0)
         )
+    }
+
+    func testAWarmUpOrBackoffSlotNeverStartsWithAWorkSetsWeight() {
+        let work = ILLoadParts(topKg: 40, midKg: 30, bottomKg: 30)
+        let slots = [
+            ILPlannedSet(kind: "WARMUP", reps: 10, weightKg: 20), ILPlannedSet(reps: 8, weightKg: 100), ILPlannedSet(kind: "BACKOFF", reps: 10, weightKg: 70)
+        ]
+        let previous = [set(11, number: 1, weight: 0, parts: work)]
+        let plan = row(previousSets: previous, target: ILProgressionTarget(sets: 2, reps: 8, weightKg: 100), setTargets: slots)
+        XCTAssertEqual(plan.defaultLoadParts, ILLoadParts(topKg: 0, midKg: 20, bottomKg: 0))
+        XCTAssertEqual(plan.entrySourceCaption, String(localized: "Satzvorgabe aus dem Plan · editierbar"))
+        XCTAssertEqual(plan.tableRows.dropFirst().map(\.state), [.upcoming(weightKg: 100, reps: 8), .upcoming(weightKg: 70, reps: 10)])
+
+        let warm = [set(21, number: 1, weight: 20, type: "WARMUP")]
+        let work1 = row(sets: warm, previousSets: previous, target: ILProgressionTarget(sets: 2, reps: 8, weightKg: 100), setTargets: slots)
+        XCTAssertEqual(work1.defaultLoadParts, work)
+        XCTAssertEqual(work1.entrySourceCaption, String(localized: "Gewicht aus dem letzten Training · editierbar"))
     }
 
     // MARK: - Switch on and off
