@@ -726,6 +726,22 @@ class SharedStateStoreTest {
         assertTrue(store.snapshot().workoutPlanTargets.isEmpty())
     }
 
+    /** The workout pairs only neighbours, so a plan must not keep a group whose exercises are apart. */
+    @Test
+    fun savingAPlanDissolvesSupersetsThatWereBrokenUp() = runTest {
+        val store = newStore(MemoryPersistence())
+        val rows = listOf(1, null, 1, 5, 5).mapIndexed { index, group ->
+            BackupPlanExercise(
+                id = 0L, planId = 0L, exerciseId = exercise.id, orderIndex = index, supersetGroupId = group,
+                targetSets = 3, targetReps = 8, targetWeightKg = 60.0,
+            )
+        }
+
+        store.saveTrainingPlan(BackupTrainingPlan(id = 0L, name = "Push", createdAt = 0L), rows)
+
+        assertEquals(listOf(null, null, null, 1, 1), store.snapshot().planExercises.map { it.supersetGroupId })
+    }
+
     @Test
     fun deletingAMetaPlanKeepsItsPlansByDefault() = runTest {
         val store = newStore(MemoryPersistence())

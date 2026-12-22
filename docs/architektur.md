@@ -64,6 +64,7 @@ Gewichte werden immer in **kg** gespeichert. Die Umrechnung nach lb passiert nur
 - **Pläne ändern sich nur nach Bestätigung.** Der Progressions-Coach schreibt Vorschläge, nie direkt Zielwerte. Details: [`features/progressions-coach.md`](features/progressions-coach.md).
 - **Workouts arbeiten mit einem Snapshot des Plans.** Wird der Plan während oder nach dem Training geändert, bleibt die damalige Vorgabe erhalten.
 - **Ein Satz mit Planplatz hat die Übung des Platzes.** Ersetzt B im Training die Übung A, hängen B's Sätze an keinem Snapshot; der Platz zeigt sie über `replacementExerciseId`. Details: [`features/uebung-ersetzen.md`](features/uebung-ersetzen.md).
+- **Ein Supersatz sind mindestens zwei benachbarte Übungen eines Plans.** Beim Speichern lösen beide Plattformen Gruppen mit nur einer Übung auf und nummerieren getrennte Teile neu (`SupersetGroups`, für Swift `IosSupersetGroups`).
 - **Cardio zählt nicht als Kraft.** `isLogged` fragt, ob etwas gemacht wurde, `isStrengthSet`, ob ein Satz für Volumen, Rekorde und Muskelgruppen zählt. Details: [`features/cardio.md`](features/cardio.md).
 - **Import ist fail-closed.** Ein ungültiges Backup verändert keine Daten.
 

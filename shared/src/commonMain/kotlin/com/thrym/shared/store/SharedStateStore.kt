@@ -28,6 +28,7 @@ import com.thrym.shared.plans.MetaPlanMember
 import com.thrym.shared.plans.MetaPlanMembership
 import com.thrym.shared.plans.PlanCategories
 import com.thrym.shared.plans.PlannedSets
+import com.thrym.shared.plans.SupersetGroups
 import com.thrym.shared.readinessdata.ReadinessCheckIn
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataValidator
@@ -628,6 +629,7 @@ class SharedStateStore(
             current.trainingPlans.first { it.id == plan.id }.createdAt
         }
         val usedPlanExerciseIds = current.planExercises.map { it.id }.toMutableSet()
+        val supersetGroups = SupersetGroups.normalized(exercises.map { it.supersetGroupId })
         val normalizedExercises = exercises.mapIndexed { index, exercise ->
             require(exercise.exerciseId in current.exercises.map { it.id }) {
                 "Plan exercise references missing exercise ${exercise.exerciseId}"
@@ -657,6 +659,7 @@ class SharedStateStore(
                 id = exerciseId,
                 planId = planId,
                 orderIndex = index,
+                supersetGroupId = supersetGroups[index],
                 setTargets = PlannedSets.withoutOwnReference(
                     CardioPlan.fittingSetTargets(isCardio, exercise.setTargets),
                     exercise.exerciseId,
