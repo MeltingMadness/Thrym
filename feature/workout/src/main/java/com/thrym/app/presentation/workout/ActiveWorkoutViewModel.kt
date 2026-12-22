@@ -113,7 +113,8 @@ class ActiveWorkoutViewModel(
     private val operationState = MutableStateFlow(OperationUiState())
     private var errorSequence = 0L
     private val mutationMutex = Mutex()
-    private var lastDeletedSet: Pair<WorkoutSet, SetIntention>? = null
+    /** Deleted sets by id. Undo messages queue up, so each one needs its own set back. */
+    private val deletedSets = mutableMapOf<Long, Pair<WorkoutSet, SetIntention>>()
     private val _completionRecordInputs = MutableStateFlow<List<RecordSetInput>?>(null)
     private val _completionCelebration = MutableStateFlow<SessionCelebration?>(null)
 
@@ -1232,8 +1233,8 @@ class ActiveWorkoutViewModel(
                     val deletedIntention = intentions.value.bySetId[setId] ?: SetIntention.UNKNOWN
                     workoutRepository.deleteSet(setId)
                     if (deleted != null) {
-                        lastDeletedSet = deleted to deletedIntention
-                        _events.emit(WorkoutEvent.SetDeleted(deleted.setNumber, sets.cardioBlockNumber(deleted)))
+                        deletedSets[setId] = deleted to deletedIntention
+                        _events.emit(WorkoutEvent.SetDeleted(setId, deleted.setNumber, sets.cardioBlockNumber(deleted)))
                     }
                 } catch (e: Exception) {
                     setError(
@@ -1297,12 +1298,11 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    /** Restores the set removed by the most recent [deleteSet] (snackbar "Rückgängig"). */
-    fun undoDeleteSet() {
+    /** Restores the set [deleteSet] removed (snackbar "Rückgängig"), once per deletion. */
+    fun undoDeleteSet(setId: Long) {
         viewModelScope.launch {
             mutationMutex.withLock {
-                val (set, intention) = lastDeletedSet ?: return@withLock
-                lastDeletedSet = null
+                val (set, intention) = deletedSets.remove(setId) ?: return@withLock
                 if (!sessionIsMutable()) return@withLock
                 try {
                     // Brings back whether the set counted for the exercise's history.

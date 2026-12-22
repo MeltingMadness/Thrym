@@ -799,19 +799,44 @@ class ActiveWorkoutViewModelTest {
         vm.deleteSet(original.id)
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(workoutRepo.getSetsForSessionList(sessionId).isEmpty())
-        assertEquals(WorkoutEvent.SetDeleted(original.setNumber), emitted.filterIsInstance<WorkoutEvent.SetDeleted>().single())
+        assertEquals(WorkoutEvent.SetDeleted(original.id, original.setNumber), emitted.filterIsInstance<WorkoutEvent.SetDeleted>().single())
 
-        vm.undoDeleteSet()
+        vm.undoDeleteSet(original.id)
         testDispatcher.scheduler.advanceUntilIdle()
         val restored = workoutRepo.getSetsForSessionList(sessionId).single()
         assertEquals(original.copy(id = restored.id), restored)
 
         // Ein zweites Rueckgaengig ohne neues Loeschen legt nichts doppelt an.
-        vm.undoDeleteSet()
+        vm.undoDeleteSet(original.id)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(1, workoutRepo.getSetsForSessionList(sessionId).size)
 
         eventCollector.cancel()
+    }
+
+    @Test
+    fun `undoDeleteSet stellt den genannten Satz wieder her, auch wenn danach ein weiterer geloescht wurde`() = runTest {
+        val vm = createViewModel()
+        val deleted = mutableListOf<WorkoutEvent.SetDeleted>()
+        backgroundScope.launch(testDispatcher) {
+            vm.events.collect { if (it is WorkoutEvent.SetDeleted) deleted += it }
+        }
+        listOf(80.0, 81.0, 82.0).forEach { vm.logSet(exerciseId = 1L, reps = 8, weightKg = it) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        val sets = workoutRepo.getSetsForSessionList(sessionId)
+        vm.deleteSet(sets[2].id)
+        vm.deleteSet(sets[1].id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(3, 2), deleted.map { it.setNumber })
+
+        // The message about set 3 still shows first; the one about set 2 waits behind it.
+        suspend fun weights() = workoutRepo.getSetsForSessionList(sessionId).map { it.weightKg }.sorted()
+        vm.undoDeleteSet(deleted[0].setId)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(80.0, 82.0), weights())
+        vm.undoDeleteSet(deleted[1].setId)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(80.0, 81.0, 82.0), weights())
     }
 
     @Test
@@ -3453,7 +3478,7 @@ class ActiveWorkoutViewModelTest {
 
         vm.deleteSet(2L)
         testDispatcher.scheduler.advanceUntilIdle()
-        vm.undoDeleteSet()
+        vm.undoDeleteSet(2L)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(workoutRepo.restoredSets.single().excludedFromExerciseHistory)

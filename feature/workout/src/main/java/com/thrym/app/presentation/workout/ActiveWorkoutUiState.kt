@@ -250,10 +250,10 @@ sealed class WorkoutEvent {
     ) : WorkoutEvent()
 
     /**
-     * A set was deleted; the UI offers to undo it. [cardioBlock] is the place of a cardio block
+     * The set [setId] was deleted; the UI offers to undo it. [cardioBlock] is the place of a cardio block
      * on its card, which numbers the blocks in their order; null for a strength set.
      */
-    data class SetDeleted(val setNumber: Int, val cardioBlock: Int? = null) : WorkoutEvent()
+    data class SetDeleted(val setId: Long, val setNumber: Int, val cardioBlock: Int? = null) : WorkoutEvent()
 
     /**
      * Exercises were added from the picker: [key] (the first of them) becomes the active

@@ -242,7 +242,7 @@ fun ActiveWorkoutScreen(
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             finishScrollArmed[0] = false
-                            viewModel.undoDeleteSet()
+                            viewModel.undoDeleteSet(event.setId)
                         }
                     }
                 }
