@@ -141,9 +141,10 @@ class ActiveWorkoutViewModelTest {
         statistics: StatisticsRepository = statsRepo,
         gamification: com.thrym.app.domain.repository.GamificationRepository = com.thrym.app.fakes.FakeGamificationRepository(),
         trainingMaxes: com.thrym.app.fakes.FakeTrainingMaxRepository = com.thrym.app.fakes.FakeTrainingMaxRepository(),
-        savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId))
+        savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId)),
+        preferences: com.thrym.app.domain.repository.AppPreferencesRepository = prefsRepo
     ): ActiveWorkoutViewModel {
-        return ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statistics, progressionRepo, prefsRepo, gamification, trainingMaxRepository = trainingMaxes, strings = com.thrym.app.fakes.TestUiStrings)
+        return ActiveWorkoutViewModel(savedStateHandle, workoutRepo, exerciseRepo, statistics, progressionRepo, preferences, gamification, trainingMaxRepository = trainingMaxes, strings = com.thrym.app.fakes.TestUiStrings)
     }
 
     /** A set of [testExercise] (or [exerciseId]) as the statistics repository returns it for the record rules. */
@@ -958,6 +959,33 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun `endet der Prozess vor dem gespeicherten Ergebnis, vergleicht die Feier wieder mit dem alten Stand`() = runTest {
+        for (before in listOf(200L, null)) {
+            val prefs = object : com.thrym.app.domain.repository.AppPreferencesRepository by prefsRepo {
+                var celebrated = before
+                override suspend fun readCelebratedXp() = celebrated
+            }
+            prefs.updateGamificationEnabled(true)
+            val gamification = com.thrym.app.fakes.FakeGamificationRepository(celebration = celebrationOf(100L))
+            val handle = SavedStateHandle(mapOf("sessionId" to sessionId))
+            // The app is left while the celebration is being worked out: this is what was saved.
+            var saved = emptyMap<String, Any?>()
+            gamification.onCelebrate = {
+                saved = handle.keys().associateWith { handle.get<Any?>(it) }
+                prefs.celebrated = 340L
+            }
+            workoutRepo.finishWorkout(sessionId)
+            createViewModel(gamification = gamification, savedStateHandle = handle, preferences = prefs).loadCompletionRecords()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            createViewModel(gamification = gamification, savedStateHandle = SavedStateHandle(saved), preferences = prefs).loadCompletionRecords()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf(before, before), gamification.celebratedXp)
+        }
+    }
+
+    @Test
     fun `ausgeschaltete Spielelemente holen keine Feier`() = runTest {
         prefsRepo.updateGamificationEnabled(false)
         val gamification = com.thrym.app.fakes.FakeGamificationRepository(celebration = celebrationOf(100L))
@@ -976,7 +1004,7 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun `eine fehlgeschlagene Feier laesst die Rekorde laden`() = runTest {
         val gamification = object : com.thrym.app.domain.repository.GamificationRepository by com.thrym.app.fakes.FakeGamificationRepository() {
-            override suspend fun celebrate(sessionId: Long) = throw IllegalStateException("xp boom")
+            override suspend fun celebrate(sessionId: Long, celebratedXp: Long?) = throw IllegalStateException("xp boom")
         }
         val vm = createViewModel(gamification = gamification)
         vm.logSet(exerciseId = testExercise.id, reps = 10, weightKg = 100.0)

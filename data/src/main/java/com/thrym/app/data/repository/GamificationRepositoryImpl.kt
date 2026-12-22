@@ -76,10 +76,10 @@ class GamificationRepositoryImpl(
         sessionFinished = true
     )
 
-    override suspend fun celebrate(sessionId: Long): SessionCelebration? {
-        val celebrated = appPreferencesRepository.readCelebratedXp()
-        val celebration = GamificationEngine.celebration(evaluate(), sessionId, celebrated) ?: return null
-        appPreferencesRepository.writeCelebratedXp(maxOf(celebrated ?: 0L, celebration.after.totalXp))
+    override suspend fun celebrate(sessionId: Long, celebratedXp: Long?): SessionCelebration? {
+        val celebration = GamificationEngine.celebration(evaluate(), sessionId, celebratedXp) ?: return null
+        val celebratedNow = appPreferencesRepository.readCelebratedXp() ?: 0L
+        appPreferencesRepository.writeCelebratedXp(maxOf(celebratedNow, celebration.after.totalXp))
         return celebration
     }
 }

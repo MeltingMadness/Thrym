@@ -1277,14 +1277,15 @@ class ActiveWorkoutViewModel(
                     goalHistory = preferences.weeklyGoalHistory.takeIf { preferences.weeklyGoalEnabled }
                 )
                 if (preferences.gamificationEnabled && _completionCelebration.value == null) {
-                    // Increases applied automatically count, so they wait until the coach is done.
-                    withTimeoutOrNull(COACH_WAIT_MILLIS) {
-                        operationState.first {
-                            it.finishState != WorkoutFinishState.Completing && it.finishState != WorkoutFinishState.Generating
-                        }
-                    }
                     try {
-                        val celebration = gamificationRepository.celebrate(sessionId)
+                        val celebratedXp = celebratedXpBeforeWorkout()
+                        // Increases applied automatically count, so they wait until the coach is done.
+                        withTimeoutOrNull(COACH_WAIT_MILLIS) {
+                            operationState.first {
+                                it.finishState != WorkoutFinishState.Completing && it.finishState != WorkoutFinishState.Generating
+                            }
+                        }
+                        val celebration = gamificationRepository.celebrate(sessionId, celebratedXp)
                         savedStateHandle[KEY_COMPLETION_CELEBRATION] = celebration?.toSavedState()
                         _completionCelebration.value = celebration
                     } catch (e: Exception) {
@@ -1309,6 +1310,17 @@ class ActiveWorkoutViewModel(
                 _completionLoaded.value = true
             }
         }
+    }
+
+    /**
+     * The XP sum celebrated before this workout. It is saved before anything waits: when the user
+     * leaves meanwhile, the state is saved without the celebration, and after a process death
+     * only this sum still brings the level-up.
+     */
+    private suspend fun celebratedXpBeforeWorkout(): Long? {
+        val saved = savedStateHandle.get<Long>(KEY_CELEBRATED_XP_BEFORE)
+            ?: (appPreferencesRepository.readCelebratedXp() ?: NOTHING_CELEBRATED).also { savedStateHandle[KEY_CELEBRATED_XP_BEFORE] = it }
+        return saved.takeIf { it != NOTHING_CELEBRATED }
     }
 
     /** Restores the set [deleteSet] removed (snackbar "Rückgängig"), once per deletion. */
@@ -1715,6 +1727,10 @@ class ActiveWorkoutViewModel(
     companion object {
         private const val KEY_ADDED_EXERCISE_IDS = "addedExerciseIds"
         private const val KEY_COMPLETION_CELEBRATION = "completionCelebration"
+        private const val KEY_CELEBRATED_XP_BEFORE = "celebratedXpBefore"
+
+        /** Stands for "nothing celebrated yet" in the saved state; a sum is never negative. */
+        private const val NOTHING_CELEBRATED = -1L
         private const val GENERATION_FAILURE_MESSAGE = "progression_generation_failed"
     }
 }

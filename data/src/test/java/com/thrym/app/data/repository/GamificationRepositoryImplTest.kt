@@ -11,8 +11,10 @@ import com.thrym.app.domain.repository.ExerciseRepository
 import com.thrym.app.domain.repository.ProgressionRepository
 import com.thrym.app.domain.repository.StatisticsRepository
 import com.thrym.app.domain.repository.WorkoutRepository
+import com.thrym.shared.gamification.GamificationEngine
 import com.thrym.shared.gamification.XpSource
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -61,5 +63,14 @@ class GamificationRepositoryImplTest {
     @Test
     fun `evaluate gibt ausgeschlossenen Saetzen Trainings-XP aber keine Rekord-XP`() = runTest {
         assertEquals(listOf(XpSource.TRAINING), repository.evaluate().session(2L)!!.entries.map { it.source })
+    }
+
+    @Test
+    fun `celebrate vergleicht mit dem uebergebenen Stand und setzt die gefeierte Summe nie zurueck`() = runTest {
+        coEvery { appPreferencesRepository.readCelebratedXp() } returns 5_000L
+        coEvery { appPreferencesRepository.writeCelebratedXp(any()) } returns Unit
+        val again = repository.celebrate(2L, celebratedXp = 0L)!!
+        assertEquals(GamificationEngine.celebration(repository.evaluate(), 2L, 0L), again)
+        coVerify(exactly = 1) { appPreferencesRepository.writeCelebratedXp(5_000L) }
     }
 }
