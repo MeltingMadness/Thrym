@@ -271,6 +271,8 @@ struct IOSWorkoutGlassIntensityBar: View {
                 } label: {
                     Text(option)
                         .font(.geist(.subheadline, weight: .heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(selected ? (dark ? glassInk : .white) : ink)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .background {

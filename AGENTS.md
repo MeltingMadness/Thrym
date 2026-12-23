@@ -73,7 +73,7 @@ Die App gibt es auf Englisch (Standard und Fallback), Deutsch, Französisch, Spa
 - Store-IDs (`com.thrym.app`, `com.thrym.ios`) und Datenbank-/Dateinamen (`thrym.db`, `Application Support/Thrym/`) nicht ändern. Der sichtbare App-Name steht nur in `branding.properties`.
 
 - **Trainings gehen nie verloren.** Regeln und Ablauf: [`docs/features/datensicherheit.md`](docs/features/datensicherheit.md). Für Änderungen gilt:
-  - Alles, was den ganzen Datenbestand ersetzt oder löscht (Import, Wiederherstellen, Zurücksetzen), läuft über `BackupRepositoryImpl.changeWithRecovery` (Android) bzw. `TrainingDataVault` (iOS): erst die geprüfte Kopie, dann die Änderung. Scheitert die Kopie, passiert nichts. Einzelnes Löschen legt bisher keine Kopie an.
+  - Alles, was den ganzen Datenbestand ersetzt oder löscht (Import, Wiederherstellen, Zurücksetzen), läuft über `BackupRepositoryImpl.changeWithRecovery` (Android) bzw. `TrainingDataVault` (iOS): erst die geprüfte Kopie, dann die Änderung. Scheitert die Kopie, passiert nichts. Einzelnes Löschen legt bewusst keine Kopie an (entschieden am 23.12.2026).
   - Aufbewahrung, Dateinamen und Nachholen stehen nur in `SafetyCopyPolicy` und `FolderBackupPolicy` (`:shared`), nie ein zweites Mal in Plattformcode.
   - Eine unlesbare oder beschädigte Datei beiseitelegen, nie löschen oder leer überschreiben. Daten einer neueren App-Version nicht anfassen.
   - `SafetyCopyKind`-Namen, die Muster der Dateinamen (`recovery-…`, `safety-copy-…`, `thrym-auto-…`) und die gespeicherten Fehlergründe der Ordner-Sicherung sind Speicherschlüssel: nicht umbenennen. Neue Felder in `IOSFolderBackup.State` nur optional, sonst ist die Ordnerwahl nach dem Update weg.

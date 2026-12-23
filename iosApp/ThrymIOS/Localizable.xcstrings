@@ -88053,13 +88053,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repeticiones"
+            "value": "Reps"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Répétitions"
+            "value": "Rép."
           }
         },
         "ja": {
@@ -88071,13 +88071,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repetições"
+            "value": "Reps"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Повторения"
+            "value": "Повт."
           }
         },
         "zh-Hans": {
@@ -88805,7 +88805,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Значения из последнего подхода · можно изменить"
+            "value": "Значения прошлого подхода · можно изменить"
           }
         },
         "zh-Hans": {

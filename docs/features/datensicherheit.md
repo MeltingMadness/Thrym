@@ -135,7 +135,7 @@ Eine beschädigte Datei wird **nie gelöscht**, sondern bleibt unter eigenem Nam
 
 ## Bekannte Grenzen
 
-- Einzelnes Löschen (ein Training, ein Satz, ein Plan, eine eigene Übung) legt keine Kopie an. Das gelöschte Stück steht dann höchstens noch in einer älteren internen Kopie, einem früheren Export oder einer älteren Datei im gewählten Ordner.
+- Einzelnes Löschen (ein Training, ein Satz, ein Plan, eine eigene Übung) legt bewusst keine Kopie an (entschieden am 23.12.2026). Das gelöschte Stück steht dann höchstens noch in einer älteren internen Kopie, einem früheren Export oder einer älteren Datei im gewählten Ordner.
 - Ein Ordner auf demselben Gerät schützt nicht bei Verlust. Thrym erkennt nicht, wo ein Ordner liegt und ob eine Cloud-App ihn schon hochgeladen hat. „Zuletzt gesichert“ heißt: Die Datei ließ sich im Ordner zurücklesen.
 - Die Dateien im Ordner sind unverschlüsseltes JSON, wie jeder Export.
 - Einstellungen und Erinnerungen stehen in keinem Backup.
