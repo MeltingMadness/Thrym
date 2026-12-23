@@ -264,10 +264,11 @@ private fun ProgressionReviewCard(item: ProgressionReviewItemUi, unitSystem: Uni
             val shortReason = if (count != null && item.reasonCode in setOf(com.thrym.app.domain.model.ProgressionReasonCode.LOAD_ADVANCED, com.thrym.app.domain.model.ProgressionReasonCode.REP_TARGET_ADVANCED)) pluralStringResource(ProgressionR.plurals.review_target_reached, count, count) else ProgressionReasonText(item, unitSystem)
             Text(shortReason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = onAccept, enabled = !isWorking, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.progression_review_accept)) }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onEdit, enabled = !isWorking, modifier = Modifier.weight(1f), colors = ThrymInteractiveColors.textButton()) { Text(stringResource(ProgressionR.string.review_adjust)) }
-                TextButton(onClick = onReject, enabled = !isWorking, modifier = Modifier.weight(1f), colors = ThrymInteractiveColors.textButton()) { Text(stringResource(R.string.progression_review_reject)) }
-                TextButton(onClick = { details = !details }, enabled = !isWorking, modifier = Modifier.weight(1f), colors = ThrymInteractiveColors.textButton()) { Text(stringResource(ProgressionR.string.review_details)); Icon(if (details) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null) }
+            // Each button is as wide as its text; long words and large type move to the next line.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onEdit, enabled = !isWorking, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(ProgressionR.string.review_adjust)) }
+                TextButton(onClick = onReject, enabled = !isWorking, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(R.string.progression_review_reject)) }
+                TextButton(onClick = { details = !details }, enabled = !isWorking, colors = ThrymInteractiveColors.textButton()) { Text(stringResource(ProgressionR.string.review_details)); Icon(if (details) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null) }
             }
             AnimatedVisibility(details) { ProgressionDetails(item, unitSystem) }
         }

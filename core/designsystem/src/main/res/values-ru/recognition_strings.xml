@@ -40,7 +40,7 @@
     <string name="recognition_mark_row_cd">%1$s, достигнуто впервые</string>
     <string name="recognition_marks_title">Рубежи · %1$s</string>
     <string name="recognition_marks_reps_unit">повт.</string>
-    <string name="recognition_marks_next">следующий</string>
+    <string name="recognition_marks_next">след.</string>
     <string name="recognition_marks_last">Последний раз %1$s</string>
     <string name="recognition_marks_footnote">Рубеж засчитывается в первом рабочем подходе, который его достигает. Разминочные подходы не считаются.</string>
     <string name="recognition_marks_reached_cd">%1$s, достигнуто %2$s</string>

@@ -105,6 +105,7 @@ class Phone(ui.Device):
         self.shell("cmd uimode night yes; svc power stayon false")
         self.shell("settings put system screen_off_timeout 600000; locksettings set-disabled false")
         self.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+        self.demo_bar()  # the first one after a boot shows the Wi-Fi symbol twice, the next ones do not
 
     def set_clock(self, moment):
         self.shell(f"cmd alarm set-time {int(moment.replace(tzinfo=zoneinfo.ZoneInfo(TIMEZONE)).timestamp() * 1000)}")
@@ -323,6 +324,9 @@ def main():
             phone.shell(f"pm grant {PACKAGE} android.permission.POST_NOTIFICATIONS")
             first.app.start(onboarding=True)
             first.prefer()
+            # Once in English, where the script knows the file picker and the hint fits on the screen.
+            first.load("ready")
+            first.dismiss_hint()
             for lang in languages:
                 Capture(phone, lang, work).run(shots)
     except Exception:
