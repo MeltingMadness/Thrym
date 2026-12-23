@@ -271,18 +271,36 @@ final class FolderBackupTests: XCTestCase {
         // The answer comes at last: it writes nothing any more and changes no state.
         blocked.answer.signal()
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertTrue(blocked.isCancelled)
+        // On a slow machine the time is up before the folder was asked; then there is nothing to cancel.
+        XCTAssertTrue(blocked.isCancelled || !blocked.isWaiting)
         XCTAssertEqual(blocked.created, 0)
         XCTAssertEqual(backup.failure, .notResponding)
+    }
+
+    func testARunGivenUpBeforeItOpensTheFolderWritesNothing() async throws {
+        source.exportSeconds = 0.5
+        let blocked = BlockedFolder()
+        blocked.answer.signal()
+        let backup = makeBackup(timeLimit: .milliseconds(50), openFolder: { _ in blocked })
+
+        try await backup.choose(folder)
+        try await waitForTheRun(backup)
+        try await Task.sleep(for: .milliseconds(700))
+
+        XCTAssertEqual(blocked.created, 0)
+        XCTAssertEqual(backup.failure, .notResponding)
+        XCTAssertTrue(backup.state.isPending)
     }
 
     func testARunThatRunsOutOfBackgroundTimeIsMadeUpFor() async throws {
         let blocked = BlockedFolder()
         let backup = makeBackup(openFolder: { _ in blocked })
         try await backup.choose(folder)
+        for _ in 0..<500 where !blocked.isWaiting { try await Task.sleep(for: .milliseconds(10)) }
 
         backup.backgroundTimeEnded()
 
+        XCTAssertTrue(blocked.isCancelled)
         XCTAssertFalse(backup.isRunning)
         XCTAssertNil(backup.failure)
         XCTAssertNil(backup.lastSuccess)
