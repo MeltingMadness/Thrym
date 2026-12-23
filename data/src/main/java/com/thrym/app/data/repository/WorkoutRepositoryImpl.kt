@@ -96,6 +96,8 @@ class WorkoutRepositoryImpl(
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
     /** Must be the instance the backup and progression repositories use. Without it every set reads anew. */
     private val highestCountedSetId: HighestCountedSetId? = null,
+    /** Called after a workout was finished and stored. Must return at once and not throw. */
+    private val onWorkoutFinished: () -> Unit = {},
     /**
      * Supplies the deload mode that is active when a session starts. The app wires
      * this to the preferences store; the default keeps unit tests free of prefs.
@@ -182,12 +184,20 @@ class WorkoutRepositoryImpl(
     override suspend fun finishWorkout(
         sessionId: Long,
         decisions: List<ReplacementDecisionInput>
-    ) = trainingMaxRepository.advancingWeeksIfPresent {
+    ) {
+        val finishedNow = trainingMaxRepository.advancingWeeksIfPresent {
+            finishInTransaction(sessionId, decisions)
+        }
+        if (finishedNow) onWorkoutFinished()
+    }
+
+    /** False if there was nothing left to finish. */
+    private suspend fun finishInTransaction(sessionId: Long, decisions: List<ReplacementDecisionInput>): Boolean =
         transactionRunner.runInTransaction {
-            val session = sessionDao.getSessionById(sessionId) ?: return@runInTransaction
+            val session = sessionDao.getSessionById(sessionId) ?: return@runInTransaction false
             // Finishing is deliberately idempotent. A retry after a successful commit must not
             // move the completion timestamp or rebuild records against a different snapshot.
-            if (session.endTime != null) return@runInTransaction
+            if (session.endTime != null) return@runInTransaction false
 
             // As in SharedStateStore.finishWorkout: a clock set back never ends it before its start.
             val endTime = nowEpochMillis().coerceAtLeast(session.startTime)
@@ -203,8 +213,8 @@ class WorkoutRepositoryImpl(
             setDao.getExerciseIdsForSession(sessionId).forEach { exerciseId ->
                 recalculatePersonalRecords(exerciseId)
             }
+            true
         }
-    }
 
     /**
      * Same rules as `SharedStateStore.withReplacementDecisions`. Only the first decision per
@@ -283,7 +293,8 @@ class WorkoutRepositoryImpl(
      */
     private suspend fun insertSet(set: WorkoutSet, intention: SetIntention, restoredFlag: Boolean?): Long =
         transactionRunner.runInTransaction {
-            WorkoutNumericValidation.requireValidWorkoutSet(set)
+            // Undo brings an imported set back as it was.
+            WorkoutNumericValidation.requireValidWorkoutSet(set, stored = set.takeIf { restoredFlag != null })
             requireActiveSession(set.sessionId)
             set.planTargetSnapshotId?.let { targetId ->
                 val target = progressionDao.getTargetById(targetId)
@@ -350,11 +361,11 @@ class WorkoutRepositoryImpl(
 
     override suspend fun updateSet(set: WorkoutSet, intention: SetIntention?) {
         transactionRunner.runInTransaction {
-            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null))
             val stored = setDao.getSetById(set.id)
                 ?: throw IllegalStateException("Workout set ${set.id} does not exist")
+            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null), stored = stored.toDomain())
             val reconciled = reconcileLoadParts(stored, set)
-            WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
+            WorkoutNumericValidation.requireValidWorkoutSet(reconciled, stored = stored.toDomain())
             requireActiveSession(stored.sessionId)
             val updated = editedEntity(stored, reconciled)
             check(
@@ -376,11 +387,11 @@ class WorkoutRepositoryImpl(
 
     override suspend fun updateCompletedSet(set: WorkoutSet, intention: SetIntention?) {
         transactionRunner.runInTransaction {
-            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null))
             val stored = setDao.getSetById(set.id)
                 ?: throw IllegalStateException("Workout set ${set.id} does not exist")
+            WorkoutNumericValidation.requireValidWorkoutSet(set.withLoadParts(null), stored = stored.toDomain())
             val reconciled = reconcileLoadParts(stored, set)
-            WorkoutNumericValidation.requireValidWorkoutSet(reconciled)
+            WorkoutNumericValidation.requireValidWorkoutSet(reconciled, stored = stored.toDomain())
             requireCompletedSession(stored.sessionId)
             val updated = editedEntity(stored, reconciled)
             check(
@@ -461,7 +472,7 @@ class WorkoutRepositoryImpl(
      * untouched, pending rows become STALE and stay visible as history.
      */
     private suspend fun markPendingSuggestionsStale(sessionId: Long) {
-        val now = System.currentTimeMillis()
+        val now = nowEpochMillis()
         progressionDao.getPendingSuggestions()
             .filter { it.sourceSessionId == sessionId }
             .forEach { row ->
@@ -640,7 +651,9 @@ class WorkoutRepositoryImpl(
             // affected exercises before deleting and rebuild their records afterwards, otherwise
             // stale ("orphaned") records referencing now-deleted sets would remain forever.
             val affectedExerciseIds = setDao.getExerciseIdsForSession(sessionId)
+            val setIds = setDao.getSetsForSessionList(sessionId).map { it.id }
             sessionDao.deleteSession(sessionId)
+            readinessRepository?.pruneSetIntentions(setIds)
             affectedExerciseIds.forEach { exerciseId -> recalculatePersonalRecords(exerciseId) }
         }
     }
@@ -659,13 +672,16 @@ class WorkoutRepositoryImpl(
                     WorkoutNumericValidation.isValidReps(set.reps) &&
                     WorkoutNumericValidation.isValidWeightKg(set.weightKg)
             }
+            // The order decides about the last digit of the volume. This is the one of the iOS store.
+            .sortedBy { it.id }
 
         // Weight/reps/E1RM records are per-set achievements and stay live during a
         // session (a set just completed IS a personal record). Volume is per-session
         // and must only reflect finished workouts: the partial volume of an active or
         // abandoned session must never set or hold the MAX_VOLUME record. finishWorkout()
         // triggers this rebuild once the session is completed.
-        val bestWeightSet = allWorkSets.maxByOrNull { it.weightKg }
+        // Equal bests: the latest one, as in PersonalRecordRebuilder.
+        val bestWeightSet = allWorkSets.maxWithOrNull(bestBy { it.weightKg })
         upsertOrClearRecord(
             exerciseId,
             RecordType.MAX_WEIGHT,
@@ -676,10 +692,10 @@ class WorkoutRepositoryImpl(
             signed = allWorkSets.any { it.weightKg < 0.0 }
         )
 
-        val bestRepsSet = allWorkSets.maxByOrNull { it.reps }
+        val bestRepsSet = allWorkSets.maxWithOrNull(bestBy { it.reps.toDouble() })
         upsertOrClearRecord(exerciseId, RecordType.MAX_REPS, bestRepsSet?.reps?.toDouble(), bestRepsSet?.completedAt)
 
-        val bestE1rmSet = allWorkSets.maxByOrNull { WorkoutCalculations.calculateE1RM(it.weightKg, it.reps) }
+        val bestE1rmSet = allWorkSets.maxWithOrNull(bestBy { WorkoutCalculations.calculateE1RM(it.weightKg, it.reps) })
         upsertOrClearRecord(
             exerciseId,
             RecordType.MAX_E1RM,
@@ -705,12 +721,16 @@ class WorkoutRepositoryImpl(
                 sessionId to volume
             }
             .toMap()
-        val bestVolumeSessionId = volumeBySession.maxByOrNull { it.value }?.key
+        val bestVolumeSessionId = volumeBySession.entries
+            .maxWithOrNull(compareBy<Map.Entry<Long, Double>> { it.value }.thenBy { it.key })?.key
         val bestVolume = bestVolumeSessionId?.let { volumeBySession[it] }
         val bestVolumeAchievedAt = bestVolumeSessionId
             ?.let { sid -> completedWorkSets.filter { it.sessionId == sid }.maxOfOrNull(WorkoutSetEntity::completedAt) }
         upsertOrClearRecord(exerciseId, RecordType.MAX_VOLUME, bestVolume, bestVolumeAchievedAt)
     }
+
+    private fun bestBy(value: (WorkoutSetEntity) -> Double): Comparator<WorkoutSetEntity> =
+        compareBy(value).thenBy { it.completedAt }.thenBy { it.id }
 
     private suspend fun upsertOrClearRecord(
         exerciseId: Long,

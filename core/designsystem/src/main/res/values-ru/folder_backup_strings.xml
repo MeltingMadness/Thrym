@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_backup_title">Автоматическое резервное копирование</string>
+    <string name="folder_backup_intro">После каждой тренировки Thrym сохраняет резервную копию данных о тренировках в папку, которую ты выбираешь.</string>
+    <string name="folder_backup_location">Если папка есть только на этом устройстве, вместе с ним пропадёт и копия. Сам Thrym ничего не отправляет. Копирует ли другое приложение папку в облако, зависит от того, какую папку ты выберешь.</string>
+    <string name="folder_backup_choose">Выбрать папку</string>
+    <string name="folder_backup_folder">Папка: %1$s</string>
+    <string name="folder_backup_folder_unnamed">Папка выбрана</string>
+    <string name="folder_backup_last_success">Последняя копия: %1$s</string>
+    <string name="folder_backup_no_success">Копий пока нет</string>
+    <string name="folder_backup_change">Выбрать другую папку</string>
+    <string name="folder_backup_choose_again">Выбрать папку заново</string>
+    <string name="folder_backup_turn_off">Выключить</string>
+    <string name="folder_backup_turn_off_note">При выключении файлы в папке не удаляются.</string>
+    <string name="folder_backup_failed_title">Последнее копирование не удалось</string>
+    <string name="folder_backup_failed_permission">Thrym больше не может записывать в папку. Так бывает, например, после перехода на новое устройство или если папку удалили. Выбери папку заново.</string>
+    <string name="folder_backup_failed_unavailable">Thrym не может открыть папку. Возможно, её удалили, переименовали или переместили. Выбери папку заново.</string>
+    <string name="folder_backup_failed_space">Не хватает места. Освободи место или выбери другую папку.</string>
+    <string name="folder_backup_failed_no_response">Приложение, которое управляет папкой, не отвечает. Если так и останется, выбери другую папку.</string>
+    <string name="folder_backup_failed_other">Не удалось полностью сохранить файл. Если это повторится, выбери другую папку.</string>
+    <string name="folder_backup_retry">Thrym попробует снова после следующей тренировки и при следующем запуске приложения.</string>
+    <string name="folder_backup_failed_card_title">Автоматическая копия не создана</string>
+    <string name="folder_backup_failed_card_text">Нажми, чтобы увидеть причину и выбрать папку заново.</string>
+    <string name="folder_backup_hint_title">Сохрани свои тренировки</string>
+    <string name="folder_backup_hint_text">Thrym хранит твои тренировки только на этом устройстве. Если ты его потеряешь, а копии в другом месте нет, они пропадут. Выбери папку, и Thrym будет сохранять в неё резервную копию после каждой тренировки. Это поможет, только если папка есть не только на этом устройстве.</string>
+    <string name="folder_backup_hint_dismiss">Не сейчас</string>
+</resources>

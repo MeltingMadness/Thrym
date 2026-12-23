@@ -148,7 +148,7 @@ class MetaTrainingPlanRepositoryImplTest {
             LastMetaPlanRotationEventRow(trainingPlanId = 10L, metaPlanId = 5L, lastEventAt = 200L),
             LastMetaPlanRotationEventRow(trainingPlanId = 20L, metaPlanId = 5L, lastEventAt = 100L)
         )
-        every { dao.observeLastRotationEventPerMetaPlanSubPlan() } returns flowOf(rows)
+        every { dao.observeRotationEvents() } returns flowOf(rows)
         val repository = MetaTrainingPlanRepositoryImpl(dao)
 
         val events = repository.observeLastRotationEventPerMetaPlanSubPlan().first()
@@ -160,6 +160,28 @@ class MetaTrainingPlanRepositoryImplTest {
             ),
             events
         )
+    }
+
+    @Test
+    fun `rotation events of a clock that was ahead do not count`() = runTest {
+        val dao = mockk<MetaTrainingPlanDao>()
+        every { dao.observeRotationEvents() } returns flowOf(
+            listOf(100L, 300L, 9_000L).map { LastMetaPlanRotationEventRow(trainingPlanId = 10L, metaPlanId = 5L, lastEventAt = it) }
+        )
+        val repository = MetaTrainingPlanRepositoryImpl(dao, nowEpochMillis = { 1_000L })
+
+        val events = repository.observeLastRotationEventPerMetaPlanSubPlan().first()
+
+        assertEquals(listOf(MetaPlanRotationEvent(trainingPlanId = 10L, metaPlanId = 5L, lastEventAt = 300L)), events)
+    }
+
+    @Test
+    fun `saveMetaPlan refuses a blank name`() = runTest {
+        val dao = FakeMetaTrainingPlanDao()
+
+        assertFailsWith<IllegalArgumentException> { MetaTrainingPlanRepositoryImpl(dao).saveMetaPlan(MetaTrainingPlan(name = " ")) }
+
+        assertTrue(dao.metaPlans.isEmpty())
     }
 
     private class FakeMetaTrainingPlanDao : MetaTrainingPlanDao {
@@ -220,14 +242,17 @@ class MetaTrainingPlanRepositoryImplTest {
         override suspend fun getItemsForMetaPlan(metaPlanId: Long): List<MetaPlanItemEntity> =
             itemsByMetaPlan[metaPlanId]?.sortedBy { it.orderIndex } ?: emptyList()
 
-        override fun observeLastRotationEventPerMetaPlanSubPlan():
+        override fun observeRotationEvents():
             Flow<List<LastMetaPlanRotationEventRow>> {
             publishRotationEvents()
             return rotationEventsFlow
         }
 
+        override suspend fun hasActiveSession(): Boolean = false
+
         override suspend fun getLastRotationEventsForMetaPlan(
-            metaPlanId: Long
+            metaPlanId: Long,
+            now: Long
         ): List<LastMetaPlanRotationEventRow> =
             skipsByMetaPlan[metaPlanId]
                 ?.map { skip ->

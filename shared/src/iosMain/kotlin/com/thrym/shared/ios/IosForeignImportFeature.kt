@@ -144,10 +144,10 @@ class IosForeignImportFeature {
                 val merged = withContext(Dispatchers.Default) {
                     current.merge(ForeignImportTexts(sourceNote))
                 }
-                store.mergeIfUnchangedWithRecovery(merged.payload, current.session.current) { recovery ->
-                    // Runs under the store's transaction mutex: only persist the snapshot.
-                    IosTrainingStore.saveRecovery(recovery)
+                IosTrainingStore.withSafetyCopy { save ->
+                    store.mergeIfUnchangedWithRecovery(merged.payload, current.session.current, save)
                 }
+                IosTrainingStore.onDataImported()
                 // A failure here does not undo the import; the user is told, as on Android.
                 val progressionRecovered = runCatching {
                     val lifecycle = ProgressionLifecycle(store)
@@ -247,10 +247,10 @@ class IosForeignImportFeature {
                 val merged = withContext(Dispatchers.Default) {
                     current.merge(ForeignPlanImportTexts(dayLabel), now)
                 }
-                store.mergeIfUnchangedWithRecovery(merged.payload, current.session.current) { recovery ->
-                    // Runs under the store's transaction mutex: only persist the snapshot.
-                    IosTrainingStore.saveRecovery(recovery)
+                IosTrainingStore.withSafetyCopy { save ->
+                    store.mergeIfUnchangedWithRecovery(merged.payload, current.session.current, save)
                 }
+                IosTrainingStore.onDataImported()
                 IosForeignPlanImportSummary(merged.trainingPlanCount, merged.metaPlanCount, merged.createdExerciseCount)
             }.onSuccess { summary ->
                 planReview = null

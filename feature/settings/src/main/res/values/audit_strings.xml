@@ -3,15 +3,14 @@
     <string name="settings_backup_last_external_export">Last successful external export: %1$s</string>
     <string name="settings_backup_no_external_export">No successful external export yet.</string>
     <string name="settings_backup_reminder_title">Remind me about external backups</string>
-    <string name="settings_backup_reminder_subtitle">Shows a notice in Settings after seven days without a successful export.</string>
+    <string name="settings_backup_reminder_subtitle">Shows a notice in Settings after seven days without a successful export or automatic backup.</string>
     <string name="settings_backup_reminder_due_title">External backup recommended</string>
     <string name="settings_backup_reminder_due_message">At least seven days have passed since your last successful export. The internal safety backup only helps on this device; an external export also protects you if you lose your device.</string>
-    <string name="settings_backup_recovery_note">Internal safety backup: protects against accidental changes on this device.</string>
+    <string name="settings_backup_recovery_note">Internal safety backups: Thrym creates them on its own before an import, restore or reset and after every workout. They only help on this device.</string>
     <string name="settings_intensity_rpe" translatable="false">RPE</string>
     <string name="settings_intensity_rir" translatable="false">RIR</string>
     <string name="settings_weight_kg" translatable="false">%1$s kg</string>
     <string name="settings_unknown_error">Action failed: unknown error</string>
     <string name="settings_error_backup_too_new">This backup is from a newer app version (schema %1$d, this app supports %2$d). Update the app to import it.</string>
     <string name="settings_error_backup_data_changed">Training data changed while the import was being prepared. Nothing was deleted. Please try again.</string>
-    <string name="settings_incident_subject">%1$s incident %2$s</string>
 </resources>

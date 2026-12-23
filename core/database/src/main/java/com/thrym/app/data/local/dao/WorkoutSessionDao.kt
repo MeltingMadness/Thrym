@@ -22,20 +22,20 @@ interface WorkoutSessionDao {
     @Update
     suspend fun update(session: WorkoutSessionEntity)
 
-    @Query("SELECT * FROM workout_sessions WHERE endTime IS NULL ORDER BY startTime DESC LIMIT 1")
+    @Query("SELECT * FROM workout_sessions WHERE endTime IS NULL ORDER BY startTime DESC, id DESC LIMIT 1")
     suspend fun getActiveSession(): WorkoutSessionEntity?
 
-    @Query("SELECT * FROM workout_sessions WHERE endTime IS NULL ORDER BY startTime DESC LIMIT 1")
+    @Query("SELECT * FROM workout_sessions WHERE endTime IS NULL ORDER BY startTime DESC, id DESC LIMIT 1")
     fun observeActiveSession(): Flow<WorkoutSessionEntity?>
 
-    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC")
+    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC, id DESC")
     fun getAllCompletedSessions(): Flow<List<WorkoutSessionEntity>>
 
-    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC")
+    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC, id DESC")
     fun getPagedCompletedSessions(): PagingSource<Int, WorkoutSessionEntity>
 
     @androidx.room.Transaction
-    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC")
+    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC, id DESC")
     fun getPagedCompletedSessionsWithSets(): PagingSource<Int, SessionWithSets>
 
     /**
@@ -69,7 +69,7 @@ interface WorkoutSessionDao {
                 )
             )
           )
-        ORDER BY startTime DESC
+        ORDER BY startTime DESC, id DESC
         """
     )
     fun getPagedCompletedSessionsWithSetsFiltered(
@@ -99,6 +99,9 @@ interface WorkoutSessionDao {
     @Query("DELETE FROM workout_sessions")
     suspend fun deleteAll()
 
+    @Query("SELECT MAX(endTime) FROM workout_sessions")
+    suspend fun getNewestEndTime(): Long?
+
     @Query("SELECT COUNT(*) FROM workout_sessions WHERE endTime IS NOT NULL AND startTime >= :sinceEpoch")
     suspend fun getCompletedSessionCountSince(sinceEpoch: Long): Int
 
@@ -113,18 +116,18 @@ interface WorkoutSessionDao {
         untilEpochMillis: Long
     ): Int
 
-    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC LIMIT 1")
+    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC, id DESC LIMIT 1")
     suspend fun getLastCompletedSession(): WorkoutSessionEntity?
 
     @Query(
         "SELECT * FROM workout_sessions " +
             "WHERE endTime IS NOT NULL " +
             "AND startTime <= :untilEpochMillis " +
-            "ORDER BY startTime DESC LIMIT 1"
+            "ORDER BY startTime DESC, id DESC LIMIT 1"
     )
     suspend fun getLastCompletedSessionBefore(untilEpochMillis: Long): WorkoutSessionEntity?
 
-    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC")
+    @Query("SELECT * FROM workout_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC, id DESC")
     suspend fun getAllCompletedSessionsList(): List<WorkoutSessionEntity>
 
     /** Only start and deload flag of every completed session, for the weekly goal. */

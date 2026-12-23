@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.thrym.app.crash.CrashReportPrompt
 import com.thrym.app.domain.model.AppPreferences
 import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.repository.AppPreferencesRepository
@@ -45,6 +46,7 @@ import com.thrym.app.presentation.navigation.BottomNavBar
 import com.thrym.app.presentation.navigation.ThrymNavHost
 import com.thrym.app.presentation.navigation.Screen
 import com.thrym.app.presentation.onboarding.OnboardingGate
+import com.thrym.app.presentation.settings.DamagedDataDialog
 import com.thrym.app.domain.util.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
@@ -218,6 +220,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                CrashReportPrompt((application as ThrymApplication).crashReports) {
+                    // An unreadable database must not hide the report of the crash it caused.
+                    runCatching { workoutRepository.getActiveSession() }.getOrNull() != null
+                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -242,6 +248,7 @@ class MainActivity : ComponentActivity() {
                         ) { appShell() }
                     }
                 }
+                DamagedDataDialog()
             }
         }
     }

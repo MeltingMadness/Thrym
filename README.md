@@ -13,6 +13,17 @@
 
 Thrym is a strength training log for Android and iPhone that works completely offline. You plan your training, log sets quickly at the gym, and a progression coach suggests your next targets. You decide whether to accept them. Your data stays on your device: there is no account, no server, no ads and no tracking. The app is available in eight languages. Both apps are native: Android uses Kotlin and Jetpack Compose, iOS uses SwiftUI, and the training logic shared between them lives in a common Kotlin Multiplatform core.
 
+## Screenshots
+
+Both apps with invented training data:
+
+| | Next workout | Logging sets | Progression coach | Progress per exercise |
+|---|---|---|---|---|
+| **Android** | <img src="docs/bilder/en/start-android.webp" alt="Home screen with the next workout, Pull, its exercises and this week’s goal in Thrym on Android" width="150"> | <img src="docs/bilder/en/training-android.webp" alt="Running workout with logged bench press sets and prefilled weight and reps in Thrym on Android" width="150"> | <img src="docs/bilder/en/coach-android.webp" alt="Suggestions of the progression coach with new target weights and the reason in Thrym on Android" width="150"> | <img src="docs/bilder/en/statistik-android.webp" alt="Squat statistics with a progress chart, records and round marks in Thrym on Android" width="150"> |
+| **iPhone** | <img src="docs/bilder/en/start-iphone.webp" alt="Home screen with the next workout, Pull, its exercises and this week’s goal in Thrym on iPhone" width="150"> | <img src="docs/bilder/en/training-iphone.webp" alt="Running workout with logged bench press sets and prefilled weight and reps in Thrym on iPhone" width="150"> | <img src="docs/bilder/en/coach-iphone.webp" alt="Suggestions of the progression coach with new target weights and the reason in Thrym on iPhone" width="150"> | <img src="docs/bilder/en/statistik-iphone.webp" alt="Squat statistics with a progress chart, records and round marks in Thrym on iPhone" width="150"> |
+
+## At a glance
+
 | | |
 |---|---|
 | **Android** | Android 8.0 or later (API 26), target API 35 |
@@ -26,14 +37,14 @@ Thrym is a strength training log for Android and iPhone that works completely of
 | Area | What the app does |
 |---|---|
 | **First start** | A short introduction that also asks for the weight unit (kg/lb); skipped automatically if training data already exists |
-| **Home** | Start a workout (the suggested plan, another plan, a meta-plan or a free session), an "Open" list with what is waiting for you (progression suggestions to review, a deload hint and deload mode with half the sets or −15 % weight, an offer to ease back in after three weeks off), this week's goal with a streak that a deload week or an earned buffer week keeps alive, a daily readiness check-in, and optional game elements (level and chapter on the hero's journey; off by default) |
+| **Home** | Start a workout (the suggested plan, another plan, a meta-plan or a free session), an "Open" list with what is waiting for you (progression suggestions to review, a deload hint and deload mode with half the sets or −15 % weight, an offer to ease back in after three weeks off), this week's goal with a streak that a deload week or an earned buffer week keeps alive, a daily readiness check-in, a one-time hint after your third workout that points to the automatic backup, a notice when that backup has failed, and optional game elements (level and chapter on the hero's journey; off by default) |
 | **Statistics** | Training trend, 8-week volume trend, weekly volume per muscle group (MEV/MAV), new records, cardio minutes per week, and rolling volume over 30/60/90/365 days or all time with a plan filter and a comparison with the period before |
 | **Active workout** | Direct logging with prefilled values (weight, reps), expandable extra fields (RPE/RIR, set type, set intention, plate calculator), set types normal/warm-up/drop/failure, cardio by time, distance or intervals, load distribution for machines with several lever arms (separate top, middle and bottom load, shown as "50 kg (20 · 20 · 10)"), rest timer (also on the lock screen: an Android notification, an iOS Live Activity), supersets, moving exercises and supersets up or down during the session, replacing a plan exercise in place when a machine is taken (with a choice whether the session counts toward the replacement's history), one-tap alternatives below each plan exercise, multi-select when adding exercises, live detection of personal records with the gain over your previous best, a finish button at the end of the list once every planned set is logged, finishing early with open sets, and a summary with the workout number, the weekly goal, jubilees and comebacks, and a records board that also names round marks reached for the first time (such as 100 kg) |
 | **Plans** | Training plans with targets and optional individual set targets per exercise, meta-plans (a rotation through several plans, including "skip"), 19 ready-made programs for 2 to 6 days a week that you preview and add as your own editable copy, percentage-based programs such as 5/3/1 that take their weights from your training max (ready-made or built yourself, with several weeks), a progression scheme, alternatives and an optional rest time per plan exercise (it always counts down and overrides the global rest timer); after a workout with a replaced exercise you choose to save it as an alternative, replace the exercise in the plan or keep the plan |
 | **Progression coach** | After the workout: suggestions for new targets, which are applied to the plan only after you confirm them |
 | **History** | All workouts (paged) with search and filters by time period and plan, a detail view to correct or delete single sets and add a workout note, swipe to delete; with game elements turned on, an Achievements view with your place on the hero's journey, its eight chapters and how you earn XP |
 | **Exercises** | Exercise library with search and muscle filter, training figures per exercise (sessions, last trained), custom exercises (created in the library or straight from the exercise picker, prefilled with a search term that found nothing), a per-exercise load distribution switch (also for built-in exercises), archiving, statistics per exercise (records, estimated 1RM, progress chart, round marks reached) |
-| **Settings** | Units (kg/lb), first day of the week, appearance (Liquid Glass or Ember style, 7 color schemes, light/dark/system, Dynamic Color), reduced motion, RPE/RIR/off, weekly goal, rest timer, plates and bar weight, workout reminders, backup export/import with an optional reminder, import from Liftin, Alpha Progression and Boostcamp (workouts, and plans from Alpha Progression), internal safety backup, incident report, open-source licenses of the app and its components |
+| **Settings** | Units (kg/lb), first day of the week, appearance (Liquid Glass or Ember style, 7 color schemes, light/dark/system, Dynamic Color), reduced motion, RPE/RIR/off, weekly goal, rest timer, plates and bar weight, workout reminders, an optional automatic backup to a folder you choose, backup export/import with an optional reminder, import from Liftin, Alpha Progression and Boostcamp (workouts, and plans from Alpha Progression), internal safety backups that can be restored one by one, a problem report by email, open-source licenses of the app and its components |
 
 The table describes the Android app, which is the functional reference. The iOS app covers the same areas. Its current state and what has been verified on iOS are tracked in [`docs/ios-feature-parity.md`](docs/ios-feature-parity.md) (German). Some features depend on the platform, for example Dynamic Color, which needs Android 12 or later.
 
@@ -41,11 +52,15 @@ The table describes the Android app, which is the functional reference. The iOS 
 
 The full privacy policy for the store listings is on the website: [meltingmadness.github.io/Thrym/privacy](https://meltingmadness.github.io/Thrym/privacy/). In short:
 
-- **Data stays on the device.** Workouts and plans are stored locally: on Android in a Room/SQLite database, on iOS in the app's Application Support folder. Settings are kept on the device as well. Thrym has no server and no cloud sync, and it includes no analytics, advertising or crash-reporting SDKs.
+- **Data stays on the device.** Workouts and plans are stored locally: on Android in a Room/SQLite database, on iOS in the app's Application Support folder. Settings are kept on the device as well. Thrym has no server and no cloud sync, and it includes no analytics, advertising or crash-reporting SDKs. Data only leaves the app when you export it, choose a folder for the automatic backup or send a report yourself.
+- **If you lose your phone, you need a backup somewhere else.** Without one, your workouts are gone, and nobody can restore them. That applies if you have neither chosen a backup folder nor saved an export elsewhere, and also if your folder exists only on the phone. On iOS, your regular device backup also counts, if it is turned on.
 - **No internet permission on Android.** The app does not request `android.permission.INTERNET`. The merged manifest does contain `ACCESS_NETWORK_STATE`, which WorkManager (used for reminders) adds. That permission only lets the app check whether a connection exists. It cannot send or receive any data.
-- **No automatic Android cloud backup.** Android's system backup and device-to-device transfer are turned off for Thrym's data. On iOS, the app's data is included in your regular device backup (iCloud or computer) if you have one turned on, like any other app's data.
-- **Backups are files you control.** A backup is a local JSON file. It is only created when you export one, and you choose where it goes (the file picker or share sheet). It contains your full training history unencrypted, so keep it somewhere safe. Before every import, the app creates an internal safety backup on the device.
-- **Incident reports are opt-in.** An incident report is a diagnostics file with the app version, device model, OS version, the current screen and the error details. It is only created when you ask for one, and it only leaves the device if you share it yourself.
+- **System backups.** On Android, Thrym's data is excluded from the system's cloud backup. The direct transfer from an old to a new phone is allowed from Android 12 on, but whether it includes Thrym depends on the device, so don't rely on it. On iOS, the app's data is included in your regular device backup (iCloud or computer) if you have one turned on, like any other app's data.
+- **Backups are files you control.** A backup is a JSON file with your full training history. It is not encrypted, so keep it somewhere safe. You can export one at any time and choose where it goes in the file picker.
+- **Automatic backup to a folder you choose.** It is off until you pick a folder in **Settings → Automatic backup**. Thrym then saves a backup there after every workout, after an import and after restoring an internal copy. It reads each file back to check it before it deletes older ones, and keeps the 10 newest plus the newest of each of the last 12 months that have one. Files it did not write are left alone. Thrym only writes files to the folder and sends nothing. If the folder belongs to a cloud app, that app may upload them.
+- **Internal safety backups.** Thrym also keeps a few copies on the device: after every workout, and before an import, a restore or a reset. You can restore any of them in the settings. If the stored data is damaged, Thrym keeps the damaged file and offers the newest good copy. These copies are gone when you uninstall the app or lose the phone.
+- **New phone.** Choose **Export backup** on the old phone and **Import backup** on the new one, or import the newest file from your backup folder. This also works between Android and iOS. The import replaces the data on the new phone. Settings are not part of a backup, and the folder has to be chosen again.
+- **Reports only when you send them.** **Report a problem** in the settings combines your own words with the app version, OS version, device model and time. After a crash, Thrym saves a report on the device and asks once, on a later start, whether you want to view it. It contains the same technical data, the type of the error and the places in the code, but no training data. You see the full text first. **Send** opens your mail app with an email to support@m4zworks.de, and nothing is sent until you send that email yourself.
 
 ## Name
 
@@ -77,17 +92,18 @@ Simulator builds work without signing. To run Thrym on your own iPhone, set your
 ## Project layout
 
 ```
-app/                 Android entry point: MainActivity, dependency injection (Koin), navigation
+app/                 Android entry point: MainActivity, dependency injection (Koin), navigation, crash reports
 core/
   model/             Domain models and repository interfaces
   common/            Logic without UI: formatting, AppLogger, progression engine, deload, plates
   database/          Room entities, DAOs, migrations, exported schemas (core/database/schemas/)
   designsystem/      Theme, design tokens, shared Compose components, string resources, fonts
-data/                Repository implementations, settings (DataStore), backup, reminders, incident reports
+data/                Repository implementations, settings (DataStore), backup, automatic folder backup, reminders
 feature/             Android screens: dashboard, workout, plans, progression, history,
                      exercises, statistics, settings, onboarding
 shared/              Kotlin Multiplatform core for Android and iOS: backup format and validator,
-                     progression rules, analytics, readiness, plates, and the training store used by iOS
+                     progression rules, analytics, readiness, plates, the text of problem and crash
+                     reports, and the training store used by iOS
 iosApp/              Native SwiftUI app (ThrymIOS), its tests (ThrymIOSTests) and the project generator
 ```
 
@@ -109,6 +125,7 @@ The internal design and engineering documents in `docs/` are written in **German
 | [`docs/features/onboarding.md`](docs/features/onboarding.md) | First-start introduction: steps, when it appears, implementation |
 | [`docs/features/wochenziel-und-marken.md`](docs/features/wochenziel-und-marken.md) | Weekly goal and streak, workout facts, round marks |
 | [`docs/features/level-und-xp.md`](docs/features/level-und-xp.md) | XP, levels and chapters, the level card and the achievements view |
+| [`docs/features/datensicherheit.md`](docs/features/datensicherheit.md) | Internal copies, automatic backup to a folder, recovery of damaged data, new phone, problem and crash reports, limits |
 | [`docs/features/fremdimport.md`](docs/features/fremdimport.md) | Importing workouts from Liftin, Alpha Progression and Boostcamp and training plans from Alpha Progression: parsers, exercise matching, preview and merge |
 | [`docs/features/rollierendes-volumen.md`](docs/features/rollierendes-volumen.md) | Rolling training volume in statistics: periods, display modes, plan filter, comparison |
 | [`docs/features/trainingsmaximum.md`](docs/features/trainingsmaximum.md) | Training max and program weeks: data model, storage, calculation rules and use |
@@ -121,6 +138,7 @@ The internal design and engineering documents in `docs/` are written in **German
 | [`iosApp/README.md`](iosApp/README.md) | Generating the iOS project, native checks |
 | [`docs/quality-gates.md`](docs/quality-gates.md) | Pull request gates and service levels |
 | [`docs/release-envelope.md`](docs/release-envelope.md) | Release chain, signing, distribution |
+| [`docs/release/erstes-release.md`](docs/release/erstes-release.md) | Steps for the first public release, draft of the release notes |
 | [`docs/uebersetzungen.md`](docs/uebersetzungen.md) | Translations: rules, language codes, plural forms, glossary, adding a language |
 | [`docs/logging-guideline.md`](docs/logging-guideline.md) | Logging rules |
 | [`CHANGELOG.md`](CHANGELOG.md) | Changes per version |

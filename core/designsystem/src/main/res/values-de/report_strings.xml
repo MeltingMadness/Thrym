@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">Thrym ist beim letzten Mal abgestürzt. Bericht ansehen?</string>
+    <string name="report_crash_message">Darin stehen App-Version, Gerät und die Stelle im Code, keine Trainingsdaten. Der Bericht bleibt auf deinem Gerät, bis du ihn selbst verschickst.</string>
+    <string name="report_view">Bericht ansehen</string>
+    <string name="report_discard">Verwerfen</string>
+    <string name="report_title">Bericht</string>
+    <string name="report_send">Senden</string>
+    <string name="report_send_hint">„Senden“ öffnet deine Mail-App mit genau diesem Text an %1$s. Verschickt wird er erst dort.</string>
+    <string name="report_no_mail_app">Keine Mail-App gefunden. Kopiere den Text und schick ihn an %1$s.</string>
+    <string name="report_copy">Text kopieren</string>
+    <string name="report_copied">Text kopiert</string>
+    <string name="report_crash_subject">%1$s: Absturzbericht</string>
+    <string name="report_problem_title">Problem melden</string>
+    <string name="report_problem_subject">%1$s: Problem</string>
+    <string name="report_problem_summary">Kurzbeschreibung</string>
+    <string name="report_problem_details">Details (optional)</string>
+</resources>

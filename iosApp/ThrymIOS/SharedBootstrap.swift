@@ -1,11 +1,4 @@
 import Foundation
-import Shared
-
-enum SharedBootstrap {
-    static var statusLine: String {
-        String(localized: "Shared framework connected")
-    }
-}
 
 /// Translates a message from the shared Kotlin core into the app language.
 ///

@@ -11,8 +11,9 @@ import androidx.annotation.StringRes
 import com.thrym.app.data.backup.BackupConcurrentModificationException
 import com.thrym.app.data.backup.BackupHashMismatchException
 import com.thrym.app.data.backup.BackupSchemaTooNewException
+import com.thrym.app.data.backup.SafetyCopyFailedException
+import com.thrym.app.data.backup.SafetyCopyUnavailableException
 import com.thrym.app.domain.model.AppPreferences
-import com.thrym.app.domain.model.IncidentReport
 import com.thrym.app.domain.model.IntensitySystem
 import com.thrym.app.domain.model.ReminderConfig
 import com.thrym.app.domain.model.ThemeMode
@@ -23,7 +24,8 @@ import com.thrym.app.domain.model.WorkoutLoggingStyle
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.repository.BackupRepository
-import com.thrym.app.domain.repository.IncidentReportRepository
+import com.thrym.app.domain.repository.FolderBackup
+import com.thrym.app.domain.repository.FolderBackupState
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.repository.ProgressionRepository
 import kotlinx.coroutines.CancellationException
@@ -47,24 +49,25 @@ data class SettingsUiState(
     val showResetDialog: Boolean = false,
     val importConfirmationVisible: Boolean = false,
     val importPreview: BackupImportPreview? = null,
-    val recoveryBackup: RecoveryBackup? = null,
-    val showRecoveryRestoreDialog: Boolean = false,
+    val recoveryBackups: List<RecoveryBackup> = emptyList(),
+    /** The copy the user is asked about before it replaces the data. */
+    val recoveryToRestore: RecoveryBackup? = null,
     val backupReminderDue: Boolean = false,
+    val folderBackup: FolderBackupState = FolderBackupState(),
     val buildInfo: BuildInfo = BuildInfo("", 0)
 )
 
 sealed interface SettingsEvent {
     data class Message(val textRes: Int, val args: List<Any> = emptyList()) : SettingsEvent
-    data class ShareIncident(val report: IncidentReport) : SettingsEvent
 }
 
 class SettingsViewModel(
     private val appPreferencesRepository: AppPreferencesRepository,
     private val backupRepository: BackupRepository,
     private val reminderScheduler: ReminderScheduler,
-    private val incidentReportRepository: IncidentReportRepository,
     private val buildInfo: BuildInfo,
-    private val progressionRepository: ProgressionRepository
+    private val progressionRepository: ProgressionRepository,
+    private val folderBackup: FolderBackup
 ) : ViewModel() {
     private val preferencesController = SettingsPreferencesController(
         scope = viewModelScope,
@@ -76,8 +79,8 @@ class SettingsViewModel(
     private val showResetDialog = MutableStateFlow(false)
     private val importConfirmationVisible = MutableStateFlow(false)
     private val importPreview = MutableStateFlow<BackupImportPreview?>(null)
-    private val recoveryBackup = MutableStateFlow<RecoveryBackup?>(null)
-    private val showRecoveryRestoreDialog = MutableStateFlow(false)
+    private val recoveryBackups = MutableStateFlow<List<RecoveryBackup>>(emptyList())
+    private val recoveryToRestore = MutableStateFlow<RecoveryBackup?>(null)
     private val _events = MutableSharedFlow<SettingsEvent>()
     private var selectedImportUri: Uri? = null
 
@@ -100,23 +103,29 @@ class SettingsViewModel(
             showResetDialog = resetDialog,
             importConfirmationVisible = importVisible,
             importPreview = preview,
-            backupReminderDue = isBackupReminderDue(
-                reminderEnabled = preferencesState.preferences.backupReminderEnabled,
-                lastSuccessfulExportEpochMillis = preferencesState.preferences.lastSuccessfulExportEpochMillis,
-                nowEpochMillis = System.currentTimeMillis(),
-            ),
             buildInfo = buildInfo
         )
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         baseState,
-        recoveryBackup,
-        showRecoveryRestoreDialog
-    ) { base, recovery, restoreDialog ->
+        recoveryBackups,
+        recoveryToRestore,
+        folderBackup.state
+    ) { base, copies, toRestore, folder ->
         base.copy(
-            recoveryBackup = recovery,
-            showRecoveryRestoreDialog = restoreDialog
+            recoveryBackups = copies,
+            recoveryToRestore = toRestore,
+            folderBackup = folder,
+            // An automatic backup does the same as an export by hand.
+            backupReminderDue = isBackupReminderDue(
+                reminderEnabled = base.preferences.backupReminderEnabled,
+                lastSuccessfulExportEpochMillis = listOfNotNull(
+                    base.preferences.lastSuccessfulExportEpochMillis,
+                    folder.lastSuccessMillis
+                ).maxOrNull(),
+                nowEpochMillis = System.currentTimeMillis()
+            )
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
 
@@ -164,10 +173,6 @@ class SettingsViewModel(
         preferencesController.updateLockScreenRestTimerEnabled(enabled)
     }
 
-    fun updateBetaDiagnosticsOptIn(enabled: Boolean) {
-        preferencesController.updateBetaDiagnosticsOptIn(enabled)
-    }
-
     fun updateIntensitySystem(system: IntensitySystem) {
         preferencesController.updateIntensitySystem(system.toShared())
     }
@@ -202,6 +207,16 @@ class SettingsViewModel(
 
     fun updateBackupReminderEnabled(enabled: Boolean) {
         preferencesController.updateBackupReminderEnabled(enabled)
+    }
+
+    fun chooseBackupFolder(folderUri: String) = folderBackup.chooseFolder(folderUri)
+
+    fun turnOffFolderBackup() = folderBackup.turnOff()
+
+    fun onFolderPickerUnavailable() {
+        viewModelScope.launch {
+            _events.emit(SettingsEvent.Message(com.thrym.feature.settings.R.string.settings_unknown_error))
+        }
     }
 
     fun updateWeeklyGoalEnabled(enabled: Boolean) {
@@ -276,8 +291,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             runBusy {
                 backupRepository.importBackup(uri, preview.sha256)
-                appPreferencesRepository.writeCelebratedXp(null)
-                recoverImportedProgressions()
+                catchUpAfterImport(appPreferencesRepository, progressionRepository)
             }
                 .onSuccess { progressionRecovered ->
                     clearImportSelection()
@@ -310,23 +324,23 @@ class SettingsViewModel(
         }
     }
 
-    fun showRecoveryRestoreDialog() {
-        showRecoveryRestoreDialog.value = true
+    fun askToRestore(copy: RecoveryBackup) {
+        recoveryToRestore.value = copy
     }
 
     fun dismissRecoveryRestoreDialog() {
-        showRecoveryRestoreDialog.value = false
+        recoveryToRestore.value = null
     }
 
-    fun restoreLatestRecovery() {
-        if (isBusy.value || recoveryBackup.value == null) return
+    fun restoreRecovery() {
+        val copy = recoveryToRestore.value
+        if (isBusy.value || copy == null) return
 
         viewModelScope.launch {
-            showRecoveryRestoreDialog.value = false
+            recoveryToRestore.value = null
             runBusy {
-                backupRepository.restoreLatestRecovery()
-                appPreferencesRepository.writeCelebratedXp(null)
-                recoverImportedProgressions()
+                backupRepository.restoreSafetyCopy(copy)
+                catchUpAfterImport(appPreferencesRepository, progressionRepository)
             }
                 .onSuccess { progressionRecovered ->
                     _events.emit(
@@ -342,7 +356,10 @@ class SettingsViewModel(
                     syncReminderAndWarn()
                     refreshRecoveryAvailability()
                 }
-                .onFailure { error -> emitError(error) }
+                .onFailure { error ->
+                    emitError(error)
+                    refreshRecoveryAvailability()
+                }
         }
     }
 
@@ -364,23 +381,7 @@ class SettingsViewModel(
                 },
                 successMessageRes = com.thrym.core.designsystem.R.string.settings_msg_data_reset
             )
-        }
-    }
-
-    fun createIncidentReport(summary: String, details: String, currentScreen: String) {
-        viewModelScope.launch {
-            runBusyAction(
-                action = {
-                    val report = incidentReportRepository.createIncidentReport(
-                        summary = summary,
-                        details = details,
-                        currentScreen = currentScreen,
-                        includeDiagnostics = uiState.value.preferences.betaDiagnosticsOptIn
-                    )
-                    _events.emit(SettingsEvent.ShareIncident(report))
-                },
-                successMessageRes = com.thrym.core.designsystem.R.string.settings_msg_incident_created
-            )
+            refreshRecoveryAvailability()
         }
     }
 
@@ -427,6 +428,12 @@ class SettingsViewModel(
             is BackupConcurrentModificationException -> SettingsEvent.Message(
                 com.thrym.feature.settings.R.string.settings_error_backup_data_changed
             )
+            is SafetyCopyFailedException -> SettingsEvent.Message(
+                com.thrym.feature.settings.R.string.settings_error_safety_copy_failed
+            )
+            is SafetyCopyUnavailableException -> SettingsEvent.Message(
+                com.thrym.feature.settings.R.string.settings_error_safety_copy_unavailable
+            )
             else -> {
                 // Logging is best-effort (android.util.Log is unavailable in JVM unit tests).
                 runCatching { AppLogger.w(TAG, "Settings action failed: ${error.message}", error) }
@@ -434,18 +441,6 @@ class SettingsViewModel(
             }
         }
         _events.emit(message)
-    }
-
-    // A committed import stays successful even if its derived-data catch-up fails.
-    // Run while busy so a second import cannot overlap this post-processing.
-    private suspend fun recoverImportedProgressions(): Boolean = try {
-        progressionRepository.generateMissingOutcomes()
-        progressionRepository.reconcileOutstandingSuggestions()
-        true
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        false
     }
 
     private suspend fun syncReminderAndWarn() {
@@ -459,14 +454,14 @@ class SettingsViewModel(
             }
     }
 
-    /** After the import from other apps, which saved a new recovery point. */
+    /** After something else saved a copy: the import from other apps or a finished workout. */
     fun refreshRecoveryBackup() {
         viewModelScope.launch { refreshRecoveryAvailability() }
     }
 
     private suspend fun refreshRecoveryAvailability() {
-        runCatching { backupRepository.latestRecovery() }
-            .onSuccess { recoveryBackup.value = it }
+        runCatching { backupRepository.safetyCopies() }
+            .onSuccess { recoveryBackups.value = it }
             .onFailure {
                 Log.w(TAG, "Could not refresh recovery backup availability", it)
             }
@@ -474,6 +469,27 @@ class SettingsViewModel(
 
     private companion object {
         const val TAG = "SettingsViewModel"
+    }
+}
+
+/**
+ * After an import or a restore replaced all data. That stays successful even if the catch-up of
+ * the derived data fails, then the result is false. Run it while busy, so a second import cannot
+ * overlap.
+ */
+internal suspend fun catchUpAfterImport(
+    appPreferencesRepository: AppPreferencesRepository,
+    progressionRepository: ProgressionRepository
+): Boolean {
+    appPreferencesRepository.writeCelebratedXp(null)
+    return try {
+        progressionRepository.generateMissingOutcomes()
+        progressionRepository.reconcileOutstandingSuggestions()
+        true
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
     }
 }
 

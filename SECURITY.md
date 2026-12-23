@@ -20,20 +20,20 @@ Only you and the maintainer can see the report. You can expect a first reply wit
 
 If the **Report a vulnerability** button is missing, private reporting has been switched off by mistake. In that case, open an issue titled "Security contact request" that only asks the maintainer for a private way to reach them. Leave out every detail of the vulnerability.
 
-Please use test data only. Never send real training data, real backup files or incident reports that contain personal information. If a crafted file is needed to reproduce the issue, attach a minimal one that you made yourself.
+Please use test data only. Never send real training data, real backup files or problem reports that contain personal information. If a crafted file is needed to reproduce the issue, attach a minimal one that you made yourself.
 
 ## Scope
 
 Thrym is an offline app. It has no server, no account and no network code, and the Android app does not request the internet permission. The relevant attack surface is therefore on the device:
 
 - **Backup import:** parsing and validating a backup JSON file chosen by the user (`:shared`, `com.thrym.shared.backup`). Examples are malformed or malicious files that crash the app, corrupt data or get past the fail-closed validation, or files that use excessive resources.
-- **File sharing:** the Android `FileProvider` (`${applicationId}.fileprovider`) and the sharing of incident reports and backups. Examples are access to files outside the intended paths, or data in an incident report that it should not contain.
+- **Reports and backups that leave the app:** crash and problem reports sent through the mail app, exported backups, and automatic backups in a folder the user chose. Examples are a crash report that contains training data, or an automatic backup that deletes files Thrym did not write.
 - **Local data at rest:** how the Room database (Android), the training state in Application Support (iOS), the internal safety backups and the settings are stored, and whether other apps can access them.
 
 Out of scope:
 
 - Attacks that need a rooted or jailbroken device, or physical access to an unlocked device
-- Backup files that the user exports and then stores or shares somewhere insecure. Backups are unencrypted by design, see the [privacy section of the README](README.md#privacy).
+- Backup files that the user exports or lets Thrym write to a chosen folder, and that are then stored or shared somewhere insecure. Backups are unencrypted by design, see the [privacy section of the README](README.md#privacy).
 - Vulnerabilities in the operating system or in third-party libraries, unless Thrym uses them in an exploitable way. Please report those upstream.
 - Findings from automated scanners without a demonstrated impact
 

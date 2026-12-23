@@ -2,6 +2,7 @@ package com.thrym.app.domain.repository
 
 import android.net.Uri
 import com.thrym.shared.backup.BackupPayloadV1
+import com.thrym.shared.backup.SafetyCopyKind
 
 data class BackupContentCounts(
     val exercises: Int,
@@ -28,10 +29,13 @@ data class BackupImportPreview(
     val isValid: Boolean get() = validationErrors.isEmpty()
 }
 
+/** An internal safety copy of all training data. */
 data class RecoveryBackup(
     val timestampMillis: Long,
     val sha256: String,
-    val sizeBytes: Long
+    val sizeBytes: Long,
+    val kind: SafetyCopyKind = SafetyCopyKind.BEFORE_CHANGE,
+    val workoutCount: Int = 0
 )
 
 /**
@@ -56,6 +60,12 @@ interface BackupRepository {
 
     suspend fun exportBackup(uri: Uri)
 
+    /**
+     * The document [exportBackup] writes, for the automatic backup. Null without any workout.
+     * Like [currentPayload] it blocks nothing else, however long the caller takes to store it.
+     */
+    suspend fun exportDocument(): ByteArray?
+
     suspend fun previewImport(uri: Uri): BackupImportPreview
 
     suspend fun importBackup(uri: Uri, expectedSha256: String)
@@ -75,10 +85,32 @@ interface BackupRepository {
      */
     suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup
 
-    suspend fun latestRecovery(): RecoveryBackup?
+    /** The intact internal copies, newest first. A damaged copy is left out. */
+    suspend fun safetyCopies(): List<RecoveryBackup>
 
-    suspend fun restoreLatestRecovery(): RecoveryBackup?
+    /**
+     * Saves an internal copy of the current data, for the occasions that replace nothing
+     * themselves. Without any workout there is nothing to save and the result is null.
+     */
+    suspend fun saveSafetyCopy(kind: SafetyCopyKind): RecoveryBackup?
 
+    /**
+     * Turns [copy] into one from before a change. New workouts push out the daily copies after a
+     * few days; this one stays when the user goes on without the data it holds.
+     */
+    suspend fun keepSafetyCopy(copy: RecoveryBackup)
+
+    /**
+     * Replaces the current data with [copy]. Like [importBackup] it first saves a copy of the
+     * current state. Throws `SafetyCopyUnavailableException` and changes nothing when [copy] is
+     * damaged or gone.
+     */
+    suspend fun restoreSafetyCopy(copy: RecoveryBackup)
+
+    /**
+     * Deletes everything the user entered. Like [importBackup] it first saves a copy of the
+     * current state; if that fails, nothing is deleted.
+     */
     suspend fun resetUserData()
 
     /**

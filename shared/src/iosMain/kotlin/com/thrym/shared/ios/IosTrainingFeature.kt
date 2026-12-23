@@ -32,26 +32,28 @@ import com.thrym.shared.readinessdata.SetIntention
 import com.thrym.shared.store.ProgressionDecisionResult
 import com.thrym.shared.store.ProgressionLifecycle
 import com.thrym.shared.store.RecoverySnapshot
-import com.thrym.shared.store.SharedStatePersistence
+import com.thrym.shared.store.SafetyCopy
 import com.thrym.shared.store.SharedStateStore
+import com.thrym.shared.store.TrainingDataFiles
+import com.thrym.shared.store.TrainingDataProblem
+import com.thrym.shared.store.TrainingDataVault
+import com.thrym.shared.store.TrainingFileException
+import com.thrym.shared.store.logText
 import com.thrym.shared.trainingmax.TrainingMaxTargets
 import com.thrym.shared.trainingmax.TrainingPrograms
 import com.thrym.shared.workout.ReplacementDecision
 import com.thrym.shared.workout.ReplacementDecisionInput
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -70,12 +72,14 @@ import kotlin.time.Clock
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSLog
+import platform.Foundation.NSData
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.writeToFile
 
@@ -117,6 +121,21 @@ class IosTrainingFeature {
     }
 
     fun currentError(): String? = IosTrainingStore.currentError()
+
+    /** Why there are no training data to show: a name of [TrainingDataProblem], null if there are. */
+    fun loadProblem(): String? = IosTrainingStore.problem()?.name
+
+    /** The newest copy that can be restored (`backup.restoreCopy`). Validates it, so ask only when needed. */
+    fun newestGoodCopy(): IosSafetyCopy? =
+        runCatching { IosTrainingStore.newestGoodCopy() }.getOrNull()?.toIos()
+
+    /** Tries again to open training data that could not be opened, for example after an unlock. */
+    fun reopen(onDone: () -> Unit) {
+        scope.launch {
+            IosTrainingStore.reopen()
+            onDone()
+        }
+    }
 
     /** Returns the read-only analytics projection for the current durable snapshot. */
     fun analyticsJson(
@@ -376,13 +395,16 @@ class IosTrainingFeature {
         val op = command.requiredString("op")
         val store = IosTrainingStore.current()
 
-        if (op == "backup.import" && store == null) {
-            // An explicit import is the recovery path for a previously unreadable file. Stage
-            // and validate it in memory first; only then replace the corrupt file atomically.
-            IosTrainingStore.recoverFromImport(command.requiredString("json"))
-            val recoveredStore = requireNotNull(IosTrainingStore.current())
-            runProgressionCatchUp(recoveredStore)
-            return snapshotEncoder.encodeToString(recoveredStore.snapshot())
+        // These replace the data as a whole and therefore also work without a loaded store.
+        val replacing: (suspend () -> Unit)? = when (op) {
+            "backup.import" -> { -> IosTrainingStore.importBackup(command.requiredString("json"), expected = null) }
+            "backup.restoreCopy" -> { -> IosTrainingStore.restore(command.requiredString("id")) }
+            "data.reset" -> { -> IosTrainingStore.resetUserData() }
+            else -> null
+        }
+        if (replacing != null) {
+            replacing()
+            return snapshotEncoder.encodeToString(requireNotNull(IosTrainingStore.current()).snapshot())
         }
 
         val activeStore = store
@@ -497,16 +519,21 @@ class IosTrainingFeature {
                 activeStore.finishWorkout(sessionId, decisions)
                 // A workout without sets was discarded: nothing to evaluate or take over.
                 if (activeStore.snapshot().workoutSessions.any { it.id == sessionId }) {
-                    val lifecycle = ProgressionLifecycle(activeStore)
-                    lifecycle.generateForFinishedSession(sessionId)
-                    // A plan row with a new exercise outdates the open suggestions for the old one.
-                    if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
-                        lifecycle.reconcileOutstandingSuggestions()
-                    }
-                    // The settings live in the iOS settings, so the app passes them with the command.
-                    if (command.optionalBool("autoApplyProgression") == true) {
-                        lifecycle.autoApplySafeIncreases(sessionId)
-                        activeStore.applyAutomaticTrainingMaxIncreases(command.optionalUnitSystem("unitSystem"))
+                    try {
+                        val lifecycle = ProgressionLifecycle(activeStore)
+                        lifecycle.generateForFinishedSession(sessionId)
+                        // A plan row with a new exercise outdates the open suggestions for the old one.
+                        if (decisions.any { it.decision == ReplacementDecision.REPLACE_IN_PLAN }) {
+                            lifecycle.reconcileOutstandingSuggestions()
+                        }
+                        // The settings live in the iOS settings, so the app passes them with the command.
+                        if (command.optionalBool("autoApplyProgression") == true) {
+                            lifecycle.autoApplySafeIncreases(sessionId)
+                            activeStore.applyAutomaticTrainingMaxIncreases(command.optionalUnitSystem("unitSystem"))
+                        }
+                    } finally {
+                        // The workout itself is already stored, also if a suggestion failed.
+                        IosTrainingStore.onWorkoutFinished()
                     }
                 }
             }
@@ -548,11 +575,6 @@ class IosTrainingFeature {
                 note = command.optionalString("note") ?: "",
             )
 
-            "backup.import" -> {
-                activeStore.importJson(command.requiredString("json"))
-                runProgressionCatchUp(activeStore)
-            }
-
             "progression.generate" -> {
                 val lifecycle = ProgressionLifecycle(activeStore)
                 command.optionalLong("sessionId")?.let { sessionId ->
@@ -584,8 +606,6 @@ class IosTrainingFeature {
 
             "backup.export" -> return activeStore.exportJson()
 
-            "data.reset" -> activeStore.resetUserData()
-
             else -> throw IllegalArgumentException("Unknown training command: $op")
         }
 
@@ -594,7 +614,7 @@ class IosTrainingFeature {
 
     /** The user sees a fixed, translatable text; the affected suggestion ids go to the log. */
     private fun staleProgression(suggestionIds: Collection<Long>): IllegalStateException {
-        NSLog("Thrym: stale progression suggestions %@", suggestionIds.sorted().joinToString(", "))
+        log("stale progression suggestions ${suggestionIds.sorted().joinToString(", ")}")
         return IllegalStateException("Progressionsvorschlag ist veraltet.")
     }
 
@@ -789,290 +809,122 @@ class IosPlanTemplateInstallation(
  * one StateFlow and one atomic file.
  */
 object IosTrainingStore {
-    private val persistence = IosApplicationSupportPersistence()
-    private val recoveryPersistence = IosRecoveryPersistence()
-    private val mutableStore = MutableStateFlow<SharedStateStore?>(null)
-    internal val storeFlow = mutableStore.asStateFlow()
-    private val recoveryMutex = Mutex()
-    private var store: SharedStateStore? = null
-    private var loadError: String? = null
+    private val vault = iosTrainingDataVault(applicationSupportFolder(), IosCatalogVersionStore)
+    internal val storeFlow = vault.storeFlow
+
+    /** Outlives the screens: a copy that was started is finished. */
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var lastError: String? = null
 
     init {
-        try {
-            store = openStore()
-            mutableStore.value = store
-        } catch (error: Throwable) {
-            // Do not seed or overwrite a corrupt/unreadable file. The error remains visible to
-            // Swift so the UI can offer an explicit import/recovery action.
-            loadError = error.message ?: "Trainingsdaten konnten nicht geladen werden."
-        }
+        saveCopyInBackground(vault::saveFirstCopy)
     }
 
-    private fun openStore() = SharedStateStore(
-        persistence,
-        appVersion = currentBuildInfo().versionName,
-        catalogVersionStore = IosCatalogVersionStore,
-    )
+    fun current(): SharedStateStore? = vault.store
 
-    fun current(): SharedStateStore? = store
+    /** The error of the last failed access, or why there is no store ([TrainingDataProblem]). */
+    fun currentError(): String? = lastError ?: vault.problem?.message
 
-    fun currentError(): String? = loadError
+    internal fun problem(): TrainingDataProblem? = vault.problem
 
     internal fun recordError(error: Throwable) {
-        loadError = error.message ?: "Trainingsdaten konnten nicht gelesen werden."
+        lastError = error.message ?: "Trainingsdaten konnten nicht gelesen werden."
     }
 
     internal fun clearError() {
-        loadError = null
+        lastError = null
     }
 
-    /** Persists the exact snapshot supplied by SharedStateStore while its transaction is held. */
-    internal suspend fun saveRecovery(snapshot: RecoverySnapshot): IosRecoveryBackup =
-        recoveryPersistence.save(snapshot)
+    /** Afterwards [currentError] says how it stands now, not what an earlier rescue ran into. */
+    internal suspend fun reopen() {
+        clearError()
+        vault.reopen()
+    }
 
-    suspend fun latestRecovery(): IosRecoveryBackup? = recoveryPersistence.latest()
+    internal fun copies(): List<SafetyCopy> = vault.copies()
+
+    internal fun newestGoodCopy(): SafetyCopy? = vault.newestGoodCopy()
+
+    /** See [TrainingDataVault.withSafetyCopy]. */
+    internal suspend fun <T> withSafetyCopy(
+        replace: suspend (saveRecovery: suspend (RecoverySnapshot) -> Unit) -> T,
+    ): T = vault.withSafetyCopy(replace)
+
+    internal suspend fun restore(fileName: String) {
+        vault.restore(fileName)
+        // Otherwise the workouts that came back are in no file of the folder until the next one.
+        IosFolderBackupSource.notifyDue()
+        catchUpProgression()
+    }
+
+    internal suspend fun importBackup(serialized: String, expected: BackupPayloadV1?) {
+        vault.importBackup(serialized, expected)
+        onDataImported()
+        catchUpProgression()
+    }
+
+    internal suspend fun resetUserData() = vault.resetUserData()
 
     /**
-     * Restores the most recent verified recovery graph. SharedStateStore saves the graph that is
-     * currently visible before replacing it, so a failed recovery write or a stale caller cannot
-     * destroy the current data.
+     * The one place that runs after a finished workout is on disk; a workout that was discarded
+     * because it had no set does not get here. Whatever follows from it runs in the background
+     * and must not fail the workout.
      */
-    suspend fun restoreLatestRecovery(): IosRecoveryBackup? {
-        val activeStore = current()
-            ?: throw IllegalStateException(
-                currentError() ?: "Trainingsdaten konnten nicht geladen werden."
-            )
-        val loaded = recoveryPersistence.latestSnapshot() ?: return null
-        activeStore.restoreWithRecovery(
-            candidate = loaded.snapshot,
-            expectedCurrent = activeStore.snapshot(),
-            saveRecovery = { current -> recoveryPersistence.save(current) },
-        )
-        return loaded.metadata
+    internal fun onWorkoutFinished() = backUp()
+
+    /** Imported data get a copy at once: until the next workout there would only be the old data. */
+    internal fun onDataImported() = backUp()
+
+    /** Inside the app and in the user's folder; neither waits for the other or fails with it. */
+    private fun backUp() {
+        saveCopyInBackground()
+        IosFolderBackupSource.notifyDue()
     }
 
-    /** Validates an explicit import in memory before replacing an unreadable on-disk payload. */
-    suspend fun recoverFromImport(serialized: String) = recoveryMutex.withLock {
-        check(store == null) { "Training data is already loaded; import into the existing store." }
-        val staging = MemoryPersistence()
-        val candidate = SharedStateStore(staging)
-        candidate.importJson(serialized)
-        persistence.writeAtomically(requireNotNull(staging.value))
-        store = openStore()
-        mutableStore.value = store
-        loadError = null
+    private fun saveCopyInBackground(save: suspend () -> Unit = vault::saveDailyCopy) {
+        backgroundScope.launch {
+            runCatching { save() }
+                .onFailure { log("The safety copy failed: ${it.logText()}") }
+        }
+    }
+
+    /** Replaced data may lack progression evidence for its workouts. */
+    private suspend fun catchUpProgression() {
+        val lifecycle = ProgressionLifecycle(vault.store ?: return)
+        lifecycle.generateMissingOutcomes()
+        lifecycle.reconcileOutstandingSuggestions()
     }
 }
 
-@Serializable
-private data class IosRecoveryEnvelope(
-    val backups: List<IosRecoveryRecord> = emptyList(),
-)
-
-@Serializable
-private data class IosRecoveryRecord(
+/** A stored safety copy for the settings list. [kind] is a name of `SafetyCopyKind`. */
+class IosSafetyCopy(
+    val id: String,
+    val kind: String,
     val timestampMillis: Long,
-    val sizeBytes: Long,
-    val exerciseCount: Int,
-    val workoutSessionCount: Int,
-    val workoutSetCount: Int,
-    val trainingPlanCount: Int,
-    val planExerciseCount: Int,
-    val personalRecordCount: Int,
-    val metaPlanCount: Int,
-    val metaPlanItemCount: Int,
-    val metaPlanSkipCount: Int,
-    val workoutPlanTargetCount: Int,
-    val progressionSuggestionCount: Int,
-    val serializedPayload: String,
-    /**
-     * Built-in catalog version of the saved graph (see BuiltInCatalogUpgrades). Device metadata,
-     * not part of the graph; null in records written before it was stored.
-     */
-    val catalogVersion: Int? = null,
-) {
-    fun toPublic(): IosRecoveryBackup = IosRecoveryBackup(
-        timestampMillis = timestampMillis,
-        sizeBytes = sizeBytes,
-        exerciseCount = exerciseCount,
-        workoutSessionCount = workoutSessionCount,
-        workoutSetCount = workoutSetCount,
-        trainingPlanCount = trainingPlanCount,
-        planExerciseCount = planExerciseCount,
-        personalRecordCount = personalRecordCount,
-        metaPlanCount = metaPlanCount,
-        metaPlanItemCount = metaPlanItemCount,
-        metaPlanSkipCount = metaPlanSkipCount,
-        workoutPlanTargetCount = workoutPlanTargetCount,
-        progressionSuggestionCount = progressionSuggestionCount,
-    )
-}
-
-private data class IosLoadedRecovery(
-    val metadata: IosRecoveryBackup,
-    val snapshot: RecoverySnapshot,
+    val workoutCount: Int,
 )
 
-/**
- * Atomic, bounded recovery history for the iOS training graph.
- *
- * This is deliberately separate from the training-state file: it only stores exact, validated
- * snapshots captured by SharedStateStore immediately before a destructive replacement. Every
- * read validates the serialized payload and all recorded counts before it can be offered to the
- * settings UI.
- */
-private class IosRecoveryPersistence {
-    private val fileManager = NSFileManager.defaultManager
-    private val mutex = Mutex()
-    private val json = Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = false
-        explicitNulls = true
-    }
-    private val filePath: String by lazy {
-        val basePath = NSSearchPathForDirectoriesInDomains(
-            NSApplicationSupportDirectory,
-            NSUserDomainMask,
-            true,
-        ).firstOrNull() as? String
-            ?: error("Application Support directory is not available")
-        "$basePath/Thrym/recovery-backups.json"
-    }
-    private val directoryPath: String by lazy { filePath.substringBeforeLast('/') }
+internal fun SafetyCopy.toIos() = IosSafetyCopy(fileName, kind.name, timestampMillis, workoutCount)
 
-    suspend fun save(snapshot: RecoverySnapshot): IosRecoveryBackup = mutex.withLock {
-        val decoded = SharedStateStore.decodeAndUpgradeForPreview(snapshot.serialized)
-        check(decoded == snapshot.payload) {
-            "Wiederherstellungspunkt ist inkonsistent oder wurde verändert."
-        }
-        val existing = readEnvelopeUnsafe()
-        val previousTimestamp = existing?.backups?.maxOfOrNull { it.timestampMillis }
-        val timestamp = if (previousTimestamp == null) {
-            kotlin.time.Clock.System.now().toEpochMilliseconds()
-        } else {
-            val nextTimestamp = if (previousTimestamp == Long.MAX_VALUE) {
-                Long.MAX_VALUE
-            } else {
-                previousTimestamp + 1L
-            }
-            maxOf(kotlin.time.Clock.System.now().toEpochMilliseconds(), nextTimestamp)
-        }
-        val record = recordFor(snapshot.payload, snapshot.serialized, timestamp, snapshot.catalogVersion)
-        val retained = (existing?.backups.orEmpty() + record).takeLast(MAX_RECOVERY_BACKUPS)
-        writeEnvelopeUnsafe(IosRecoveryEnvelope(retained))
+/** The training data in [folderPath]. The app uses one folder only, tests use their own. */
+fun iosTrainingDataVault(
+    folderPath: String,
+    catalogVersionStore: BuiltInCatalogVersionStore,
+): TrainingDataVault = TrainingDataVault(
+    files = IosTrainingDataFiles(folderPath),
+    appVersion = currentBuildInfo().versionName,
+    catalogVersionStore = catalogVersionStore,
+    log = ::log,
+)
 
-        // Verify the exact on-disk bytes and canonical payload after the atomic replace. If this
-        // fails, the caller's SharedStateStore transaction aborts before importing anything.
-        val verified = readEnvelopeUnsafe()?.backups?.lastOrNull()
-        check(verified == record) {
-            "Wiederherstellungspunkt konnte nicht verifiziert werden."
-        }
-        requireNotNull(verified).toPublic()
-    }
+/** A Kotlin string would reach `%@` as a C string and crash the app. */
+private fun log(text: String) = NSLog("Thrym: %@", NSString.create(string = text))
 
-    suspend fun latest(): IosRecoveryBackup? = mutex.withLock {
-        readEnvelopeUnsafe()?.backups?.lastOrNull()?.also(::validateRecord)?.toPublic()
-    }
-
-    suspend fun latestSnapshot(): IosLoadedRecovery? = mutex.withLock {
-        val record = readEnvelopeUnsafe()?.backups?.lastOrNull() ?: return@withLock null
-        validateRecord(record)
-        IosLoadedRecovery(
-            metadata = record.toPublic(),
-            snapshot = RecoverySnapshot(
-                payload = SharedStateStore.decodeAndUpgradeForPreview(record.serializedPayload),
-                serialized = record.serializedPayload,
-                catalogVersion = record.catalogVersion,
-            ),
-        )
-    }
-
-    private fun recordFor(
-        payload: BackupPayloadV1,
-        serialized: String,
-        timestamp: Long,
-        catalogVersion: Int?,
-    ): IosRecoveryRecord = IosRecoveryRecord(
-        timestampMillis = timestamp,
-        sizeBytes = serialized.encodeToByteArray().size.toLong(),
-        exerciseCount = payload.exercises.size,
-        workoutSessionCount = payload.workoutSessions.size,
-        workoutSetCount = payload.workoutSets.size,
-        trainingPlanCount = payload.trainingPlans.size,
-        planExerciseCount = payload.planExercises.size,
-        personalRecordCount = payload.personalRecords.size,
-        metaPlanCount = payload.metaTrainingPlans.size,
-        metaPlanItemCount = payload.metaPlanItems.size,
-        metaPlanSkipCount = payload.metaPlanSkips.size,
-        workoutPlanTargetCount = payload.workoutPlanTargets.size,
-        progressionSuggestionCount = payload.progressionSuggestions.size,
-        serializedPayload = serialized,
-        catalogVersion = catalogVersion,
-    )
-
-    private fun validateRecord(record: IosRecoveryRecord) {
-        require(record.timestampMillis >= 0L) {
-            "Wiederherstellungspunkt enthält ein ungültiges Datum."
-        }
-        require(record.sizeBytes == record.serializedPayload.encodeToByteArray().size.toLong()) {
-            "Wiederherstellungspunkt enthält eine ungültige Dateigröße."
-        }
-        val payload = SharedStateStore.decodeAndUpgradeForPreview(record.serializedPayload)
-        require(payload.exercises.size == record.exerciseCount)
-        require(payload.workoutSessions.size == record.workoutSessionCount)
-        require(payload.workoutSets.size == record.workoutSetCount)
-        require(payload.trainingPlans.size == record.trainingPlanCount)
-        require(payload.planExercises.size == record.planExerciseCount)
-        require(payload.personalRecords.size == record.personalRecordCount)
-        require(payload.metaTrainingPlans.size == record.metaPlanCount)
-        require(payload.metaPlanItems.size == record.metaPlanItemCount)
-        require(payload.metaPlanSkips.size == record.metaPlanSkipCount)
-        require(payload.workoutPlanTargets.size == record.workoutPlanTargetCount)
-        require(payload.progressionSuggestions.size == record.progressionSuggestionCount)
-    }
-
-    private fun readEnvelopeUnsafe(): IosRecoveryEnvelope? {
-        if (!fileManager.fileExistsAtPath(filePath)) return null
-        val serialized = NSString.stringWithContentsOfFile(
-            filePath,
-            encoding = NSUTF8StringEncoding,
-            error = null,
-        ) ?: error("Wiederherstellungspunkte können nicht gelesen werden")
-        val envelope = try {
-            json.decodeFromString<IosRecoveryEnvelope>(serialized)
-        } catch (error: Throwable) {
-            throw IllegalStateException(
-                "Wiederherstellungspunkte sind beschädigt und können nicht gelesen werden.",
-                error,
-            )
-        }
-        envelope.backups.forEach(::validateRecord)
-        return envelope
-    }
-
-    private fun writeEnvelopeUnsafe(envelope: IosRecoveryEnvelope) {
-        if (!fileManager.createDirectoryAtPath(
-                directoryPath,
-                withIntermediateDirectories = true,
-                attributes = null,
-                error = null,
-            ) && !fileManager.fileExistsAtPath(directoryPath)
-        ) {
-            error("Cannot create the Application Support directory for restore points")
-        }
-        val serialized = json.encodeToString(envelope)
-        val success = NSString.create(string = serialized).writeToFile(
-            filePath,
-            atomically = true,
-            encoding = NSUTF8StringEncoding,
-            error = null,
-        )
-        check(success) { "Wiederherstellungspunkt konnte nicht atomar gespeichert werden" }
-    }
-
-    private companion object {
-        const val MAX_RECOVERY_BACKUPS = 3
-    }
+/** Without the folder every write fails and is reported; the app still starts. */
+private fun applicationSupportFolder(): String {
+    val base = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
+        .firstOrNull() as? String
+    return "${base.orEmpty()}/Thrym"
 }
 
 /**
@@ -1092,59 +944,61 @@ private object IosCatalogVersionStore : BuiltInCatalogVersionStore {
     }
 }
 
-private class MemoryPersistence : SharedStatePersistence {
-    var value: String? = null
-        private set
-
-    override fun read(): String? = value
-
-    override fun writeAtomically(serialized: String) {
-        value = serialized
-    }
-}
-
-/** Foundation-backed application-support persistence used by [IosTrainingStore]. */
-private class IosApplicationSupportPersistence : SharedStatePersistence {
+/**
+ * Foundation-backed files of the training data.
+ *
+ * `writeToFile(atomically = true)` writes a temporary file, syncs it and renames it over the old
+ * one; if any step fails, the old file is untouched and the temporary one is gone.
+ */
+private class IosTrainingDataFiles(private val folderPath: String) : TrainingDataFiles {
     private val fileManager = NSFileManager.defaultManager
-    private val filePath: String by lazy {
-        val basePath = NSSearchPathForDirectoriesInDomains(
-            NSApplicationSupportDirectory,
-            NSUserDomainMask,
-            true,
-        ).firstOrNull() as? String
-            ?: error("Application Support directory is not available")
-        "$basePath/Thrym/training-state.json"
-    }
-    private val directoryPath: String by lazy {
-        filePath.substringBeforeLast('/')
+
+    override fun names(): List<String> {
+        if (!fileManager.fileExistsAtPath(folderPath)) return emptyList()
+        return fileManager.contentsOfDirectoryAtPath(folderPath, error = null)?.filterIsInstance<String>()
+            ?: throw TrainingFileException("The training data folder cannot be read")
     }
 
-    override fun read(): String? {
-        if (!fileManager.fileExistsAtPath(filePath)) return null
-        return NSString.stringWithContentsOfFile(
-            filePath,
-            encoding = NSUTF8StringEncoding,
-            error = null,
-        )
-            ?: error("Trainingsdaten-Datei kann nicht gelesen werden")
+    override fun read(name: String): String? {
+        val path = path(name)
+        if (!fileManager.fileExistsAtPath(path)) return null
+        NSString.stringWithContentsOfFile(path, encoding = NSUTF8StringEncoding, error = null)?.let { return it }
+        // Bytes that can be read but are no text are damaged; anything else may be readable later.
+        require(NSData.dataWithContentsOfFile(path) == null) { "$name is not UTF-8 text" }
+        throw TrainingFileException("$name cannot be opened")
     }
 
-    override fun writeAtomically(serialized: String) {
+    override fun writeAtomically(name: String, content: String) {
         if (!fileManager.createDirectoryAtPath(
-                directoryPath,
+                folderPath,
                 withIntermediateDirectories = true,
                 attributes = null,
                 error = null,
-            ) && !fileManager.fileExistsAtPath(directoryPath)
+            ) && !fileManager.fileExistsAtPath(folderPath)
         ) {
-            error("Cannot create the Application Support directory")
+            throw TrainingFileException("Cannot create the Application Support directory")
         }
-        val success = NSString.create(string = serialized).writeToFile(
-            filePath,
+        val success = NSString.create(string = content).writeToFile(
+            path(name),
             atomically = true,
             encoding = NSUTF8StringEncoding,
             error = null,
         )
-        check(success) { "Trainingsdaten konnten nicht atomar gespeichert werden" }
+        if (!success) throw TrainingFileException("Trainingsdaten konnten nicht atomar gespeichert werden")
     }
+
+    override fun copy(from: String, to: String) {
+        if (fileManager.copyItemAtPath(path(from), toPath = path(to), error = null)) return
+        // On a full disk Foundation leaves an empty file behind.
+        fileManager.removeItemAtPath(path(to), error = null)
+        throw TrainingFileException("$from could not be copied")
+    }
+
+    override fun delete(name: String) {
+        if (!fileManager.removeItemAtPath(path(name), error = null)) {
+            throw TrainingFileException("$name could not be deleted")
+        }
+    }
+
+    private fun path(name: String) = "$folderPath/$name"
 }

@@ -196,7 +196,6 @@
     <string name="workout_detail_rir_label">RIR (optional)</string>
     <string name="workout_detail_invalid_weight">Please enter a valid weight.</string>
     <string name="workout_detail_invalid_reps">Please enter a valid number of reps.</string>
-    <string name="workout_detail_invalid_intensity">The value must be between 0 and 10.</string>
     <string name="workout_detail_edit_hint">Personal records will be recalculated. Pending progression suggestions for this workout will expire.</string>
     <string name="workout_detail_delete_set">Delete set</string>
     <string name="workout_detail_delete_set_title">Delete set?</string>
@@ -328,7 +327,6 @@
     <string name="settings_section_preferences">App behavior</string>
     <string name="settings_section_reminder">Reminders</string>
     <string name="settings_section_data">Data</string>
-    <string name="settings_section_incident">Beta feedback</string>
 
     <string name="settings_appearance_style_title">Appearance</string>
     <string name="settings_appearance_ember" translatable="false">Ember</string>
@@ -361,8 +359,6 @@
     <string name="settings_keep_screen_on_title">Keep screen on during workouts</string>
     <string name="settings_keep_screen_on_subtitle">The screen stays on while a workout is running</string>
 
-    <string name="settings_beta_diagnostics_title">Enable beta diagnostics</string>
-    <string name="settings_beta_diagnostics_subtitle">Include technical device and build data (OS, device model) in incident reports</string>
 
     <string name="settings_share_weight_history_title">Share weights between standalone and meta plans</string>
     <string name="settings_share_weight_history_subtitle">When off, each standalone and meta plan keeps its own weight history.</string>
@@ -376,14 +372,12 @@
 
     <string name="settings_backup_export">Export backup</string>
     <string name="settings_backup_import">Import backup</string>
-    <string name="settings_backup_recovery_restore">Restore last safety backup</string>
-    <string name="settings_recovery_backup_available">Internal safety backup from %1$s available</string>
     <string name="settings_recovery_backup_none">No internal safety backup available.</string>
     <string name="settings_data_reset">Reset user data</string>
     <string name="settings_build_info">Version %1$s (%2$d)</string>
 
     <string name="settings_reset_dialog_title">Reset user data?</string>
-    <string name="settings_reset_dialog_text">All sessions, sets, plans, personal records and custom exercises will be deleted. The built-in exercise catalog is kept.</string>
+    <string name="settings_reset_dialog_text">All sessions, sets, plans, personal records and custom exercises will be deleted. The built-in exercise catalog is kept. A verified internal safety backup is created first; you can restore it here in the settings.</string>
     <string name="settings_reset_dialog_confirm">Reset</string>
     <string name="settings_reset_dialog_cancel">Cancel</string>
 
@@ -396,15 +390,11 @@
     <string name="settings_import_dialog_confirm">Import</string>
     <string name="settings_import_dialog_cancel">Cancel</string>
 
-    <string name="settings_recovery_dialog_title">Restore last safety backup?</string>
+    <string name="settings_recovery_dialog_title">Restore this safety backup?</string>
     <string name="settings_recovery_dialog_text">All current workout data will be replaced with the state from %1$s. A verified internal safety backup of your current data is created first.</string>
     <string name="settings_recovery_dialog_confirm">Restore</string>
     <string name="settings_recovery_dialog_cancel">Cancel</string>
 
-    <string name="settings_incident_summary_label">Summary</string>
-    <string name="settings_incident_details_label">Details (optional)</string>
-    <string name="settings_incident_create">Create incident report</string>
-    <string name="settings_incident_share">Share incident report</string>
 
     <string name="reminder_notification_title">Time to train</string>
     <string name="reminder_notification_body">Your planned training day is waiting for you.</string>
@@ -465,7 +455,6 @@
     <string name="settings_msg_recovery_restored">Safety backup restored.</string>
     <string name="settings_msg_reminder_sync_failed">Data was updated, but reminders couldn\'t be synced.</string>
     <string name="settings_msg_data_reset">User data has been reset.</string>
-    <string name="settings_msg_incident_created">Incident report created.</string>
     <string name="settings_msg_notification_denied">Notification permission was not granted.</string>
     <string name="common_error_action_failed">Action failed: %1$s</string>
     <string name="workout_rest_timer_prefix">Rest</string>

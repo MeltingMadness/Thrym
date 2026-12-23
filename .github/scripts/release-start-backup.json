@@ -1,0 +1,57 @@
+{
+  "formatVersion": 1,
+  "schemaVersion": 19,
+  "appVersion": "1.5.0",
+  "exportedAtEpochMillis": 1767700800000,
+  "exercises": [
+    {"id": 1, "name": "Bankdrücken (Langhantel)", "primaryMuscleGroup": "BRUST", "secondaryMuscleGroups": "TRIZEPS,SCHULTERN", "category": "LANGHANTEL", "isCustom": false},
+    {"id": 9001, "name": "CI Lever Row", "primaryMuscleGroup": "RUECKEN", "secondaryMuscleGroups": "BIZEPS", "category": "MASCHINE", "isCustom": true, "notes": "Seat 4, \"wide\" grip – größer ziehen", "loadDistribution": true},
+    {"id": 9002, "name": "CI Treadmill", "primaryMuscleGroup": "BEINE", "secondaryMuscleGroups": "", "category": "CARDIO", "isCustom": true}
+  ],
+  "workoutSessions": [
+    {"id": 11, "startTime": 1767268800000, "endTime": 1767272400000, "durationSeconds": 3600, "name": "CI Push Day", "notes": "First session", "planId": 21, "metaPlanId": 41, "isDeload": false},
+    {"id": 12, "startTime": 1767441600000, "endTime": 1767444300000, "durationSeconds": 2700, "name": "CI Pull Day", "notes": "", "planId": 22, "metaPlanId": 41, "isDeload": true},
+    {"id": 13, "startTime": 1767614400000, "endTime": 1767616200000, "durationSeconds": 1800, "name": "CI Free Session", "notes": "", "isDeload": false}
+  ],
+  "workoutSets": [
+    {"id": 101, "sessionId": 11, "exerciseId": 1, "setNumber": 1, "reps": 10, "weightKg": 40.0, "setType": "WARMUP", "completedAt": 1767269100000, "planTargetSnapshotId": 51},
+    {"id": 102, "sessionId": 11, "exerciseId": 1, "setNumber": 2, "reps": 8, "weightKg": 82.5, "setType": "NORMAL", "completedAt": 1767269400000, "rpe": 8.5, "planTargetSnapshotId": 51},
+    {"id": 103, "sessionId": 11, "exerciseId": 1, "setNumber": 3, "reps": 7, "weightKg": 82.5, "setType": "FAILURE", "completedAt": 1767269700000, "rpe": 10.0, "planTargetSnapshotId": 51},
+    {"id": 104, "sessionId": 12, "exerciseId": 9001, "setNumber": 1, "reps": 12, "weightKg": 60.0, "setType": "NORMAL", "completedAt": 1767441900000, "loadTopKg": 30.0, "loadMidKg": 20.0, "loadBottomKg": 10.0},
+    {"id": 105, "sessionId": 12, "exerciseId": 9001, "setNumber": 2, "reps": 15, "weightKg": 37.5, "setType": "DROP_SET", "completedAt": 1767442200000, "loadTopKg": 20.0, "loadMidKg": 12.5, "loadBottomKg": 5.0},
+    {"id": 106, "sessionId": 13, "exerciseId": 9002, "setNumber": 1, "reps": 0, "weightKg": 0.0, "setType": "NORMAL", "completedAt": 1767616000000, "cardio": {"durationSeconds": 1500, "distanceMeters": 4200.0}},
+    {"id": 107, "sessionId": 13, "exerciseId": 1, "setNumber": 1, "reps": 5, "weightKg": 60.0, "setType": "BACKOFF", "completedAt": 1767616100000, "excludedFromExerciseHistory": true}
+  ],
+  "trainingPlans": [
+    {"id": 21, "name": "CI Plan Push", "createdAt": 1767182400000, "category": "CI Block"},
+    {"id": 22, "name": "CI Plan Pull", "createdAt": 1767182460000}
+  ],
+  "planExercises": [
+    {"id": 31, "planId": 21, "exerciseId": 1, "orderIndex": 0, "targetSets": 3, "targetReps": 8, "targetWeightKg": 82.5, "restSeconds": 150, "alternativeExerciseIds": [9001]},
+    {"id": 32, "planId": 22, "exerciseId": 9001, "orderIndex": 0, "targetSets": 2, "targetReps": 12, "targetWeightKg": 60.0}
+  ],
+  "personalRecords": [],
+  "metaTrainingPlans": [
+    {"id": 41, "name": "CI Rotation", "createdAt": 1767182520000}
+  ],
+  "metaPlanItems": [
+    {"id": 42, "metaPlanId": 41, "trainingPlanId": 21, "orderIndex": 0},
+    {"id": 43, "metaPlanId": 41, "trainingPlanId": 22, "orderIndex": 1}
+  ],
+  "workoutPlanTargets": [
+    {"id": 51, "sessionId": 11, "planId": 21, "exerciseId": 1, "orderIndex": 0, "target": {"sets": 3, "reps": 8, "weightKg": 82.5}, "progression": {}, "restSeconds": 150}
+  ],
+  "readinessData": {
+    "formatVersion": 1,
+    "schemaVersion": 1,
+    "checkIns": [
+      {"localDate": "2026-01-01", "sleepQuality": 4, "energy": 3, "stress": 2, "muscleSoreness": {"BRUST": 2}, "recordedAtEpochMillis": 1767254400000}
+    ],
+    "setIntentions": [
+      {"setId": 103, "intention": "PLANNED_FAILURE", "recordedAtEpochMillis": 1767269700000}
+    ]
+  },
+  "trainingMaxes": [
+    {"id": 61, "exerciseId": 1, "valueKg": 100.0, "recordedAt": 1767182400000}
+  ]
+}

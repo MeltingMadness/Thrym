@@ -14,11 +14,6 @@ final class RecoveryBridgeTests: XCTestCase {
         let error: String?
     }
 
-    private struct RecoveryResult {
-        let recovery: IosRecoveryBackup?
-        let error: String?
-    }
-
     func testConfirmedImportCreatesRecoveryAndRestoreReturnsPreviousGraph() async throws {
         let feature = IosSettingsFeature()
         defer { feature.close() }
@@ -50,12 +45,18 @@ final class RecoveryBridgeTests: XCTestCase {
         )
         XCTAssertEqual(importedData.exercises.first?.name, firstExercise.name + " (Import)")
 
-        let recovery = await latestRecovery(using: feature)
-        let recoveryMetadata = try XCTUnwrap(recovery.recovery, recovery.error ?? "Recovery fehlt")
-        XCTAssertEqual(Int(recoveryMetadata.exerciseCount), baseline.exercises.count)
+        // The imported data get a copy of their own in the background, so this one need not be the newest.
+        let copy = try XCTUnwrap(feature.safetyCopies()?.first { $0.kind == "BEFORE_CHANGE" })
+        XCTAssertEqual(Int(copy.workoutCount), baseline.workoutSessions.count)
 
-        let restored = await restoreLatestRecovery(using: feature)
-        XCTAssertNotNil(restored.recovery, restored.error ?? "Restore muss erfolgreich sein")
+        let folderBackupIsDue = expectation(description: "Ordner-Sicherung nach dem Wiederherstellen angestoßen")
+        folderBackupIsDue.assertForOverFulfill = false
+        IosFolderBackupSource.shared.watch { folderBackupIsDue.fulfill() }
+        defer { IOSFolderBackup.start() }
+
+        let restored = await restore(copy, using: feature)
+        XCTAssertTrue(restored.success, restored.error ?? "Restore muss erfolgreich sein")
+        await fulfillment(of: [folderBackupIsDue], timeout: 5)
 
         let restoredDocument = try await exportDocument(from: feature)
         let restoredData = try JSONDecoder().decode(
@@ -111,18 +112,10 @@ final class RecoveryBridgeTests: XCTestCase {
         }
     }
 
-    private func latestRecovery(using feature: IosSettingsFeature) async -> RecoveryResult {
+    private func restore(_ copy: IosSafetyCopy, using feature: IosSettingsFeature) async -> ImportResult {
         await withCheckedContinuation { continuation in
-            feature.latestRecovery { recovery, error in
-                continuation.resume(returning: RecoveryResult(recovery: recovery, error: error))
-            }
-        }
-    }
-
-    private func restoreLatestRecovery(using feature: IosSettingsFeature) async -> RecoveryResult {
-        await withCheckedContinuation { continuation in
-            feature.restoreLatestRecovery { recovery, error in
-                continuation.resume(returning: RecoveryResult(recovery: recovery, error: error))
+            feature.restoreSafetyCopy(id: copy.id) { success, error in
+                continuation.resume(returning: ImportResult(success: success.boolValue, error: error))
             }
         }
     }

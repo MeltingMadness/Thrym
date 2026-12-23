@@ -331,8 +331,9 @@ class DashboardViewModel(
     private fun recoverProgressions() {
         viewModelScope.launch {
             runCatching {
-                progressionRepository.reconcileOutstandingSuggestions()
+                // In this order, so the new suggestions are checked against the plan too, as on iOS.
                 progressionRepository.generateMissingOutcomes()
+                progressionRepository.reconcileOutstandingSuggestions()
             }.onFailure { error ->
                 AppLogger.w(
                     "DashboardVM",

@@ -3,22 +3,25 @@
 import android.net.Uri
 import com.thrym.app.data.backup.BackupHashMismatchException
 import com.thrym.app.data.backup.BackupSchemaTooNewException
+import com.thrym.app.data.backup.SafetyCopyFailedException
+import com.thrym.app.data.backup.SafetyCopyUnavailableException
 import com.thrym.app.domain.model.AppPreferences
-import com.thrym.app.domain.model.IncidentReport
 import com.thrym.app.domain.model.ThemeMode
 import com.thrym.app.domain.repository.AppPreferencesRepository
 import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.BackupContentCounts
 import com.thrym.app.domain.repository.BackupImportPreview
-import com.thrym.app.domain.repository.IncidentReportRepository
 import com.thrym.app.domain.repository.RecoveryBackup
 import com.thrym.app.domain.repository.ReminderScheduler
 import com.thrym.app.domain.util.BuildInfo
+import com.thrym.app.domain.repository.FolderBackupState
 import com.thrym.app.fakes.FakeAppPreferencesRepository
+import com.thrym.app.fakes.FakeFolderBackup
 import com.thrym.core.designsystem.R
 import com.thrym.feature.settings.R as SettingsR
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
+import com.thrym.shared.backup.SafetyCopyKind
 import io.mockk.mockk
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
@@ -53,6 +56,7 @@ class SettingsViewModelTest {
     private lateinit var backupRepository: FakeBackupRepository
     private lateinit var reminderScheduler: FakeReminderScheduler
     private lateinit var progressionRepository: ProgressionRepository
+    private lateinit var folderBackup: FakeFolderBackup
     private lateinit var viewModel: SettingsViewModel
 
     @Before
@@ -62,6 +66,7 @@ class SettingsViewModelTest {
         backupRepository = FakeBackupRepository()
         reminderScheduler = FakeReminderScheduler()
         progressionRepository = mockk(relaxed = true)
+        folderBackup = FakeFolderBackup()
         viewModel = createViewModel()
     }
 
@@ -76,9 +81,9 @@ class SettingsViewModelTest {
         appPreferencesRepository = preferences,
         backupRepository = backupRepository,
         reminderScheduler = reminderScheduler,
-        incidentReportRepository = NoopIncidentReportRepository(),
         buildInfo = BuildInfo("1.0-test", 1),
-        progressionRepository = progressionRepository
+        progressionRepository = progressionRepository,
+        folderBackup = folderBackup
     )
 
     @Test
@@ -94,6 +99,25 @@ class SettingsViewModelTest {
 
         assertEquals(1, backupRepository.resetCalls)
         assertNull(celebrated)
+    }
+
+    @Test
+    fun `an automatic backup of the last seven days counts for the reminder like an export`() = runTest {
+        val day = 24 * 60 * 60 * 1000L
+        val now = System.currentTimeMillis()
+        preferencesRepository.updateBackupReminderEnabled(true)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.backupReminderDue)
+
+        folderBackup.state.value = FolderBackupState(folderChosen = true, lastSuccessMillis = now - 6 * day)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.backupReminderDue)
+
+        folderBackup.state.value = FolderBackupState(folderChosen = true, lastSuccessMillis = now - 8 * day)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.backupReminderDue)
     }
 
     @Test
@@ -302,7 +326,7 @@ class SettingsViewModelTest {
     @Test
     fun `import failure keeps confirmation retryable and recovery availability`() = runTest {
         val recovery = RecoveryBackup(timestampMillis = 1L, sha256 = "recovery", sizeBytes = 10)
-        backupRepository.latestRecoveryResult = recovery
+        backupRepository.copies = listOf(recovery)
         viewModel = createViewModel()
         startUiStateCollector(backgroundScope)
         val messages = startEventCollector(backgroundScope)
@@ -317,7 +341,7 @@ class SettingsViewModelTest {
         assertEquals(1, backupRepository.importedCalls.size)
         assertTrue(viewModel.uiState.value.importConfirmationVisible)
         assertNotNull(viewModel.uiState.value.importPreview)
-        assertEquals(recovery, viewModel.uiState.value.recoveryBackup)
+        assertEquals(listOf(recovery), viewModel.uiState.value.recoveryBackups)
         assertTrue(messages.contains(SettingsR.string.settings_unknown_error))
         coVerify(exactly = 0) { progressionRepository.generateMissingOutcomes() }
         coVerify(exactly = 0) { progressionRepository.reconcileOutstandingSuggestions() }
@@ -365,42 +389,88 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `any listed copy can be restored and a damaged one names the reason`() = runTest {
+        val newest = RecoveryBackup(timestampMillis = 2L, sha256 = "newest", sizeBytes = 1, kind = SafetyCopyKind.DAILY, workoutCount = 12)
+        val older = RecoveryBackup(timestampMillis = 1L, sha256 = "older", sizeBytes = 1, workoutCount = 11)
+        backupRepository.copies = listOf(newest, older)
+        backupRepository.restoreError = SafetyCopyUnavailableException()
+        viewModel = createViewModel()
+        startUiStateCollector(backgroundScope)
+        val messages = startEventCollector(backgroundScope)
+        advanceUntilIdle()
+        assertEquals(listOf(newest, older), viewModel.uiState.value.recoveryBackups)
+
+        backupRepository.copies = listOf(newest)
+        viewModel.askToRestore(older)
+        viewModel.restoreRecovery()
+        advanceUntilIdle()
+
+        assertEquals(listOf(older), backupRepository.restored)
+        assertTrue(messages.contains(SettingsR.string.settings_error_safety_copy_unavailable))
+        assertEquals(listOf(newest), viewModel.uiState.value.recoveryBackups)
+        coVerify(exactly = 0) { progressionRepository.generateMissingOutcomes() }
+    }
+
+    @Test
+    fun `reset without a safety copy says so and shows the new copy after it worked`() = runTest {
+        viewModel = createViewModel()
+        startUiStateCollector(backgroundScope)
+        val messages = startEventCollector(backgroundScope)
+        backupRepository.resetError = SafetyCopyFailedException(IOException("No space left on device"))
+
+        viewModel.resetUserData()
+        advanceUntilIdle()
+
+        assertEquals(0, backupRepository.resetCalls)
+        assertTrue(messages.contains(SettingsR.string.settings_error_safety_copy_failed))
+        assertFalse(messages.contains(R.string.settings_msg_data_reset))
+
+        val copy = RecoveryBackup(timestampMillis = 1L, sha256 = "copy", sizeBytes = 1, workoutCount = 3)
+        backupRepository.resetError = null
+        backupRepository.copies = listOf(copy)
+        viewModel.resetUserData()
+        advanceUntilIdle()
+
+        assertEquals(1, backupRepository.resetCalls)
+        assertEquals(listOf(copy), viewModel.uiState.value.recoveryBackups)
+    }
+
+    @Test
     fun `recovery availability loads on init and restore requires confirmation`() = runTest {
         val recovery = RecoveryBackup(
             timestampMillis = 1_700_000_000_000L,
             sha256 = "recovery",
             sizeBytes = 42
         )
-        backupRepository.latestRecoveryResult = recovery
+        backupRepository.copies = listOf(recovery)
         viewModel = createViewModel()
         startUiStateCollector(backgroundScope)
         val messages = startEventCollector(backgroundScope)
-        backupRepository.restoreResult = recovery
         advanceUntilIdle()
 
-        assertEquals(recovery, viewModel.uiState.value.recoveryBackup)
+        assertEquals(listOf(recovery), viewModel.uiState.value.recoveryBackups)
 
-        viewModel.showRecoveryRestoreDialog()
+        viewModel.askToRestore(recovery)
         advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.showRecoveryRestoreDialog)
+        assertEquals(recovery, viewModel.uiState.value.recoveryToRestore)
 
         viewModel.dismissRecoveryRestoreDialog()
         advanceUntilIdle()
-        assertEquals(0, backupRepository.restoreCalls)
+        assertTrue(backupRepository.restored.isEmpty())
 
-        viewModel.showRecoveryRestoreDialog()
+        viewModel.askToRestore(recovery)
         advanceUntilIdle()
-        viewModel.restoreLatestRecovery()
+        viewModel.restoreRecovery()
         advanceUntilIdle()
 
-        assertEquals(1, backupRepository.restoreCalls)
+        assertEquals(listOf(recovery), backupRepository.restored)
         coVerifyOrder {
             progressionRepository.generateMissingOutcomes()
             progressionRepository.reconcileOutstandingSuggestions()
         }
         assertEquals(1, reminderScheduler.syncCalls)
-        assertEquals(recovery, viewModel.uiState.value.recoveryBackup)
-        assertFalse(viewModel.uiState.value.showRecoveryRestoreDialog)
+        assertEquals(listOf(recovery), viewModel.uiState.value.recoveryBackups)
+        assertNull(viewModel.uiState.value.recoveryToRestore)
         assertTrue(messages.contains(R.string.settings_msg_recovery_restored))
     }
 
@@ -489,17 +559,15 @@ private class FakeBackupRepository : BackupRepository {
     val importedCalls = mutableListOf<Pair<Uri, String>>()
     val exportedUris = mutableListOf<Uri>()
     var resetCalls = 0
-    var latestRecoveryCalls = 0
-    var restoreCalls = 0
+    val restored = mutableListOf<RecoveryBackup>()
 
     var previewResult = validPreview()
     var previewError: Throwable? = null
     var previewGate: CompletableDeferred<Unit>? = null
     var previewResultOverride: BackupImportPreview? = null
     var importError: Throwable? = null
-    var latestRecoveryResult: RecoveryBackup? = null
-    var latestRecoveryError: Throwable? = null
-    var restoreResult: RecoveryBackup? = null
+    var copies: List<RecoveryBackup> = emptyList()
+    var resetError: Throwable? = null
     var restoreError: Throwable? = null
     var exportError: Throwable? = null
 
@@ -521,6 +589,8 @@ private class FakeBackupRepository : BackupRepository {
         exportError?.let { throw it }
     }
 
+    override suspend fun exportDocument(): ByteArray? = null
+
     override suspend fun previewImport(uri: Uri): BackupImportPreview {
         previewedUris += uri
         previewError?.let { throw it }
@@ -538,19 +608,19 @@ private class FakeBackupRepository : BackupRepository {
     override suspend fun importMerged(expectedCurrent: BackupPayloadV1, merged: BackupPayloadV1): RecoveryBackup =
         throw UnsupportedOperationException("not used by SettingsViewModel")
 
-    override suspend fun latestRecovery(): RecoveryBackup? {
-        latestRecoveryCalls += 1
-        latestRecoveryError?.let { throw it }
-        return latestRecoveryResult
-    }
+    override suspend fun safetyCopies(): List<RecoveryBackup> = copies
 
-    override suspend fun restoreLatestRecovery(): RecoveryBackup? {
-        restoreCalls += 1
+    override suspend fun saveSafetyCopy(kind: SafetyCopyKind): RecoveryBackup? = null
+
+    override suspend fun keepSafetyCopy(copy: RecoveryBackup) = Unit
+
+    override suspend fun restoreSafetyCopy(copy: RecoveryBackup) {
+        restored += copy
         restoreError?.let { throw it }
-        return restoreResult ?: latestRecoveryResult
     }
 
     override suspend fun resetUserData() {
+        resetError?.let { throw it }
         resetCalls += 1
     }
 }
@@ -589,19 +659,3 @@ private class FakeReminderScheduler : ReminderScheduler {
     override suspend fun cancel() = Unit
 }
 
-private class NoopIncidentReportRepository : IncidentReportRepository {
-    override suspend fun createIncidentReport(
-        summary: String,
-        details: String,
-        currentScreen: String,
-        includeDiagnostics: Boolean,
-        throwable: Throwable?
-    ): IncidentReport {
-        return IncidentReport(
-            id = "test",
-            createdAtEpochMillis = 0,
-            fileName = "incident.json",
-            uri = mockk<Uri>()
-        )
-    }
-}

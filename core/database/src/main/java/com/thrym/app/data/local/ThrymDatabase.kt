@@ -718,12 +718,15 @@ abstract class ThrymDatabase : RoomDatabase() {
             return false
         }
 
-        fun create(context: Context): ThrymDatabase {
+        const val FILE_NAME = "thrym.db"
+
+        fun create(context: Context, safeguard: DatabaseSafeguard): ThrymDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 ThrymDatabase::class.java,
-                "thrym.db"
+                safeguard.databaseFile.name
             )
+                .openHelperFactory(SafeguardedOpenHelperFactory(safeguard))
                 .addMigrations(
                     MIGRATION_1_2,
                     MIGRATION_2_3,

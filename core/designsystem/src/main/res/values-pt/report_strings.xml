@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crash_title">O Thrym travou na última vez. Ver o relatório?</string>
+    <string name="report_crash_message">Ele contém a versão do app, seu aparelho e o ponto no código, mas nenhum dado de treino. O relatório fica no seu aparelho até você mesmo enviá-lo.</string>
+    <string name="report_view">Ver relatório</string>
+    <string name="report_discard">Descartar</string>
+    <string name="report_title">Relatório</string>
+    <string name="report_send">Enviar</string>
+    <string name="report_send_hint">“Enviar” abre seu app de e-mail com exatamente este texto, endereçado a %1$s. O envio só acontece lá.</string>
+    <string name="report_no_mail_app">Nenhum app de e-mail encontrado. Copie o texto e envie para %1$s.</string>
+    <string name="report_copy">Copiar texto</string>
+    <string name="report_copied">Texto copiado</string>
+    <string name="report_crash_subject">%1$s: relatório de falha</string>
+    <string name="report_problem_title">Relatar um problema</string>
+    <string name="report_problem_subject">%1$s: problema</string>
+    <string name="report_problem_summary">Resumo</string>
+    <string name="report_problem_details">Detalhes (opcional)</string>
+</resources>

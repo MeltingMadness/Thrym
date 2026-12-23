@@ -19,6 +19,7 @@ import com.thrym.app.data.backup.BackupWorkoutSession
 import com.thrym.app.data.backup.BackupWorkoutPlanTarget
 import com.thrym.app.data.backup.BackupWorkoutSet
 import com.thrym.app.data.backup.RecoveryBackupStore
+import com.thrym.app.data.backup.SafetyCopyFailedException
 import com.thrym.app.data.backup.sha256Hex
 import com.thrym.app.data.db.TransactionRunner
 import com.thrym.app.data.local.dao.ExerciseDao
@@ -49,9 +50,11 @@ import com.thrym.app.domain.repository.BackupContentCounts
 import com.thrym.app.domain.repository.BackupImportPreview
 import com.thrym.app.domain.repository.BackupRepository
 import com.thrym.app.domain.repository.RecoveryBackup
+import com.thrym.app.domain.util.AppLogger
 import com.thrym.app.domain.util.BuildInfo
 import com.thrym.shared.backup.forCurrentPlan
 import com.thrym.shared.backup.CURRENT_BACKUP_SCHEMA_VERSION
+import com.thrym.shared.backup.SafetyCopyKind
 import com.thrym.shared.backup.SUPPORTED_BACKUP_SET_TYPES
 import com.thrym.shared.backup.repairLegacySingleRepE1rm
 import com.thrym.shared.backup.withDecisionAfterCreation
@@ -62,6 +65,7 @@ import com.thrym.shared.plans.AlternativeExerciseIds
 import com.thrym.shared.readinessdata.ReadinessData
 import com.thrym.shared.readinessdata.ReadinessDataCodec
 import com.thrym.shared.readinessdata.ReadinessDataValidationException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -71,6 +75,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 class BackupRepositoryImpl(
     private val transactionRunner: TransactionRunner,
@@ -86,7 +91,9 @@ class BackupRepositoryImpl(
     private val readinessDataDao: ReadinessDataDao,
     private val trainingMaxDao: TrainingMaxDao,
     private val buildInfo: BuildInfo,
-    private val highestCountedSetId: HighestCountedSetId? = null
+    private val highestCountedSetId: HighestCountedSetId? = null,
+    /** Called after an import or restoring a copy has succeeded and [mutex] is free again. Must return at once. */
+    private val onImported: () -> Unit = {}
 ) : BackupRepository {
 
     private val mutex = Mutex()
@@ -112,6 +119,11 @@ class BackupRepositoryImpl(
             val bytes = exportBytes(snapshot)
             documentIo.writeVerified(uri, bytes)
         }
+    }
+
+    override suspend fun exportDocument(): ByteArray? {
+        val snapshot = readSnapshot()
+        return if (snapshot.workoutSessions.isEmpty()) null else exportBytes(snapshot)
     }
 
     /**
@@ -144,7 +156,9 @@ class BackupRepositoryImpl(
         mutex.withLock {
             val bytes = documentIo.readBytes(uri)
             importVerifiedBytes(bytes, expectedSha256)
+            saveCopyOfImport()
         }
+        onImported()
     }
 
     override suspend fun readImportDocument(uri: Uri): ByteArray =
@@ -157,25 +171,52 @@ class BackupRepositoryImpl(
             // The merge was computed from expectedCurrent; anything written since would be lost.
             // The check runs on the snapshot that becomes the recovery point, and the transaction
             // checks that the data still equals that snapshot, so no write can slip in between.
-            replaceAllWithRecovery(candidate.toImportData(), expectedCurrent)
-        }
+            replaceAllWithRecovery(candidate.toImportData(), expectedCurrent).also { saveCopyOfImport() }
+        }.also { onImported() }
 
-    override suspend fun latestRecovery(): RecoveryBackup? {
-        return mutex.withLock { recoveryStore.latest() }
+    override suspend fun safetyCopies(): List<RecoveryBackup> =
+        mutex.withLock { recoveryStore.list() }
+
+    override suspend fun saveSafetyCopy(kind: SafetyCopyKind): RecoveryBackup? =
+        mutex.withLock { saveCopy(kind) }
+
+    private suspend fun saveCopy(kind: SafetyCopyKind): RecoveryBackup? {
+        val snapshot = readSnapshot()
+        if (snapshot.workoutSessions.isEmpty()) return null
+        return recoveryStore.save(canonicalBytes(snapshot), kind, workoutCount = snapshot.workoutSessions.size)
     }
 
-    override suspend fun restoreLatestRecovery(): RecoveryBackup? {
-        return mutex.withLock {
-            val recovery = recoveryStore.latest() ?: return null
-            val bytes = recoveryStore.loadLatestBytes() ?: return null
-            importVerifiedBytes(bytes, recovery.sha256)
-            recovery
+    /**
+     * Imported data get a copy at once: until the next workout there would only be one of the data
+     * they replaced. The import itself has succeeded, so a failure is only logged.
+     */
+    private suspend fun saveCopyOfImport() {
+        try {
+            saveCopy(SafetyCopyKind.DAILY)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Safety copy after the import failed", e)
         }
+    }
+
+    override suspend fun keepSafetyCopy(copy: RecoveryBackup) {
+        mutex.withLock { recoveryStore.keepAsBeforeChange(copy) }
+    }
+
+    override suspend fun restoreSafetyCopy(copy: RecoveryBackup) {
+        mutex.withLock {
+            // The copy itself survives the clean-up that saving the current state brings along,
+            // so it is still there if replacing the data fails afterwards.
+            importVerifiedBytes(recoveryStore.load(copy), copy.sha256, keep = copy)
+        }
+        // The copy may hold workouts that no backup outside the app has.
+        onImported()
     }
 
     override suspend fun resetUserData() {
         mutex.withLock {
-            transactionRunner.runInTransaction {
+            changeWithRecovery {
                 progressionDao.deleteAllSuggestions()
                 highestCountedSetId?.invalidate()
                 personalRecordDao.deleteAll()
@@ -205,7 +246,11 @@ class BackupRepositoryImpl(
         }
     }
 
-    private suspend fun importVerifiedBytes(bytes: ByteArray, expectedSha256: String): RecoveryBackup {
+    private suspend fun importVerifiedBytes(
+        bytes: ByteArray,
+        expectedSha256: String,
+        keep: RecoveryBackup? = null
+    ): RecoveryBackup {
         val actualSha256 = bytes.sha256Hex()
         if (actualSha256 != expectedSha256) {
             throw BackupHashMismatchException(expectedSha256, actualSha256)
@@ -219,18 +264,30 @@ class BackupRepositoryImpl(
         // added after it was written (unless it already uses their names), like on iOS.
         val importData = BuiltInCatalogUpgrades.upgradeImported(payload.repairLegacySingleRepE1rm())
             .toImportData()
-        return replaceAllWithRecovery(importData)
+        return replaceAllWithRecovery(importData, keep = keep)
+    }
+
+    /** Replaces all tables with [importData], see [changeWithRecovery]. */
+    private suspend fun replaceAllWithRecovery(
+        importData: ImportData,
+        expectedCurrent: BackupPayloadV1? = null,
+        keep: RecoveryBackup? = null
+    ): RecoveryBackup = changeWithRecovery(expectedCurrent, keep) {
+        deleteAllInOrder()
+        insertAllInOrder(importData)
     }
 
     /**
-     * Saves a verified recovery snapshot of the current state, then replaces all tables with
-     * [importData] in one transaction. If the snapshot cannot be saved, nothing is deleted.
+     * Saves a verified recovery snapshot of the current state, then runs [change] in one
+     * transaction. If the snapshot cannot be saved, nothing is deleted.
      * With [expectedCurrent], the current state must equal it (canonically), else
-     * [BackupConcurrentModificationException] and nothing changes.
+     * [BackupConcurrentModificationException] and nothing changes. Saving the snapshot never
+     * removes the copy [keep].
      */
-    private suspend fun replaceAllWithRecovery(
-        importData: ImportData,
-        expectedCurrent: BackupPayloadV1? = null
+    private suspend fun changeWithRecovery(
+        expectedCurrent: BackupPayloadV1? = null,
+        keep: RecoveryBackup? = null,
+        change: suspend () -> Unit
     ): RecoveryBackup {
         // Verified snapshot of the exact state we are about to delete. If this
         // fails, no transaction has started and therefore zero rows are deleted.
@@ -239,7 +296,16 @@ class BackupRepositoryImpl(
             throw BackupConcurrentModificationException()
         }
         val recoveryBytes = canonicalBytes(snapshot)
-        val recovery = recoveryStore.save(recoveryBytes)
+        val recovery = try {
+            recoveryStore.save(
+                recoveryBytes,
+                SafetyCopyKind.BEFORE_CHANGE,
+                workoutCount = snapshot.workoutSessions.size,
+                keep = keep
+            )
+        } catch (error: IOException) {
+            throw SafetyCopyFailedException(error)
+        }
 
         try {
             transactionRunner.runInTransaction {
@@ -249,8 +315,7 @@ class BackupRepositoryImpl(
                 if (currentHash != recovery.sha256) {
                     throw BackupConcurrentModificationException()
                 }
-                deleteAllInOrder()
-                insertAllInOrder(importData)
+                change()
             }
         } catch (error: BackupConcurrentModificationException) {
             // The just-written snapshot no longer represents current state.
@@ -576,6 +641,8 @@ class BackupRepositoryImpl(
     )
 
     private companion object {
+        const val TAG = "BackupRepository"
+
         // This is the serialized backup payload version. It is independent of
         // the Room database schema version (currently 19 as well by
         // coincidence, but the two evolve separately).

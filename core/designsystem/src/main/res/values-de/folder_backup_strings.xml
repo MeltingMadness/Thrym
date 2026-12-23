@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_backup_title">Automatische Sicherung</string>
+    <string name="folder_backup_intro">Nach jedem Training speichert Thrym ein Backup deiner Trainingsdaten in einem Ordner, den du wählst.</string>
+    <string name="folder_backup_location">Liegt der Ordner nur auf diesem Gerät, ist mit dem Gerät auch die Sicherung weg. Thrym selbst sendet nichts. Ob eine andere App den Ordner in eine Cloud überträgt, hängt davon ab, welchen Ordner du wählst.</string>
+    <string name="folder_backup_choose">Ordner wählen</string>
+    <string name="folder_backup_folder">Ordner: %1$s</string>
+    <string name="folder_backup_folder_unnamed">Ordner gewählt</string>
+    <string name="folder_backup_last_success">Zuletzt gesichert: %1$s</string>
+    <string name="folder_backup_no_success">Noch nichts gesichert</string>
+    <string name="folder_backup_change">Anderen Ordner wählen</string>
+    <string name="folder_backup_choose_again">Ordner neu wählen</string>
+    <string name="folder_backup_turn_off">Ausschalten</string>
+    <string name="folder_backup_turn_off_note">Beim Ausschalten werden keine Dateien im Ordner gelöscht.</string>
+    <string name="folder_backup_failed_title">Die letzte Sicherung ist fehlgeschlagen</string>
+    <string name="folder_backup_failed_permission">Thrym darf nicht mehr in den Ordner schreiben. Das passiert zum Beispiel nach dem Umzug auf ein neues Gerät oder wenn der Ordner gelöscht wurde. Wähle den Ordner neu.</string>
+    <string name="folder_backup_failed_unavailable">Thrym erreicht den Ordner nicht. Vielleicht wurde er gelöscht, umbenannt oder verschoben. Wähle den Ordner neu.</string>
+    <string name="folder_backup_failed_space">Der Speicherplatz reicht nicht. Gib etwas Speicher frei oder wähle einen anderen Ordner.</string>
+    <string name="folder_backup_failed_no_response">Die App, die den Ordner verwaltet, antwortet nicht. Bleibt das so, wähle einen anderen Ordner.</string>
+    <string name="folder_backup_failed_other">Die Datei ließ sich nicht vollständig speichern. Passiert das wieder, wähle einen anderen Ordner.</string>
+    <string name="folder_backup_retry">Thrym versucht es nach dem nächsten Training und beim nächsten Start der App wieder.</string>
+    <string name="folder_backup_failed_card_title">Automatische Sicherung fehlgeschlagen</string>
+    <string name="folder_backup_failed_card_text">Tippe hier, um den Grund zu sehen und den Ordner neu zu wählen.</string>
+    <string name="folder_backup_hint_title">Sichere deine Trainings</string>
+    <string name="folder_backup_hint_text">Thrym speichert deine Trainings nur auf diesem Gerät. Verlierst du es und hast kein Backup woanders, sind sie weg. Wähle einen Ordner, dann speichert Thrym dort nach jedem Training ein Backup. Das hilft nur, wenn der Ordner nicht allein auf diesem Gerät liegt.</string>
+    <string name="folder_backup_hint_dismiss">Nicht jetzt</string>
+</resources>

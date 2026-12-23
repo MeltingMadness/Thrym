@@ -238,11 +238,11 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `dashboard startup reconciles stale rows before retrying missing outcomes`() = runTest {
+    fun `dashboard startup retries missing outcomes before reconciling stale rows`() = runTest {
         createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("reconcile", "generateMissing"), progressionRepository.callLog.take(2))
+        assertEquals(listOf("generateMissing", "reconcile"), progressionRepository.callLog.take(2))
     }
 
     @Test

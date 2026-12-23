@@ -120,6 +120,7 @@ class ReadinessRepositoryImplTest {
                 SetIntentionRecord(
                     setId = 20L,
                     intention = SetIntention.UNEXPECTED_TARGET_MISS,
+                    recordedAtEpochMillis = 1_000L,
                     note = "Ziel verfehlt"
                 )
             ),
@@ -131,6 +132,23 @@ class ReadinessRepositoryImplTest {
         runBlocking { harness.repository.setSetIntention(20L, SetIntention.UNKNOWN) }
 
         assertTrue(runBlocking { harness.repository.getReadinessData() }.setIntentions.isEmpty())
+    }
+
+    /** The shared store orders the answers by this time, so it never repeats or goes back. */
+    @Test
+    fun `every intention gets a later time also after the clock went back`() {
+        val harness = Harness(existingSetIds = mutableSetOf(20L, 21L, 22L), now = 5_000L)
+
+        val times = runBlocking {
+            harness.repository.setSetIntention(20L, SetIntention.PLANNED_FAILURE)
+            harness.now = 2_000L
+            harness.repository.setSetIntention(21L, SetIntention.PLANNED_FAILURE)
+            harness.now = 9_000L
+            harness.repository.setSetIntention(22L, SetIntention.PLANNED_FAILURE)
+            harness.repository.getReadinessData().setIntentions.map { it.recordedAtEpochMillis }
+        }
+
+        assertEquals(listOf(5_000L, 5_001L, 9_000L), times)
     }
 
     @Test

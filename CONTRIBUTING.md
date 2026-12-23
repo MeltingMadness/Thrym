@@ -182,7 +182,7 @@ Weights are always stored in kilograms. Pounds are converted for display only.
 - Branch off `main` and keep each pull request to one topic.
 - Describe what changes and why, and link the issue if there is one. For UI changes, add screenshots. If you changed text, include English and German.
 - Fill in the checklist in the pull request template. If a point doesn't apply, say so.
-- Never include real training data, backup files or incident reports in issues, pull requests, test fixtures or screenshots. Use made-up test data.
+- Never include real training data, backup files or problem reports in issues, pull requests, test fixtures or screenshots. Use made-up test data.
 
 ## AI coding agents
 

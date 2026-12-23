@@ -3933,6 +3933,58 @@
         }
       }
     },
+    "%@: Absturzbericht": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Absturzbericht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: crash report"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: informe de fallo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : rapport de plantage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: クラッシュレポート"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: relatório de falha"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: отчёт о сбое"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：崩溃报告"
+          }
+        }
+      }
+    },
     "%@: Ladung oben %@, Ladung Mitte %@, Ladung unten %@": {
       "localizations": {
         "de": {
@@ -3981,6 +4033,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@：上负荷 %@，中负荷 %@，下负荷 %@"
+          }
+        }
+      }
+    },
+    "%@: Problem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Problem"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: problem"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: problema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : problème"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: 問題の報告"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: problema"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: проблема"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：问题反馈"
           }
         }
       }
@@ -22867,6 +22971,58 @@
         }
       }
     },
+    "Andere Wiederherstellungspunkte und Backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Wiederherstellungspunkte und Backup"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other restore points and backup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros puntos de restauración y copia de seguridad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres points de restauration et sauvegarde"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの復元ポイントとバックアップ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outros pontos de restauração e backup"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие точки восстановления и резервная копия"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他恢复点和备份"
+          }
+        }
+      }
+    },
     "Andere Übung": {
       "localizations": {
         "de": {
@@ -22915,6 +23071,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他动作"
+          }
+        }
+      }
+    },
+    "Anderen Ordner wählen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderen Ordner wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir otra carpeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre dossier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のフォルダを選択"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher outra pasta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать другую папку"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择其他文件夹"
           }
         }
       }
@@ -23961,6 +24169,58 @@
         }
       }
     },
+    "Auf diesem Gerät": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet appareil"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末内"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neste dispositivo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备上"
+          }
+        }
+      }
+    },
     "Auf diesem Gerät sind noch keine lokalen Trainingsdaten geladen.": {
       "localizations": {
         "de": {
@@ -24689,6 +24949,58 @@
         }
       }
     },
+    "Ausschalten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにする"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
     "Ausstehend": {
       "localizations": {
         "de": {
@@ -25101,6 +25413,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "已自动应用"
+          }
+        }
+      }
+    },
+    "Automatische Sicherung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatische Sicherung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic backup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de seguridad automática"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarde automatique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動バックアップ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup automático"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматическое резервное копирование"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动备份"
+          }
+        }
+      }
+    },
+    "Automatische Sicherung fehlgeschlagen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatische Sicherung fehlgeschlagen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic backup failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error en la copia de seguridad automática"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la sauvegarde automatique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動バックアップに失敗しました"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falha no backup automático"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматическая копия не удалась"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动备份失败"
           }
         }
       }
@@ -25829,58 +26245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "备份已导入"
-          }
-        }
-      }
-    },
-    "Backup in Einstellungen wiederherstellen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Backup in Einstellungen wiederherstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore backup in Settings"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar copia en Ajustes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurer la sauvegarde dans les réglages"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定でバックアップを復元"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar backup nas Configurações"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстановить копию в настройках"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在设置中恢复备份"
           }
         }
       }
@@ -26877,6 +27241,162 @@
         }
       }
     },
+    "Bericht": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapport"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポート"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatório"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отчёт"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告"
+          }
+        }
+      }
+    },
+    "Bericht ansehen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht ansehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View report"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver informe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le rapport"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートを表示"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver relatório"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посмотреть отчёт"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看报告"
+          }
+        }
+      }
+    },
+    "Bericht verwerfen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht verwerfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard report"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar informe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le rapport"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートを破棄"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar relatório"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить отчёт"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃报告"
+          }
+        }
+      }
+    },
     "Bestes Durchschnittstempo": {
       "localizations": {
         "de": {
@@ -27641,58 +28161,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请在 iPhone 设置中允许通知。"
-          }
-        }
-      }
-    },
-    "Bitte füge eine kurze Zusammenfassung hinzu.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitte füge eine kurze Zusammenfassung hinzu."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Please add a short summary."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade un breve resumen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoute un court résumé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "短い概要を追加してください。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adicione um breve resumo."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавь краткое описание."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请添加简短的概述。"
           }
         }
       }
@@ -30042,6 +30510,58 @@
         }
       }
     },
+    "Darin stehen App-Version, Gerät und die Stelle im Code, keine Trainingsdaten. Der Bericht bleibt auf deinem Gerät, bis du ihn selbst verschickst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darin stehen App-Version, Gerät und die Stelle im Code, keine Trainingsdaten. Der Bericht bleibt auf deinem Gerät, bis du ihn selbst verschickst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It contains the app version, your device and the place in the code, but no training data. The report stays on your device until you send it yourself."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contiene la versión de la app, tu dispositivo y el punto del código, pero ningún dato de entrenamiento. El informe se queda en tu dispositivo hasta que lo envíes tú."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il contient la version de l’app, ton appareil et l’endroit dans le code, mais aucune donnée d’entraînement. Le rapport reste sur ton appareil tant que tu ne l’envoies pas toi-même."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのバージョン、端末、コード内の位置が含まれ、トレーニングデータは含まれません。自分で送信するまで、レポートは端末内に残ります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ele contém a versão do app, seu aparelho e o ponto no código, mas nenhum dado de treino. O relatório fica no seu aparelho até você mesmo enviá-lo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В нём версия приложения, устройство и место в коде, но нет данных тренировок. Отчёт остаётся на устройстве, пока ты не отправишь его."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其中包含应用版本、设备和代码位置，不含训练数据。在你自己发送之前，报告只保存在设备上。"
+          }
+        }
+      }
+    },
     "Darstellung": {
       "localizations": {
         "de": {
@@ -30090,6 +30610,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "外观"
+          }
+        }
+      }
+    },
+    "Das Backup konnte nicht geschrieben werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup konnte nicht geschrieben werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup could not be written."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo escribir la copia de seguridad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde n’a pas pu être écrite."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを書き込めませんでした。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível gravar o backup."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось записать резервную копию."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法写入备份。"
           }
         }
       }
@@ -32088,6 +32660,114 @@
         }
       }
     },
+    "Deine Trainingsdaten lassen sich gerade nicht öffnen. Sie wurden nicht verändert.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Trainingsdaten lassen sich gerade nicht öffnen. Sie wurden nicht verändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your training data can't be opened right now. It was not changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos de entrenamiento no se pueden abrir en este momento. No se han modificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir tes données d’entraînement pour le moment. Elles n’ont pas été modifiées."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在トレーニングデータを開けません。データは変更されていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível abrir seus dados de treino no momento. Eles não foram alterados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас не удаётся открыть твои данные тренировок. Они не были изменены."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前无法打开你的训练数据。数据没有更改。"
+          }
+        }
+      }
+    },
+    "Deine Trainingsdaten sind wieder lesbar. Es wurde nichts ersetzt.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Trainingsdaten sind wieder lesbar. Es wurde nichts ersetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your training data can be read again. Nothing was replaced."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos de entrenamiento se pueden leer de nuevo. No se ha reemplazado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes données d’entraînement sont de nouveau lisibles. Rien n’a été remplacé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングデータを再び読み取れるようになりました。何も置き換えていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus dados de treino podem ser lidos novamente. Nada foi substituído."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твои данные тренировок снова читаются. Ничего не заменено."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的训练数据又可以读取了。没有替换任何内容。"
+          }
+        }
+      }
+    },
     "Deine Trainingsziele zeigen 15 % weniger Gewicht.": {
       "localizations": {
         "de": {
@@ -33502,6 +34182,58 @@
         }
       }
     },
+    "Der Ordner antwortet nicht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner antwortet nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder is not responding."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta no responde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier ne répond pas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダが応答しません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pasta não responde."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка не отвечает."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹没有响应。"
+          }
+        }
+      }
+    },
     "Der Plan konnte nicht gelöscht werden.": {
       "localizations": {
         "de": {
@@ -34282,6 +35014,112 @@
         }
       }
     },
+    "Der Wiederherstellungspunkt konnte nicht gespeichert werden. Deine Trainingsdaten wurden nicht verändert.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wiederherstellungspunkt konnte nicht gespeichert werden. Deine Trainingsdaten wurden nicht verändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The restore point couldn't be saved. Your training data was not changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el punto de restauración. Tus datos de entrenamiento no se modificaron."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer le point de restauration. Tes données d’entraînement n’ont pas été modifiées."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイントを保存できませんでした。トレーニングデータは変更されていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar o ponto de restauração. Seus dados de treino não foram alterados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить точку восстановления. Твои данные тренировок не изменились."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存恢复点。你的训练数据没有更改。"
+          }
+        }
+      }
+    },
+    "Der Wiederherstellungspunkt wurde geladen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wiederherstellungspunkt wurde geladen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The restore point was loaded."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cargó el punto de restauración."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le point de restauration a été chargé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイントを読み込みました。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ponto de restauração foi carregado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точка восстановления загружена."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加载恢复点。"
+          }
+        }
+      }
+    },
     "Der aktuelle Trainingsstand wird zuvor wieder als neuer Wiederherstellungspunkt gesichert.": {
       "localizations": {
         "de": {
@@ -34387,6 +35225,58 @@
         }
       }
     },
+    "Der gewählte Ordner wurde gelöscht oder ist nicht mehr da.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der gewählte Ordner wurde gelöscht oder ist nicht mehr da."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder you chose was deleted or is gone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta elegida se eliminó o ya no está."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier choisi a été supprimé ou n’existe plus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだフォルダは削除されたか、見つかりません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pasta escolhida foi apagada ou não existe mais."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранная папка удалена или её больше нет."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你选择的文件夹已被删除或已不存在。"
+          }
+        }
+      }
+    },
     "Der neueste Plan ist ausgewählt. Wähle weitere Pläne, um sie mit zu importieren.": {
       "localizations": {
         "de": {
@@ -34435,58 +35325,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已选中最新的计划。选择更多计划即可一并导入。"
-          }
-        }
-      }
-    },
-    "Der vorherige Wiederherstellungspunkt wurde geladen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der vorherige Wiederherstellungspunkt wurde geladen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The previous restore point was loaded."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se cargó el punto de restauración anterior."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration précédent a été chargé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以前の復元ポイントを読み込みました。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração anterior foi carregado."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Загружена предыдущая точка восстановления."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已加载上一个恢复点。"
           }
         }
       }
@@ -34543,106 +35381,54 @@
         }
       }
     },
-    "Diagnostics": {
+    "Details (optional)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnostics"
+            "value": "Details (optional)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnostics"
+            "value": "Details (optional)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnóstico"
+            "value": "Detalles (opcional)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnostic"
+            "value": "Détails (facultatif)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "診断"
+            "value": "詳細（任意）"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnóstico"
+            "value": "Detalhes (opcional)"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диагностика"
+            "value": "Подробности (необязательно)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "诊断"
-          }
-        }
-      }
-    },
-    "Diagnostik in Reports beilegen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostik in Reports beilegen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Include diagnostics in reports"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjuntar diagnóstico a los informes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Joindre le diagnostic aux rapports"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "レポートに診断情報を添付"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anexar diagnóstico aos relatórios"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прикладывать диагностику к отчётам"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在报告中附带诊断信息"
+            "value": "详情（可选）"
           }
         }
       }
@@ -34695,6 +35481,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "该操作未返回已确认的训练数据。"
+          }
+        }
+      }
+    },
+    "Die App beginnt mit leeren Trainingsdaten. Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App beginnt mit leeren Trainingsdaten. Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app starts with empty training data. An unreadable file stays on the device under another name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app empieza con datos de entrenamiento vacíos. Un archivo ilegible permanece en el dispositivo con otro nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app repart avec des données d’entraînement vides. Un fichier illisible reste sur l’appareil sous un autre nom."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリは空のトレーニングデータから始まります。読み取れないファイルは別の名前で端末に残ります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app começa com dados de treino vazios. Um arquivo ilegível permanece no dispositivo com outro nome."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение начнёт с пустыми данными тренировок. Нечитаемый файл останется на устройстве под другим именем."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用将从空的训练数据开始。无法读取的文件会以其他名称保留在设备上。"
+          }
+        }
+      }
+    },
+    "Die App legt diese Punkte selbst an und löscht alte wieder. Sie liegen nur auf diesem Gerät und gehen verloren, wenn du die App löschst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App legt diese Punkte selbst an und löscht alte wieder. Sie liegen nur auf diesem Gerät und gehen verloren, wenn du die App löschst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app creates these points itself and deletes old ones. They are stored only on this device and are lost if you delete the app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app crea estos puntos por sí misma y borra los antiguos. Solo están en este dispositivo y se pierden si eliminas la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app crée ces points elle-même et supprime les anciens. Ils se trouvent uniquement sur cet appareil et sont perdus si tu supprimes l’app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリが自動で復元ポイントを作成し、古いものを削除します。この端末にのみ保存され、アプリを削除すると失われます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app cria esses pontos sozinho e apaga os antigos. Eles ficam apenas neste dispositivo e são perdidos se você apagar o app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение само создаёт эти точки и удаляет старые. Они хранятся только на этом устройстве и пропадут, если удалить приложение."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会自动创建这些恢复点并删除旧的恢复点。它们只保存在此设备上，删除应用后就会丢失。"
           }
         }
       }
@@ -35063,6 +35953,114 @@
         }
       }
     },
+    "Die Datei mit deinen Trainingsdaten fehlt.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei mit deinen Trainingsdaten fehlt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file with your training data is missing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta el archivo con tus datos de entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier contenant tes données d’entraînement est introuvable."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングデータのファイルが見つかりません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo com seus dados de treino está faltando."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл с твоими данными тренировок отсутствует."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含你训练数据的文件不见了。"
+          }
+        }
+      }
+    },
+    "Die Datei mit deinen Trainingsdaten ist beschädigt. Sie wurde nicht verändert.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei mit deinen Trainingsdaten ist beschädigt. Sie wurde nicht verändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file with your training data is damaged. It was not changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo con tus datos de entrenamiento está dañado. No se ha modificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier contenant tes données d’entraînement est endommagé. Il n’a pas été modifié."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングデータのファイルが破損しています。ファイルは変更されていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo com seus dados de treino está danificado. Ele não foi alterado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл с твоими данными тренировок повреждён. Он не был изменён."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含你训练数据的文件已损坏。该文件没有更改。"
+          }
+        }
+      }
+    },
     "Die Heldenreise": {
       "localizations": {
         "de": {
@@ -35423,58 +36421,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "来源及其依据保持不变。你的输入将保存为最终目标。"
-          }
-        }
-      }
-    },
-    "Die RPE muss zwischen 0 und 10 liegen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die RPE muss zwischen 0 und 10 liegen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE must be between 0 and 10."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El RPE debe estar entre 0 y 10."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le RPE doit être compris entre 0 et 10."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE は 0〜10 の範囲で指定してください。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O RPE deve estar entre 0 e 10."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE должен быть от 0 до 10."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RPE 必须在 0 到 10 之间。"
           }
         }
       }
@@ -36001,6 +36947,60 @@
         }
       }
     },
+    "Die beschädigte Datei konnte nicht beiseitegelegt werden. Es wurde nichts ersetzt.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die beschädigte Datei konnte nicht beiseitegelegt werden. Es wurde nichts ersetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The damaged file couldn't be set aside. Nothing was replaced."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo apartar el archivo dañado. No se ha reemplazado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de mettre de côté le fichier endommagé. Rien n’a été remplacé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破損したファイルを別名で保管できませんでした。何も置き換えていません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível guardar o arquivo danificado à parte. Nada foi substituído."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отложить повреждённый файл. Ничего не заменено."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将损坏的文件另行保存。没有替换任何内容。"
+          }
+        }
+      }
+    },
     "Die eingetragene Zahl ist dann das Minimum. Im Training steht sie mit einem Plus, etwa 3+.": {
       "localizations": {
         "de": {
@@ -36049,6 +37049,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "填写的次数即为最低次数。训练中会带加号显示，例如 3+。"
+          }
+        }
+      }
+    },
+    "Die geschriebene Datei ließ sich nicht fehlerfrei zurücklesen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die geschriebene Datei ließ sich nicht fehlerfrei zurücklesen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The written file could not be read back correctly."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo escrito no se pudo volver a leer correctamente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier écrit n’a pas pu être relu correctement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込んだファイルを正しく読み戻せませんでした。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo gravado não pôde ser relido corretamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записанный файл не удалось прочитать без ошибок."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入的文件无法正确读回。"
           }
         }
       }
@@ -37357,6 +38409,58 @@
         }
       }
     },
+    "Diesen Stand wiederherstellen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Stand wiederherstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore this state"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar este estado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer cet état"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この状態に復元"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar este estado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить это состояние"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复到此状态"
+          }
+        }
+      }
+    },
     "Dieser Meta-Plan hat noch keine Workouts.": {
       "localizations": {
         "de": {
@@ -37615,6 +38719,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "此操作无法撤销。相关训练数据会保留。"
+          }
+        }
+      }
+    },
+    "Dieser Wiederherstellungspunkt ist beschädigt. Wähle einen anderen.": {
+      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Wiederherstellungspunkt ist beschädigt. Wähle einen anderen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This restore point is damaged. Choose another one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este punto de restauración está dañado. Elige otro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce point de restauration est endommagé. Choisis-en un autre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この復元ポイントは破損しています。別のものを選んでください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ponto de restauração está danificado. Escolha outro."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта точка восстановления повреждена. Выбери другую."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此恢复点已损坏。请选择其他恢复点。"
           }
         }
       }
@@ -39091,6 +40249,58 @@
         }
       }
     },
+    "Ein Ordner, der nur auf diesem Gerät liegt, hilft nicht, wenn das Gerät weg ist. Thrym selbst sendet nichts. Ob der Ordner in eine Cloud übertragen wird, hängt davon ab, welchen du wählst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Ordner, der nur auf diesem Gerät liegt, hilft nicht, wenn das Gerät weg ist. Thrym selbst sendet nichts. Ob der Ordner in eine Cloud übertragen wird, hängt davon ab, welchen du wählst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A folder that is only on this device won’t help if the device is gone. Thrym itself sends nothing. Whether the folder is copied to a cloud depends on which one you choose."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una carpeta que solo está en este dispositivo no sirve si pierdes el dispositivo. Thrym no envía nada por sí mismo. Que la carpeta se transfiera a una nube depende de cuál elijas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dossier qui se trouve uniquement sur cet appareil n’aide pas si l’appareil disparaît. Thrym n’envoie rien lui-même. Le transfert du dossier vers un cloud dépend de celui que tu choisis."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末にしかないフォルダは、端末を失うと役に立ちません。Thrym 自体は何も送信しません。フォルダがクラウドに転送されるかどうかは、どのフォルダを選ぶかによります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma pasta que fica apenas neste dispositivo não ajuda se o dispositivo sumir. O Thrym em si não envia nada. Se a pasta vai para uma nuvem depende de qual você escolher."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка, которая есть только на этом устройстве, не поможет, если устройство пропадёт. Сам Thrym ничего не отправляет. Попадёт ли папка в облако, зависит от того, какую ты выберешь."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果设备丢失，只存在于此设备上的文件夹帮不上忙。Thrym 本身不会发送任何内容。文件夹是否会传到云端，取决于你选择哪一个。"
+          }
+        }
+      }
+    },
     "Ein Plus wie bei 5+ heißt: mindestens so viele, und dann so viele saubere Wiederholungen wie möglich.": {
       "localizations": {
         "de": {
@@ -39928,6 +41138,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "每天一个大项，先大重量，再做训练量"
+          }
+        }
+      }
+    },
+    "Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An unreadable file stays on the device under another name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un archivo ilegible permanece en el dispositivo con otro nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fichier illisible reste sur l’appareil sous un autre nom."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取れないファイルは別の名前で端末に残ります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um arquivo ilegível permanece no dispositivo com outro nome."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нечитаемый файл останется на устройстве под другим именем."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取的文件会以其他名称保留在设备上。"
           }
         }
       }
@@ -42074,6 +43336,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "已有其他训练正在进行。请先继续或结束它。"
+          }
+        }
+      }
+    },
+    "Es ist kein Speicherplatz mehr frei.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist kein Speicherplatz mehr frei."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no storage space left."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queda espacio de almacenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a plus d’espace de stockage libre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空き容量がありません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há mais espaço de armazenamento livre."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свободного места не осталось."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间已满。"
           }
         }
       }
@@ -44910,6 +46224,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "筛选后的已完成训练"
+          }
+        }
+      }
+    },
+    "Geht dein Gerät verloren, sind deine Trainings weg, wenn du weder das iCloud-Backup des Geräts noch ein eigenes Backup hast. Thrym kann nach jedem Training eines in einen Ordner legen, den du auswählst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geht dein Gerät verloren, sind deine Trainings weg, wenn du weder das iCloud-Backup des Geräts noch ein eigenes Backup hast. Thrym kann nach jedem Training eines in einen Ordner legen, den du auswählst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you lose your device, your workouts are gone unless you have its iCloud backup or a backup of your own. Thrym can put one into a folder you choose after every workout."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si pierdes tu dispositivo, pierdes tus entrenamientos, salvo que tengas su copia de seguridad en iCloud o una copia propia. Thrym puede guardar una en la carpeta que elijas después de cada entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si tu perds ton appareil, tes séances sont perdues, sauf si tu as sa sauvegarde iCloud ou ta propre sauvegarde. Thrym peut en placer une dans un dossier de ton choix après chaque séance."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末をなくすと、端末の iCloud バックアップも自分で作ったバックアップもない場合、トレーニングは失われます。Thrym はトレーニングのたびに、選んだフォルダへバックアップを保存できます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se você perder o dispositivo, seus treinos se perdem, a menos que tenha o backup dele no iCloud ou um backup próprio. O Thrym pode colocar um em uma pasta que você escolher depois de cada treino."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если ты потеряешь устройство, тренировки пропадут, если нет его копии в iCloud или собственной резервной копии. После каждой тренировки Thrym может класть такую копию в выбранную тобой папку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果设备丢失，而你既没有设备的 iCloud 备份，也没有自己的备份，你的训练就会丢失。Thrym 可以在每次训练后把一份备份放进你选择的文件夹。"
           }
         }
       }
@@ -49093,6 +50459,58 @@
         }
       }
     },
+    "Im Ordner liegen normale Backups, die „Backup importieren“ wieder einliest. Ältere löscht Thrym selbst, andere Dateien rührt es nicht an. Ausschalten löscht nichts im Ordner.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Ordner liegen normale Backups, die „Backup importieren“ wieder einliest. Ältere löscht Thrym selbst, andere Dateien rührt es nicht an. Ausschalten löscht nichts im Ordner."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder holds normal backups that “Import backup” can read. Thrym deletes its older ones itself and leaves other files alone. Turning this off deletes nothing in the folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta contiene copias normales que «Importar copia de seguridad» puede leer. Thrym borra por sí mismo sus copias más antiguas y no toca otros archivos. Al desactivarlo no se borra nada en la carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier contient des sauvegardes normales que « Importer une sauvegarde » peut relire. Thrym supprime lui-même ses plus anciennes et ne touche pas aux autres fichiers. Désactiver ne supprime rien dans le dossier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダには通常のバックアップが入り、「バックアップを読み込む」で読み込めます。Thrym は自分の古いバックアップだけを削除し、ほかのファイルには触れません。オフにしてもフォルダの中身は削除されません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pasta contém backups normais que “Importar backup” consegue ler. O Thrym apaga sozinho os mais antigos dele e não mexe em outros arquivos. Desativar não apaga nada na pasta."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В папке лежат обычные резервные копии, их читает «Импорт резервной копии». Свои старые копии Thrym удаляет сам, другие файлы не трогает. При выключении в папке ничего не удаляется."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹中是普通备份，可用“导入备份”读取。Thrym 会自行删除自己较旧的备份，不会动其他文件。关闭后不会删除文件夹中的任何内容。"
+          }
+        }
+      }
+    },
     "Im Zielbereich": {
       "localizations": {
         "de": {
@@ -49765,110 +51183,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你用哪种单位训练？"
-          }
-        }
-      }
-    },
-    "Incident-Report erstellen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incident-Report erstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create incident report"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear informe de incidencia"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créer un rapport d'incident"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不具合レポートを作成"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Criar relatório de incidente"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Создать отчёт об ошибке"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创建问题报告"
-          }
-        }
-      }
-    },
-    "Incident-Report konnte nicht erstellt werden.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incident-Report konnte nicht erstellt werden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't create incident report."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo crear el informe de incidencia."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de créer le rapport d’incident."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "インシデントレポートを作成できませんでした。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível criar o relatório de incidente."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось создать отчёт об инциденте."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法创建事故报告。"
           }
         }
       }
@@ -51177,58 +52491,6 @@
         }
       }
     },
-    "Kein Wiederherstellungspunkt ist verfügbar.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Wiederherstellungspunkt ist verfügbar."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No restore point is available."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay ningún punto de restauración disponible."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun point de restauration n’est disponible."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "利用できる復元ポイントがありません。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum ponto de restauração está disponível."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет доступной точки восстановления."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有可用的恢复点。"
-          }
-        }
-      }
-    },
     "Kein Wiederherstellungspunkt verfügbar": {
       "localizations": {
         "de": {
@@ -51537,6 +52799,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "此训练没有提示"
+          }
+        }
+      }
+    },
+    "Keine Mail-App gefunden. Kopiere den Text und schick ihn an %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Mail-App gefunden. Kopiere den Text und schick ihn an %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No mail app found. Copy the text and send it to %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ninguna app de correo. Copia el texto y envíalo a %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune app de messagerie trouvée. Copie le texte et envoie-le à %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールアプリが見つかりません。文章をコピーして %@ に送ってください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum app de e-mail encontrado. Copie o texto e envie para %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почтовое приложение не найдено. Скопируй текст и отправь его на %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到邮件应用。请复制文字并发送到 %@。"
           }
         }
       }
@@ -52788,58 +54102,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "简述"
-          }
-        }
-      }
-    },
-    "Kurzbeschreibung fehlt": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kurzbeschreibung fehlt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summary missing"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falta la descripción breve"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Description courte manquante"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "短い説明がありません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descrição curta ausente"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет краткого описания"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少简短描述"
           }
         }
       }
@@ -58721,6 +59983,58 @@
         }
       }
     },
+    "Nach einem Training oder Import": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einem Training oder Import"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a workout or import"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de un entrenamiento o una importación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une séance ou un import"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングまたはインポートの後"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de um treino ou de uma importação"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После тренировки или импорта"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练或导入之后"
+          }
+        }
+      }
+    },
     "Nach einem abgeschlossenen Training mit aktivierter Progressionsregel erscheinen neue Hinweise hier.": {
       "localizations": {
         "de": {
@@ -58821,6 +60135,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "休息之后，减量模式会让你的训练在一段时间内更轻松。你可以随时结束它。"
+          }
+        }
+      }
+    },
+    "Nach jedem Training legt Thrym ein Backup in einen Ordner, den du einmal auswählst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach jedem Training legt Thrym ein Backup in einen Ordner, den du einmal auswählst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After every workout, Thrym puts a backup into a folder you pick once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de cada entrenamiento, Thrym guarda una copia de seguridad en una carpeta que eliges una sola vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après chaque séance, Thrym place une sauvegarde dans un dossier que tu choisis une seule fois."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングのたびに、Thrym が最初に選んだフォルダへバックアップを保存します。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de cada treino, o Thrym coloca um backup em uma pasta que você escolhe uma única vez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После каждой тренировки Thrym кладёт резервную копию в папку, которую ты выбираешь один раз."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次训练后，Thrym 会把一份备份放进你选定的文件夹，只需选择一次。"
           }
         }
       }
@@ -60032,6 +61398,58 @@
         }
       }
     },
+    "Neuester Wiederherstellungspunkt: %@, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuester Wiederherstellungspunkt: %@, %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest restore point: %@, %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último punto de restauración: %@, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernier point de restauration : %@, %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新の復元ポイント：%@、%@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponto de restauração mais recente: %@, %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последняя точка восстановления: %@, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新恢复点：%@，%@"
+          }
+        }
+      }
+    },
     "Nicht angegeben": {
       "localizations": {
         "de": {
@@ -60184,6 +61602,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "数据不足"
+          }
+        }
+      }
+    },
+    "Nicht jetzt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas maintenant"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はしない"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora não"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сейчас"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
           }
         }
       }
@@ -62042,6 +63512,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未设置"
+          }
+        }
+      }
+    },
+    "Noch nichts gesichert": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts gesichert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing backed up yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay ninguna copia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de sauvegardé pour l’instant"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだバックアップはありません"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum backup ainda"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копий пока нет"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未备份"
           }
         }
       }
@@ -63931,6 +65453,214 @@
           "stringUnit": {
             "state": "translated",
             "value": "可选。说明这一组为何如此结束；不选择则保持未指定。"
+          }
+        }
+      }
+    },
+    "Ordner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹"
+          }
+        }
+      }
+    },
+    "Ordner konnte nicht übernommen werden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner konnte nicht übernommen werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder could not be used"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo usar la carpeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier n’a pas pu être utilisé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを使用できませんでした"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível usar a pasta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось использовать папку"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法使用该文件夹"
+          }
+        }
+      }
+    },
+    "Ordner neu wählen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner neu wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose folder again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a elegir la carpeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir à nouveau le dossier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを選び直す"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher a pasta de novo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать папку заново"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新选择文件夹"
+          }
+        }
+      }
+    },
+    "Ordner wählen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir carpeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un dossier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを選択"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher pasta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать папку"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文件夹"
           }
         }
       }
@@ -66754,6 +68484,58 @@
         }
       }
     },
+    "Problem melden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem melden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a problem"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informar de un problema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signaler un problème"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題を報告"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatar um problema"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщить о проблеме"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈问题"
+          }
+        }
+      }
+    },
     "Programm wählen": {
       "localizations": {
         "de": {
@@ -69545,58 +71327,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "不允许提醒"
-          }
-        }
-      }
-    },
-    "Report fehlgeschlagen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Report fehlgeschlagen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Report failed"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Error en el informe"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Échec du rapport"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "レポートに失敗しました"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falha no relatório"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ошибка отчёта"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "报告失败"
           }
         }
       }
@@ -73204,6 +74934,58 @@
         }
       }
     },
+    "Senden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送"
+          }
+        }
+      }
+    },
     "Setzt den Deload-Modus auf normale Trainingsziele zurück": {
       "localizations": {
         "de": {
@@ -73252,110 +75034,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "将减量模式恢复为正常训练目标"
-          }
-        }
-      }
-    },
-    "Shared framework connected": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shared framework connected"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shared framework connected"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Framework compartido conectado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Framework partagé connecté"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共有フレームワークに接続済み"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Framework compartilhado conectado"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Общий фреймворк подключён"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共享框架已连接"
-          }
-        }
-      }
-    },
-    "Shared-Status": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shared-Status"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shared status"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estado compartido"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Statut partagé"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共有ステータス"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Status compartilhado"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Общий статус"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共享状态"
           }
         }
       }
@@ -77746,6 +79424,110 @@
         }
       }
     },
+    "Text kopieren": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text kopieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le texte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文章をコピー"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar texto"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать текст"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制文字"
+          }
+        }
+      }
+    },
+    "Text kopiert": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text kopiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text copied"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto copiado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte copié"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto copiado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст скопирован"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制文字"
+          }
+        }
+      }
+    },
     "Theme-Modus": {
       "localizations": {
         "de": {
@@ -78058,6 +79840,110 @@
         }
       }
     },
+    "Thrym hat keinen Zugriff auf den Ordner.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym hat keinen Zugriff auf den Ordner."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym has no access to the folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym no tiene acceso a la carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym n’a pas accès au dossier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym はフォルダにアクセスできません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Thrym não tem acesso à pasta."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У Thrym нет доступа к папке."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym 无法访问该文件夹。"
+          }
+        }
+      }
+    },
+    "Thrym ist beim letzten Mal abgestürzt. Bericht ansehen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym ist beim letzten Mal abgestürzt. Bericht ansehen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym crashed last time. View the report?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym se cerró por un error la última vez. ¿Ver el informe?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym a planté la dernière fois. Voir le rapport ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回 Thrym がクラッシュしました。レポートを表示しますか？"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Thrym travou na última vez. Ver o relatório?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В прошлый раз в Thrym произошёл сбой. Посмотреть отчёт?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym 上次崩溃了。要查看报告吗？"
+          }
+        }
+      }
+    },
     "Thrym schlägt am Ende aller Wochen ein neues Trainingsmaximum vor. Es steigt um einen Schritt, wenn du in jeder Woche die Mindestzahl schaffst.": {
       "localizations": {
         "de": {
@@ -78210,6 +80096,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "索列姆透露：锤子埋在地下八里深处，只有娶到芙蕾雅才肯归还。"
+          }
+        }
+      }
+    },
+    "Thrym versucht es beim nächsten Öffnen der App wieder. Hilft das nicht, wähle den Ordner neu.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym versucht es beim nächsten Öffnen der App wieder. Hilft das nicht, wähle den Ordner neu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym tries again the next time you open the app. If that doesn’t help, choose the folder again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym lo intentará otra vez la próxima vez que abras la app. Si no ayuda, vuelve a elegir la carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym réessaie la prochaine fois que tu ouvres l’app. Si cela n’aide pas, choisis à nouveau le dossier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次にアプリを開いたときにもう一度試します。それでも解決しない場合は、フォルダを選び直してください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Thrym tenta de novo na próxima vez que você abrir o app. Se não resolver, escolha a pasta de novo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrym попробует снова, когда ты в следующий раз откроешь приложение. Если не поможет, выбери папку заново."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次打开应用时，Thrym 会再试一次。如果仍然不行，请重新选择文件夹。"
           }
         }
       }
@@ -79838,6 +81776,58 @@
         }
       }
     },
+    "Trainings automatisch sichern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainings automatisch sichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up workouts automatically"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar los entrenamientos automáticamente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarder les séances automatiquement"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレーニングを自動でバックアップ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fazer backup dos treinos automaticamente"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматически сохранять тренировки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动备份训练"
+          }
+        }
+      }
+    },
     "Trainings ohne Steigerung bis zum Verringern": {
       "localizations": {
         "de": {
@@ -80681,60 +82671,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "重置训练数据"
-          }
-        }
-      }
-    },
-    "Trainingsdaten-Datei kann nicht gelesen werden": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trainingsdaten-Datei kann nicht gelesen werden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The training data file can't be read"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede leer el archivo de datos de entrenamiento"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier de données d’entraînement est illisible"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "トレーニングデータのファイルを読み取れません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não é possível ler o arquivo de dados de treino"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удаётся прочитать файл данных тренировок"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法读取训练数据文件"
           }
         }
       }
@@ -84595,6 +86531,110 @@
         }
       }
     },
+    "Vor Import, Wiederherstellung oder Zurücksetzen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor Import, Wiederherstellung oder Zurücksetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before an import, restore or reset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de importar, restaurar o restablecer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant un import, une restauration ou une réinitialisation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポート、復元、リセットの前"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de importar, restaurar ou redefinir"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед импортом, восстановлением или сбросом"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入、恢复或重置前"
+          }
+        }
+      }
+    },
+    "Vor einem App-Update": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor einem App-Update"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before an app update"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de una actualización de la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant une mise à jour de l’app"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの更新前"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de uma atualização do app"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед обновлением приложения"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用更新前"
+          }
+        }
+      }
+    },
     "Vorher: %@": {
       "localizations": {
         "de": {
@@ -84889,58 +86929,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Vorherige Trainingsdaten wiederherstellen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorherige Trainingsdaten wiederherstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore previous training data"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar los datos de entrenamiento anteriores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurer les données d’entraînement précédentes"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以前のトレーニングデータを復元"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar os dados de treino anteriores"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстановить предыдущие данные тренировок"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复之前的训练数据"
           }
         }
       }
@@ -87192,276 +89180,6 @@
         }
       }
     },
-    "Wiederherstellungspunkt enthält ein ungültiges Datum.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt enthält ein ungültiges Datum."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point contains an invalid date."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El punto de restauración contiene una fecha no válida."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration contient une date non valide."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントに無効な日付が含まれています。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração contém uma data inválida."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления содержит недопустимую дату."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点包含无效日期。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt enthält eine ungültige Dateigröße.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt enthält eine ungültige Dateigröße."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point contains an invalid file size."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El punto de restauración contiene un tamaño de archivo no válido."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration contient une taille de fichier non valide."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントに無効なファイルサイズが含まれています。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração contém um tamanho de arquivo inválido."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления содержит недопустимый размер файла."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点包含无效的文件大小。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt ist inkonsistent oder wurde verändert.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt ist inkonsistent oder wurde verändert."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point is inconsistent or was modified."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El punto de restauración es incoherente o se ha modificado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le point de restauration est incohérent ou a été modifié."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントが不整合か、変更されています。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ponto de restauração está inconsistente ou foi alterado."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления противоречива или была изменена."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点不一致或已被修改。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt konnte nicht atomar gespeichert werden": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt konnte nicht atomar gespeichert werden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point couldn't be saved atomically"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo guardar el punto de restauración de forma atómica"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d’enregistrer le point de restauration de façon atomique"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントをアトミックに保存できませんでした"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível salvar o ponto de restauração de forma atômica"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось атомарно сохранить точку восстановления"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法以原子方式保存恢复点"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt konnte nicht geladen werden.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt konnte nicht geladen werden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The restore point couldn't be loaded."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo cargar el punto de restauración."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de charger le point de restauration."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントを読み込めませんでした。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível carregar o ponto de restauração."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось загрузить точку восстановления."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法加载恢复点。"
-          }
-        }
-      }
-    },
     "Wiederherstellungspunkt konnte nicht gelesen werden.": {
       "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
       "extractionState": "manual",
@@ -87516,167 +89234,59 @@
         }
       }
     },
-    "Wiederherstellungspunkt konnte nicht verifiziert werden.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
+    "Wiederherstellungspunkte": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederherstellungspunkt konnte nicht verifiziert werden."
+            "value": "Wiederherstellungspunkte"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The restore point couldn't be verified."
+            "value": "Restore points"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo verificar el punto de restauración."
+            "value": "Puntos de restauración"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de vérifier le point de restauration."
+            "value": "Points de restauration"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元ポイントを検証できませんでした。"
+            "value": "復元ポイント"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível verificar o ponto de restauração."
+            "value": "Pontos de restauração"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось проверить точку восстановления."
+            "value": "Точки восстановления"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法验证恢复点。"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt nicht verfügbar": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt nicht verfügbar"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore point unavailable"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Punto de restauración no disponible"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Point de restauration indisponible"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントを利用できません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ponto de restauração indisponível"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления недоступна"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点不可用"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkt: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkt: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore point: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Punto de restauración: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Point de restauration : %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイント：%@"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ponto de restauração: %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точка восстановления: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点：%@"
+            "value": "恢复点"
           }
         }
       }
     },
     "Wiederherstellungspunkte können nicht gelesen werden": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -87724,60 +89334,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取恢复点"
-          }
-        }
-      }
-    },
-    "Wiederherstellungspunkte sind beschädigt und können nicht gelesen werden.": {
-      "comment": "Message from the shared Kotlin core, translated in Swift by ilSharedMessage(_:).",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederherstellungspunkte sind beschädigt und können nicht gelesen werden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore points are damaged and can't be read."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los puntos de restauración están dañados y no se pueden leer."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les points de restauration sont endommagés et illisibles."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "復元ポイントが破損していて読み取れません。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os pontos de restauração estão danificados e não podem ser lidos."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Точки восстановления повреждены и не читаются."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复点已损坏，无法读取。"
           }
         }
       }
@@ -92652,6 +94208,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "上次达到于 %@"
+          }
+        }
+      }
+    },
+    "Zuletzt gesichert: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt gesichert: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last backed up: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última copia de seguridad: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière sauvegarde : %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後のバックアップ：%@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último backup: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последняя копия: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次备份：%@"
           }
         }
       }
@@ -98766,54 +100374,54 @@
         }
       }
     },
-    "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht.": {
+    "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht. Vorher legt die App einen Wiederherstellungspunkt an.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht."
+            "value": "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht. Vorher legt die App einen Wiederherstellungspunkt an."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exercises, plans and workouts will be deleted from local iOS storage."
+            "value": "Exercises, plans and workouts will be deleted from local iOS storage. The app creates a restore point first."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los ejercicios, planes y entrenamientos se eliminarán del almacenamiento local de iOS."
+            "value": "Los ejercicios, planes y entrenamientos se eliminarán del almacenamiento local de iOS. Antes, la app crea un punto de restauración."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les exercices, plans et séances seront supprimés du stockage local iOS."
+            "value": "Les exercices, plans et séances seront supprimés du stockage local iOS. L’app crée d’abord un point de restauration."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "種目、プラン、トレーニングはローカルの iOS ストレージから削除されます。"
+            "value": "種目、プラン、トレーニングはローカルの iOS ストレージから削除されます。その前に復元ポイントを作成します。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exercícios, planos e treinos serão excluídos do armazenamento local do iOS."
+            "value": "Exercícios, planos e treinos serão excluídos do armazenamento local do iOS. Antes disso, o app cria um ponto de restauração."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Упражнения, планы и тренировки будут удалены из локального хранилища iOS."
+            "value": "Упражнения, планы и тренировки будут удалены из локального хранилища iOS. Перед этим приложение создаст точку восстановления."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "动作、计划和训练将从本地 iOS 存储中删除。"
+            "value": "动作、计划和训练将从本地 iOS 存储中删除。应用会先创建一个恢复点。"
           }
         }
       }
@@ -99293,6 +100901,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "“简洁”只显示组、重量和次数。不填写 RPE 或 RIR 时，训练中不会给出重量建议。"
+          }
+        }
+      }
+    },
+    "„Senden“ öffnet deine Mail-App mit genau diesem Text an %@. Verschickt wird er erst dort.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Senden“ öffnet deine Mail-App mit genau diesem Text an %@. Verschickt wird er erst dort."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Send” opens your mail app with exactly this text, addressed to %@. It is only sent from there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Enviar» abre tu app de correo con exactamente este texto, dirigido a %@. Solo se envía desde ahí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Envoyer » ouvre ton app de messagerie avec exactement ce texte, adressé à %@. L’envoi se fait seulement là."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「送信」を押すと、この文章がそのまま入った %@ 宛てのメールがメールアプリで開きます。実際の送信はそこで行います。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Enviar” abre seu app de e-mail com exatamente este texto, endereçado a %@. O envio só acontece lá."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Отправить» откроет почтовое приложение с этим же текстом для %@. Письмо уйдёт только оттуда."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“发送”会打开你的邮件应用，内容就是这段文字，收件人为 %@。只有在那里才会真正发出。"
           }
         }
       }

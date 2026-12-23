@@ -175,7 +175,6 @@
     <string name="workout_detail_rir_label">RIR (opcional)</string>
     <string name="workout_detail_invalid_weight">Informe uma carga válida.</string>
     <string name="workout_detail_invalid_reps">Informe um número de repetições válido.</string>
-    <string name="workout_detail_invalid_intensity">O valor deve estar entre 0 e 10.</string>
     <string name="workout_detail_edit_hint">Os recordes pessoais serão recalculados. Sugestões de progressão pendentes deste treino vão expirar.</string>
     <string name="workout_detail_delete_set">Excluir série</string>
     <string name="workout_detail_delete_set_title">Excluir série?</string>
@@ -300,7 +299,6 @@
     <string name="settings_section_preferences">Comportamento do app</string>
     <string name="settings_section_reminder">Lembretes</string>
     <string name="settings_section_data">Dados</string>
-    <string name="settings_section_incident">Feedback do beta</string>
     <string name="settings_appearance_style_title">Aparência</string>
     <string name="settings_theme_mode_title">Modo do tema</string>
     <string name="settings_theme_system">Sistema</string>
@@ -324,8 +322,6 @@
     <string name="settings_default_warmup_subtitle">Novas séries começam como aquecimento</string>
     <string name="settings_keep_screen_on_title">Manter a tela ligada no treino</string>
     <string name="settings_keep_screen_on_subtitle">A tela não desliga enquanto um treino estiver em andamento</string>
-    <string name="settings_beta_diagnostics_title">Ativar diagnóstico do beta</string>
-    <string name="settings_beta_diagnostics_subtitle">Incluir dados técnicos do aparelho e do build (SO, modelo) nos relatórios de incidente</string>
     <string name="settings_share_weight_history_title">Compartilhar cargas entre planos avulsos e metaplanos</string>
     <string name="settings_share_weight_history_subtitle">Se desligado, cada plano avulso e cada metaplano tem seu próprio histórico de cargas.</string>
     <string name="settings_auto_apply_progression_title">Aplicar aumentos automaticamente</string>
@@ -336,13 +332,11 @@
     <string name="settings_reminder_days_title">Dias da semana</string>
     <string name="settings_backup_export">Exportar backup</string>
     <string name="settings_backup_import">Importar backup</string>
-    <string name="settings_backup_recovery_restore">Restaurar último backup de segurança</string>
-    <string name="settings_recovery_backup_available">Backup de segurança interno de %1$s disponível</string>
     <string name="settings_recovery_backup_none">Nenhum backup de segurança interno disponível.</string>
     <string name="settings_data_reset">Redefinir dados do usuário</string>
     <string name="settings_build_info">Versão %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">Redefinir dados do usuário?</string>
-    <string name="settings_reset_dialog_text">Todas as sessões, séries, planos, recordes pessoais e exercícios próprios serão excluídos. O catálogo de exercícios integrado é mantido.</string>
+    <string name="settings_reset_dialog_text">Todas as sessões, séries, planos, recordes pessoais e exercícios próprios serão excluídos. O catálogo de exercícios integrado é mantido. Antes, é criado um backup de segurança interno verificado, que você pode restaurar aqui nas configurações.</string>
     <string name="settings_reset_dialog_confirm">Redefinir</string>
     <string name="settings_reset_dialog_cancel">Cancelar</string>
     <string name="settings_import_dialog_title">Importar backup?</string>
@@ -353,14 +347,10 @@
     <string name="settings_import_dialog_invalid_header">Não é possível importar este backup:</string>
     <string name="settings_import_dialog_confirm">Importar</string>
     <string name="settings_import_dialog_cancel">Cancelar</string>
-    <string name="settings_recovery_dialog_title">Restaurar último backup de segurança?</string>
+    <string name="settings_recovery_dialog_title">Restaurar este backup de segurança?</string>
     <string name="settings_recovery_dialog_text">Todos os dados de treino atuais serão substituídos pelo estado de %1$s. Antes, é criado um backup de segurança interno verificado dos seus dados atuais.</string>
     <string name="settings_recovery_dialog_confirm">Restaurar</string>
     <string name="settings_recovery_dialog_cancel">Cancelar</string>
-    <string name="settings_incident_summary_label">Resumo</string>
-    <string name="settings_incident_details_label">Detalhes (opcional)</string>
-    <string name="settings_incident_create">Criar relatório de incidente</string>
-    <string name="settings_incident_share">Compartilhar relatório de incidente</string>
     <string name="reminder_notification_title">Hora de treinar</string>
     <string name="reminder_notification_body">Seu dia de treino planejado está esperando por você.</string>
     <string name="reminder_channel_name">Lembretes de treino</string>
@@ -412,7 +402,6 @@
     <string name="settings_msg_recovery_restored">Backup de segurança restaurado.</string>
     <string name="settings_msg_reminder_sync_failed">Os dados foram atualizados, mas os lembretes não puderam ser sincronizados.</string>
     <string name="settings_msg_data_reset">Os dados do usuário foram redefinidos.</string>
-    <string name="settings_msg_incident_created">Relatório de incidente criado.</string>
     <string name="settings_msg_notification_denied">A permissão de notificação não foi concedida.</string>
     <string name="common_error_action_failed">A ação falhou: %1$s</string>
     <string name="workout_rest_timer_prefix">Descanso</string>

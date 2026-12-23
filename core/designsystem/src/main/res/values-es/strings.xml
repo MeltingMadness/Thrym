@@ -175,7 +175,6 @@
     <string name="workout_detail_rir_label">RIR (opcional)</string>
     <string name="workout_detail_invalid_weight">Introduce un peso válido.</string>
     <string name="workout_detail_invalid_reps">Introduce un número de repeticiones válido.</string>
-    <string name="workout_detail_invalid_intensity">El valor debe estar entre 0 y 10.</string>
     <string name="workout_detail_edit_hint">Los récords personales se recalcularán. Las sugerencias de progresión pendientes de este entrenamiento caducarán.</string>
     <string name="workout_detail_delete_set">Eliminar serie</string>
     <string name="workout_detail_delete_set_title">¿Eliminar serie?</string>
@@ -300,7 +299,6 @@
     <string name="settings_section_preferences">Comportamiento de la app</string>
     <string name="settings_section_reminder">Recordatorios</string>
     <string name="settings_section_data">Datos</string>
-    <string name="settings_section_incident">Comentarios de la beta</string>
     <string name="settings_appearance_style_title">Apariencia</string>
     <string name="settings_theme_mode_title">Modo de tema</string>
     <string name="settings_theme_system">Sistema</string>
@@ -324,8 +322,6 @@
     <string name="settings_default_warmup_subtitle">Las nuevas series empiezan como series de calentamiento</string>
     <string name="settings_keep_screen_on_title">Mantener la pantalla encendida al entrenar</string>
     <string name="settings_keep_screen_on_subtitle">La pantalla no se apaga mientras haya un entrenamiento en curso</string>
-    <string name="settings_beta_diagnostics_title">Activar diagnóstico beta</string>
-    <string name="settings_beta_diagnostics_subtitle">Incluir datos técnicos del dispositivo y de la compilación (SO, modelo) en los informes de incidencia</string>
     <string name="settings_share_weight_history_title">Compartir pesos entre planes sueltos y metaplanes</string>
     <string name="settings_share_weight_history_subtitle">Si está desactivado, cada plan suelto y cada metaplan tiene su propio historial de pesos.</string>
     <string name="settings_auto_apply_progression_title">Aplicar aumentos automáticamente</string>
@@ -336,13 +332,11 @@
     <string name="settings_reminder_days_title">Días de la semana</string>
     <string name="settings_backup_export">Exportar copia de seguridad</string>
     <string name="settings_backup_import">Importar copia de seguridad</string>
-    <string name="settings_backup_recovery_restore">Restaurar la última copia de seguridad interna</string>
-    <string name="settings_recovery_backup_available">Copia de seguridad interna del %1$s disponible</string>
     <string name="settings_recovery_backup_none">No hay copia de seguridad interna.</string>
     <string name="settings_data_reset">Restablecer datos de usuario</string>
     <string name="settings_build_info">Versión %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">¿Restablecer datos de usuario?</string>
-    <string name="settings_reset_dialog_text">Se eliminarán todas las sesiones, series, planes, récords personales y ejercicios propios. El catálogo de ejercicios integrado se conserva.</string>
+    <string name="settings_reset_dialog_text">Se eliminarán todas las sesiones, series, planes, récords personales y ejercicios propios. El catálogo de ejercicios integrado se conserva. Antes se crea una copia de seguridad interna verificada, que puedes restaurar aquí en los ajustes.</string>
     <string name="settings_reset_dialog_confirm">Restablecer</string>
     <string name="settings_reset_dialog_cancel">Cancelar</string>
     <string name="settings_import_dialog_title">¿Importar copia de seguridad?</string>
@@ -353,14 +347,10 @@
     <string name="settings_import_dialog_invalid_header">No se puede importar esta copia:</string>
     <string name="settings_import_dialog_confirm">Importar</string>
     <string name="settings_import_dialog_cancel">Cancelar</string>
-    <string name="settings_recovery_dialog_title">¿Restaurar la última copia de seguridad interna?</string>
+    <string name="settings_recovery_dialog_title">¿Restaurar esta copia de seguridad?</string>
     <string name="settings_recovery_dialog_text">Todos los datos de entrenamiento actuales se reemplazarán por el estado del %1$s. Antes se crea una copia de seguridad interna verificada de tus datos actuales.</string>
     <string name="settings_recovery_dialog_confirm">Restaurar</string>
     <string name="settings_recovery_dialog_cancel">Cancelar</string>
-    <string name="settings_incident_summary_label">Resumen</string>
-    <string name="settings_incident_details_label">Detalles (opcional)</string>
-    <string name="settings_incident_create">Crear informe de incidencia</string>
-    <string name="settings_incident_share">Compartir informe de incidencia</string>
     <string name="reminder_notification_title">Hora de entrenar</string>
     <string name="reminder_notification_body">Tu día de entrenamiento planificado te espera.</string>
     <string name="reminder_channel_name">Recordatorios de entrenamiento</string>
@@ -412,7 +402,6 @@
     <string name="settings_msg_recovery_restored">Copia de seguridad interna restaurada.</string>
     <string name="settings_msg_reminder_sync_failed">Los datos se actualizaron, pero no se pudieron sincronizar los recordatorios.</string>
     <string name="settings_msg_data_reset">Se han restablecido los datos de usuario.</string>
-    <string name="settings_msg_incident_created">Informe de incidencia creado.</string>
     <string name="settings_msg_notification_denied">No se concedió el permiso de notificaciones.</string>
     <string name="common_error_action_failed">La acción falló: %1$s</string>
     <string name="workout_rest_timer_prefix">Descanso</string>

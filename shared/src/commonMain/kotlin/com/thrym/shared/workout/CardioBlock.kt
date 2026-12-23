@@ -67,6 +67,17 @@ object SetContent {
      */
     fun isStrengthSet(cardio: CardioBlock?): Boolean = cardio == null
 
+    /**
+     * Repetitions a strength set may be stored with. Only a set to failure can have 0, the attempt
+     * that did not go up. Any other set without reps would vanish from the history.
+     */
+    fun isValidReps(setType: String, reps: Int): Boolean = reps > 0 || (reps == 0 && setType == "FAILURE")
+
+    fun isValidRpe(rpe: Double?): Boolean = rpe == null || rpe in MIN_RPE..MAX_RPE
+
+    const val MIN_RPE = 1.0
+    const val MAX_RPE = 10.0
+
     /** Whether a recorded set with [cardio] has the shape described above; sets without it pass. */
     fun isConsistent(setType: String, reps: Int, weightKg: Double, cardio: CardioBlock?): Boolean =
         cardio == null || (cardio.isValid && setType == "NORMAL" && reps == 0 && weightKg == 0.0)

@@ -12,7 +12,6 @@ import com.thrym.app.domain.util.WeightFormatting
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.TimePickerDialog
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -67,6 +66,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import com.thrym.core.designsystem.R
@@ -82,6 +82,7 @@ import com.thrym.app.domain.util.DateFormatting
 import com.thrym.app.presentation.common.ThrymScreenScaffold
 import com.thrym.app.presentation.common.ThrymSurfaceCard
 import com.thrym.app.presentation.common.ThrymSurfaceTone
+import com.thrym.app.presentation.common.rememberBackupFolderPicker
 import com.thrym.app.presentation.common.rememberIs24HourFormat
 import com.thrym.app.presentation.common.rememberDateTimeFormatter
 import com.thrym.app.presentation.common.currentLocale
@@ -107,6 +108,8 @@ import java.time.ZoneId
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    /** Opens the list at the automatic backup, for whoever comes from its card. */
+    startAtFolderBackup: Boolean = false,
     viewModel: SettingsViewModel = koinViewModel(),
     foreignImportViewModel: ForeignImportViewModel = koinViewModel()
 ) {
@@ -117,10 +120,6 @@ fun SettingsScreen(
     val use24Hour = rememberIs24HourFormat()
     val snackbarHostState = remember { SnackbarHostState() }
     val dims = thrymDimens
-    val recoveryBackup = state.recoveryBackup
-
-    var incidentSummary by rememberSaveable { mutableStateOf("") }
-    var incidentDetails by rememberSaveable { mutableStateOf("") }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -145,6 +144,11 @@ fun SettingsScreen(
             foreignImportViewModel.onFilePicked(uri, context.getString(SettingsR.string.foreign_import_assisted_suffix))
         }
     }
+
+    val chooseBackupFolder = rememberBackupFolderPicker(
+        onPicked = viewModel::chooseBackupFolder,
+        onUnavailable = viewModel::onFolderPickerUnavailable
+    )
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -182,6 +186,12 @@ fun SettingsScreen(
         }
     }
 
+    // The view model outlives a switch of tabs, and every finished workout adds a copy.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshRecoveryBackup()
+        onPauseOrDispose { }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -193,26 +203,14 @@ fun SettingsScreen(
                         }
                         snackbarHostState.showSnackbar(message)
                     }
-                is SettingsEvent.ShareIncident -> {
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/json"
-                        putExtra(Intent.EXTRA_STREAM, event.report.uri)
-                        putExtra(Intent.EXTRA_SUBJECT, context.getString(UxR.string.settings_incident_subject, context.getString(R.string.app_name), event.report.id))
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(
-                        Intent.createChooser(
-                            shareIntent,
-                            context.getString(R.string.settings_incident_share)
-                        )
-                    )
-                }
             }
         }
     }
 
     // Outlives the review screen, so the settings keep their scroll position behind it.
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = if (startAtFolderBackup) FOLDER_BACKUP_ITEM_INDEX else 0
+    )
 
     if (foreignImportState.review != null) {
         ForeignImportReviewScreen(
@@ -497,12 +495,6 @@ fun SettingsScreen(
                         subtitle = stringResource(id = R.string.settings_keep_screen_on_subtitle),
                         checked = state.preferences.keepScreenOnDuringWorkout,
                         onCheckedChange = viewModel::updateKeepScreenOnDuringWorkout
-                    )
-                    ToggleRow(
-                        title = stringResource(id = R.string.settings_beta_diagnostics_title),
-                        subtitle = stringResource(id = R.string.settings_beta_diagnostics_subtitle),
-                        checked = state.preferences.betaDiagnosticsOptIn,
-                        onCheckedChange = viewModel::updateBetaDiagnosticsOptIn
                     )
                     ToggleRow(
                         title = stringResource(id = R.string.settings_share_weight_history_title),
@@ -815,6 +807,17 @@ fun SettingsScreen(
                 }
             }
 
+            // Item number FOLDER_BACKUP_ITEM_INDEX.
+            item {
+                PreferenceCard(title = stringResource(id = R.string.folder_backup_title)) {
+                    FolderBackupSection(
+                        state = state.folderBackup,
+                        onChooseFolder = chooseBackupFolder,
+                        onTurnOff = viewModel::turnOffFolderBackup
+                    )
+                }
+            }
+
             item {
                 PreferenceCard(title = stringResource(id = R.string.settings_section_data)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(dims.spacingXs)) {
@@ -897,23 +900,14 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (recoveryBackup != null) {
-                        Text(
-                            text = stringResource(
-                                id = R.string.settings_recovery_backup_available,
-                                formatEpochMillis(recoveryBackup.timestampMillis)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(
-                            onClick = viewModel::showRecoveryRestoreDialog,
+                    state.recoveryBackups.forEach { copy ->
+                        SafetyCopyRow(
+                            copy = copy,
                             enabled = !state.isBusy,
-                            colors = ThrymInteractiveColors.textButton()
-                        ) {
-                            Text(stringResource(id = R.string.settings_backup_recovery_restore))
-                        }
-                    } else {
+                            onRestore = { viewModel.askToRestore(copy) }
+                        )
+                    }
+                    if (state.recoveryBackups.isEmpty()) {
                         Text(
                             text = stringResource(id = R.string.settings_recovery_backup_none),
                             style = MaterialTheme.typography.bodySmall,
@@ -937,39 +931,10 @@ fun SettingsScreen(
 
             item {
                 PreferenceCard(
-                    title = stringResource(id = R.string.settings_section_incident),
+                    title = stringResource(id = R.string.report_problem_title),
                     tone = ThrymSurfaceTone.MUTED
                 ) {
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = incidentSummary,
-                        onValueChange = { incidentSummary = it },
-                        label = { Text(stringResource(id = R.string.settings_incident_summary_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Spacer(modifier = Modifier.height(dims.spacingXs))
-                    com.thrym.app.presentation.common.ThrymTextField(
-                        value = incidentDetails,
-                        onValueChange = { incidentDetails = it },
-                        label = { Text(stringResource(id = R.string.settings_incident_details_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3
-                    )
-                    Spacer(modifier = Modifier.height(dims.spacingXs))
-                    Button(
-                        onClick = {
-                            viewModel.createIncidentReport(
-                                summary = incidentSummary,
-                                details = incidentDetails,
-                                currentScreen = "settings"
-                            )
-                            incidentSummary = ""
-                            incidentDetails = ""
-                        },
-                        enabled = incidentSummary.isNotBlank() || incidentDetails.isNotBlank()
-                    ) {
-                        Text(stringResource(id = R.string.settings_incident_create))
-                    }
+                    ProblemReportForm(state.buildInfo)
                 }
             }
 
@@ -1049,7 +1014,8 @@ fun SettingsScreen(
             )
         }
 
-        if (state.showRecoveryRestoreDialog && recoveryBackup != null) {
+        val recoveryToRestore = state.recoveryToRestore
+        if (recoveryToRestore != null) {
             AlertDialog(
                 onDismissRequest = viewModel::dismissRecoveryRestoreDialog,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1058,13 +1024,13 @@ fun SettingsScreen(
                     Text(
                         stringResource(
                             id = R.string.settings_recovery_dialog_text,
-                            formatEpochMillis(recoveryBackup.timestampMillis)
+                            formatEpochMillis(recoveryToRestore.timestampMillis)
                         )
                     )
                 },
                 confirmButton = {
                     TextButton(
-                        onClick = viewModel::restoreLatestRecovery,
+                        onClick = viewModel::restoreRecovery,
                         enabled = !state.isBusy,
                         colors = ThrymInteractiveColors.textButton()
                     ) {
@@ -1100,6 +1066,9 @@ fun SettingsScreen(
     }
 }
 
+/** Position of the automatic backup in the list; the sections above it are always there. */
+private const val FOLDER_BACKUP_ITEM_INDEX = 7
+
 /** Liftin and Alpha Progression export CSV, Boostcamp JSON; some file providers only say text. */
 private val FOREIGN_IMPORT_MIME_TYPES = arrayOf(
     "text/csv",
@@ -1112,7 +1081,7 @@ private val FOREIGN_IMPORT_MIME_TYPES = arrayOf(
 )
 
 @Composable
-private fun formatEpochMillis(millis: Long): String =
+internal fun formatEpochMillis(millis: Long): String =
     Instant.ofEpochMilli(millis)
         .atZone(ZoneId.systemDefault())
         .format(rememberDateTimeFormatter())

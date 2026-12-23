@@ -142,7 +142,7 @@ internal fun DashboardOpenCard(rows: List<DashboardOpenItem>, state: DashboardUi
 }
 
 @Composable
-private fun HomeActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit, trailing: @Composable (() -> Unit)? = null, enabled: Boolean = true) {
+internal fun HomeActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit, trailing: @Composable (() -> Unit)? = null, enabled: Boolean = true) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)

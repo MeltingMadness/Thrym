@@ -156,6 +156,53 @@ class MetaPlanSkipDaoTest {
     }
 
     @Test
+    fun nothingIsSkippedDuringAWorkout() = runBlocking {
+        val planAId = insertPlan("Plan A")
+        val metaPlanId = seedMetaPlan(planAId, insertPlan("Plan B"))
+        database.workoutSessionDao().insert(WorkoutSessionEntity(startTime = 1000L, planId = planAId, metaPlanId = metaPlanId))
+
+        assertFalse(dao.skipCurrentSubPlanIfCurrent(metaPlanId, planAId, skippedAt = 2000L))
+        assertEquals(0, skipCount())
+    }
+
+    @Test
+    fun aMetaPlanWithOneWorkoutTwiceHasNothingToSkip() = runBlocking {
+        val planAId = insertPlan("Plan A")
+        val metaPlanId = seedMetaPlan(planAId, planAId)
+
+        assertFalse(dao.skipCurrentSubPlanIfCurrent(metaPlanId, planAId, skippedAt = 2000L))
+        assertEquals(0, skipCount())
+    }
+
+    /** A workout logged with a clock that was ahead must not hold its place until that time comes. */
+    @Test
+    fun aFutureEventDoesNotCountForTheRotation() = runBlocking {
+        val planAId = insertPlan("Plan A")
+        val planBId = insertPlan("Plan B")
+        val metaPlanId = seedMetaPlan(planAId, planBId)
+        fun session(planId: Long, start: Long) = WorkoutSessionEntity(
+            startTime = start, endTime = start + 1L, durationSeconds = 1L, planId = planId, metaPlanId = metaPlanId
+        )
+        database.workoutSessionDao().insert(session(planAId, 9_000L))
+        database.workoutSessionDao().insert(session(planBId, 1_000L))
+
+        assertTrue(dao.skipCurrentSubPlanIfCurrent(metaPlanId, planAId, skippedAt = 2_000L))
+        assertEquals(listOf(2_000L), skippedAtValues())
+    }
+
+    /** Two workouts can start in the same moment after an import. The last one added is the newest, as on iOS. */
+    @Test
+    fun ofTwoWorkoutsWithTheSameStartTheLastOneIsTheNewest() = runBlocking {
+        val sessions = database.workoutSessionDao()
+        val ids = listOf("First", "Second").map { name ->
+            sessions.insert(WorkoutSessionEntity(startTime = 1_000L, endTime = 2_000L, durationSeconds = 1L, name = name))
+        }
+
+        assertEquals(ids[1], sessions.getLastCompletedSession()!!.id)
+        assertEquals(ids.reversed(), sessions.getAllCompletedSessionsList().map { it.id })
+    }
+
+    @Test
     fun mixedSessionAndSkipEventsAggregateToMaxPerSubPlan() = runBlocking {
         val planAId = insertPlan("Plan A")
         val planBId = insertPlan("Plan B")
@@ -192,14 +239,15 @@ class MetaPlanSkipDaoTest {
             planAId to 3000L,
             planBId to 2000L
         )
-        val suspendAggregate = dao.getLastRotationEventsForMetaPlan(metaPlanId)
+        val suspendAggregate = dao.getLastRotationEventsForMetaPlan(metaPlanId, now = 3000L)
             .associate { it.trainingPlanId to it.lastEventAt }
         assertEquals(expected, suspendAggregate)
 
-        val flowAggregate = dao.observeLastRotationEventPerMetaPlanSubPlan()
-            .first()
-            .associate { it.trainingPlanId to it.lastEventAt }
-        assertEquals(expected, flowAggregate)
+        // The flow has every event; the repository takes the last ones.
+        assertEquals(
+            setOf(planAId to 1000L, planBId to 2000L, planAId to 3000L),
+            dao.observeRotationEvents().first().map { it.trainingPlanId to it.lastEventAt }.toSet()
+        )
     }
 
     @Test

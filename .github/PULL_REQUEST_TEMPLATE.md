@@ -17,7 +17,7 @@
 **General**
 
 - [ ] The pull request covers one topic and is written in English.
-- [ ] It contains no personal training data, backup files, incident reports, signing keys or absolute paths.
+- [ ] It contains no personal training data, backup files, problem reports, signing keys or absolute paths.
 - [ ] Current-state docs (`README.md` together with `README.de.md`, `docs/architektur.md`, `docs/design-system.md`, `docs/features/*.md`) are updated in this pull request if behavior changed.
 - [ ] Changes that users will notice are listed in the "Unveröffentlicht" section of `CHANGELOG.md`.
 

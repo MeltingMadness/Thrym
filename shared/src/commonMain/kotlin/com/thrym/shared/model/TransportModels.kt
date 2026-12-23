@@ -6,12 +6,6 @@ data class BackupBlob(
     val mimeType: String
 )
 
-data class IncidentAttachment(
-    val bytes: ByteArray,
-    val fileName: String,
-    val mimeType: String
-)
-
 data class CursorPageRequest(
     val limit: Int,
     val cursor: String? = null

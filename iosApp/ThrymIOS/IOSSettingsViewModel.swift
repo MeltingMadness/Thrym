@@ -5,18 +5,15 @@ import SwiftUI
 @MainActor
 final class IOSSettingsViewModel: ObservableObject {
     @Published var state = SettingsFormState.empty
-    @Published var incidentSummary = ""
-    @Published var incidentDetails = ""
     @Published var isBusy = false
     @Published var isImportingBackup = false
     @Published var isExportingBackup = false
     @Published var isConfirmingReset = false
     @Published var isConfirmingBackupImport = false
-    @Published var isConfirmingRecoveryRestore = false
-    @Published var recoveryBackup: IosRecoveryBackup?
+    /// The internal copies, newest first; `nil` if their folder cannot be read.
+    @Published private(set) var restorePoints: [IosSafetyCopy]? = []
     @Published var exportDocument = BinaryFileDocument(fileName: "thrym-backup-v1.json", data: Data())
     @Published var activeAlert: SettingsAlert?
-    @Published var shareItem: SharedFileItem?
 
     let unitSystemOptions: [String]
     let weekStartOptions: [String]
@@ -49,7 +46,7 @@ final class IOSSettingsViewModel: ObservableObject {
                 self.state = SettingsFormState(sharedState: sharedState)
             }
         })
-        refreshRecoveryBackup()
+        refreshRestorePoints()
     }
 
     deinit {
@@ -157,8 +154,8 @@ final class IOSSettingsViewModel: ObservableObject {
         feature.updateBackupReminderEnabled(enabled: enabled)
     }
 
-    func updateBetaDiagnosticsOptIn(_ enabled: Bool) {
-        feature.updateBetaDiagnosticsOptIn(enabled: enabled)
+    func isBackupReminderDue(lastFolderBackupMillis: Int64?) -> Bool {
+        feature.backupReminderDue(lastFolderBackupEpochMillis: lastFolderBackupMillis.map { KotlinLong(longLong: $0) })
     }
 
     func setReminderEnabled(_ enabled: Bool) {
@@ -307,7 +304,7 @@ final class IOSSettingsViewModel: ObservableObject {
                 )
                 if didImport {
                     IOSGamification.resetCelebrated()
-                    self.refreshRecoveryBackup()
+                    self.refreshRestorePoints()
                 }
             }
         }
@@ -318,55 +315,28 @@ final class IOSSettingsViewModel: ObservableObject {
         pendingBackupImport = nil
     }
 
-    func refreshRecoveryBackup() {
-        feature.latestRecovery { [weak self] recovery, error in
-            Task { @MainActor in
-                guard let self else { return }
-                if let error, recovery == nil {
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Wiederherstellungspunkt nicht verfügbar"),
-                        message: ilSharedMessage(error)
-                    )
-                } else {
-                    self.recoveryBackup = recovery
-                }
-            }
-        }
+    func refreshRestorePoints() {
+        restorePoints = feature.safetyCopies()
     }
 
-    func requestRestoreLatestRecovery() {
-        guard recoveryBackup != nil else { return }
-        isConfirmingRecoveryRestore = true
-    }
-
-    func confirmRestoreLatestRecovery() {
-        guard recoveryBackup != nil else { return }
-        isConfirmingRecoveryRestore = false
+    func restore(_ copy: IosSafetyCopy) {
         isBusy = true
-        feature.restoreLatestRecovery { [weak self] recovery, error in
+        feature.restoreSafetyCopy(id: copy.id) { [weak self] success, error in
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false
-                if let recovery {
-                    IOSGamification.resetCelebrated()
-                    self.recoveryBackup = recovery
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Trainingsdaten wiederhergestellt"),
-                        message: String(localized: "Der vorherige Wiederherstellungspunkt wurde geladen.")
-                    )
-                } else {
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Wiederherstellung fehlgeschlagen"),
-                        message: error.map(ilSharedMessage) ?? String(localized: "Kein Wiederherstellungspunkt ist verfügbar.")
-                    )
-                    self.refreshRecoveryBackup()
-                }
+                if success.boolValue { IOSGamification.resetCelebrated() }
+                self.activeAlert = SettingsAlert(
+                    title: success.boolValue
+                        ? String(localized: "Trainingsdaten wiederhergestellt")
+                        : String(localized: "Wiederherstellung fehlgeschlagen"),
+                    message: success.boolValue
+                        ? String(localized: "Der Wiederherstellungspunkt wurde geladen.")
+                        : (error.map(ilSharedMessage) ?? String(localized: "Wiederherstellungspunkt konnte nicht gelesen werden."))
+                )
+                self.refreshRestorePoints()
             }
         }
-    }
-
-    func cancelRecoveryRestore() {
-        isConfirmingRecoveryRestore = false
     }
 
     var pendingImportSummary: String? {
@@ -393,45 +363,11 @@ final class IOSSettingsViewModel: ObservableObject {
                 guard let self else { return }
                 self.isBusy = false
                 if success.boolValue { IOSGamification.resetCelebrated() }
+                self.refreshRestorePoints()
                 self.activeAlert = SettingsAlert(
                     title: success.boolValue ? String(localized: "Daten zurückgesetzt") : String(localized: "Reset fehlgeschlagen"),
                     message: success.boolValue ? String(localized: "Lokale Trainingsdaten wurden zurückgesetzt.") : (error.map(ilSharedMessage) ?? String(localized: "Daten konnten nicht zurückgesetzt werden."))
                 )
-            }
-        }
-    }
-
-    func createIncidentReport() {
-        guard !incidentSummary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            activeAlert = SettingsAlert(title: String(localized: "Kurzbeschreibung fehlt"), message: String(localized: "Bitte füge eine kurze Zusammenfassung hinzu."))
-            return
-        }
-
-        isBusy = true
-        feature.createIncidentReport(
-            summary: incidentSummary,
-            details: incidentDetails,
-            currentScreen: "Settings",
-            includeDiagnostics: state.betaDiagnosticsOptIn
-        ) { [weak self] payload, error in
-            Task { @MainActor in
-                guard let self else { return }
-                self.isBusy = false
-                if let payload {
-                    do {
-                        let url = try self.writeTemporaryFile(payload: payload)
-                        self.shareItem = SharedFileItem(url: url)
-                        self.incidentSummary = ""
-                        self.incidentDetails = ""
-                    } catch {
-                        self.activeAlert = SettingsAlert(title: String(localized: "Report fehlgeschlagen"), message: error.localizedDescription)
-                    }
-                } else {
-                    self.activeAlert = SettingsAlert(
-                        title: String(localized: "Report fehlgeschlagen"),
-                        message: error.map(ilSharedMessage) ?? String(localized: "Incident-Report konnte nicht erstellt werden.")
-                    )
-                }
             }
         }
     }
@@ -495,23 +431,6 @@ final class IOSSettingsViewModel: ObservableObject {
         return Date(timeIntervalSince1970: TimeInterval(timestamp) / 1_000.0)
     }
 
-    var recoveryDate: Date? {
-        guard let timestamp = recoveryBackup?.timestampMillis else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(timestamp) / 1_000.0)
-    }
-
-    var recoverySummary: String? {
-        guard let recovery = recoveryBackup else { return nil }
-        return [
-            ilExerciseCountText(Int(recovery.exerciseCount)),
-            ilWorkoutCountText(Int(recovery.workoutSessionCount)),
-            ilSetCountText(Int(recovery.workoutSetCount)),
-            ilPlanCountText(Int(recovery.trainingPlanCount)),
-            ilMetaPlanCountText(Int(recovery.metaPlanCount)),
-            ilProgressionSuggestionCountText(Int(recovery.progressionSuggestionCount))
-        ].joined(separator: ", ")
-    }
-
     private func pushReminderState(enabled: Bool, hour: Int? = nil, minute: Int? = nil, days: [String]? = nil) {
         feature.updateReminder(
             enabled: enabled,
@@ -519,13 +438,6 @@ final class IOSSettingsViewModel: ObservableObject {
             minute: Int32(minute ?? state.reminderMinute),
             days: days ?? Array(state.reminderDays)
         )
-    }
-
-    private func writeTemporaryFile(payload: IosDocumentPayload) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(payload.fileName)
-        let data = Data(base64Encoded: payload.base64Data) ?? Data()
-        try data.write(to: url, options: .atomic)
-        return url
     }
 }
 
@@ -541,7 +453,6 @@ struct SettingsFormState {
     var defaultWarmupFlag: Bool
     var keepScreenOnDuringWorkout: Bool
     var lockScreenRestTimerEnabled: Bool
-    var betaDiagnosticsOptIn: Bool
     var shareWeightHistoryAcrossContexts: Bool
     var autoRestTimerEnabled: Bool
     var defaultRestTimeSeconds: Int
@@ -562,7 +473,6 @@ struct SettingsFormState {
     var intensitySystem: String
     var lastSuccessfulExportEpochMillis: Int64?
     var backupReminderEnabled: Bool
-    var backupReminderDue: Bool
     var versionName: String
     var versionCode: Int
 
@@ -578,7 +488,6 @@ struct SettingsFormState {
         defaultWarmupFlag: Bool,
         keepScreenOnDuringWorkout: Bool,
         lockScreenRestTimerEnabled: Bool,
-        betaDiagnosticsOptIn: Bool,
         shareWeightHistoryAcrossContexts: Bool,
         autoRestTimerEnabled: Bool,
         defaultRestTimeSeconds: Int,
@@ -597,7 +506,6 @@ struct SettingsFormState {
         intensitySystem: String,
         lastSuccessfulExportEpochMillis: Int64?,
         backupReminderEnabled: Bool,
-        backupReminderDue: Bool,
         versionName: String,
         versionCode: Int
     ) {
@@ -612,7 +520,6 @@ struct SettingsFormState {
         self.defaultWarmupFlag = defaultWarmupFlag
         self.keepScreenOnDuringWorkout = keepScreenOnDuringWorkout
         self.lockScreenRestTimerEnabled = lockScreenRestTimerEnabled
-        self.betaDiagnosticsOptIn = betaDiagnosticsOptIn
         self.shareWeightHistoryAcrossContexts = shareWeightHistoryAcrossContexts
         self.autoRestTimerEnabled = autoRestTimerEnabled
         self.defaultRestTimeSeconds = defaultRestTimeSeconds
@@ -631,7 +538,6 @@ struct SettingsFormState {
         self.intensitySystem = intensitySystem
         self.lastSuccessfulExportEpochMillis = lastSuccessfulExportEpochMillis
         self.backupReminderEnabled = backupReminderEnabled
-        self.backupReminderDue = backupReminderDue
         self.versionName = versionName
         self.versionCode = versionCode
     }
@@ -646,7 +552,6 @@ struct SettingsFormState {
         defaultWarmupFlag: false,
         keepScreenOnDuringWorkout: true,
         lockScreenRestTimerEnabled: true,
-        betaDiagnosticsOptIn: false,
         shareWeightHistoryAcrossContexts: false,
         autoRestTimerEnabled: false,
         defaultRestTimeSeconds: 120,
@@ -661,7 +566,6 @@ struct SettingsFormState {
         intensitySystem: "RPE",
         lastSuccessfulExportEpochMillis: nil,
         backupReminderEnabled: false,
-        backupReminderDue: false,
         versionName: "0.1.0",
         versionCode: 1
     )
@@ -678,7 +582,6 @@ struct SettingsFormState {
         defaultWarmupFlag = sharedState.defaultWarmupFlag
         keepScreenOnDuringWorkout = sharedState.keepScreenOnDuringWorkout
         lockScreenRestTimerEnabled = sharedState.lockScreenRestTimerEnabled
-        betaDiagnosticsOptIn = sharedState.betaDiagnosticsOptIn
         shareWeightHistoryAcrossContexts = sharedState.shareWeightHistoryAcrossContexts
         autoRestTimerEnabled = sharedState.autoRestTimerEnabled
         defaultRestTimeSeconds = Int(sharedState.defaultRestTimeSeconds)
@@ -697,7 +600,6 @@ struct SettingsFormState {
         intensitySystem = sharedState.intensitySystem
         lastSuccessfulExportEpochMillis = sharedState.lastSuccessfulExportEpochMillis?.int64Value
         backupReminderEnabled = sharedState.backupReminderEnabled
-        backupReminderDue = sharedState.backupReminderDue
         versionName = sharedState.versionName
         versionCode = Int(sharedState.versionCode)
     }
@@ -707,11 +609,6 @@ struct SettingsAlert: Identifiable {
     let id = UUID()
     let title: String
     let message: String
-}
-
-struct SharedFileItem: Identifiable {
-    let id = UUID()
-    let url: URL
 }
 
 private struct PendingBackupImport {

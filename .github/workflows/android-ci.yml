@@ -36,6 +36,7 @@ jobs:
         run: |
           python3 .github/scripts/check-translations.py --selftest
           python3 .github/scripts/guard-zero-tests.py --selftest
+          python3 .github/scripts/release-start-test.py --selftest
 
       # values/ (English) and every translation (values-de/, values-fr/ ...)
       # must define the same strings with matching placeholders and the
@@ -164,6 +165,96 @@ jobs:
           path: |
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
+
+  # Every other gate runs the debug build. This job starts the minified release
+  # APK (R8) the way a user gets it: freshly installed, and as an update over an
+  # older version with workouts. See .github/scripts/release-start-test.py; the
+  # script signs both APKs with a throwaway key, so no secret is involved.
+  release-start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: unit-lint-build
+    env:
+      # The version the update starts from (version code 15). It has to stay
+      # reachable from main. Moving it on to a newer release is fine, but the
+      # oldest version that users still have is the more useful one.
+      OLD_COMMIT: 46ef99e4a407ed8c8b7655a199c79dedaaf77b26
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The test needs the old sources, too: it reads the button texts from them.
+      - name: Check out the old version
+        run: |
+          git fetch --depth 1 origin "$OLD_COMMIT"
+          git worktree add --detach "$RUNNER_TEMP/old-version" "$OLD_COMMIT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # "basic" is the MIT-licensed provider on top of actions/cache. The default
+          # "enhanced" provider pulls in a proprietary caching component that falls
+          # under the Gradle Terms of Use.
+          cache-provider: basic
+
+      # Lint has already run in unit-lint-build.
+      - name: Build the release APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease -x :app:lintVitalRelease
+
+      # The commit is fixed, so its APK never changes. Unsigned, like the new one.
+      - name: Cache the old release APK
+        id: old-apk
+        uses: actions/cache@v6
+        with:
+          path: old-apk/app-release-unsigned.apk
+          key: release-start-old-apk-${{ env.OLD_COMMIT }}
+
+      - name: Build the old release APK
+        if: steps.old-apk.outputs.cache-hit != 'true'
+        run: |
+          (cd "$RUNNER_TEMP/old-version" && chmod +x ./gradlew && ./gradlew --no-daemon :app:assembleRelease -x :app:lintVitalRelease)
+          mkdir -p old-apk
+          cp "$RUNNER_TEMP/old-version/app/build/outputs/apk/release/app-release-unsigned.apk" old-apk/
+
+      # See android-smoke for the reason.
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Start the release APK, new and as an update
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          # The image with the file picker that Google ships on devices.
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          # Keep script as a single line, see android-smoke.
+          script: .github/scripts/wait-for-package-manager.sh && python3 .github/scripts/release-start-test.py --apk app/build/outputs/apk/release/app-release-unsigned.apk --old-apk old-apk/app-release-unsigned.apk --old-source "$RUNNER_TEMP/old-version" --report-dir release-start-report
+
+      - name: Upload screenshot and log of the failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-release-start
+          path: release-start-report
+          if-no-files-found: ignore
 
   # Unsigned release evidence, built only from trusted refs. This is NOT a
   # release: it deliberately builds without signing secrets, labels the

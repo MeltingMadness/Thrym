@@ -176,7 +176,6 @@
     <string name="workout_detail_rir_label">RIR (необязательно)</string>
     <string name="workout_detail_invalid_weight">Введи корректный вес.</string>
     <string name="workout_detail_invalid_reps">Введи корректное число повторений.</string>
-    <string name="workout_detail_invalid_intensity">Значение должно быть от 0 до 10.</string>
     <string name="workout_detail_edit_hint">Личные рекорды будут пересчитаны. Ожидающие предложения по прогрессии для этой тренировки станут недействительны.</string>
     <string name="workout_detail_delete_set">Удалить подход</string>
     <string name="workout_detail_delete_set_title">Удалить подход?</string>
@@ -302,7 +301,6 @@
     <string name="settings_section_preferences">Поведение приложения</string>
     <string name="settings_section_reminder">Напоминания</string>
     <string name="settings_section_data">Данные</string>
-    <string name="settings_section_incident">Отзывы о бете</string>
     <string name="settings_appearance_style_title">Оформление</string>
     <string name="settings_theme_mode_title">Тема</string>
     <string name="settings_theme_system">Как в системе</string>
@@ -326,8 +324,6 @@
     <string name="settings_default_warmup_subtitle">Новые подходы начинаются как разминочные</string>
     <string name="settings_keep_screen_on_title">Не выключать экран во время тренировки</string>
     <string name="settings_keep_screen_on_subtitle">Пока идёт тренировка, экран не гаснет</string>
-    <string name="settings_beta_diagnostics_title">Включить бета-диагностику</string>
-    <string name="settings_beta_diagnostics_subtitle">Добавлять технические данные устройства и сборки (ОС, модель) в отчёты об ошибках</string>
     <string name="settings_share_weight_history_title">Общие веса для отдельных планов и метапланов</string>
     <string name="settings_share_weight_history_subtitle">Если выключено, у каждого отдельного плана и метаплана своя история весов.</string>
     <string name="settings_auto_apply_progression_title">Применять повышения автоматически</string>
@@ -338,13 +334,11 @@
     <string name="settings_reminder_days_title">Дни недели</string>
     <string name="settings_backup_export">Экспорт резервной копии</string>
     <string name="settings_backup_import">Импорт резервной копии</string>
-    <string name="settings_backup_recovery_restore">Восстановить последнюю страховочную копию</string>
-    <string name="settings_recovery_backup_available">Доступна внутренняя страховочная копия от %1$s</string>
     <string name="settings_recovery_backup_none">Внутренней страховочной копии нет.</string>
     <string name="settings_data_reset">Сбросить данные</string>
     <string name="settings_build_info">Версия %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">Сбросить данные?</string>
-    <string name="settings_reset_dialog_text">Все тренировки, подходы, планы, личные рекорды и свои упражнения будут удалены. Встроенный каталог упражнений сохранится.</string>
+    <string name="settings_reset_dialog_text">Все тренировки, подходы, планы, личные рекорды и свои упражнения будут удалены. Встроенный каталог упражнений сохранится. Сначала создаётся проверенная внутренняя страховочная копия, её можно восстановить здесь, в настройках.</string>
     <string name="settings_reset_dialog_confirm">Сбросить</string>
     <string name="settings_reset_dialog_cancel">Отмена</string>
     <string name="settings_import_dialog_title">Импортировать резервную копию?</string>
@@ -355,14 +349,10 @@
     <string name="settings_import_dialog_invalid_header">Невозможно импортировать эту копию:</string>
     <string name="settings_import_dialog_confirm">Импортировать</string>
     <string name="settings_import_dialog_cancel">Отмена</string>
-    <string name="settings_recovery_dialog_title">Восстановить последнюю страховочную копию?</string>
+    <string name="settings_recovery_dialog_title">Восстановить эту страховочную копию?</string>
     <string name="settings_recovery_dialog_text">Все текущие данные тренировок будут заменены состоянием от %1$s. Сначала создаётся проверенная внутренняя страховочная копия текущих данных.</string>
     <string name="settings_recovery_dialog_confirm">Восстановить</string>
     <string name="settings_recovery_dialog_cancel">Отмена</string>
-    <string name="settings_incident_summary_label">Краткое описание</string>
-    <string name="settings_incident_details_label">Подробности (необязательно)</string>
-    <string name="settings_incident_create">Создать отчёт об ошибке</string>
-    <string name="settings_incident_share">Поделиться отчётом об ошибке</string>
     <string name="reminder_notification_title">Пора тренироваться</string>
     <string name="reminder_notification_body">Тебя ждёт запланированный тренировочный день.</string>
     <string name="reminder_channel_name">Напоминания о тренировках</string>
@@ -414,7 +404,6 @@
     <string name="settings_msg_recovery_restored">Страховочная копия восстановлена.</string>
     <string name="settings_msg_reminder_sync_failed">Данные обновлены, но напоминания синхронизировать не удалось.</string>
     <string name="settings_msg_data_reset">Данные сброшены.</string>
-    <string name="settings_msg_incident_created">Отчёт об ошибке создан.</string>
     <string name="settings_msg_notification_denied">Разрешение на уведомления не предоставлено.</string>
     <string name="common_error_action_failed">Действие не выполнено: %1$s</string>
     <string name="workout_rest_timer_prefix">Отдых</string>

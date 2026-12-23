@@ -175,7 +175,6 @@
     <string name="workout_detail_rir_label">RIR (facultatif)</string>
     <string name="workout_detail_invalid_weight">Saisis une charge valide.</string>
     <string name="workout_detail_invalid_reps">Saisis un nombre de répétitions valide.</string>
-    <string name="workout_detail_invalid_intensity">La valeur doit être comprise entre 0 et 10.</string>
     <string name="workout_detail_edit_hint">Les records personnels seront recalculés. Les suggestions de progression en attente pour cette séance expireront.</string>
     <string name="workout_detail_delete_set">Supprimer la série</string>
     <string name="workout_detail_delete_set_title">Supprimer la série ?</string>
@@ -300,7 +299,6 @@
     <string name="settings_section_preferences">Comportement de l\'app</string>
     <string name="settings_section_reminder">Rappels</string>
     <string name="settings_section_data">Données</string>
-    <string name="settings_section_incident">Retours bêta</string>
     <string name="settings_appearance_style_title">Apparence</string>
     <string name="settings_theme_mode_title">Mode du thème</string>
     <string name="settings_theme_system">Système</string>
@@ -324,8 +322,6 @@
     <string name="settings_default_warmup_subtitle">Les nouvelles séries commencent comme séries d\'échauffement</string>
     <string name="settings_keep_screen_on_title">Garder l\'écran allumé pendant la séance</string>
     <string name="settings_keep_screen_on_subtitle">L\'écran reste allumé tant qu\'une séance est en cours</string>
-    <string name="settings_beta_diagnostics_title">Activer le diagnostic bêta</string>
-    <string name="settings_beta_diagnostics_subtitle">Inclure des données techniques de l\'appareil et du build (OS, modèle d\'appareil) dans les rapports d\'incident</string>
     <string name="settings_share_weight_history_title">Partager les charges entre plans simples et méta-plans</string>
     <string name="settings_share_weight_history_subtitle">Si désactivé, chaque plan simple et chaque méta-plan garde son propre historique de charges.</string>
     <string name="settings_auto_apply_progression_title">Appliquer les hausses automatiquement</string>
@@ -336,13 +332,11 @@
     <string name="settings_reminder_days_title">Jours de la semaine</string>
     <string name="settings_backup_export">Exporter une sauvegarde</string>
     <string name="settings_backup_import">Importer une sauvegarde</string>
-    <string name="settings_backup_recovery_restore">Restaurer la dernière sauvegarde de sécurité</string>
-    <string name="settings_recovery_backup_available">Sauvegarde de sécurité interne du %1$s disponible</string>
     <string name="settings_recovery_backup_none">Aucune sauvegarde de sécurité interne disponible.</string>
     <string name="settings_data_reset">Réinitialiser les données</string>
     <string name="settings_build_info">Version %1$s (%2$d)</string>
     <string name="settings_reset_dialog_title">Réinitialiser les données ?</string>
-    <string name="settings_reset_dialog_text">Toutes les séances, séries, plans, records personnels et exercices personnalisés seront supprimés. Le catalogue d\'exercices intégré est conservé.</string>
+    <string name="settings_reset_dialog_text">Toutes les séances, séries, plans, records personnels et exercices personnalisés seront supprimés. Le catalogue d\'exercices intégré est conservé. Une sauvegarde de sécurité interne vérifiée est d’abord créée ; tu peux la restaurer ici, dans les réglages.</string>
     <string name="settings_reset_dialog_confirm">Réinitialiser</string>
     <string name="settings_reset_dialog_cancel">Annuler</string>
     <string name="settings_import_dialog_title">Importer la sauvegarde ?</string>
@@ -353,14 +347,10 @@
     <string name="settings_import_dialog_invalid_header">Impossible d\'importer cette sauvegarde :</string>
     <string name="settings_import_dialog_confirm">Importer</string>
     <string name="settings_import_dialog_cancel">Annuler</string>
-    <string name="settings_recovery_dialog_title">Restaurer la dernière sauvegarde de sécurité ?</string>
+    <string name="settings_recovery_dialog_title">Restaurer cette sauvegarde de sécurité ?</string>
     <string name="settings_recovery_dialog_text">Toutes les données d\'entraînement actuelles seront remplacées par l\'état du %1$s. Une sauvegarde de sécurité interne vérifiée de tes données actuelles est d\'abord créée.</string>
     <string name="settings_recovery_dialog_confirm">Restaurer</string>
     <string name="settings_recovery_dialog_cancel">Annuler</string>
-    <string name="settings_incident_summary_label">Résumé</string>
-    <string name="settings_incident_details_label">Détails (facultatif)</string>
-    <string name="settings_incident_create">Créer un rapport d\'incident</string>
-    <string name="settings_incident_share">Partager le rapport d\'incident</string>
     <string name="reminder_notification_title">C\'est l\'heure de s\'entraîner</string>
     <string name="reminder_notification_body">Ta journée d\'entraînement prévue t\'attend.</string>
     <string name="reminder_channel_name">Rappels d\'entraînement</string>
@@ -412,7 +402,6 @@
     <string name="settings_msg_recovery_restored">Sauvegarde de sécurité restaurée.</string>
     <string name="settings_msg_reminder_sync_failed">Les données ont été mises à jour, mais les rappels n\'ont pas pu être synchronisés.</string>
     <string name="settings_msg_data_reset">Les données ont été réinitialisées.</string>
-    <string name="settings_msg_incident_created">Rapport d\'incident créé.</string>
     <string name="settings_msg_notification_denied">L\'autorisation de notification n\'a pas été accordée.</string>
     <string name="common_error_action_failed">L\'action a échoué : %1$s</string>
     <string name="workout_rest_timer_prefix">Repos</string>

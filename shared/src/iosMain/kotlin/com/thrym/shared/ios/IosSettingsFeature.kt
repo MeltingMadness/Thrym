@@ -2,15 +2,11 @@
 
 package com.thrym.shared.ios
 
-import com.thrym.shared.incident.IncidentDiagnostics
-import com.thrym.shared.incident.IncidentReportPayload
-import com.thrym.shared.incident.IncidentReportSanitizer
 import com.thrym.shared.backup.BackupPayloadV1
 import com.thrym.shared.model.DeloadMode
 import com.thrym.shared.model.AppPreferences
 import com.thrym.shared.model.BackupBlob
 import com.thrym.shared.model.BuildInfo
-import com.thrym.shared.model.IncidentAttachment
 import com.thrym.shared.model.IntensitySystem
 import com.thrym.shared.model.ReminderConfig
 import com.thrym.shared.model.ThemeMode
@@ -21,7 +17,6 @@ import com.thrym.shared.model.WeekStart
 import com.thrym.shared.model.Weekday
 import com.thrym.shared.model.WorkoutLoggingStyle
 import com.thrym.shared.repository.SharedBackupRepository
-import com.thrym.shared.repository.SharedIncidentReportRepository
 import com.thrym.shared.settings.SettingsPreferencesController
 import com.thrym.shared.settings.SettingsPreferencesState
 import com.thrym.shared.recognition.WeeklyGoalChange
@@ -29,13 +24,10 @@ import com.thrym.shared.recognition.WeeklyGoalRules
 import com.thrym.shared.settings.SharedAppPreferencesRepository
 import com.thrym.shared.settings.SharedReminderScheduler
 import com.thrym.shared.settings.isBackupReminderDue
-import com.thrym.shared.store.ProgressionLifecycle
 import com.thrym.shared.store.SharedStateStore
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -45,14 +37,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import platform.Foundation.NSBundle
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSString
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.setObject
-import platform.UIKit.UIDevice
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -80,7 +69,6 @@ class IosSettingsFeature {
     private val preferencesRepository = IosPreferencesStore.repository
     private val reminderScheduler = IosReminderScheduler()
     private val backupRepository = IosBackupRepository()
-    private val incidentRepository = IosIncidentReportRepository(buildInfo = buildInfo)
     private val controller = SettingsPreferencesController(
         scope = scope,
         appPreferencesRepository = preferencesRepository,
@@ -159,7 +147,6 @@ class IosSettingsFeature {
     fun updateDefaultWarmupFlag(enabled: Boolean) = controller.updateDefaultWarmupFlag(enabled)
     fun updateKeepScreenOnDuringWorkout(enabled: Boolean) = controller.updateKeepScreenOnDuringWorkout(enabled)
     fun updateLockScreenRestTimerEnabled(enabled: Boolean) = controller.updateLockScreenRestTimerEnabled(enabled)
-    fun updateBetaDiagnosticsOptIn(enabled: Boolean) = controller.updateBetaDiagnosticsOptIn(enabled)
     fun updateShareWeightHistoryAcrossContexts(enabled: Boolean) =
         controller.updateShareWeightHistoryAcrossContexts(enabled)
     fun updateAutoRestTimerEnabled(enabled: Boolean) = controller.updateAutoRestTimerEnabled(enabled)
@@ -181,6 +168,19 @@ class IosSettingsFeature {
      */
     fun recordSuccessfulBackupExport() {
         controller.updateLastSuccessfulExportEpochMillis(currentEpochMillis())
+    }
+
+    /** "An Backup erinnern": an automatic backup into the user's folder counts like an export. */
+    fun backupReminderDue(lastFolderBackupEpochMillis: Long?): Boolean {
+        val preferences = preferencesRepository.currentPreferences
+        return isBackupReminderDue(
+            reminderEnabled = preferences.backupReminderEnabled,
+            lastSuccessfulExportEpochMillis = listOfNotNull(
+                preferences.lastSuccessfulExportEpochMillis,
+                lastFolderBackupEpochMillis,
+            ).maxOrNull(),
+            nowEpochMillis = currentEpochMillis(),
+        )
     }
 
     fun updateReminder(enabled: Boolean, hour: Int, minute: Int, days: List<String>) {
@@ -248,33 +248,19 @@ class IosSettingsFeature {
         }
     }
 
-    /** Loads metadata for the most recent verified pre-import snapshot, if one exists. */
-    fun latestRecovery(onResult: (IosRecoveryBackup?, String?) -> Unit) {
-        scope.launch {
-            runCatching { backupRepository.latestRecovery() }
-                .onSuccess { recovery -> onResult(recovery, null) }
-                .onFailure { error ->
-                    onResult(
-                        null,
-                        error.message ?: "Wiederherstellungspunkt konnte nicht gelesen werden.",
-                    )
-                }
-        }
-    }
+    /** All internal safety copies, newest first, null if the folder cannot be read. */
+    fun safetyCopies(): List<IosSafetyCopy>? =
+        runCatching { IosTrainingStore.copies() }.getOrNull()?.map { it.toIos() }
 
-    /** Restores the latest verified snapshot after the SwiftUI confirmation dialog. */
-    fun restoreLatestRecovery(onResult: (IosRecoveryBackup?, String?) -> Unit) {
+    /** Replaces the training data by a copy after the SwiftUI confirmation dialog. */
+    fun restoreSafetyCopy(id: String, onResult: (Boolean, String?) -> Unit) {
         scope.launch {
-            runCatching { backupRepository.restoreLatestRecovery() }
-                .onSuccess { recovery ->
-                    onResult(recovery, null)
+            runCatching { IosTrainingStore.restore(id) }
+                .onSuccess {
+                    IosTrainingStore.clearError()
+                    onResult(true, null)
                 }
-                .onFailure { error ->
-                    onResult(
-                        null,
-                        error.message ?: "Wiederherstellungspunkt konnte nicht geladen werden.",
-                    )
-                }
+                .onFailure { error -> onResult(false, error.message) }
         }
     }
 
@@ -307,29 +293,6 @@ class IosSettingsFeature {
                 onResult(true, null)
             }.onFailure { error ->
                 onResult(false, error.message)
-            }
-        }
-    }
-
-    fun createIncidentReport(
-        summary: String,
-        details: String,
-        currentScreen: String,
-        includeDiagnostics: Boolean,
-        onResult: (IosDocumentPayload?, String?) -> Unit,
-    ) {
-        scope.launch {
-            runCatching {
-                incidentRepository.createIncidentReport(
-                    summary = summary,
-                    details = details,
-                    currentScreen = currentScreen,
-                    includeDiagnostics = includeDiagnostics,
-                ).toIosDocumentPayload()
-            }.onSuccess { payload ->
-                onResult(payload, null)
-            }.onFailure { error ->
-                onResult(null, error.message)
             }
         }
     }
@@ -367,23 +330,6 @@ class IosBackupPreview(
     val expectedSnapshot: BackupPayloadV1?,
 )
 
-/** Metadata for the latest verified pre-import training snapshot. */
-class IosRecoveryBackup(
-    val timestampMillis: Long,
-    val sizeBytes: Long,
-    val exerciseCount: Int,
-    val workoutSessionCount: Int,
-    val workoutSetCount: Int,
-    val trainingPlanCount: Int,
-    val planExerciseCount: Int,
-    val personalRecordCount: Int,
-    val metaPlanCount: Int,
-    val metaPlanItemCount: Int,
-    val metaPlanSkipCount: Int,
-    val workoutPlanTargetCount: Int,
-    val progressionSuggestionCount: Int,
-)
-
 class IosSettingsState(
     val unitSystem: String,
     val weekStart: String,
@@ -396,7 +342,6 @@ class IosSettingsState(
     val defaultWarmupFlag: Boolean,
     val keepScreenOnDuringWorkout: Boolean,
     val lockScreenRestTimerEnabled: Boolean,
-    val betaDiagnosticsOptIn: Boolean,
     val shareWeightHistoryAcrossContexts: Boolean,
     val autoRestTimerEnabled: Boolean,
     val defaultRestTimeSeconds: Int,
@@ -411,7 +356,6 @@ class IosSettingsState(
     val intensitySystem: String,
     val lastSuccessfulExportEpochMillis: Long?,
     val backupReminderEnabled: Boolean,
-    val backupReminderDue: Boolean,
     val weeklyGoalEnabled: Boolean,
     /** Goal changes as `WeeklyGoalRules.encode` writes them; decode with `WeeklyGoalRules.decode`. */
     val weeklyGoalHistory: String,
@@ -451,7 +395,6 @@ internal class IosAppPreferencesRepository(
     override suspend fun updateDefaultWarmupFlag(enabled: Boolean) = persist { it.copy(defaultWarmupFlag = enabled) }
     override suspend fun updateKeepScreenOnDuringWorkout(enabled: Boolean) = persist { it.copy(keepScreenOnDuringWorkout = enabled) }
     override suspend fun updateLockScreenRestTimerEnabled(enabled: Boolean) = persist { it.copy(lockScreenRestTimerEnabled = enabled) }
-    override suspend fun updateBetaDiagnosticsOptIn(enabled: Boolean) = persist { it.copy(betaDiagnosticsOptIn = enabled) }
     override suspend fun updateReminderConfig(config: ReminderConfig) = persist { it.copy(reminderConfig = config) }
     override suspend fun updateIntensitySystem(intensitySystem: IntensitySystem) = persist { it.copy(intensitySystem = intensitySystem) }
     override suspend fun updateShareWeightHistoryAcrossContexts(enabled: Boolean) = persist { it.copy(shareWeightHistoryAcrossContexts = enabled) }
@@ -513,7 +456,6 @@ internal class IosAppPreferencesRepository(
             defaultWarmupFlag = userDefaults.boolOrDefault(Keys.defaultWarmupFlag, defaults.defaultWarmupFlag),
             keepScreenOnDuringWorkout = userDefaults.boolOrDefault(Keys.keepScreenOnDuringWorkout, defaults.keepScreenOnDuringWorkout),
             lockScreenRestTimerEnabled = userDefaults.boolOrDefault(Keys.lockScreenRestTimerEnabled, defaults.lockScreenRestTimerEnabled),
-            betaDiagnosticsOptIn = userDefaults.boolOrDefault(Keys.betaDiagnosticsOptIn, defaults.betaDiagnosticsOptIn),
             reminderConfig = ReminderConfig(
                 enabled = userDefaults.boolOrDefault(Keys.reminderEnabled, defaults.reminderConfig.enabled),
                 hour = userDefaults.intOrDefault(Keys.reminderHour, defaults.reminderConfig.hour),
@@ -600,7 +542,6 @@ internal class IosAppPreferencesRepository(
         userDefaults.setBool(preferences.defaultWarmupFlag, Keys.defaultWarmupFlag)
         userDefaults.setBool(preferences.keepScreenOnDuringWorkout, Keys.keepScreenOnDuringWorkout)
         userDefaults.setBool(preferences.lockScreenRestTimerEnabled, Keys.lockScreenRestTimerEnabled)
-        userDefaults.setBool(preferences.betaDiagnosticsOptIn, Keys.betaDiagnosticsOptIn)
         userDefaults.setBool(preferences.reminderConfig.enabled, Keys.reminderEnabled)
         userDefaults.setInteger(preferences.reminderConfig.hour.toLong(), Keys.reminderHour)
         userDefaults.setInteger(preferences.reminderConfig.minute.toLong(), Keys.reminderMinute)
@@ -638,7 +579,6 @@ internal class IosAppPreferencesRepository(
         const val defaultWarmupFlag = "settings.defaultWarmupFlag"
         const val keepScreenOnDuringWorkout = "settings.keepScreenOnDuringWorkout"
         const val lockScreenRestTimerEnabled = "settings.lockScreenRestTimerEnabled"
-        const val betaDiagnosticsOptIn = "settings.betaDiagnosticsOptIn"
         const val reminderEnabled = "settings.reminderEnabled"
         const val reminderHour = "settings.reminderHour"
         const val reminderMinute = "settings.reminderMinute"
@@ -763,122 +703,24 @@ private class IosBackupRepository : SharedBackupRepository {
     }
 
     override suspend fun importBackup(bytes: ByteArray) {
-        importBackup(bytes = bytes, expectedSnapshot = null)
+        IosTrainingStore.importBackup(bytes.decodeToString(), expected = null)
     }
 
-    suspend fun importBackup(bytes: ByteArray, expectedSnapshot: BackupPayloadV1?) {
-        importBackupInternal(bytes = bytes, expectedSnapshot = expectedSnapshot, enforceSnapshot = false)
-    }
-
+    /** Refuses the import if training data were loaded, or could not be loaded, since the preview. */
     suspend fun importBackupAfterPreview(bytes: ByteArray, expectedSnapshot: BackupPayloadV1?) {
-        importBackupInternal(bytes = bytes, expectedSnapshot = expectedSnapshot, enforceSnapshot = true)
-    }
-
-    private suspend fun importBackupInternal(
-        bytes: ByteArray,
-        expectedSnapshot: BackupPayloadV1?,
-        enforceSnapshot: Boolean,
-    ) {
-        val serialized = bytes.decodeToString()
-        val store = IosTrainingStore.current()
-        if (!enforceSnapshot) {
-            if (store == null) {
-                IosTrainingStore.recoverFromImport(serialized)
-            } else {
-                store.importJson(serialized)
-            }
-        } else if (store == null) {
+        if (IosTrainingStore.current() == null) {
             require(expectedSnapshot == null) {
                 "Trainingsdaten konnten zwischen Vorschau und Import nicht geladen werden."
             }
-            // recoverFromImport has its own mutex guard, so a store that appears after the
-            // preview is rejected instead of being overwritten by a stale confirmation.
-            IosTrainingStore.recoverFromImport(serialized)
         } else {
             requireNotNull(expectedSnapshot) {
                 "Trainingsdaten wurden zwischen Vorschau und Import geladen."
             }
-            store.importJsonIfUnchangedWithRecovery(serialized, expectedSnapshot) { recovery ->
-                // The callback runs while SharedStateStore holds its transaction mutex. It must
-                // only persist the supplied immutable snapshot and never re-enter the store.
-                IosTrainingStore.saveRecovery(recovery)
-            }
         }
-        IosTrainingStore.current()?.let { recoveredStore ->
-            val lifecycle = ProgressionLifecycle(recoveredStore)
-            lifecycle.generateMissingOutcomes()
-            lifecycle.reconcileOutstandingSuggestions()
-        }
+        IosTrainingStore.importBackup(bytes.decodeToString(), expectedSnapshot)
     }
 
-    suspend fun latestRecovery(): IosRecoveryBackup? = IosTrainingStore.latestRecovery()
-
-    suspend fun restoreLatestRecovery(): IosRecoveryBackup? {
-        val restored = IosTrainingStore.restoreLatestRecovery() ?: return null
-        IosTrainingStore.current()?.let { restoredStore ->
-            val lifecycle = ProgressionLifecycle(restoredStore)
-            lifecycle.generateMissingOutcomes()
-            lifecycle.reconcileOutstandingSuggestions()
-        }
-        return restored
-    }
-
-    override suspend fun resetUserData() {
-        val store = IosTrainingStore.current()
-            ?: throw IllegalStateException(
-                IosTrainingStore.currentError() ?: "Trainingsdaten konnten nicht geladen werden."
-            )
-        store.resetUserData()
-    }
-}
-
-private class IosIncidentReportRepository(
-    private val buildInfo: BuildInfo,
-) : SharedIncidentReportRepository {
-    private val json = Json {
-        prettyPrint = true
-        encodeDefaults = true
-    }
-
-    @OptIn(ExperimentalUuidApi::class)
-    override suspend fun createIncidentReport(
-        summary: String,
-        details: String,
-        currentScreen: String,
-        includeDiagnostics: Boolean,
-        throwableDescription: String?,
-    ): IncidentAttachment {
-        val incidentId = Uuid.random().toString().take(8)
-        val createdAt = currentEpochMillis()
-        val payload = IncidentReportPayload(
-            incidentId = incidentId,
-            createdAtEpochMillis = createdAt,
-            appVersionName = buildInfo.versionName,
-            appVersionCode = buildInfo.versionCode,
-            currentScreen = currentScreen,
-            summary = IncidentReportSanitizer.sanitizeText(summary.trim()),
-            details = IncidentReportSanitizer.sanitizeText(details.trim()),
-            stacktrace = throwableDescription
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.let(IncidentReportSanitizer::sanitizeText),
-            diagnostics = if (includeDiagnostics) {
-                IncidentDiagnostics(
-                    osVersion = "${UIDevice.currentDevice.systemName} ${UIDevice.currentDevice.systemVersion}",
-                    deviceModel = UIDevice.currentDevice.model,
-                    manufacturer = "Apple",
-                )
-            } else {
-                null
-            },
-        )
-
-        return IncidentAttachment(
-            bytes = json.encodeToString(IncidentReportPayload.serializer(), payload).encodeToByteArray(),
-            fileName = "incident-$incidentId.json",
-            mimeType = "application/json",
-        )
-    }
+    override suspend fun resetUserData() = IosTrainingStore.resetUserData()
 }
 
 private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettingsState = IosSettingsState(
@@ -893,7 +735,6 @@ private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettin
     defaultWarmupFlag = preferences.defaultWarmupFlag,
     keepScreenOnDuringWorkout = preferences.keepScreenOnDuringWorkout,
     lockScreenRestTimerEnabled = preferences.lockScreenRestTimerEnabled,
-    betaDiagnosticsOptIn = preferences.betaDiagnosticsOptIn,
     shareWeightHistoryAcrossContexts = preferences.shareWeightHistoryAcrossContexts,
     autoRestTimerEnabled = preferences.autoRestTimerEnabled,
     defaultRestTimeSeconds = preferences.defaultRestTimeSeconds,
@@ -908,11 +749,6 @@ private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettin
     intensitySystem = preferences.intensitySystem.name,
     lastSuccessfulExportEpochMillis = preferences.lastSuccessfulExportEpochMillis,
     backupReminderEnabled = preferences.backupReminderEnabled,
-    backupReminderDue = isBackupReminderDue(
-        reminderEnabled = preferences.backupReminderEnabled,
-        lastSuccessfulExportEpochMillis = preferences.lastSuccessfulExportEpochMillis,
-        nowEpochMillis = currentEpochMillis(),
-    ),
     weeklyGoalEnabled = preferences.weeklyGoalEnabled,
     weeklyGoalHistory = WeeklyGoalRules.encode(preferences.weeklyGoalHistory),
     autoApplyProgression = preferences.autoApplyProgression,
@@ -923,13 +759,6 @@ private fun SettingsPreferencesState.toIosState(buildInfo: BuildInfo): IosSettin
 
 @OptIn(ExperimentalEncodingApi::class)
 private fun BackupBlob.toIosDocumentPayload(): IosDocumentPayload = IosDocumentPayload(
-    base64Data = bytes.encodeBase64(),
-    fileName = fileName,
-    mimeType = mimeType,
-)
-
-@OptIn(ExperimentalEncodingApi::class)
-private fun IncidentAttachment.toIosDocumentPayload(): IosDocumentPayload = IosDocumentPayload(
     base64Data = bytes.encodeBase64(),
     fileName = fileName,
     mimeType = mimeType,

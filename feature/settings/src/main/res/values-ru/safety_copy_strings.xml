@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_copy_before_change">Перед импортом, восстановлением или сбросом</string>
+    <string name="safety_copy_before_upgrade">После обновления приложения</string>
+    <string name="safety_copy_daily">После тренировки или импорта</string>
+    <string name="safety_copy_restore">Восстановить</string>
+    <plurals name="safety_copy_workouts">
+        <item quantity="one">%1$d тренировка</item>
+        <item quantity="few">%1$d тренировки</item>
+        <item quantity="many">%1$d тренировок</item>
+        <item quantity="other">%1$d тренировки</item>
+    </plurals>
+    <string name="settings_error_safety_copy_failed">Не удалось создать внутреннюю страховочную копию. Ничего не изменено. Освободи место и попробуй ещё раз.</string>
+    <string name="settings_error_safety_copy_unavailable">Эта страховочная копия повреждена или уже недоступна. Ничего не изменено. Выбери другую.</string>
+    <string name="damaged_data_restart_title">Данные тренировок повреждены</string>
+    <string name="damaged_data_restart_text">Thrym больше не может надёжно их читать, нужен перезапуск. После него ты сможешь восстановить внутреннюю страховочную копию.</string>
+    <string name="damaged_data_restart_confirm">Перезапустить</string>
+    <string name="damaged_data_title">Данные тренировок были повреждены</string>
+    <string name="damaged_data_text">Thrym не смог их прочитать и начал заново с пустыми данными. Повреждённый файл сохранён, а не удалён.</string>
+    <string name="damaged_data_copy">Последняя страховочная копия: %1$s, %2$s.</string>
+    <string name="damaged_data_no_copy">На этом устройстве нет внутренней страховочной копии. Если ты экспортировал резервную копию, её можно импортировать в настройках.</string>
+    <string name="damaged_data_failed">Не получилось. Попробуй ещё раз или продолжи без данных: все страховочные копии есть в настройках.</string>
+    <string name="damaged_data_continue">Продолжить без данных</string>
+</resources>

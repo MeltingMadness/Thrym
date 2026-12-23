@@ -234,6 +234,10 @@ private fun BackupPlanExercise.asCardio(): BackupPlanExercise = copy(
 /** Shown to the user; iOS looks the translation up by this text (`ilSharedMessage`). */
 internal const val NEWER_SCHEMA_MESSAGE =
     "Diese Daten stammen aus einer neueren App-Version. Aktualisiere die App, um sie zu verwenden."
+
+/** Data of a newer app version. It is not damaged: an app update makes it readable. */
+class NewerSchemaException : IllegalArgumentException(NEWER_SCHEMA_MESSAGE)
+
 internal const val CARDIO_CATEGORY_LOCKED_MESSAGE =
     "Zwischen Kraft und Cardio kannst du nicht wechseln, solange es Sätze oder Pläne zu dieser Übung gibt."
 internal const val PLAN_IN_USE_MESSAGE =
@@ -266,7 +270,7 @@ private object SharedBackupPayloadCodec {
      */
     private fun rejectNewerSchema(serialized: String) {
         val probe = runCatching { probeJson.decodeFromString<SchemaProbe>(serialized) }.getOrNull() ?: return
-        require(probe.schemaVersion <= CURRENT_BACKUP_SCHEMA_VERSION) { NEWER_SCHEMA_MESSAGE }
+        if (probe.schemaVersion > CURRENT_BACKUP_SCHEMA_VERSION) throw NewerSchemaException()
     }
 
     fun decodeAndUpgrade(serialized: String): BackupPayloadV1 {
@@ -389,6 +393,10 @@ data class RecoverySnapshot(
  * the current catalog once per catalog version (see [BuiltInCatalogUpgrades]). Without one (an
  * in-memory staging store, tests) the persisted graph loads unchanged. Imports and restores
  * always run the catalog upgrade.
+ *
+ * Before loading rewrites an older file (new schema, new catalog, repaired values), [saveOriginal]
+ * gets its exact bytes. While that copy or the rewrite fails, the file keeps its old bytes: the
+ * store still opens, and the next write repeats both steps before it replaces the file.
  */
 class SharedStateStore(
     private val persistence: SharedStatePersistence,
@@ -397,7 +405,14 @@ class SharedStateStore(
     private val appVersion: String = "",
     private val nowEpochMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val catalogVersionStore: BuiltInCatalogVersionStore? = null,
+    private val saveOriginal: (StoredOriginal) -> Unit = {},
 ) {
+    /**
+     * The file as an older app wrote it: its bytes, its workouts and the catalog version recorded
+     * for it. See [RecoverySnapshot.catalogVersion].
+     */
+    class StoredOriginal(val serialized: String, val workoutCount: Int, val catalogVersion: Int?)
+
     companion object {
         /** Decodes and upgrades a backup without opening the local persistence adapter. */
         fun decodeAndUpgradeForPreview(serialized: String): BackupPayloadV1 =
@@ -411,6 +426,12 @@ class SharedStateStore(
         explicitNulls = true
     }
     private val seedExercises = seedExercises.map(::copyExercise).toList()
+
+    /** Set while the file on disk is still the older one that has to be copied first. */
+    private var unsavedOriginal: StoredOriginal? = null
+
+    /** True while the file on disk has not reached the current catalog version yet. */
+    private var catalogVersionPending = false
     private val mutableState = MutableStateFlow(loadInitialState())
 
     /** The last successfully persisted canonical snapshot. */
@@ -431,6 +452,9 @@ class SharedStateStore(
             val candidate = canonicalize(transform(snapshot()))
             persistAndPublish(candidate)
         }
+
+    /** The current graph as a restore point, with the bytes the store would write for it. */
+    fun recoverySnapshot(): RecoverySnapshot = recoverySnapshot(snapshot())
 
     /**
      * Exports a validated payload with user-facing metadata. Export does not mutate local state;
@@ -550,11 +574,15 @@ class SharedStateStore(
     /**
      * Deletes user-created data while restoring the supplied initial exercise catalog. This
      * mirrors Android's reset semantics: built-in exercises survive, all workout and plan rows
-     * (including progression evidence) are removed.
+     * (including progression evidence) are removed. If [saveRecovery] fails, nothing is deleted;
+     * the same rules for it apply as in [importJsonIfUnchangedWithRecovery].
      */
-    suspend fun resetUserData(): BackupPayloadV1 = mutex.withLock {
+    suspend fun resetUserData(
+        saveRecovery: suspend (RecoverySnapshot) -> Unit,
+    ): BackupPayloadV1 = mutex.withLock {
         val reset = emptyPayload(seedExercises)
         validateOrThrow(reset)
+        saveRecovery(recoverySnapshot(snapshot()))
         persistAndPublish(reset)
     }
 
@@ -1227,7 +1255,7 @@ class SharedStateStore(
         persistAndPublish(
             current.copy(
                 workoutSessions = current.workoutSessions.map {
-                    if (it.id == session.id) it.copy(name = session.name, notes = session.notes) else it
+                    if (it.id == session.id) it.copy(name = session.name, notes = session.notes.trim()) else it
                 },
             ),
         )
@@ -1283,7 +1311,8 @@ class SharedStateStore(
     ): Long = mutex.withLock {
         val current = snapshot()
         require(set.id == 0L) { "New workout set must have id 0" }
-        validateSetValues(set)
+        // Undo brings an imported set back as it was.
+        validateSetValues(set, stored = set.takeIf { restoredExcludedFromExerciseHistory != null })
         require(current.workoutSessions.any { it.id == set.sessionId && it.endTime == null }) {
             "Workout session ${set.sessionId} is not active"
         }
@@ -1343,7 +1372,7 @@ class SharedStateStore(
             ?: throw IllegalArgumentException("Workout set ${set.id} does not exist")
         val owner = current.workoutSessions.firstOrNull { it.id == stored.sessionId }
             ?: throw IllegalArgumentException("Workout session ${stored.sessionId} does not exist")
-        validateSetValues(set.withLoadParts(null))
+        validateSetValues(set.withLoadParts(null), stored = stored)
         require(
             set.sessionId == stored.sessionId &&
                 set.exerciseId == stored.exerciseId &&
@@ -1361,7 +1390,7 @@ class SharedStateStore(
             is LoadEditResult.Accepted -> set.withLoadParts(load.parts)
             is LoadEditResult.Rejected -> throw IllegalArgumentException(load.reason)
         }.copy(excludedFromExerciseHistory = stored.excludedFromExerciseHistory)
-        validateSetValues(reconciledSet)
+        validateSetValues(reconciledSet, stored = stored)
         val updated = current.copy(
             workoutSets = current.workoutSets.map { if (it.id == set.id) reconciledSet else it },
             readinessData = intention?.let { current.readinessData.withIntention(set.id, it, "") }
@@ -1575,9 +1604,9 @@ class SharedStateStore(
             validateOrThrow(empty)
             // Seed the first launch through the same atomic path as all later mutations. This
             // keeps a crash between app startup and the first user action from losing the catalog.
-            persistence.writeAtomically(encodeCanonical(empty))
             // The seed is the current catalog; no upgrade step may run on it later.
-            recordCatalogVersion(recorded = catalogVersionStore?.readVersion())
+            catalogVersionPending = catalogUpgradePending(catalogVersionStore?.readVersion())
+            write(encodeCanonical(empty))
             return empty
         }
         val recordedCatalogVersion = catalogVersionStore?.readVersion()
@@ -1590,23 +1619,34 @@ class SharedStateStore(
         }
         validateOrThrow(upgraded)
         val upgradedSerialized = encodeCanonical(upgraded)
-        if (upgradedSerialized != persisted) {
-            persistence.writeAtomically(upgradedSerialized)
+        catalogVersionPending = catalogUpgradePending(recordedCatalogVersion)
+        if (upgradedSerialized == persisted) {
+            recordCatalogVersion()
+        } else {
+            unsavedOriginal = StoredOriginal(persisted, decoded.workoutSessions.size, recordedCatalogVersion)
+            // A full disk must not lock the user out: the graph is readable, and [write] catches up.
+            runCatching { write(upgradedSerialized) }
         }
+        return upgraded
+    }
+
+    /** The only way to the file: an older one is copied before its first replacement. */
+    private fun write(serialized: String) {
+        unsavedOriginal?.let(saveOriginal)
+        unsavedOriginal = null
+        persistence.writeAtomically(serialized)
         // Recorded only after the upgraded graph is on disk. A crash in between repeats the
         // upgrade on the next launch, which finds the exercises by name and adds nothing.
-        recordCatalogVersion(recordedCatalogVersion)
-        return upgraded
+        recordCatalogVersion()
     }
 
     private fun catalogUpgradePending(recorded: Int?): Boolean =
         recorded == null || recorded < BuiltInCatalogUpgrades.currentVersion
 
-    private fun recordCatalogVersion(recorded: Int?) {
-        val store = catalogVersionStore ?: return
-        if (catalogUpgradePending(recorded)) {
-            store.writeVersion(BuiltInCatalogUpgrades.currentVersion)
-        }
+    private fun recordCatalogVersion() {
+        if (!catalogVersionPending) return
+        catalogVersionStore?.writeVersion(BuiltInCatalogUpgrades.currentVersion)
+        catalogVersionPending = false
     }
 
     /** Decodes a backup for import: schema upgrade, then the built-in catalog upgrade. */
@@ -1640,7 +1680,7 @@ class SharedStateStore(
     private fun persistAndPublish(candidate: BackupPayloadV1): BackupPayloadV1 {
         val canonical = canonicalize(candidate)
         validateOrThrow(canonical)
-        persistence.writeAtomically(encodeCanonical(canonical))
+        write(encodeCanonical(canonical))
         mutableState.value = canonical
         return canonical
     }
@@ -1660,11 +1700,11 @@ class SharedStateStore(
         )
     }
 
-    private fun validateSetValues(set: BackupWorkoutSet) {
+    /** [stored] is the set before an edit or its deletion. Imported repetitions and RPE outside of the range may stay. */
+    private fun validateSetValues(set: BackupWorkoutSet, stored: BackupWorkoutSet? = null) {
         require(set.sessionId > 0L) { "Workout set session id must be positive" }
         require(set.exerciseId > 0L) { "Workout set exercise id must be positive" }
         require(set.setNumber > 0) { "Workout set number must be positive" }
-        require(set.reps >= 0) { "Workout set reps must be non-negative" }
         require(SetLoad.isValidWeightKg(set.weightKg)) {
             "Workout set weight is out of range"
         }
@@ -1676,8 +1716,11 @@ class SharedStateStore(
         require(LoadDistribution.isConsistent(set)) {
             "Workout set load parts must all be set, non-negative and add up to the weight"
         }
-        if (set.setType == WARMUP_SET_TYPE) {
-            require(set.reps >= 0) { "Warmup reps must be non-negative" }
+        require(set.cardio != null || SetContent.isValidReps(set.setType, set.reps) || set.reps == stored?.reps) {
+            "Workout set reps must be positive"
+        }
+        require(SetContent.isValidRpe(set.rpe) || set.rpe == stored?.rpe) {
+            "Workout set RPE must be between ${SetContent.MIN_RPE} and ${SetContent.MAX_RPE}"
         }
         require(SetContent.isConsistent(set.setType, set.reps, set.weightKg, set.cardio)) {
             "Cardio sets need a valid duration, distance or interval and have no reps and no weight"

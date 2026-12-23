@@ -182,7 +182,6 @@
     <string name="workout_detail_rir_label">RIR (optional)</string>
     <string name="workout_detail_invalid_weight">Bitte gib ein gültiges Gewicht ein.</string>
     <string name="workout_detail_invalid_reps">Bitte gib eine gültige Wiederholungszahl ein.</string>
-    <string name="workout_detail_invalid_intensity">Der Wert muss zwischen 0 und 10 liegen.</string>
     <string name="workout_detail_edit_hint">Rekorde werden neu berechnet. Offene Progressionsvorschläge zu diesem Training verfallen.</string>
     <string name="workout_detail_delete_set">Satz löschen</string>
     <string name="workout_detail_delete_set_title">Satz löschen?</string>
@@ -311,7 +310,6 @@
     <string name="settings_section_preferences">App-Verhalten</string>
     <string name="settings_section_reminder">Reminder</string>
     <string name="settings_section_data">Datenkontrolle</string>
-    <string name="settings_section_incident">Beta-Feedback</string>
 
     <string name="settings_appearance_style_title">Darstellung</string>
     <string name="settings_theme_mode_title">Theme-Modus</string>
@@ -341,8 +339,6 @@
     <string name="settings_keep_screen_on_title">Bildschirm im Training anlassen</string>
     <string name="settings_keep_screen_on_subtitle">Solange ein Training läuft, geht der Bildschirm nicht aus</string>
 
-    <string name="settings_beta_diagnostics_title">Beta-Diagnose aktivieren</string>
-    <string name="settings_beta_diagnostics_subtitle">Technische Geräte- und Builddaten (OS, Gerätemodell) in Incident-Reports aufnehmen</string>
 
     <string name="settings_share_weight_history_title">Gewichte zwischen Einzel- und Meta-Plänen teilen</string>
     <string name="settings_share_weight_history_subtitle">Wenn aus, verwendet jeder Einzel- und Meta-Plan eine eigene Gewichtshistorie.</string>
@@ -356,14 +352,12 @@
 
     <string name="settings_backup_export">Backup exportieren</string>
     <string name="settings_backup_import">Backup importieren</string>
-    <string name="settings_backup_recovery_restore">Letztes Sicherheitsbackup wiederherstellen</string>
-    <string name="settings_recovery_backup_available">Internes Sicherheitsbackup vom %1$s verfügbar</string>
     <string name="settings_recovery_backup_none">Kein internes Sicherheitsbackup vorhanden.</string>
     <string name="settings_data_reset">Nutzerdaten zurücksetzen</string>
     <string name="settings_build_info">Version %1$s (%2$d)</string>
 
     <string name="settings_reset_dialog_title">Nutzerdaten zurücksetzen?</string>
-    <string name="settings_reset_dialog_text">Alle Sessions, Sätze, Pläne, Rekorde und selbst erstellte Übungen werden gelöscht. Der integrierte Übungskatalog bleibt erhalten.</string>
+    <string name="settings_reset_dialog_text">Alle Sessions, Sätze, Pläne, Rekorde und selbst erstellte Übungen werden gelöscht. Der integrierte Übungskatalog bleibt erhalten. Vorher wird ein verifiziertes internes Sicherheitsbackup erstellt, das du hier in den Einstellungen wiederherstellen kannst.</string>
     <string name="settings_reset_dialog_confirm">Zurücksetzen</string>
     <string name="settings_reset_dialog_cancel">Abbrechen</string>
 
@@ -376,15 +370,11 @@
     <string name="settings_import_dialog_confirm">Importieren</string>
     <string name="settings_import_dialog_cancel">Abbrechen</string>
 
-    <string name="settings_recovery_dialog_title">Letztes Sicherheitsbackup wiederherstellen?</string>
+    <string name="settings_recovery_dialog_title">Dieses Sicherheitsbackup wiederherstellen?</string>
     <string name="settings_recovery_dialog_text">Alle aktuellen Workout-Daten werden durch den Stand vom %1$s ersetzt. Vorher wird ein verifiziertes internes Sicherheitsbackup der aktuellen Daten erstellt.</string>
     <string name="settings_recovery_dialog_confirm">Wiederherstellen</string>
     <string name="settings_recovery_dialog_cancel">Abbrechen</string>
 
-    <string name="settings_incident_summary_label">Kurzbeschreibung</string>
-    <string name="settings_incident_details_label">Details (optional)</string>
-    <string name="settings_incident_create">Incident-Report erstellen</string>
-    <string name="settings_incident_share">Incident-Report teilen</string>
 
     <string name="reminder_notification_title">Zeit fürs Training</string>
     <string name="reminder_notification_body">Dein geplanter Trainingstag wartet auf dich.</string>
@@ -438,7 +428,6 @@
     <string name="settings_msg_recovery_restored">Sicherheitsbackup wurde wiederhergestellt.</string>
     <string name="settings_msg_reminder_sync_failed">Daten wurden aktualisiert, aber Erinnerungen konnten nicht synchronisiert werden.</string>
     <string name="settings_msg_data_reset">Nutzerdaten wurden zurückgesetzt.</string>
-    <string name="settings_msg_incident_created">Incident-Report wurde erstellt.</string>
     <string name="settings_msg_notification_denied">Benachrichtigungsberechtigung wurde nicht erteilt.</string>
     <string name="common_error_action_failed">Aktion fehlgeschlagen: %1$s</string>
     <string name="workout_rest_timer_prefix">Pause</string>

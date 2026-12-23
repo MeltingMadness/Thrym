@@ -33,6 +33,7 @@ import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.slot
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -382,6 +383,69 @@ class WorkoutRepositoryImplTest {
         }
         coVerify(exactly = 0) { personalRecordDao.insert(match { it.value == 120.0 }) }
         coVerify { personalRecordDao.insert(match { it.type == RecordType.MAX_VOLUME.name && it.value == 400.0 }) }
+    }
+
+    @Test
+    fun `deleteSession entfernt auch die Absichten der geloeschten Saetze`() = runTest {
+        val readiness = mockk<ReadinessRepository>(relaxed = true)
+        val repo = WorkoutRepositoryImpl(
+            sessionDao, setDao, personalRecordDao, trainingPlanDao, progressionDao, transactionRunner,
+            readinessRepository = readiness
+        )
+        val stored = storedSet()
+        coEvery { setDao.getExerciseIdsForSession(stored.sessionId) } returns emptyList()
+        coEvery { setDao.getSetsForSessionList(stored.sessionId) } returns listOf(stored)
+        coEvery { sessionDao.deleteSession(stored.sessionId) } returns Unit
+
+        repo.deleteSession(stored.sessionId)
+
+        coVerify(exactly = 1) { readiness.pruneSetIntentions(listOf(stored.id)) }
+    }
+
+    /** 0.3 + 0.2 + 0.1 is 0.6, the other way round it is 0.6000000000000001 like in the iOS store. */
+    @Test
+    fun `das Volumen wird in der Reihenfolge der Saetze summiert`() = runTest {
+        coEvery { setDao.getExerciseIdsForSession(9L) } returns listOf(1L)
+        coEvery { sessionDao.deleteSession(9L) } returns Unit
+        coEvery { setDao.getSetsForExerciseList(1L) } returns listOf(3L, 2L, 1L).map {
+            storedSet().copy(id = it, exerciseId = 1L, reps = 1, weightKg = listOf(0.1, 0.2, 0.3)[it.toInt() - 1])
+        }
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L)
+        coEvery { personalRecordDao.getRecord(any(), any()) } returns null
+
+        repository.deleteSession(9L)
+
+        coVerify {
+            personalRecordDao.insert(match { it.type == RecordType.MAX_VOLUME.name && it.value == 0.1 + 0.2 + 0.3 })
+        }
+    }
+
+    @Test
+    fun `restoreSet bringt einen importierten Satz mit RPE 0 und ohne Wiederholungen zurueck`() = runTest {
+        stubSwap()
+        val imported = storedSet().copy(id = 0L, planTargetSnapshotId = null, rpe = 0.0, reps = 0).toDomain()
+        repository.restoreSet(imported)
+
+        coVerify(exactly = 1) { setDao.insert(match { it.rpe == 0.0 && it.reps == 0 }) }
+        assertFailsWith<IllegalArgumentException> { repository.addSet(imported.copy(rpe = null)) }
+    }
+
+    @Test
+    fun `bei gleichem Wert zaehlt der spaetere Satz und das spaetere Training als Rekord`() = runTest {
+        fun set(id: Long, session: Long, completedAt: Long) =
+            storedSet().copy(id = id, sessionId = session, reps = 5, weightKg = 80.0, completedAt = completedAt)
+        coEvery { setDao.getExerciseIdsForSession(9L) } returns listOf(1L)
+        coEvery { sessionDao.deleteSession(9L) } returns Unit
+        // Session 3 was started later but holds the older sets: the clock went back in between.
+        coEvery { setDao.getSetsForExerciseList(1L) } returns
+            listOf(set(1L, 2L, 5_000L), set(2L, 3L, 1_000L))
+        coEvery { setDao.getCompletedSessionIdsForExercise(any()) } returns listOf(2L, 3L)
+        coEvery { personalRecordDao.getRecord(any(), any()) } returns null
+
+        repository.deleteSession(9L)
+
+        coVerify { personalRecordDao.insert(match { it.type == RecordType.MAX_WEIGHT.name && it.achievedAt == 5_000L }) }
+        coVerify { personalRecordDao.insert(match { it.type == RecordType.MAX_VOLUME.name && it.achievedAt == 1_000L }) }
     }
 
     @Test
@@ -984,6 +1048,28 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun `finishWorkout meldet ein beendetes Training genau einmal und erst nach dem Speichern`() = runTest {
+        val runner = TrackingTransactionRunner()
+        val committedAtCall = mutableListOf<Int>()
+        val repo = WorkoutRepositoryImpl(
+            sessionDao,
+            setDao,
+            personalRecordDao,
+            trainingPlanDao,
+            progressionDao,
+            runner,
+            onWorkoutFinished = { committedAtCall += runner.completed }
+        )
+        coEvery { sessionDao.getSessionById(12L) } returnsMany listOf(activeSession(12L), completedSession(12L), null)
+        coEvery { sessionDao.update(any()) } returns Unit
+        coEvery { setDao.getExerciseIdsForSession(12L) } returns emptyList()
+
+        repeat(3) { repo.finishWorkout(12L) }
+
+        assertEquals(listOf(1), committedAtCall)
+    }
+
+    @Test
     fun `addSet weist nicht endliche oder ungueltige RPE-Werte vor Insert zurueck`() = runTest {
         val invalidValues = listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, 10.5)
 
@@ -1008,6 +1094,31 @@ class WorkoutRepositoryImplTest {
 
         coVerify(exactly = 0) { setDao.insert(any()) }
         coVerify(exactly = 0) { personalRecordDao.insert(any()) }
+    }
+
+    /** Same rules as in the shared store: see `SetContent`. */
+    @Test
+    fun `nur ein Satz bis zum Versagen darf 0 Wiederholungen haben`() = runTest {
+        val stored = storedSet()
+        coEvery { setDao.getSetById(stored.id) } returns stored
+        assertFailsWith<IllegalArgumentException> { repository.updateSet(stored.toDomain().copy(reps = 0)) }
+
+        val failure = stored.copy(setType = SetType.FAILURE.name)
+        coEvery { setDao.getSetById(stored.id) } returns failure
+        repository.updateSet(failure.toDomain().copy(reps = 0))
+
+        coVerify(exactly = 1) { setDao.update(match { it.reps == 0 && it.setType == SetType.FAILURE.name }) }
+    }
+
+    @Test
+    fun `eine importierte RPE von 0 bleibt beim Korrigieren erhalten, eine neue wird abgelehnt`() = runTest {
+        val stored = storedSet().copy(rpe = 0.0)
+        coEvery { setDao.getSetById(stored.id) } returns stored
+        repository.updateSet(stored.toDomain().copy(reps = 6))
+        coVerify(exactly = 1) { setDao.update(match { it.reps == 6 && it.rpe == 0.0 }) }
+
+        coEvery { setDao.getSetById(stored.id) } returns stored.copy(rpe = 7.0)
+        assertFailsWith<IllegalArgumentException> { repository.updateSet(stored.toDomain()) }
     }
 
     @Test
@@ -1684,10 +1795,11 @@ class WorkoutRepositoryImplTest {
 
     private class TrackingTransactionRunner : TransactionRunner {
         var invocations = 0
+        var completed = 0
 
         override suspend fun <T> runInTransaction(block: suspend () -> T): T {
             invocations++
-            return block()
+            return block().also { completed++ }
         }
     }
 

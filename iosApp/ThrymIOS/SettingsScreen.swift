@@ -3,7 +3,9 @@ import UniformTypeIdentifiers
 
 struct SettingsScreen: View {
     @EnvironmentObject private var viewModel: IOSSettingsViewModel
+    @Environment(IOSTrainingStore.self) private var training
     @StateObject private var foreignImport = IOSForeignImportViewModel()
+    @State private var choosingBackupFolder = false
 
     var body: some View {
         NavigationStack {
@@ -258,6 +260,8 @@ struct SettingsScreen: View {
                         }
                     }
 
+                    IOSFolderBackupSection { choosingBackupFolder = true }
+
                     Section("Backup") {
                         Button("Backup exportieren") {
                             viewModel.startBackupExport()
@@ -291,28 +295,24 @@ struct SettingsScreen: View {
                         }
                         .onAppear {
                             let settings = viewModel
-                            foreignImport.onImported = { settings.refreshRecoveryBackup() }
+                            foreignImport.onImported = { settings.refreshRestorePoints() }
                         }
 
                         Button("Lokale Trainingsdaten zurücksetzen", role: .destructive) {
                             viewModel.isConfirmingReset = true
                         }
 
-                        if let date = viewModel.recoveryDate {
-                            Text("Wiederherstellungspunkt: \(date.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.geist(.footnote, weight: .semibold))
-
-                            if let summary = viewModel.recoverySummary {
-                                Text(summary)
-                                    .font(.geist(.footnote))
-                                    .thrymSecondaryText()
+                        if let points = viewModel.restorePoints, !points.isEmpty {
+                            NavigationLink {
+                                IOSRestorePointsScreen().closesForFolderBackup()
+                            } label: {
+                                LabeledContent("Wiederherstellungspunkte", value: points.count.formatted())
                             }
-
-                            Button("Vorherige Trainingsdaten wiederherstellen") {
-                                viewModel.requestRestoreLatestRecovery()
-                            }
+                            .accessibilityIdentifier("restorePoints")
                         } else {
-                            Text("Kein Wiederherstellungspunkt verfügbar")
+                            Text(viewModel.restorePoints == nil
+                                ? String(localized: "Wiederherstellungspunkte können nicht gelesen werden")
+                                : String(localized: "Kein Wiederherstellungspunkt verfügbar"))
                                 .font(.geist(.footnote))
                                 .thrymSecondaryText()
                         }
@@ -332,51 +332,33 @@ struct SettingsScreen: View {
                             set: viewModel.updateBackupReminderEnabled
                         ))
 
-                        if viewModel.state.backupReminderDue {
+                        if viewModel.isBackupReminderDue(
+                            lastFolderBackupMillis: IOSFolderBackup.shared.state.lastSuccessMillis
+                        ) {
                             Text("Ein neuer Export ist fällig.")
                                 .font(.geist(.footnote, weight: .semibold))
                                 .foregroundStyle(.orange)
                         }
                     }
 
-                    Section("Diagnostics") {
-                        Toggle("Diagnostik in Reports beilegen", isOn: Binding(
-                            get: { viewModel.state.betaDiagnosticsOptIn },
-                            set: viewModel.updateBetaDiagnosticsOptIn
-                        ))
-
-                        TextField("Kurzbeschreibung", text: $viewModel.incidentSummary, axis: .vertical)
-                            .textInputAutocapitalization(.sentences)
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Details")
-                                .font(.geist(.footnote, weight: .semibold))
-                                .thrymSecondaryText()
-
-                            TextEditor(text: $viewModel.incidentDetails)
-                                .frame(minHeight: 120)
-                        }
-
-                        Button("Incident-Report erstellen") {
-                            viewModel.createIncidentReport()
-                        }
-                    }
+                    IOSProblemReportSection()
 
                     Section("Build") {
-                        LabeledContent("Shared-Status", value: SharedBootstrap.statusLine)
                         LabeledContent("Version", value: "\(viewModel.state.versionName) (\(viewModel.state.versionCode))")
                     }
 
                     Section("Über die App") {
                         NavigationLink("Open-Source-Lizenzen") {
-                            IOSOpenSourceLicensesScreen()
+                            IOSOpenSourceLicensesScreen().closesForFolderBackup()
                         }
                     }
                 }
                 .thrymListRows()
             }
+            .scrollsToFolderBackup(request: training.folderBackupRequest)
             .thrymScreenBackground()
             .navigationTitle("Einstellungen")
+            .onAppear { viewModel.refreshRestorePoints() }
             .overlay {
                 if viewModel.isBusy || (foreignImport.isBusy && !foreignImport.isShowingAnyReview) {
                     ProgressView("Bitte warten …")
@@ -408,9 +390,6 @@ struct SettingsScreen: View {
                 )
             }
         }
-        .sheet(item: $viewModel.shareItem) { item in
-            ShareSheet(items: [item.url])
-        }
         // The review sits outside the lazy Form: presented from a Form row, it lost its state
         // (scroll position, open dialog, picker) whenever it presented something itself.
         .background {
@@ -419,6 +398,7 @@ struct SettingsScreen: View {
                     IOSForeignImportReviewScreen(viewModel: foreignImport)
                 }
         }
+        .backupFolderPicker(isPresented: $choosingBackupFolder)
         .alert(item: $viewModel.activeAlert) { alert in
             Alert(
                 title: Text(alert.title),
@@ -436,7 +416,9 @@ struct SettingsScreen: View {
             }
             Button("Abbrechen", role: .cancel) { }
         } message: {
-            Text("Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht.")
+            Text(training.data == nil
+                ? String(localized: "Die App beginnt mit leeren Trainingsdaten. Eine nicht lesbare Datei bleibt unter anderem Namen auf dem Gerät.")
+                : String(localized: "Übungen, Pläne und Trainings werden aus dem lokalen iOS-Speicher gelöscht. Vorher legt die App einen Wiederherstellungspunkt an."))
         }
         .confirmationDialog(
             "Backup importieren?",
@@ -451,20 +433,6 @@ struct SettingsScreen: View {
             }
         } message: {
             Text(viewModel.pendingImportSummary ?? String(localized: "Die Backup-Datei wurde geprüft."))
-        }
-        .confirmationDialog(
-            "Vorherige Trainingsdaten wiederherstellen?",
-            isPresented: $viewModel.isConfirmingRecoveryRestore,
-            titleVisibility: .visible
-        ) {
-            Button("Wiederherstellung durchführen", role: .destructive) {
-                viewModel.confirmRestoreLatestRecovery()
-            }
-            Button("Abbrechen", role: .cancel) {
-                viewModel.cancelRecoveryRestore()
-            }
-        } message: {
-            Text("Der aktuelle Trainingsstand wird zuvor wieder als neuer Wiederherstellungspunkt gesichert.")
         }
     }
 }

@@ -6,6 +6,7 @@ struct RootView: View {
     @StateObject private var settings = IOSSettingsViewModel()
     @AppStorage(IOSOnboarding.completedKey) private var onboardingCompleted = false
     @State private var isShowingOnboarding = false
+    @State private var hasStarted = false
 
     var body: some View {
         TabView(selection: $training.selectedTab) {
@@ -55,7 +56,10 @@ struct RootView: View {
                 await training.repairMisfiledCheckIns()
                 await training.command("progression.generate")
             }
+            IOSFolderBackup.shared.catchUp()
+            hasStarted = true
         }
+        .crashReportPrompt(hasStarted: hasStarted, isBusy: workoutRunning || isShowingOnboarding)
         // As on Android, a running workout keeps the screen on in the whole app, also during
         // the full-screen pause and on other tabs.
         .onAppear { updateIdleTimer() }
@@ -92,6 +96,8 @@ struct RootView: View {
                     timeZoneId: TimeZone.current.identifier,
                     weekStartsSunday: settings.state.weekStart == "SUNDAY"
                 )
+                // iOS rarely ends the app, so coming back counts as opening it.
+                if hasStarted { IOSFolderBackup.shared.catchUp() }
             }
         }
         .environment(\.thrymAppearance, appearance)
@@ -151,14 +157,33 @@ struct RootView: View {
         } else if training.isLoading || training.errorMessage == nil {
             ProgressView("Trainingsdaten werden geladen …")
         } else {
-            ContentUnavailableView {
-                Label("Trainingsdaten nicht verfügbar", systemImage: "externaldrive.badge.exclamationmark")
-            } description: {
-                Text(training.errorMessage ?? String(localized: "Die Trainingsdaten werden geladen."))
-            } actions: {
-                Button("Erneut versuchen") { Task { await training.reload() } }
-                Button("Backup in Einstellungen wiederherstellen") { training.selectedTab = 4 }
+            // With large text the way out must stay reachable.
+            ViewThatFits(in: .vertical) {
+                unavailableContent
+                ScrollView { unavailableContent }
             }
         }
+    }
+
+    private var unavailableContent: some View {
+        ContentUnavailableView {
+            Label("Trainingsdaten nicht verfügbar", systemImage: "externaldrive.badge.exclamationmark")
+        } description: {
+            Text(training.errorMessage ?? String(localized: "Die Trainingsdaten werden geladen."))
+            if let copy = training.loadProblem?.offeredCopy {
+                Text("Neuester Wiederherstellungspunkt: \(copy.date.formatted(date: .abbreviated, time: .shortened)), \(ilWorkoutCountText(Int(copy.workoutCount)))")
+            }
+        } actions: {
+            if let copy = training.loadProblem?.offeredCopy {
+                Button("Diesen Stand wiederherstellen") { Task { await training.restore(copy) } }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("restoreOfferedCopy")
+            }
+            Button("Erneut versuchen") { Task { await training.reload() } }
+            if training.loadProblem?.needsAppUpdate != true {
+                Button("Andere Wiederherstellungspunkte und Backup") { training.selectedTab = 4 }
+            }
+        }
+        .disabled(training.isBusy)
     }
 }
