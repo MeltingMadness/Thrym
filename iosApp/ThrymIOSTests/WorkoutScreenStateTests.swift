@@ -111,8 +111,13 @@ final class WorkoutScreenStateTests: XCTestCase {
         IOSWorkoutAddedExercisePersistence.save([1, 2, 3, 4, 5], for: try XCTUnwrap(store.data?.activeSession))
         let settings = IOSSettingsViewModel()
         try await showWorkout(store, settings: settings)
-        settings.state.workoutLoggingStyle = "SIMPLE"
-        try await settle()
+        // Saved as in the app: the view model gets the stored settings once more a moment after its
+        // start, and on a slow machine that would take back what was only written into `state`.
+        let previousStyle = settings.state.workoutLoggingStyle
+        addTeardownBlock { @MainActor in settings.updateWorkoutLoggingStyle(previousStyle) }
+        settings.updateWorkoutLoggingStyle("SIMPLE")
+        let openFields = loadDistribution ? 4 : 2
+        try await waitUntil { self.textFields.count == openFields }
 
         var keyboardTop: CGFloat?
         let observer = NotificationCenter.default.addObserver(
@@ -122,7 +127,7 @@ final class WorkoutScreenStateTests: XCTestCase {
             MainActor.assumeIsolated { keyboardTop = frame?.minY }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        XCTAssertEqual(textFields.count, loadDistribution ? 4 : 2, "one open line with weight and reps")
+        XCTAssertEqual(textFields.count, openFields, "one open line with weight and reps")
         // The load fields are the lowest ones, in a row below the check.
         func midY(_ field: UITextField) -> CGFloat { field.convert(field.bounds, to: nil).midY }
         let weight = try XCTUnwrap(loadDistribution ? textFields.max { midY($0) < midY($1) } : textFields.first)
@@ -183,6 +188,11 @@ final class WorkoutScreenStateTests: XCTestCase {
     }
 
     private func settle() async throws { try await Task.sleep(for: .seconds(1)) }
+
+    /// Gives up after 15 seconds; the assertion that follows then says what is wrong.
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<150 where !condition() { try await Task.sleep(for: .milliseconds(100)) }
+    }
 
     /// Each strength exercise that is open for logging has two fields.
     private var fieldCount: Int { textFields.count }
